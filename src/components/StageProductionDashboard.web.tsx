@@ -187,14 +187,14 @@ export default function StageProductionDashboard({api,onPreview,onInspectQuestio
           ['DB登録済み',totals.registered],
           ['制作者が確認した問題',totals.reviewed],
           ['管理対象ステージ・テスト',rows.length],
-        ].map(([label,n])=><div key={String(label)} style={{background:'#edf2ff',borderRadius:12,padding:13,minWidth:175}}>
+        ].map(([label,n])=><div key={String(label)} className="kazu-admin-metric" style={{background:'#edf2ff',borderRadius:12,padding:13,minWidth:175}}>
           <div style={{fontSize:12}}>{label}</div>
           <strong style={{fontSize:25}}>{Number(n).toLocaleString('ja-JP')}</strong>
         </div>)}
       </div>
       <p style={{fontSize:13}}>制作済み数には非公開の下書きと試作問題も含みます。DB登録数とは異なります。
         ステージの制作・評価状況は、問題ごとの審査・公開可否と別管理です。</p>
-      <div style={{background:'#fff7dc',border:'1px solid #d9b76a',borderRadius:12,padding:13,margin:'12px 0'}}>
+      <div className="kazu-admin-quickbank" style={{background:'#fff7dc',border:'1px solid #d9b76a',borderRadius:12,padding:13,margin:'12px 0'}}>
         <strong>登録済み4,300問の確認はこちらから</strong>
         <p style={{margin:'8px 0',fontSize:13}}>小学1年生：40ステージ×100問＝4,000問／賢者の島：3ステージ×100問＝300問。
           まだ制作者の確認前であり、一般向けゲームへの公開済みという意味ではありません。</p>
@@ -204,7 +204,7 @@ export default function StageProductionDashboard({api,onPreview,onInspectQuestio
         </div>
       </div>
       <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
-        {stageProductionOptions.map(key=><span key={key} style={{background:'#f3f4f6',borderRadius:8,padding:'8px 10px'}}>
+        {stageProductionOptions.map(key=><span key={key} className="kazu-admin-production-status" style={{background:'#f3f4f6',borderRadius:8,padding:'8px 10px'}}>
           {stageProductionLabels[key]} <strong>{totals.counts[key]}</strong>
         </span>)}
       </div>
@@ -246,9 +246,9 @@ export default function StageProductionDashboard({api,onPreview,onInspectQuestio
       <div className="kazu-admin-stage-table" style={{maxHeight:410,overflow:'auto'}}>
         <table style={{width:'100%',borderCollapse:'collapse',fontSize:13}}>
           <thead><tr><th align="left">ステージ</th><th align="left">進捗ステータス</th><th align="right">制作済み</th><th align="right">DB登録</th><th align="right">確認済み</th><th>開く</th></tr></thead>
-          <tbody>{shown.map(row=><tr key={row.id} style={{borderTop:'1px solid #e5e7eb',background:selectedId===row.id?'#eef4ff':'transparent'}}>
+          <tbody>{shown.map(row=><tr key={row.id} data-selected={selectedId===row.id} style={{borderTop:'1px solid #e5e7eb',background:selectedId===row.id?'#eef4ff':'transparent'}}>
             <td style={{padding:7}}><strong>{row.id}</strong><div>{row.stage_title}</div></td>
-            <td>{stageProductionLabels[row.status]}</td>
+            <td><span className="kazu-admin-stage-badge" data-status={row.status}>{stageProductionLabels[row.status]}</span></td>
             <td align="right">{row.authored_count}</td><td align="right">{row.registered_count}</td>
             <td align="right">{row.reviewed_count}</td>
             <td align="center"><button type="button" style={control} onClick={()=>select(row)}>選択</button></td>
