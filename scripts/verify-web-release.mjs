@@ -1,5 +1,5 @@
 import { responsiveWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
-import { approvedAppIconAssets } from './approved-app-icons.mjs';
+import { approvedAppIconAssets, previousApprovedAppIconAssets } from './approved-app-icons.mjs';
 import { createHash } from 'node:crypto';
 
 const fullSha=/^[a-f0-9]{40}$/;
@@ -129,9 +129,11 @@ export function releaseClient(address) {
     if(version.approvedAppIconSha256!==undefined){
       const hashes=version.approvedAppIconSha256;
       const names=[...Object.keys(approvedAppIconAssets),'manifest.webmanifest'];
+      const approvedSet=[approvedAppIconAssets,previousApprovedAppIconAssets].find(set=>Object.entries(set).every(([file,hash])=>hashes[file]===hash));
+      if(!approvedSet)throw new Error('Unapproved or mixed app icon set.');
       if(Object.keys(hashes).length!==names.length)throw new Error('Incomplete app icon manifest.');
       for(const file of names){
-        if(!/^[a-f0-9]{64}$/.test(hashes[file]??'') || (file in approvedAppIconAssets && hashes[file]!==approvedAppIconAssets[file]))throw new Error('Invalid app icon digest: '+file);
+        if(!/^[a-f0-9]{64}$/.test(hashes[file]??'') || (file in approvedAppIconAssets && hashes[file]!==approvedSet[file]))throw new Error('Invalid app icon digest: '+file);
         const data=Buffer.from(await (await get(file)).arrayBuffer());
         if(digest(data)!==hashes[file])throw new Error('Published app icon differs: '+file);
         appIcons.push({file,data});
