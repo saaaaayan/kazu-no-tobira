@@ -6,8 +6,8 @@ export function writePagesAdminEntry(target, gameOrigin) {
   const index = readFileSync(indexPath, 'utf8');
   const shared = "object-src 'none'; base-uri 'self'; form-action 'none'";
   const auth = 'https://jxitjcfgavemddlbygzx.supabase.co';
-  const applyPolicy = (html, sources) => html.replace('<head>',
-    `<head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="connect-src ${sources}; ${shared}">`);
+  const applyPolicy = (html, sources, metadata) => html.replace('<head>',
+    `<head>${metadata}<meta http-equiv="Content-Security-Policy" content="connect-src ${sources}; ${shared}">`);
   mkdirSync(resolve(target, 'admin'));
   // Expo / React Native Web can lock scrolling on the document root. The admin
   // screen contains ordinary HTML tables and forms and must scroll naturally on
@@ -34,10 +34,14 @@ export function writePagesAdminEntry(target, gameOrigin) {
       }
     }
   </style>`;
-  const adminHtml=applyPolicy(index, `'self' ${auth}/auth/v1/ ${auth}/functions/v1/question-admin/`);
+  const adminHtml=applyPolicy(index, `'self' ${auth}/auth/v1/ ${auth}/functions/v1/question-admin/`, '<meta name="robots" content="noindex,nofollow">');
   writeFileSync(resolve(target, 'admin/index.html'), adminHtml.replace('</head>', adminScrollStyles + '</head>'));
   const gameSources = gameOrigin ? "'self' " + new URL(gameOrigin).origin : "'self'";
-  writeFileSync(indexPath, applyPolicy(index, gameSources));
+  // Only the public game entry is indexable; local previews and admin stay excluded.
+  const gameMetadata = '<meta name="robots" content="index,follow">' +
+    '<meta name="description" content="数のトビラの開発中の算数・数学学習ゲーム。問題や段階ヒントを体験しながら、数学の世界を冒険しよう。">' +
+    '<link rel="canonical" href="https://saaaaayan.github.io/kazu-no-tobira/">';
+  writeFileSync(indexPath, applyPolicy(index, gameSources, gameMetadata));
 }
 
 if (import.meta.main) writePagesAdminEntry(process.argv[2], process.env.EXPO_PUBLIC_KAZU_GAME_ORIGIN);
