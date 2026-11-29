@@ -3,6 +3,11 @@ import type { BankQuestion } from '../domain/questionBank';
 import { allWorldStages,worldIslands,type WorldStage } from '../domain/worldCatalog';
 import StageProductionDashboard, {type PreviewMode} from './StageProductionDashboard.web';
 import AdminOverview from './AdminOverview.web';
+import {Image} from 'react-native';
+import {adminAdventureTheme} from './adminAdventureTheme';
+const ADMIN_HERO_ART = require('../../assets/euler-math-title.png');
+function AdminBannerArt(){return <div className="kazu-admin-banner-art" aria-hidden="true"><Image source={ADMIN_HERO_ART} resizeMode="cover" style={{width:'100%',height:'100%'}}/></div>;}
+function AdminTheme(){return <style>{adminAdventureTheme}</style>;}
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { rejectReasons, reviewStatusLabels, type ReviewReason, type ReviewStatus } from '../domain/reviewAdmin';
 import { onlineReview, onlineReviewLogin, onlineReviewFetch, clearOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
@@ -257,12 +262,12 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     setPreviewReset(n=>n+1);
   }
   const menu=<nav aria-label="管理者メニュー" style={{...line,margin:'12px 0',alignItems:'center'}}>
-    <button type="button" style={{...button,background:section==='overview'?'#cadbf9':'#f4f7fc'}} onClick={()=>setSection('overview')}>全体概要</button>
-    <button type="button" style={{...button,background:section==='stages'?'#cadbf9':'#f4f7fc'}}
+    <button type="button" style={{...button,background:section==='overview'?'#cadbf9':'#f4f7fc'}} aria-current={section==='overview'?'page':undefined} onClick={()=>setSection('overview')}>全体概要</button>
+    <button type="button" style={{...button,background:section==='stages'?'#cadbf9':'#f4f7fc'}} aria-current={section==='stages'?'page':undefined}
       onClick={()=>setSection('stages')}>制作状況・ステージ管理</button>
-    <button type="button" style={{...button,background:section==='questions'?'#cadbf9':'#f4f7fc'}}
+    <button type="button" style={{...button,background:section==='questions'?'#cadbf9':'#f4f7fc'}} aria-current={section==='questions'?'page':undefined}
       onClick={()=>setSection('questions')}>全問題の検索・審査</button>
-    {onlineReview && <button type="button" style={{...button,background:section==='activity'?'#cadbf9':'#f4f7fc'}} onClick={()=>setSection('activity')}>利用状況・ゲスト履歴</button>}
+    {onlineReview && <button type="button" style={{...button,background:section==='activity'?'#cadbf9':'#f4f7fc'}} aria-current={section==='activity'?'page':undefined} onClick={()=>setSection('activity')}>利用状況・ゲスト履歴</button>}
     <a href="/kazu-no-tobira/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>ゲーム本体</a>
     <a href="https://kazu-no-tobira.pages.dev/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>公式HP</a>
   </nav>;
@@ -283,19 +288,19 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
         questions={stageGame?.questions ?? previewQuestions} detailed={detailed} onClose={closePreview}/>
     </div>
   </main>;
-  if (section==='overview') return <main style={pageStyle}>
-    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 管理者ダッシュボード</h1>
+  if (section==='overview') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ダッシュボード</h1>
       <button type="button" style={button} onClick={()=>void onLogout().catch(problem=>setNotice(problem.message))}>ログアウト</button></header>
     {menu}<AdminOverview api={api} online={onlineReview} onOpen={setSection}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
-  if (section==='activity') return <main style={pageStyle}>
-    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 利用状況</h1>
+  if (section==='activity') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 利用状況</h1>
       <button type="button" style={button} onClick={()=>void onLogout().catch(problem=>setNotice(problem.message))}>ログアウト</button></header>
     {menu}<GuestActivityPanel/>
   </main>;
-  if (section==='stages') return <main style={pageStyle}>
-    <header style={{...line,justifyContent:'space-between'}}>
+  if (section==='stages') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/>
       <h1>数のトビラ 管理者ダッシュボード</h1>
       <button type="button" style={button} onClick={()=>void onLogout().catch(problem=>setNotice(problem.message))}>ログアウト</button>
     </header>
@@ -303,8 +308,8 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     <StageProductionDashboard api={api} onPreview={openStageGame}
       onInspectQuestion={id=>{setSection('questions');open(id);}}/>
   </main>;
-  return <main style={pageStyle}>
-    <header style={{ ...line, justifyContent:'space-between' }}>
+  return <main className="kazu-admin-shell kazu-admin-review" style={pageStyle}><AdminTheme/>
+    <header style={{ ...line, justifyContent:'space-between' }}><AdminBannerArt/>
       {onlineReview && <a href="/kazu-no-tobira/">数のトビラへ戻る</a>}
     <h1>数のトビラ 問題審査</h1>
       <button type="button" style={button} onClick={() => void onLogout().catch(problem => setNotice(problem.message))}>ログアウト</button>
@@ -502,9 +507,8 @@ export default function ServerQuestionReview() {
     catch { setError('認証サービスでのセッション終了を確認できませんでした。'); }
     finally { clearOnlineSession(); setSignedIn(false); }
   }}/>;
-  return <main style={pageStyle}>
-    {onlineReview && <a href="/kazu-no-tobira/">数のトビラへ戻る</a>}
-    <h1>数のトビラ 問題審査</h1>
+  return <main className="kazu-admin-shell kazu-admin-login" style={pageStyle}><AdminTheme/>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ログイン</h1>{onlineReview && <a href="/kazu-no-tobira/">ゲームへ戻る</a>}</header>
     <form style={{...panel,maxWidth:420}} onSubmit={event => void login(event)}>
       <h2>管理者ログイン</h2>
       {mode==='supabase' && <label style={labelStyle}>メールアドレス
@@ -541,7 +545,7 @@ function GuestActivityPanel(){
     {notice&&<p role="alert">{notice}</p>}
     {!data&&!notice&&<p>読み込み中…</p>}
     {data&&<><div style={{...line,margin:'16px 0'}}>
-      {Object.entries({'ゲスト数（90日）':data.summary.guests,'本日のゲスト数':data.summary.today_guests,'本日のアクセス':data.summary.today_accesses,'本日のプレイ開始':data.summary.today_starts}).map(([k,v])=><div key={k} style={{...panel,minWidth:120,margin:0}}><small>{k}</small><h2>{v.toLocaleString('ja-JP')}</h2></div>)}
+      {Object.entries({'ゲスト数（90日）':data.summary.guests,'本日のゲスト数':data.summary.today_guests,'本日のアクセス':data.summary.today_accesses,'本日のプレイ開始':data.summary.today_starts}).map(([k,v])=><div key={k} className="kazu-admin-metric" style={{...panel,minWidth:120,margin:0}}><small>{k}</small><strong style={{display:'block'}}>{v.toLocaleString('ja-JP')}</strong></div>)}
     </div><h2>直近200件の履歴</h2>
     <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['日時（日本時間）','ゲストID','セッションID','操作','ステージ'].map(t=><th key={t} style={{textAlign:'left',padding:8}}>{t}</th>)}</tr></thead>
     <tbody>{data.rows.map(row=><tr key={row.event_id}>{[new Date(row.recorded_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}),row.guest_id,row.session_id,labels[row.event_type]??row.event_type,row.stage_id??'—'].map((v,i)=><td key={i} style={{padding:8,borderTop:'1px solid #cbd5e1',fontSize:13}}>{v}</td>)}</tr>)}</tbody></table></div>

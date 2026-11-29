@@ -14,7 +14,7 @@ const num=(n:number)=>n.toLocaleString('ja-JP');
 const pct=(n:number,d:number)=>d>0?100*n/d:0;
 const time=(s:string)=>new Date(s).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
 function Metric({label,value,sub}:{label:string;value:string;sub?:string}){
-  return <div style={{background:'#f1f5fc',border:'1px solid #dce5f3',borderRadius:10,padding:14}}>
+  return <div className="kazu-admin-metric" style={{background:'#f1f5fc',border:'1px solid #dce5f3',borderRadius:10,padding:14}}>
     <div style={{fontSize:13,color:'#465a79'}}>{label}</div>
     <strong style={{display:'block',fontSize:28,lineHeight:1.4,fontVariantNumeric:'tabular-nums'}}>{value}</strong>
     {sub&&<small style={{color:'#526382'}}>{sub}</small>}
