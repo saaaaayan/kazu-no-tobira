@@ -4,6 +4,7 @@ import { readdirSync,readFileSync,writeFileSync,mkdirSync,copyFileSync } from 'n
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { isAbsolute,relative,resolve,sep } from 'node:path';
+import { installApprovedAppIcons } from './approved-app-icons.mjs';
 import { writePagesAdminEntry } from './pages-admin-entry.mjs';
 import { assertSampleBundle,contentDigest } from './ui-preview-isolation.mjs';
 
@@ -94,8 +95,10 @@ for(const spec of responsiveWorldMapAssets){
   copyFileSync(resolve('public',spec.filename),resolve(target,spec.filename));
   responsiveWorldMapSha256[spec.filename]=contentDigest(bytes);
 }
+const approvedAppIconSha256=installApprovedAppIcons(target,pages?'/kazu-no-tobira/':'./');
 const allowed=new Set(['index.html','metadata.json','world-map-approved-20261122.png','world-map-rich-20261123.png',titleMusicFile]);
 for(const spec of responsiveWorldMapAssets)allowed.add(spec.filename);
+for(const file of Object.keys(approvedAppIconSha256))allowed.add(file);
 const files=readdirSync(target,{recursive:true,withFileTypes:true}).filter(entry=>!entry.isDirectory())
   .map(entry=>relative(target,resolve(entry.parentPath,entry.name)).replaceAll('\\','/'));
 // This one user-approved illustration is public art. Keep the preview asset
@@ -136,7 +139,7 @@ else writeFileSync(index,readFileSync(index,'utf8').replace('<head>',
 writeFileSync(resolve(target,'version.json'),JSON.stringify({
   version,profile:'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(bundle),
   publishedBankQuestions:publicBankIds.length*100,bankSha256:bankFiles,
-  responsiveWorldMapSha256,approvedEulerHeroSha256:contentDigest(approvedHeroBytes),
+  responsiveWorldMapSha256,approvedEulerHeroSha256:contentDigest(approvedHeroBytes),approvedAppIconSha256,
   wildlifeReviewSha256:contentDigest(readFileSync(resolve(target,'art-review/index.html'))),
   approvedTitleMusicSha256:contentDigest(titleMusic),
   pixelSceneryV2:true,

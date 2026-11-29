@@ -1,4 +1,5 @@
 import { responsiveWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
+import { approvedAppIconAssets } from './approved-app-icons.mjs';
 import { createHash } from 'node:crypto';
 
 const fullSha=/^[a-f0-9]{40}$/;
@@ -124,6 +125,23 @@ export function releaseClient(address) {
         }));
       }
     }
+    const appIcons=[];
+    if(version.approvedAppIconSha256!==undefined){
+      const hashes=version.approvedAppIconSha256;
+      const names=[...Object.keys(approvedAppIconAssets),'manifest.webmanifest'];
+      if(Object.keys(hashes).length!==names.length)throw new Error('Incomplete app icon manifest.');
+      for(const file of names){
+        if(!/^[a-f0-9]{64}$/.test(hashes[file]??'') || (file in approvedAppIconAssets && hashes[file]!==approvedAppIconAssets[file]))throw new Error('Invalid app icon digest: '+file);
+        const data=Buffer.from(await (await get(file)).arrayBuffer());
+        if(digest(data)!==hashes[file])throw new Error('Published app icon differs: '+file);
+        appIcons.push({file,data});
+      }
+      for(const file of ['favicon.ico','icon-192.png','icon-180.png','manifest.webmanifest']){
+        if(!html.includes('href="'+base.pathname+file+'"')&&!html.includes('href="./'+file+'"'))throw new Error('Missing icon link: '+file);
+      }
+      const webManifest=JSON.parse(appIcons.find(item=>item.file==='manifest.webmanifest').data.toString('utf8'));
+      if(webManifest.name!=='数のトビラ'||webManifest.start_url!=='./'||!['192x192','512x512'].every(size=>webManifest.icons.some(icon=>icon.sizes===size&&icon.src==='icon-'+size.split('x')[0]+'.png')))throw new Error('Invalid web app manifest');
+    }
     let admin;
     if (version.adminSha256 !== undefined) {
       admin = Buffer.from(await (await get('admin/')).arrayBuffer());
@@ -131,7 +149,7 @@ export function releaseClient(address) {
           !admin.toString('utf8').includes('src="' + script + '"') ||
           !js.includes('/kazu-no-tobira/admin')) throw new Error('The admin route differs from the verified build.');
     }
-    return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic};
+    return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons};
   }};
 }
 
