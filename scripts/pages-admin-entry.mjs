@@ -35,8 +35,8 @@ export function writePagesAdminEntry(target, gameOrigin) {
     }
   </style>`;
   const adminHtml=applyPolicy(index, `'self' ${auth}/auth/v1/ ${auth}/functions/v1/question-admin/`);
-  writeFileSync(resolve(target, 'admin/index.html'), adminHtml.replace('</head>', adminScrollStyles + '</head>'));
-  const gameSources = gameOrigin ? "'self' " + new URL(gameOrigin).origin : "'self'";
+  writeFileSync(resolve(target, 'admin/index.html'), adminHtml.replace("connect-src 'self'", "connect-src 'self' " + auth + '/functions/v1/guest-activity').replace('</head>', adminScrollStyles + '</head>'));
+  const gameSources = "'self' " + auth + '/functions/v1/guest-activity' + (gameOrigin ? ' ' + new URL(gameOrigin).origin : '');
   writeFileSync(indexPath, applyPolicy(index, gameSources));
 }
 

@@ -29,6 +29,7 @@ import { readServerEntitlement } from './domain/serverEntitlement';
 import { canPlayWorldStage, progressAfterWorldAnswer, worldStageAction, type PlayMode } from './domain/playMode';
 import { adventureTitles } from './domain/titles';
 import { loadProgress, saveProgress } from './storage';
+import {useGuestActivity} from './domain/guestActivity';
 import { applyNumberPadKey } from './domain/answerInput';
 import { TitleAlbum, WorldChest } from './components/WorldMap780';
 import { WorldMap780, IslandStageMap } from './components/WorldScenes780';
@@ -130,6 +131,19 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
   const viewport = useWindowDimensions().width;
   const wide = !review?.phone && viewport > 800;
+  const activity=useGuestActivity(!review && !__DEV__);
+  const activityRound=useRef<{id:string;complete:boolean}|undefined>(undefined);
+  useEffect(()=>{
+    if(!round){activityRound.current=undefined;return;}
+    const id=round.checkpoint?.id??round.stage.id;
+    if(activityRound.current?.id!==id){
+      activityRound.current={id,complete:false};
+      activity.record('stage_start',id);
+    }
+    if(round.complete&&!activityRound.current.complete){
+      activityRound.current.complete=true;activity.record('stage_complete',id);
+    }
+  },[round,activity.record]);
 
   useEffect(() => {
     if (review || typeof document === 'undefined') return;
@@ -606,6 +620,12 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
                 onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} />
+              {activity.available && <View style={styles.playPanel}>
+                <Text style={styles.explanation}>保護者の方へ：サービス改善のため、ランダムID・アクセス日時・遊んだステージを記録できます。氏名や位置情報は収集しません。記録しなくても遊べます。設定はいつでも変更できます。</Text>
+                <Text style={styles.hintNote}>利用状況の記録：{activity.consent==='yes'?'許可中':activity.consent==='no'?'停止中':'未選択（記録なし）'}</Text>
+                <GameButton label="利用状況の記録を許可する" secondary onPress={()=>activity.choose('yes')}/>
+                <GameButton label="記録しない" secondary onPress={()=>activity.choose('no')}/>
+              </View>}
               {process.env.EXPO_PUBLIC_KAZU_ONLINE_REVIEW === '1' && typeof window !== 'undefined' &&
                 <GameButton label="管理者ログイン" secondary onPress={() => window.location.assign('/kazu-no-tobira/admin/')} />}
             </>

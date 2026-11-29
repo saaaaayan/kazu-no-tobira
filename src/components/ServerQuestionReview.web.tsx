@@ -4,7 +4,7 @@ import { allWorldStages,worldIslands,type WorldStage } from '../domain/worldCata
 import StageProductionDashboard, {type PreviewMode} from './StageProductionDashboard.web';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { rejectReasons, reviewStatusLabels, type ReviewReason, type ReviewStatus } from '../domain/reviewAdmin';
-import { onlineReview, onlineReviewLogin, onlineReviewFetch, clearOnlineSession } from '../domain/onlineReview.web';
+import { onlineReview, onlineReviewLogin, onlineReviewFetch, clearOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
 import { MathText } from './MathText';
 import { QuestionDiagram, WrittenSolution } from './QuestionSupport';
 import { StudyFigureView } from './StudyFigureView';
@@ -113,7 +113,7 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
 }
 
 function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
-  const [section,setSection]=useState<'stages'|'questions'>('stages');
+  const [section,setSection]=useState<'stages'|'questions'|'activity'>('stages');
   const [stageGame,setStageGame]=useState<{stage:WorldStage;questions:BankQuestion[];mode:PreviewMode}>();
   const [listing, setListing] = useState<Listing>();
   const [selection, setSelection] = useState<Record<string, number>>({});
@@ -260,6 +260,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
       onClick={()=>setSection('stages')}>制作状況・ステージ管理</button>
     <button type="button" style={{...button,background:section==='questions'?'#cadbf9':'#f4f7fc'}}
       onClick={()=>setSection('questions')}>全問題の検索・審査</button>
+    {onlineReview && <button type="button" style={{...button,background:section==='activity'?'#cadbf9':'#f4f7fc'}} onClick={()=>setSection('activity')}>利用状況・ゲスト履歴</button>}
     <a href="/kazu-no-tobira/" style={{...button,textDecoration:'none'}}>ゲーム公式サイト</a>
   </nav>;
   if (stageGame || (preview && previewQuestions.length && stage)) return <main style={pageStyle}>
@@ -278,6 +279,11 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
       <ReviewQuestionPreview key={String(previewReset)} stage={stageGame?.stage ?? stage!} phone={phone}
         questions={stageGame?.questions ?? previewQuestions} detailed={detailed} onClose={closePreview}/>
     </div>
+  </main>;
+  if (section==='activity') return <main style={pageStyle}>
+    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 利用状況</h1>
+      <button type="button" style={button} onClick={()=>void onLogout().catch(problem=>setNotice(problem.message))}>ログアウト</button></header>
+    {menu}<GuestActivityPanel/>
   </main>;
   if (section==='stages') return <main style={pageStyle}>
     <header style={{...line,justifyContent:'space-between'}}>
@@ -503,4 +509,33 @@ export default function ServerQuestionReview() {
       <p role="status">{error}</p>
     </form>
   </main>;
+}
+
+type ActivityListing={summary:{guests:number;today_guests:number;today_accesses:number;today_starts:number};rows:{event_id:string;guest_id:string;session_id:string;event_type:string;stage_id:string|null;recorded_at:string}[]};
+function GuestActivityPanel(){
+  const [data,setData]=useState<ActivityListing>();
+  const [notice,setNotice]=useState('');
+  const [epoch,refresh]=useState(0);
+  useEffect(()=>{
+    const c=new AbortController();setNotice('');setData(undefined);
+    void onlineGuestActivityFetch(c.signal).then(async r=>{
+      if(r.status===401||r.status===403){clearOnlineSession();window.dispatchEvent(new Event('review-session-expired'));return;}
+      if(!r.ok)throw new Error('利用状況を取得できませんでした。');
+      const d:ActivityListing=await r.json();if(!c.signal.aborted)setData(d);
+    }).catch(e=>{if(!c.signal.aborted)setNotice(String(e.message??e));});
+    return()=>c.abort();
+  },[epoch]);
+  const labels:Record<string,string>={access:'アクセス',stage_start:'プレイ開始',stage_complete:'プレイ終了'};
+  return <section style={panel}>
+    <p>記録を許可したゲストのみ。人数は端末・ブラウザに保存したランダムID単位です（実人数ではありません）。直近90日、時刻は日本時間。プレイ終了はステージを最後まで進めたことを表します。</p>
+    <button type="button" style={button} onClick={()=>refresh(v=>v+1)}>更新</button>
+    {notice&&<p role="alert">{notice}</p>}
+    {!data&&!notice&&<p>読み込み中…</p>}
+    {data&&<><div style={{...line,margin:'16px 0'}}>
+      {Object.entries({'ゲスト数（90日）':data.summary.guests,'本日のゲスト数':data.summary.today_guests,'本日のアクセス':data.summary.today_accesses,'本日のプレイ開始':data.summary.today_starts}).map(([k,v])=><div key={k} style={{...panel,minWidth:120,margin:0}}><small>{k}</small><h2>{v.toLocaleString('ja-JP')}</h2></div>)}
+    </div><h2>直近200件の履歴</h2>
+    <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['日時（日本時間）','ゲストID','セッションID','操作','ステージ'].map(t=><th key={t} style={{textAlign:'left',padding:8}}>{t}</th>)}</tr></thead>
+    <tbody>{data.rows.map(row=><tr key={row.event_id}>{[new Date(row.recorded_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}),row.guest_id,row.session_id,labels[row.event_type]??row.event_type,row.stage_id??'—'].map((v,i)=><td key={i} style={{padding:8,borderTop:'1px solid #cbd5e1',fontSize:13}}>{v}</td>)}</tr>)}</tbody></table></div>
+    {!data.rows.length&&<p>まだ記録はありません。</p>}</>}
+  </section>;
 }
