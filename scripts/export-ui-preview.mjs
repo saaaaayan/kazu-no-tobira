@@ -139,7 +139,7 @@ else writeFileSync(index,readFileSync(index,'utf8').replace('<head>',
 writeFileSync(resolve(target,'version.json'),JSON.stringify({
   version,profile:'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(bundle),
   publishedBankQuestions:publicBankIds.length*100,bankSha256:bankFiles,
-  responsiveWorldMapSha256,approvedAppIconSha256,approvedEulerHeroSha256:contentDigest(approvedHeroBytes),
+  responsiveWorldMapSha256,approvedEulerHeroSha256:contentDigest(approvedHeroBytes),approvedAppIconSha256,
   wildlifeReviewSha256:contentDigest(readFileSync(resolve(target,'art-review/index.html'))),
   approvedTitleMusicSha256:contentDigest(titleMusic),
   pixelSceneryV2:true,
