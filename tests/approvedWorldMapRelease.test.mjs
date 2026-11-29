@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {verifyResponsiveWorldMap,responsiveWorldMapAssets} from '../scripts/responsive-world-map-assets.mjs';
 import {worldIslands} from '../src/domain/worldCatalog.ts';
 import {approvedWorldMap,approvedWorldMapHotspots,approvedWorldMapAreaNames,
   approvedWorldMapDimensions,approvedWorldMapImageUrl} from '../src/domain/approvedWorldMap.ts';
@@ -121,7 +122,7 @@ test('release pipeline publishes and checks the exact original 2026-11-22 map',(
 });
 
 
-test('both approved 2026-11-24 maps are exact PNGs and have sixteen distinct in-bounds hit targets',()=>{
+test('the approved parchment map has sixteen distinct in-bounds hit targets',()=>{
   assert.equal(responsiveWorldMapForWidth(390),responsiveWorldMaps.mobile);
   assert.equal(responsiveWorldMapForWidth(699),responsiveWorldMaps.mobile);
   assert.equal(responsiveWorldMapForWidth(700),responsiveWorldMaps.pc);
@@ -129,8 +130,10 @@ test('both approved 2026-11-24 maps are exact PNGs and have sixteen distinct in-
   for(const map of Object.values(responsiveWorldMaps)){
     const bytes=read('public/'+map.filename);
     assert.equal(bytes.length,map.bytes);
-    assert.equal(bytes.readUInt32BE(16),map.width);
-    assert.equal(bytes.readUInt32BE(20),map.height);
+    assert.equal(map.width,1672);
+    assert.equal(map.height,941);
+    assert.equal(map.filename,'world-map-20261130.webp');
+    verifyResponsiveWorldMap(bytes,responsiveWorldMapAssets[0]);
     assert.equal(createHash('sha256').update(bytes).digest('hex'),map.sha256);
     assert.ok(responsiveWorldMapImageUrl(map).includes(map.filename));
     assert.equal(map.hotspots.length,16);
@@ -149,17 +152,17 @@ test('both approved 2026-11-24 maps are exact PNGs and have sixteen distinct in-
 
 
 test('all sixteen destinations visibly identify their learning grade or course',()=>{
-  assert.deepEqual(responsiveWorldMapGradeLabels,['幼児','小1','小2','小3','小4','小5','小6','中1','中2','中3','高1','高2','高3','理系大学入試','最難関・数学競技','大学数学・探究']);
+  assert.deepEqual(responsiveWorldMapGradeLabels,['幼児','小1','小2','小3','小4','小5','小6','中1','中2','中3','高1','高2','高3','応用編','挑戦編','探求編']);
   assert.equal(responsiveWorldMapGradeLabels.length,worldIslands.length);
   const ui=read('src/components/WorldScenes780.tsx').toString();
-  assert.ok(ui.includes("testID={'world-map-grade-'+grade.id}"));
   assert.ok(ui.includes('{responsiveWorldMapGradeLabels[index]}'));
-  assert.ok(ui.includes('top:imageHeight*plaqueHeight+1'));
+  assert.ok(ui.includes('height:imageHeight*plaqueHeight,'));
+  assert.ok(!ui.includes('worldMapGradeBadge')); // image already contains all course badges
+  assert.ok(ui.includes('Math.max(960,measuredWidth)'));
   for(const width of [244,320,360,390,600,700,900,1200]){
     const compact=width<700,map=responsiveWorldMapForWidth(width);
     const height=Math.round(width*map.height/map.width);
-    const font=compact?Math.max(10,Math.min(14,Math.round(width/32))):Math.max(10,Math.min(15,Math.round(width/80)));
-    const boxes=map.hotspots.map(p=>({x:width*(p.x-p.width/2),y:height*(p.y-p.height/2),w:Math.max(35,width*p.width),h:Math.max(39,height*p.height+font+7)}));
+    const boxes=map.hotspots.map(p=>({x:width*(p.x-p.width/2),y:height*(p.y-p.height/2),w:width*p.width,h:height*p.height}));
     for(const [i,p] of boxes.entries()){
       assert.ok(p.y+p.h<=height);
       for(let j=0;j<i;j++){const q=boxes[j];assert.ok(p.x+p.w<=q.x||q.x+q.w<=p.x||p.y+p.h<=q.y||q.y+q.h<=p.y,'overlap at '+width+': '+(i+1)+' / '+(j+1));}

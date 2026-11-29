@@ -1,4 +1,4 @@
-import { responsiveWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
+import { responsiveWorldMapAssets,previousResponsiveWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
 import { approvedAppIconAssets, previousApprovedAppIconAssets } from './approved-app-icons.mjs';
 import { createHash } from 'node:crypto';
 
@@ -78,8 +78,9 @@ export function releaseClient(address) {
     const responsiveMaps=[];
     if(version.responsiveWorldMapSha256!==undefined){
       const hashes=version.responsiveWorldMapSha256;
-      if(Object.keys(hashes).length!==responsiveWorldMapAssets.length)throw new Error('Incomplete responsive map manifest.');
-      for(const spec of responsiveWorldMapAssets){
+      const approvedSet=[responsiveWorldMapAssets,previousResponsiveWorldMapAssets].find(set=>Object.keys(hashes).length===set.length && set.every(spec=>hashes[spec.filename]===spec.sha256));
+      if(!approvedSet)throw new Error('Incomplete or unapproved responsive map manifest.');
+      for(const spec of approvedSet){
         if(hashes[spec.filename]!==spec.sha256 || !js.includes(spec.filename))throw new Error('Invalid responsive map manifest or bundle: '+spec.filename);
         const data=verifyResponsiveWorldMap(Buffer.from(await (await get(spec.filename)).arrayBuffer()),spec);
         responsiveMaps.push({file:spec.filename,data});

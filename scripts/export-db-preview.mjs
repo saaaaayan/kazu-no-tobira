@@ -1,3 +1,5 @@
+import { responsiveWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
+import { readFileSync,writeFileSync } from 'node:fs';
 import { installApprovedAppIcons } from './approved-app-icons.mjs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -30,5 +32,8 @@ const run=spawnSync(process.execPath,[cli,'export','--platform',platform,...(pro
   },
 });
 if (run.error) throw run.error;
-if (run.status===0 && production && platform==='web') installApprovedAppIcons(target,'/kazu-no-tobira/');
+if (run.status===0 && platform==='web') {
+  for(const spec of responsiveWorldMapAssets) writeFileSync(resolve(target,spec.filename),verifyResponsiveWorldMap(readFileSync(resolve('public',spec.filename)),spec));
+  if(production) installApprovedAppIcons(target,'/kazu-no-tobira/');
+}
 process.exitCode=run.status ?? 1;
