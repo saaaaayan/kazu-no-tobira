@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { BankQuestion } from '../domain/questionBank';
 import { allWorldStages,worldIslands,type WorldStage } from '../domain/worldCatalog';
 import StageProductionDashboard, {type PreviewMode} from './StageProductionDashboard.web';
+import AdminOverview from './AdminOverview.web';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { rejectReasons, reviewStatusLabels, type ReviewReason, type ReviewStatus } from '../domain/reviewAdmin';
 import { onlineReview, onlineReviewLogin, onlineReviewFetch, clearOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
@@ -113,7 +114,7 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
 }
 
 function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
-  const [section,setSection]=useState<'stages'|'questions'|'activity'>('stages');
+  const [section,setSection]=useState<'overview'|'stages'|'questions'|'activity'>(()=>new URLSearchParams(window.location.search).has('stage')?'stages':'overview');
   const [stageGame,setStageGame]=useState<{stage:WorldStage;questions:BankQuestion[];mode:PreviewMode}>();
   const [listing, setListing] = useState<Listing>();
   const [selection, setSelection] = useState<Record<string, number>>({});
@@ -255,13 +256,15 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     setStageGame({stage,questions,mode});
     setPreviewReset(n=>n+1);
   }
-  const menu=<nav aria-label="管理者メニュー" style={{...line,margin:'12px 0'}}>
+  const menu=<nav aria-label="管理者メニュー" style={{...line,margin:'12px 0',alignItems:'center'}}>
+    <button type="button" style={{...button,background:section==='overview'?'#cadbf9':'#f4f7fc'}} onClick={()=>setSection('overview')}>全体概要</button>
     <button type="button" style={{...button,background:section==='stages'?'#cadbf9':'#f4f7fc'}}
       onClick={()=>setSection('stages')}>制作状況・ステージ管理</button>
     <button type="button" style={{...button,background:section==='questions'?'#cadbf9':'#f4f7fc'}}
       onClick={()=>setSection('questions')}>全問題の検索・審査</button>
     {onlineReview && <button type="button" style={{...button,background:section==='activity'?'#cadbf9':'#f4f7fc'}} onClick={()=>setSection('activity')}>利用状況・ゲスト履歴</button>}
-    <a href="/kazu-no-tobira/" style={{...button,textDecoration:'none'}}>ゲーム公式サイト</a>
+    <a href="/kazu-no-tobira/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>ゲーム本体</a>
+    <a href="https://kazu-no-tobira.pages.dev/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>公式HP</a>
   </nav>;
   if (stageGame || (preview && previewQuestions.length && stage)) return <main style={pageStyle}>
     <h1>子ども向け画面のプレビュー</h1>
@@ -279,6 +282,12 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
       <ReviewQuestionPreview key={String(previewReset)} stage={stageGame?.stage ?? stage!} phone={phone}
         questions={stageGame?.questions ?? previewQuestions} detailed={detailed} onClose={closePreview}/>
     </div>
+  </main>;
+  if (section==='overview') return <main style={pageStyle}>
+    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 管理者ダッシュボード</h1>
+      <button type="button" style={button} onClick={()=>void onLogout().catch(problem=>setNotice(problem.message))}>ログアウト</button></header>
+    {menu}<AdminOverview api={api} online={onlineReview} onOpen={setSection}/>
+    {notice&&<p role="alert">{notice}</p>}
   </main>;
   if (section==='activity') return <main style={pageStyle}>
     <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 利用状況</h1>
