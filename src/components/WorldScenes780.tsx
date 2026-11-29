@@ -68,12 +68,12 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
 }) {
   const [width,setWidth]=useState(0);
   const {width:viewportWidth}=useWindowDimensions();
-  const [zoomed,setZoomed]=useState(false);
+  const [zoomed,setZoomed]=useState(viewportWidth<700);
   const [showIslandList,setShowIslandList]=useState(false);
   const compact=viewportWidth<700;
   const map=responsiveWorldMapForWidth(viewportWidth);
   const measuredWidth=width||Math.min(1200,Math.max(244,viewportWidth-20));
-  const imageWidth=compact&&zoomed?Math.max(600,measuredWidth):measuredWidth;
+  const imageWidth=compact&&zoomed?Math.max(960,measuredWidth):measuredWidth;
   const imageHeight=Math.round(imageWidth*map.height/map.width);
   // Extend just the interactive atlas into the side gutters, not the header.
   // All 16 hitboxes scale with the same measured width; never crop the image.
@@ -105,8 +105,8 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
     </View>
     <View style={styles.worldMapControls}>
       <Text style={styles.hintText}>{compact
-        ? zoomed?'地図を上下左右にスワイプしてね。':'地図を上下にスワイプ。地域をタップして進もう。'
-        : '地図のイラストや地域の名前をクリックして進もう。'}</Text>
+        ? zoomed?'地図を上下左右にスワイプしてね。':'地図を拡大したり、下の一覧から地域を選べるよ。'
+        : '地図の地域名や学年をクリックして進もう。'}</Text>
       {compact&&<Pressable accessibilityRole="button" accessibilityLabel={zoomed?'地図全体を表示する':'地図を拡大する'}
         onPress={()=>setZoomed(value=>!value)} style={styles.mapZoomToggle}>
         <Text style={styles.mapZoomText}>{zoomed?'全体を見る':'拡大して見る'}</Text>
@@ -124,26 +124,19 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
           {worldIslands.map((grade,index)=>{
             const spot=map.hotspots[index];
             const label=islandAction(grade,index);
-            // The user-selected PNG already includes the pixel-art plaques.
-            // Keep the original plaques; add only a small grade/course label below each.
+            // All grade labels are painted into the approved map; hit targets cover both plaques.
             const plaqueWidth=spot.width;
             const plaqueHeight=spot.height;
-            const gradeFontSize=compact?Math.max(10,Math.min(14,Math.round(imageWidth/32))):Math.max(10,Math.min(15,Math.round(imageWidth/80)));
-            const gradeBadgeHeight=gradeFontSize+6;
             return <Pressable key={grade.id} testID={'approved-world-island-'+grade.id}
               accessibilityRole="button"
-              accessibilityLabel={String(index+1).padStart(2,'0')+' '+grade.title+' '+approvedWorldMapAreaNames[index]+'、'+label}
+              accessibilityLabel={String(index+1).padStart(2,'0')+' '+responsiveWorldMapGradeLabels[index]+' '+approvedWorldMapAreaNames[index]+'、'+label}
               onPress={()=>onGrade(grade)}
               style={({pressed})=>[styles.approvedMapTarget,{
                 left:imageWidth*(spot.x-plaqueWidth/2),
                 top:imageHeight*(spot.y-plaqueHeight/2),
                 width:imageWidth*plaqueWidth,
-                height:imageHeight*plaqueHeight+gradeBadgeHeight+1,
-              },pressed&&styles.approvedMapTargetPressed]}>
-              <View pointerEvents="none" accessible={false} style={[styles.worldMapGradePosition,{top:imageHeight*plaqueHeight+1}]}>
-                <Text testID={'world-map-grade-'+grade.id} allowFontScaling={false} style={[styles.worldMapGradeBadge,{fontSize:gradeFontSize,lineHeight:gradeFontSize+2,height:gradeBadgeHeight}]}>{responsiveWorldMapGradeLabels[index]}</Text>
-              </View>
-            </Pressable>;
+                height:imageHeight*plaqueHeight,
+              },pressed&&styles.approvedMapTargetPressed]} />;
           })}
         </View>
       </WorldMapViewport>
@@ -157,10 +150,10 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
       {showIslandList&&<View style={styles.worldListGrid}>
         {worldIslands.map((grade,index)=><Pressable key={grade.id} accessibilityRole="button"
           testID={'world-list-'+grade.id}
-          accessibilityLabel={String(index+1).padStart(2,'0')+' '+grade.title+' '+approvedWorldMapAreaNames[index]}
+          accessibilityLabel={String(index+1).padStart(2,'0')+' '+responsiveWorldMapGradeLabels[index]+' '+approvedWorldMapAreaNames[index]}
           onPress={()=>onGrade(grade)} style={styles.worldListItem}>
           <Text style={styles.worldListItemText}>{String(index+1).padStart(2,'0')}　{approvedWorldMapAreaNames[index]}</Text>
-          <Text style={styles.worldListGradeText}>{grade.title}</Text>
+          <Text style={styles.worldListGradeText}>{responsiveWorldMapGradeLabels[index]}</Text>
         </Pressable>)}
       </View>}
     </View>}
@@ -595,9 +588,7 @@ const styles=StyleSheet.create({
   mapZoomToggle:{paddingVertical:9,paddingHorizontal:11,minHeight:39,borderRadius:10,backgroundColor:'#e7e6db',
     borderWidth:1,borderColor:'#a3afad'},
   mapZoomText:{color:'#30516a',fontWeight:'900',fontSize:12},
-  approvedMapTarget:{position:'absolute',borderRadius:10,minWidth:35,minHeight:39},
-  worldMapGradePosition:{position:'absolute',left:0,right:0,alignItems:'center'},
-  worldMapGradeBadge:{backgroundColor:'#173c35',color:'#f1dfad',borderColor:'#c6ae76',borderWidth:1,borderRadius:4,paddingHorizontal:5,fontWeight:'800',textAlign:'center',includeFontPadding:false},
+  approvedMapTarget:{position:'absolute',borderRadius:10},
   approvedMapTargetPressed:{backgroundColor:'rgba(244,236,206,.25)',borderWidth:2,borderColor:'#eadbbd'},
   mobileWorldList:{gap:8},
   worldListToggle:{padding:12,minHeight:44,backgroundColor:'#e4e9e9',borderRadius:10,alignItems:'center'},

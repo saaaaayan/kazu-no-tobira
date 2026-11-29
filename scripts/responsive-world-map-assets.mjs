@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync,readFileSync,writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-export const responsiveWorldMapAssets = [
+export const previousResponsiveWorldMapAssets = [
   {
     "key": "pc",
     "filename": "world-map-pc-20261124.png",
@@ -21,13 +21,20 @@ export const responsiveWorldMapAssets = [
     "chunks": 6
   }
 ];
+export const responsiveWorldMapAssets = [{"filename":"world-map-20261130.webp","width":1672,"height":941,"bytes":621900,"sha256":"ab21fe31b4a688c88cfc491bf9633054e8d665d4071210185eba35cee8717b95"}];
 export function verifyResponsiveWorldMap(bytes,spec) {
+  if(spec.filename.endsWith('.webp')) {
+    if(bytes.length!==spec.bytes || bytes.toString('ascii',0,4)!=='RIFF' || bytes.toString('ascii',8,16)!=='WEBPVP8 ' || bytes.readUInt32LE(4)+8!==bytes.length || bytes.subarray(23,26).toString('hex')!=='9d012a' || (bytes.readUInt16LE(26)&0x3fff)!==spec.width || (bytes.readUInt16LE(28)&0x3fff)!==spec.height || createHash('sha256').update(bytes).digest('hex')!==spec.sha256)
+      throw new Error('Approved parchment map differs from source: '+spec.filename);
+    return bytes;
+  }
   if(bytes.length!==spec.bytes || bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a' || bytes.readUInt32BE(16)!==spec.width || bytes.readUInt32BE(20)!==spec.height || createHash('sha256').update(bytes).digest('hex')!==spec.sha256)
     throw new Error('Approved responsive world map differs from source: '+spec.filename);
   return bytes;
 }
 export function materializeResponsiveWorldMaps(root) {
-  for(const spec of responsiveWorldMapAssets) {
+  for(const spec of responsiveWorldMapAssets) verifyResponsiveWorldMap(readFileSync(resolve(root,'public',spec.filename)),spec);
+  for(const spec of previousResponsiveWorldMapAssets) {
     const target=resolve(root,'public',spec.filename);
     if(existsSync(target)) {try {verifyResponsiveWorldMap(readFileSync(target),spec);continue;} catch {}}
     const parts=Array.from({length:spec.chunks},(_,i)=>readFileSync(resolve(root,'assets/world-map-responsive-20261124',spec.key,'part'+String(i).padStart(2,'0')+'.bin')));
