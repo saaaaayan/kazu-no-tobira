@@ -129,7 +129,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   const [mapStageOffset, setMapStageOffset] = useState<number | undefined>();
   const [scrollViewportHeight, setScrollViewportHeight] = useState(0);
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
-  const viewport = useWindowDimensions().width;
+  const {width:viewport,height:viewportHeight}=useWindowDimensions();
   const wide = !review?.phone && viewport > 800;
   const activity=useGuestActivity(!review && !__DEV__);
   const activityRound=useRef<{id:string;complete:boolean}|undefined>(undefined);
@@ -582,6 +582,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   const standardIslandMapFirst = !round && screen === 'island' && isStandardPixelIsland(grade.id);
   const compactHome = viewport <= 600 && screen === 'home' && !round;
   const compactQuestion = Boolean(round && question && !round.complete);
+  const tightQuestion = compactQuestion && (review?.phone || viewport<=600 || viewportHeight<=720);
+  const redundantChoicePrompt = Boolean(question?.type==='choice' && /^(こたえの\s*ボタンを\s*おしてね|こたえを\s*えらんでね|すうじを\s*さわってね)[。！!]?$/u.test(question.prompt?.trim()??''));
   const standardIslandChildView = compactQuestion || preschoolChildView || standardIslandMapFirst ||
     Boolean(!review && round?.stage.gradeId === 'e1');
 
@@ -663,7 +665,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
               onChallenge={canChallenge ? () => start(lessonStage) : undefined}/>}
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel]}>
-              <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack]}>
+              <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,tightQuestion&&styles.tightBack]}>
                 <Text style={styles.backText}>{review ? '‹ 審査に戻る' : '‹ '+grade.island+'のマップへ'}</Text>
               </Pressable>
               {round.complete ? (
@@ -691,20 +693,20 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                 </View>
               ) : (
                 <View style={[styles.questionFlow,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
-                  <View style={[styles.questionPanel,styles.compactQuestionPanel,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
+                  <View style={[styles.questionPanel,styles.compactQuestionPanel,tightQuestion&&styles.tightQuestionPanel,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
                       <Text style={styles.stageTitle}>{round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)}</Text>
                       <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>
                     </View>
-                    <Text style={styles.stageCategory}>{round.checkpoint
+                    {!tightQuestion && <Text style={styles.stageCategory}>{round.checkpoint
                       ? '学習範囲：直前の冒険5ステージ'
                       : '単元・カテゴリ：'+(uiPreview && gradeOnePreviewStageInfo(round.stage)?.unit ||
-                          stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))}</Text>
+                          stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))}</Text>}
                     <MagicMeter results={round.results} total={round.problems.length} dense/>
                     <CompanionMoment compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>
-                    {!countingGuide && <Text style={styles.difficulty}>{round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][bankQuestion.difficulty - 1]
+                    {!tightQuestion && !countingGuide && <Text style={styles.difficulty}>{round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][bankQuestion.difficulty - 1]
                       : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう'}</Text>}
                     {preschoolStage && bankQuestion?.preschoolTwoRules && !round.feedback && (
                       <View testID="preschool-two-rule-conditions" style={styles.preschoolRulesPanel}>
@@ -723,7 +725,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                             : styles.preschoolSequenceInstruction}/>
                         ))}
                       </View>
-                    ) : <MathText style={styles.questionText} value={question.question}/>}
+                    ) : <MathText style={[styles.questionText,tightQuestion&&styles.tightQuestionText]} value={question.question}/>}
                     {numeralGuide && bankQuestion?.preschoolNumeral!==undefined && !round.feedback && (
                       <View testID="preschool-numeral-target" style={styles.preschoolNumeralTarget}>
                         <Text style={styles.preschoolNumeralTargetText}>{bankQuestion.preschoolNumeral}</Text>
@@ -742,7 +744,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                     {diagram && !round.feedback && (
                       <QuestionDiagram diagram={diagram} phase={round.hintLevel ? 'hint' : 'question'} />
                     )}
-                    <MathText style={styles.prompt} value={question.prompt}/>
+                    {!(tightQuestion && redundantChoicePrompt && (countingGuide||numeralGuide||inlineChoice) && !pictureMatching) && <MathText style={styles.prompt} value={question.prompt}/>}
                     {traceActivity && bankQuestion?.preschoolTrace && <PreschoolTracePad key={question.id}
                       digit={bankQuestion.preschoolTrace} disabled={saving} autoGrade={autoTraceEnabled}
                       onChange={value=>{
@@ -759,7 +761,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                       }}/>}
                     {countingGuide && !round.feedback && (
                       <View style={styles.preschoolAnswerSection}>
-                        <Text style={styles.preschoolInstruction}>すうじを さわってね</Text>
+                        <Text style={[styles.preschoolInstruction,tightQuestion&&styles.tightInstruction]}>すうじを さわってね</Text>
                         <View style={styles.preschoolNumberRow}>
                           {question.choices?.map(option => (
                             <Pressable key={option} testID={'preschool-answer-'+option}
@@ -768,8 +770,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                               accessibilityHint="さわると こたえあわせを するよ"
                               accessibilityState={{disabled:saving}}
                               disabled={saving} onPress={()=>void submit(option)}
-                              style={({pressed})=>[styles.preschoolNumberButton,pressed&&styles.dim]}>
-                              <Text style={styles.preschoolNumberText}>{option}</Text>
+                              style={({pressed})=>[styles.preschoolNumberButton,tightQuestion&&styles.tightChoiceButton,pressed&&styles.dim]}>
+                              <Text style={[styles.preschoolNumberText,tightQuestion&&styles.tightNumberText]}>{option}</Text>
                             </Pressable>
                           ))}
                         </View>
@@ -780,8 +782,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                         ))}
                         {(round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
                           <Pressable accessibilityRole="button" disabled={saving}
-                            onPress={showHint} style={styles.preschoolHintButton}>
-                            <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
+                            onPress={showHint} style={[styles.preschoolHintButton,tightQuestion&&styles.tightHintButton]}>
+                            <Text style={[styles.preschoolHintButtonText,tightQuestion&&styles.tightHintText]}>💡 ヒントを みる</Text>
                           </Pressable>
                         )}
                         {!!message && <Text accessibilityLiveRegion="polite" style={styles.preschoolError}>{message}</Text>}
@@ -800,8 +802,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                         ))}
                         {round.hintLevel<hints.length && (
                           <Pressable accessibilityRole="button" disabled={saving}
-                            onPress={showHint} style={styles.preschoolHintButton}>
-                            <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
+                            onPress={showHint} style={[styles.preschoolHintButton,tightQuestion&&styles.tightHintButton]}>
+                            <Text style={[styles.preschoolHintButtonText,tightQuestion&&styles.tightHintText]}>💡 ヒントを みる</Text>
                           </Pressable>
                         )}
                         {!!message && <Text accessibilityLiveRegion="polite"
@@ -810,7 +812,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                     )}
                     {numeralGuide && !pictureMatching && !round.feedback && (
                       <View testID="preschool-numeral-choice-panel" style={styles.preschoolNumeralAnswerSection}>
-                        <Text style={styles.preschoolInstruction}>こたえを ひとつ さわってね</Text>
+                        <Text style={[styles.preschoolInstruction,tightQuestion&&styles.tightInstruction]}>こたえを ひとつ さわってね</Text>
                         <View style={styles.preschoolNumeralChoices}>
                           {question.choices?.map(option=>(
                             <Pressable key={option} testID={'preschool-numeral-choice-'+option}
@@ -818,9 +820,9 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                               accessibilityHint="さわると こたえあわせを するよ"
                               accessibilityState={{disabled:saving}}
                               disabled={saving} onPress={()=>void submit(option)}
-                              style={({pressed})=>[styles.preschoolNumeralOption,(saving||pressed)&&styles.dim]}>
+                              style={({pressed})=>[styles.preschoolNumeralOption,tightQuestion&&styles.tightChoiceButton,(saving||pressed)&&styles.dim]}>
                               <Text numberOfLines={2} adjustsFontSizeToFit
-                                style={[styles.preschoolNumeralOptionText,option.length>8&&styles.preschoolNumeralOptionTextLong]}>
+                                style={[styles.preschoolNumeralOptionText,tightQuestion&&styles.tightNumberText,option.length>8&&styles.preschoolNumeralOptionTextLong]}>
                                 {option}
                               </Text>
                             </Pressable>
@@ -833,8 +835,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                         ))}
                         {round.hintLevel<hints.length && (
                           <Pressable accessibilityRole="button" disabled={saving}
-                            onPress={showHint} style={styles.preschoolHintButton}>
-                            <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
+                            onPress={showHint} style={[styles.preschoolHintButton,tightQuestion&&styles.tightHintButton]}>
+                            <Text style={[styles.preschoolHintButtonText,tightQuestion&&styles.tightHintText]}>💡 ヒントを みる</Text>
                           </Pressable>
                         )}
                         {!!message && <Text accessibilityLiveRegion="polite" style={styles.preschoolError}>{message}</Text>}
@@ -852,8 +854,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                         ))}
                         {round.hintLevel<hints.length && (
                           <Pressable accessibilityRole="button" disabled={saving}
-                            onPress={showHint} style={styles.preschoolHintButton}>
-                            <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
+                            onPress={showHint} style={[styles.preschoolHintButton,tightQuestion&&styles.tightHintButton]}>
+                            <Text style={[styles.preschoolHintButtonText,tightQuestion&&styles.tightHintText]}>💡 ヒントを みる</Text>
                           </Pressable>
                         )}
                         {!!message && <Text accessibilityLiveRegion="polite"
@@ -862,7 +864,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                     )}
                     {inlineChoice && !round.feedback && (
                       <View testID="kazu-inline-choice-panel" style={styles.preschoolAnswerSection}>
-                        <Text style={styles.preschoolInstruction}>
+                        <Text style={[styles.preschoolInstruction,tightQuestion&&styles.tightInstruction]}>
                           {question.choices?.every(option=>/^\d+$/u.test(option)) ? 'すうじを さわってね' : 'こたえを さわってね'}
                         </Text>
                         <View style={[styles.preschoolNumberRow,styles.inlineChoiceRow]}>
@@ -872,7 +874,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                               accessibilityHint="さわると こたえあわせを するよ"
                               accessibilityState={{disabled:saving}}
                               disabled={saving} onPress={()=>void submit(option)}
-                              style={({pressed})=>[styles.preschoolNumberButton,styles.inlineChoiceButton,
+                              style={({pressed})=>[styles.preschoolNumberButton,styles.inlineChoiceButton,tightQuestion&&styles.tightChoiceButton,
                                 question.choices && question.choices.length>3 && styles.inlineChoiceWrap,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
@@ -883,7 +885,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                                   <Text style={styles.verticalPictureChoiceName}>{option}</Text>
                                 </View>
                               ) : (
-                                <MathText value={option} style={[styles.preschoolNumberText,
+                                <MathText value={option} style={[styles.preschoolNumberText,tightQuestion&&styles.tightNumberText,
                                   option.length>2&&styles.inlineChoiceMedium,
                                   option.length>5&&styles.inlineChoiceLong,
                                   option.length>9&&styles.inlineChoiceVeryLong,
@@ -900,8 +902,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                         ))}
                         {(round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
                           <Pressable accessibilityRole="button" disabled={saving}
-                            onPress={showHint} style={styles.preschoolHintButton}>
-                            <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
+                            onPress={showHint} style={[styles.preschoolHintButton,tightQuestion&&styles.tightHintButton]}>
+                            <Text style={[styles.preschoolHintButtonText,tightQuestion&&styles.tightHintText]}>💡 ヒントを みる</Text>
                           </Pressable>
                         )}
                         {!!message && <Text accessibilityLiveRegion="polite" style={styles.preschoolError}>{message}</Text>}
@@ -1103,6 +1105,14 @@ const styles = StyleSheet.create({
   feedbackColumns: {flexDirection:'row',alignItems:'flex-start'},
   feedbackColumn: {flex:1,minWidth:0},
   compactQuestionPanel: {padding:10,gap:5,borderRadius:13},
+  tightQuestionPanel: {padding:8,gap:4},
+  tightBack: {minHeight:36},
+  tightQuestionText: {fontSize:23,lineHeight:31},
+  tightInstruction: {fontSize:16,lineHeight:22},
+  tightChoiceButton: {minHeight:60,paddingVertical:5},
+  tightNumberText: {fontSize:32},
+  tightHintButton: {minHeight:44,paddingHorizontal:16},
+  tightHintText: {fontSize:16},
   feedbackWork: {flexDirection:'column',alignItems:'stretch',gap:6},
   feedbackAnswerFull: {width:'100%',alignSelf:'stretch'},
   compactAnswerArea: {padding:8,gap:6},

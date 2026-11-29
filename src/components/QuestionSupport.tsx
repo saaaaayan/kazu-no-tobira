@@ -134,6 +134,8 @@ function CountingBoard({ diagram, phase }: {
 }
 
 export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phase: 'question' | 'hint' | 'solution' }) {
+  const {width,height}=useWindowDimensions();
+  const compact=width<=600||height<=720;
   if (diagram.kind === 'gradeOneNumberLine') {
     const values=Array.from({length:(diagram.end-diagram.start)/diagram.step+1},
       (_,i)=>diagram.start+i*diagram.step);
@@ -197,29 +199,29 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
     const remaining=diagram.total-diagram.placedLeft;
     const solved=phase==='solution';
     const toys=(count:number)=>Array.from({length:count},(_,i)=>(
-      <Text key={i} style={styles.splitToy}>{toy}</Text>
+      <Text key={i} style={[styles.splitToy,compact&&styles.splitToyCompact]}>{toy}</Text>
     ));
     return <View testID="preschool-missing-part-scene"
-      style={styles.splitScene}>
-      <View style={styles.splitWhole} testID="preschool-split-whole"
+      style={[styles.splitScene,compact&&styles.splitSceneCompact]}>
+      <View style={[styles.splitWhole,compact&&styles.splitWholeCompact]} testID="preschool-split-whole"
         accessibilityLabel={'さいしょは '+diagram.total+'こ'}>
-        <Text style={styles.splitHeading}>① さいしょ　ぜんぶで {diagram.total}こ</Text>
-        <View style={styles.splitTokens}>{toys(diagram.total)}</View>
+        <Text style={[styles.splitHeading,compact&&styles.splitHeadingCompact]}>① さいしょ　ぜんぶで {diagram.total}こ</Text>
+        <View style={[styles.splitTokens,compact&&styles.splitTokensCompact]}>{toys(diagram.total)}</View>
       </View>
-      <Text style={styles.splitArrow}>↓ はこに わける ↓</Text>
-      <Text style={styles.splitHeading}>② わけた あと</Text>
-      <View style={styles.splitBoxes}>
-        <View testID="preschool-split-left-box" style={styles.splitBox}
+      <Text style={[styles.splitArrow,compact&&styles.splitArrowCompact]}>↓ はこに わける ↓</Text>
+      <Text style={[styles.splitHeading,compact&&styles.splitHeadingCompact]}>② わけた あと</Text>
+      <View style={[styles.splitBoxes,compact&&styles.splitBoxesCompact]}>
+        <View testID="preschool-split-left-box" style={[styles.splitBox,compact&&styles.splitBoxCompact]}
           accessible accessibilityLabel={'ひだりの はこに '+diagram.placedLeft+'こ'}>
-          <Text style={styles.splitBoxLabel}>ひだりの はこ</Text>
-          <View style={styles.splitTokens}>{toys(diagram.placedLeft)}</View>
+          <Text style={[styles.splitBoxLabel,compact&&styles.splitBoxLabelCompact]}>ひだりの はこ</Text>
+          <View style={[styles.splitTokens,compact&&styles.splitTokensCompact]}>{toys(diagram.placedLeft)}</View>
         </View>
-        <View testID="preschool-split-hidden-right-box" style={styles.splitBox}
+        <View testID="preschool-split-hidden-right-box" style={[styles.splitBox,compact&&styles.splitBoxCompact]}
           accessible accessibilityLabel={solved?'みぎの はこに '+remaining+'こ':'みぎの はこは いくつかな'}>
-          <Text style={styles.splitBoxLabel}>みぎの はこ</Text>
+          <Text style={[styles.splitBoxLabel,compact&&styles.splitBoxLabelCompact]}>みぎの はこ</Text>
           {solved
-            ? <View style={styles.splitTokens}>{toys(remaining)}</View>
-            : <Text style={styles.splitUnknown}>？</Text>}
+            ? <View style={[styles.splitTokens,compact&&styles.splitTokensCompact]}>{toys(remaining)}</View>
+            : <Text style={[styles.splitUnknown,compact&&styles.splitUnknownCompact]}>？</Text>}
         </View>
       </View>
     </View>;
@@ -400,6 +402,16 @@ const styles = StyleSheet.create({
   gradeOneGraphLabel:{width:70,fontSize:18,fontWeight:'900',color:'#233f68'},
   gradeOneGraphPictures:{flexDirection:'row',flexWrap:'wrap',gap:7,flex:1},
   gradeOneGraphIcon:{fontSize:30,lineHeight:39},
+  splitSceneCompact:{padding:6,gap:3,borderRadius:9},
+  splitWholeCompact:{padding:5,gap:2},
+  splitHeadingCompact:{fontSize:15,lineHeight:20},
+  splitTokensCompact:{minHeight:30,gap:3},
+  splitToyCompact:{fontSize:24,lineHeight:30},
+  splitArrowCompact:{fontSize:14,lineHeight:18},
+  splitBoxesCompact:{gap:6},
+  splitBoxCompact:{minHeight:64,padding:5,gap:2},
+  splitBoxLabelCompact:{fontSize:14,lineHeight:19},
+  splitUnknownCompact:{fontSize:30,lineHeight:34},
   splitScene:{width:'100%',padding:12,borderRadius:14,backgroundColor:'#edf4ff',gap:8},
   splitWhole:{gap:6,alignItems:'center',padding:10,borderRadius:11,backgroundColor:'#fff9e9'},
   splitHeading:{fontSize:18,fontWeight:'900',color:'#243f6b',textAlign:'center'},
