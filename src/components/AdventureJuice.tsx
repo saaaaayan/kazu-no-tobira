@@ -5,18 +5,18 @@ import { consecutiveCorrect } from '../domain/rewards';
 
 type AnswerFeedback = 'correct' | 'incorrect';
 
-export function MagicMeter({ results, total }: { results: readonly AnswerFeedback[]; total: number }) {
+export function MagicMeter({ results, total, dense=false }: { results: readonly AnswerFeedback[]; total: number; dense?: boolean }) {
   const light = results.filter(result => result === 'correct').length;
   return (
-    <View style={styles.meter} accessible accessibilityLabel={`まほうのひかり ${light}こ、ぜんぶで ${total}こ`}>
+    <View style={[styles.meter,dense&&styles.meterDense]} accessible accessibilityLabel={`まほうのひかり ${light}こ、ぜんぶで ${total}こ`}>
       <View style={styles.meterHeader}>
         <Text style={styles.meterTitle}>✦ まほうの ひかり</Text>
         <Text style={styles.meterCount}>{light} / {total}</Text>
       </View>
       <View style={styles.meterCells}>
         {Array.from({ length: total }, (_, i) => (
-          <View key={i} style={[styles.meterCell, i < light && styles.meterFilled]}>
-            <Text style={[styles.meterStar, i < light && styles.meterStarFilled]}>{i < light ? '✦' : '·'}</Text>
+          <View key={i} style={[styles.meterCell, i < light && styles.meterFilled,dense&&styles.meterCellDense]}>
+            <Text style={[styles.meterStar, i < light && styles.meterStarFilled,dense&&styles.meterStarDense]}>{i < light ? '✦' : '·'}</Text>
           </View>
         ))}
       </View>
@@ -99,6 +99,9 @@ export function SparkleBurst({ big = false }: { big?: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  meterDense: {gap:2,paddingTop:0,paddingBottom:0},
+  meterCellDense: {height:15,borderRadius:4},
+  meterStarDense: {fontSize:12,lineHeight:13},
   meter: { gap: 5, paddingTop: 6, paddingBottom: 3 },
   meterHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   meterTitle: { color: '#ffe2a3', fontWeight: '900', fontSize: 14 },

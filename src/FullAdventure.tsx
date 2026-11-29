@@ -581,14 +581,15 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   const preschoolChildView = preschoolMapFirst || Boolean(!review && round?.stage.gradeId === 'preschool');
   const standardIslandMapFirst = !round && screen === 'island' && isStandardPixelIsland(grade.id);
   const compactHome = viewport <= 600 && screen === 'home' && !round;
-  const standardIslandChildView = preschoolChildView || standardIslandMapFirst ||
+  const compactQuestion = Boolean(round && question && !round.complete);
+  const standardIslandChildView = compactQuestion || preschoolChildView || standardIslandMapFirst ||
     Boolean(!review && round?.stage.gradeId === 'e1');
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" scrollEnabled={!round||!drawing}
+      <ScrollView ref={scroll} style={styles.scrollViewport} keyboardShouldPersistTaps="handled" scrollEnabled={!round||!drawing}
         onLayout={event=>setScrollViewportHeight(event.nativeEvent.layout.height)}
-        contentContainerStyle={[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll]}>
+        contentContainerStyle={[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll,compactQuestion && styles.questionScroll]}>
         <View pointerEvents={loadingRound ? 'none' : 'auto'} accessibilityState={{ busy: loadingRound }}
           style={[styles.shell,standardIslandMapFirst&&styles.preschoolShell,round && !round.complete && styles.playShell,screen==='world' && !round && styles.worldMapSlightlyWider,compactHome && styles.portraitHomeShell]}>
           {!round && screen !== 'lesson' && screen !== 'study-plan' && !standardIslandMapFirst && <VersionNotice/>}
@@ -661,8 +662,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
               practice={testing} busy={saving} error={lessonError} onChange={updateLesson} onBack={goToIsland}
               onChallenge={canChallenge ? () => start(lessonStage) : undefined}/>}
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
-            <View style={styles.playPanel}>
-              <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={styles.back}>
+            <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel]}>
+              <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack]}>
                 <Text style={styles.backText}>{review ? '‹ 審査に戻る' : '‹ '+grade.island+'のマップへ'}</Text>
               </Pressable>
               {round.complete ? (
@@ -689,8 +690,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                   <GameButton label={review ? '審査に戻る' : specialRound && round.live?.mode!=='checkpoint'?'学習画面へ':'島のマップへ'} onPress={goToIsland}/>
                 </View>
               ) : (
-                <>
-                  <View style={styles.questionPanel}>
+                <View style={[styles.questionFlow,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
+                  <View style={[styles.questionPanel,styles.compactQuestionPanel,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
                       <Text style={styles.stageTitle}>{round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)}</Text>
                       <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>
@@ -699,8 +700,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                       ? '学習範囲：直前の冒険5ステージ'
                       : '単元・カテゴリ：'+(uiPreview && gradeOnePreviewStageInfo(round.stage)?.unit ||
                           stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))}</Text>
-                    <MagicMeter results={round.results} total={round.problems.length}/>
-                    <CompanionMoment compact onDark
+                    <MagicMeter results={round.results} total={round.problems.length} dense/>
+                    <CompanionMoment compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>
                     {!countingGuide && <Text style={styles.difficulty}>{round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][bankQuestion.difficulty - 1]
@@ -909,18 +910,18 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                   </View>
                   {((!countingGuide && !numeralGuide && !inlineChoice && !sequenceFill) || round.feedback) && <View testID={choiceFeedback?'choice-feedback-centered':undefined}
                     style={[styles.workArea,wide&&!countingGuide&&!numeralGuide&&question.type!=='choice'&&styles.workWide,
-                      choiceFeedback&&styles.choiceFeedbackWork]}>
+                      choiceFeedback&&styles.choiceFeedbackWork,round.feedback&&styles.feedbackWork,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={[styles.answerArea,
                       wide&&!countingGuide&&!numeralGuide&&question.type!=='choice'&&styles.answerWide,
-                      choiceFeedback&&styles.choiceFeedbackArea]}>
+                      choiceFeedback&&styles.choiceFeedbackArea,round.feedback&&styles.feedbackAnswerFull,styles.compactAnswerArea]}>
                       {round.feedback ? (
                         <>
                           <View accessibilityLiveRegion="polite" style={[styles.feedbackBox,
                             choiceFeedback&&styles.choiceFeedbackBox,
-                            round.feedback==='incorrect'&&styles.wrongBox]}>
+                            round.feedback==='incorrect'&&styles.wrongBox,styles.compactFeedbackBox]}>
                             {round.feedback==='correct' && <SparkleBurst/>}
                             <View style={styles.feedbackTop}>
-                              <Text style={[styles.feedbackMark,round.feedback==='incorrect'&&styles.wrongMark]}>{round.feedback==='correct'?'〇':'✕'}</Text>
+                              <Text style={[styles.feedbackMark,round.feedback==='incorrect'&&styles.wrongMark,styles.compactFeedbackMark]}>{round.feedback==='correct'?'〇':'✕'}</Text>
                               <View style={styles.feedbackHeading}>
                                 <Text style={[styles.feedbackTitle,round.feedback==='incorrect'&&styles.wrongTitle]}>
                                   {round.feedback==='correct'?'せいかい！':'ちがうよ'}
@@ -961,7 +962,6 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                             </>}
                           </View>
                           {round.feedback==='correct'&&<ComboBadge results={round.results}/>}
-                          <GameButton gold label={round.index+1===round.problems.length?'けっかを みる':'つぎの もんだいへ'} onPress={advance}/>
                         </>
                       ) : (
                         <>
@@ -1043,20 +1043,36 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                             </Pressable>
                           )}
                           {!!message&&<Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text>}
-                          {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton label={saving?'きろくしているよ…':'こたえあわせ'} onPress={()=>void submit()}
-                            disabled={saving||(traceActivity&&answer!=='できた')||(shownMode==='handwriting'&&(blocked||drawing))}/>}
                         </>
                       )}
                     </View>
                     {!countingGuide && !numeralGuide && !bankQuestion?.preschoolTrace && question.type!=='choice' &&
-                      <CalculationMemo key={question.id} onDrawingChange={setDrawing}/>}
+                      <CalculationMemo key={question.id} onDrawingChange={setDrawing} collapsedByDefault={!wide||Boolean(round.feedback)}/>}
                   </View>}
-                </>
+                </View>
               )}
             </View>
           )}
         </View>
       </ScrollView>
+      {round && question && !round.complete && (isolated || canAccessStage(access,round.stage)) &&
+        (round.feedback || (!countingGuide && !numeralGuide && !inlineChoice && !sequenceFill && !autoTraceEnabled && !autoGradePreschoolChoice)) && (
+        <View testID="question-action-dock" style={styles.actionDock}>
+          <View style={styles.actionDockInner}>
+            {round.feedback ? <>
+              <Text style={[styles.dockStatus,round.feedback==='incorrect'&&styles.dockWrong]}>
+                {round.feedback==='correct'?'〇 せいかい！':'✕ ちがうよ'}
+              </Text>
+              <View style={styles.dockButton}>
+                <GameButton gold label={round.index+1===round.problems.length?'けっかを みる':'つぎの もんだいへ'} onPress={advance}/>
+              </View>
+            </> : <View style={styles.dockButton}>
+              {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton label={saving?'きろくしているよ…':'こたえあわせ'} onPress={()=>void submit()}
+                disabled={saving||(traceActivity&&answer!=='できた')||(shownMode==='handwriting'&&(blocked||drawing))}/>}
+            </View>}
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -1079,6 +1095,24 @@ export function ReviewQuestionPreview(props: ReviewPreview) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#f0edf6' },
+  scrollViewport: {flex:1,minHeight:0},
+  questionScroll: {padding:6,paddingBottom:8},
+  compactPlayPanel: {padding:8,gap:6,borderRadius:14},
+  compactBack: {minHeight:40,paddingVertical:2},
+  questionFlow: {gap:8},
+  feedbackColumns: {flexDirection:'row',alignItems:'flex-start'},
+  feedbackColumn: {flex:1,minWidth:0},
+  compactQuestionPanel: {padding:10,gap:5,borderRadius:13},
+  feedbackWork: {flexDirection:'column',alignItems:'stretch',gap:6},
+  feedbackAnswerFull: {width:'100%',alignSelf:'stretch'},
+  compactAnswerArea: {padding:8,gap:6},
+  compactFeedbackBox: {padding:10,gap:6,borderRadius:13},
+  compactFeedbackMark: {fontSize:40,lineHeight:46},
+  actionDock: {flexShrink:0,backgroundColor:'#fffdf7',borderTopWidth:1,borderColor:'#d5cce5',paddingHorizontal:10,paddingVertical:6},
+  actionDockInner: {width:'100%',maxWidth:1090,alignSelf:'center',flexDirection:'row',alignItems:'center',gap:8},
+  dockStatus: {color:'#236d58',fontWeight:'900',fontSize:15,flexShrink:1},
+  dockWrong: {color:'#b02f44'},
+  dockButton: {flex:1,minWidth:0},
   scroll: { flexGrow: 1, padding: 14, paddingBottom: 55 },
   portraitHomeScroll: { padding: 6, paddingBottom: 6, backgroundColor:'#0c2140' },
   portraitHomeShell: { flexGrow:1, gap:6 },

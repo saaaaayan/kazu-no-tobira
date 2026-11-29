@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { clearInk, commitInk, emptyInkHistory, eraseStrokes, normalizePoint, toPixels, undoInk,
@@ -9,7 +9,9 @@ type Gesture =
   | { mode: 'pen'; points: Point[] }
   | { mode: 'eraser'; drawing: Drawing; last: Point };
 
-export default function CalculationMemo({ onDrawingChange }: { onDrawingChange: (active: boolean) => void }) {
+export default function CalculationMemo({ onDrawingChange, collapsedByDefault=false }: { onDrawingChange: (active: boolean) => void; collapsedByDefault?:boolean }) {
+  const [collapsed,setCollapsed]=useState(collapsedByDefault);
+  useEffect(()=>{setCollapsed(collapsedByDefault);},[collapsedByDefault]);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [history, setHistory] = useState(emptyInkHistory);
   const [preview, setPreview] = useState<Drawing>();
@@ -67,7 +69,11 @@ export default function CalculationMemo({ onDrawingChange }: { onDrawingChange: 
   const drawing = preview ?? history.drawing;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card,collapsed&&styles.collapsedCard]}>
+      <Pressable accessibilityRole="button" accessibilityState={{expanded:!collapsed,disabled:!!preview}} disabled={!!preview} onPress={()=>setCollapsed(v=>!v)} style={styles.memoToggle}>
+        <Text style={styles.toolText}>{collapsed?'＋ けいさんメモを ひらく':'− けいさんメモを とじる'}</Text>
+      </Pressable>
+      <View style={collapsed?styles.hidden:styles.memoBody}>
       <View style={styles.header}>
         <View style={styles.label}>
           <Text accessibilityRole="header" style={styles.title}>けいさんメモ</Text>
@@ -101,6 +107,7 @@ export default function CalculationMemo({ onDrawingChange }: { onDrawingChange: 
           )}
         </InkSurface>
       </View>
+      </View>
     </View>
   );
 }
@@ -118,7 +125,11 @@ function Tool({ label, accessibleLabel, selected, disabled = false, onPress }: {
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, minWidth: 0, gap: 12, backgroundColor: '#f4f3fb', padding: 14, borderRadius: 18 },
+  card: { flex: 1, minWidth: 0, gap: 7, backgroundColor: '#f4f3fb', padding: 8, borderRadius: 12 },
+  collapsedCard: {flexGrow:0},
+  memoToggle: {minHeight:44,justifyContent:'center',paddingHorizontal:10,backgroundColor:'#e6e4f4',borderRadius:8},
+  hidden: {display:'none'},
+  memoBody: {flex:1,gap:8},
   header: { gap: 10 },
   label: { gap: 3 },
   title: { color: '#29234b', fontSize: 19, fontWeight: '800' },
