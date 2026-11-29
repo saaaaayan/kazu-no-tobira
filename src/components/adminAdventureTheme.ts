@@ -72,9 +72,23 @@ export const adminAdventureTheme = String.raw`
 .kazu-admin-dark-panels input::placeholder {color:#aabbd1;}
 .kazu-admin-dark-panels progress {accent-color:#e9c06d!important;}
 .kazu-admin-dark-panels [role="alert"] {color:#ffdd9b!important;}
-.kazu-admin-review > section,.kazu-admin-review > form {color:#172846!important;background:#f9fbff!important;border:1px solid #c6a969!important;border-radius:12px!important;}
-/* Keep instructional diagrams and actual question editing on a light canvas. */
-.kazu-admin-review > section input,.kazu-admin-review > form input,.kazu-admin-review select,.kazu-admin-review textarea {max-width:100%;box-sizing:border-box;}
+/* Review panels may be nested inside the two-column results grid. Scope the
+   light palette to the actual panel, not its depth in the DOM. */
+.kazu-admin-review .kazu-admin-paper {
+  color:#172846!important;background:#f9fbff!important;border:1px solid #c6a969!important;border-radius:12px!important;color-scheme:light;
+}
+.kazu-admin-review .kazu-admin-paper h2,.kazu-admin-review .kazu-admin-paper h3,.kazu-admin-review .kazu-admin-paper h4 {color:#172846!important;}
+.kazu-admin-review .kazu-admin-paper p,.kazu-admin-review .kazu-admin-paper label,.kazu-admin-review .kazu-admin-paper small {color:#344862!important;}
+.kazu-admin-review .kazu-admin-paper a {color:#174f88!important;}
+.kazu-admin-review .kazu-admin-paper input:not([type="checkbox"]),.kazu-admin-review .kazu-admin-paper select,.kazu-admin-review .kazu-admin-paper textarea {max-width:100%;box-sizing:border-box;color:#172846!important;background:#fff!important;border:1px solid #899ab0!important;border-radius:6px;padding:8px;}
+.kazu-admin-review .kazu-admin-paper input::placeholder,.kazu-admin-review .kazu-admin-paper textarea::placeholder {color:#526382!important;}
+.kazu-admin-review .kazu-admin-paper input[type="checkbox"] {accent-color:#214c75;}
+.kazu-admin-review .kazu-admin-paper button:disabled {opacity:1!important;background:#e1e6ed!important;color:#46566b!important;border-color:#a9b5c4!important;}
+.kazu-admin-review-badge {color:#172846!important;display:inline-block;font-weight:650;}
+.kazu-admin-review .kazu-admin-question-link {width:100%;white-space:normal;overflow-wrap:anywhere;background:#edf3fb!important;color:#172846!important;border:1px solid #9fb5ce!important;font-weight:600!important;text-align:left;}
+.kazu-admin-review .kazu-admin-question-link:hover:not(:disabled) {background:#dbe9f9!important;color:#172846!important;}
+.kazu-admin-dark-panels .kazu-admin-island-name {color:#bfd0e5!important;}
+
 @media(max-width:640px){
   .kazu-admin-shell {padding:10px!important;}
   .kazu-admin-shell > header {min-height:118px;padding:14px!important;gap:8px!important;}
