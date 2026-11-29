@@ -42,7 +42,7 @@ const filters = [
   ['format','出題形式のコード'],['skill','技能コード'],
 ] as const;
 const duplicateLabels = { exact:'問題文一致', equivalent:'数学的同値', structural:'構造類似' };
-const panel = { border:'1px solid #cbd5e1', borderRadius:12, margin:'16px 0', padding:16, background:'#fff' };
+const panel = { border:'1px solid #cbd5e1', borderRadius:12, margin:'16px 0', padding:16, background:'#fff', color:'#172846' };
 // Explicit scroll container: Expo's root may keep body overflow hidden, and
 // a mobile device must still be able to reach the stage list and edit controls.
 const pageStyle = { maxWidth:1120, width:'100%', boxSizing:'border-box' as const,
@@ -58,7 +58,7 @@ const badgeColors: Record<ReviewStatus,string> = {
   unreviewed:'#e2e8f0', needs_work:'#fff0bc', verified:'#dbeafe', ready:'#d1fae5', rejected:'#fee2e2',
 };
 function Badge({ status }: { status: ReviewStatus }) {
-  return <span style={{ background:badgeColors[status], borderRadius:6, padding:'3px 7px' }}>{reviewStatusLabels[status]}</span>;
+  return <span className="kazu-admin-review-badge" style={{ color:'#172846', background:badgeColors[status], borderRadius:6, padding:'3px 7px' }}>{reviewStatusLabels[status]}</span>;
 }
 
 function questionHints(question: BankQuestion): readonly string[] {
@@ -316,12 +316,12 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     </header>
     {menu}
     <p>専用データベースの登録問題を審査します。一般向けの配信は別途公開判定を通ります。</p>
-    <section aria-label="審査集計" style={{ ...panel, ...line }}>
+    <section className="kazu-admin-paper" aria-label="審査集計" style={{ ...panel, ...line }}>
       <strong>実登録 {total.toLocaleString('ja-JP')} / 104,000問</strong>
       {statuses.map(([key]) => <span key={key}><Badge status={key}/> {listing?.counts[key] ?? 0}問</span>)}
       <button type="button" style={button} onClick={() => void api<StageTotals[]>('stages').then(setTotals).catch(problem => setNotice(problem.message))}>ステージ別集計</button>
     </section>
-    {totals && <section style={panel} aria-label="ステージ別の制作状況">
+    {totals && <section className="kazu-admin-paper" style={panel} aria-label="ステージ別の制作状況">
       <label style={labelStyle}>集計する島
         <select value={totalsIsland} onChange={event => setTotalsIsland(event.target.value as typeof totalsIsland)}>
           {worldIslands.map(island => <option value={island.id} key={island.id}>{island.island}</option>)}
@@ -332,7 +332,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
           <li key={stage.id}>{stage.id}　登録 {stage.registered} / {stage.target}　公開準備完了 {stage.states.ready ?? 0}　不足 {Math.max(0,stage.target-stage.registered)}</li>)}</ul>
       </div>
     </section>}
-    <form style={{ ...panel, ...line }} aria-label="問題の検索" onSubmit={search}>
+    <form className="kazu-admin-paper" style={{ ...panel, ...line }} aria-label="問題の検索" onSubmit={search}>
       {filters.map(([name,label]) => <label key={name} style={labelStyle}>{label}
         <input name={name} maxLength={200} value={fieldValues[name] ?? ''} onChange={event => updateFilter(name,event.target.value)}/>
       </label>)}
@@ -364,7 +364,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     </form>
     <p role="status">{notice}</p>
     <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 360px),1fr))', gap:16, alignItems:'start' }}>
-      <section style={panel} aria-label="検索結果">
+      <section className="kazu-admin-paper" style={panel} aria-label="検索結果">
         <h2>問題一覧</h2>
         <p>{listing ? listing.total.toLocaleString('ja-JP')+'件の検索結果' : '読み込み中…'}</p>
         <div style={line}>
@@ -380,7 +380,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
               else delete updated[row.id];
               setSelection(updated);
             }}/> <Badge status={row.status}/> {row.stage_id} ／ {row.format}</label>
-          <div><button type="button" style={{...button,marginTop:6,textAlign:'left'}} onClick={() => open(row.id)}>{row.stem}</button></div>
+          <div><button className="kazu-admin-question-link" type="button" style={{...button,marginTop:6,textAlign:'left'}} onClick={() => open(row.id)}>{row.stem}</button></div>
           {row.diagnostics && <p style={{margin:'6px 0'}}>要人手確認
             {row.diagnostics.mismatches > 0 && <> ／ 単元の不一致候補 {row.diagnostics.mismatches}件</>}
             {row.diagnostics.language > 0 && <> ／ 日本語・説明 {row.diagnostics.language}件</>}
@@ -389,7 +389,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
         </article>)}
       </section>
       <div>
-        {!editing && (detail || checked.length > 0) && <section style={panel} aria-label="審査の保存">
+        {!editing && (detail || checked.length > 0) && <section className="kazu-admin-paper" style={panel} aria-label="審査の保存">
           <h2>審査を保存</h2>
           <label style={labelStyle}>変更後の状態
             <select value={nextStatus} onChange={event => setNextStatus(event.target.value as ReviewStatus)}>
@@ -409,7 +409,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
             {checked.length > 0 && <button type="button" style={button} disabled={saving} onClick={() => void save(checked)}>選択中の{checked.length}問に一括保存</button>}
           </div>
         </section>}
-        {detail && <section style={panel} aria-label="教材レビュー">
+        {detail && <section className="kazu-admin-paper" style={panel} aria-label="教材レビュー">
           <h2>教材レビュー</h2>
           <p>{detail.id}　版 {detail.version}　<Badge status={detail.status}/></p>
           <p>{island?.title} {island?.island}　／　{stage ? stageDisplayTitle(stage) : detail.stageId}<br/>
