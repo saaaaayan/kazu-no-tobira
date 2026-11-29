@@ -12,7 +12,7 @@ test('preschool island and questions hide trial/version/navigation chrome, while
   assert.match(app,/uiPreview && !standardIslandChildView && <View style=\{\[styles.playPanel,compactHome && styles.portraitPreview\]\} testID="kazu-sample-only-preview"/);
   assert.match(app,/__DEV__ && !review && !standardIslandChildView && <View style=\{styles.navigation\}/);
   assert.match(app,/\) : !standardIslandChildView \? \(\s*<View style=\{styles.navigation\}>/);
-  assert.match(app,/contentContainerStyle=\{\[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll\]\}/);
+  assert.match(app,/contentContainerStyle=\{\[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll,compactQuestion && styles.questionScroll\]\}/);
   assert.match(app,/worldMapScroll: \{ paddingTop: 0, paddingHorizontal: 0 \}/);
   assert.match(app,/shell: \{ width: '100%', maxWidth: 1030/);
   assert.match(app,/worldMapSlightlyWider: \{ maxWidth: 1120 \}/);

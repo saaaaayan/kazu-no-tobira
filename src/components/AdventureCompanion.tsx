@@ -50,19 +50,20 @@ export function CompanionAvatar({ mood = 'ready', size = 88 }: {
   );
 }
 
-export function CompanionMoment({ mood, variation = 0, onDark = false, compact = false, speech }: {
+export function CompanionMoment({ mood, variation = 0, onDark = false, compact = false, dense = false, speech }: {
   mood: CompanionMood;
   variation?: number;
   onDark?: boolean;
   compact?: boolean;
+  dense?: boolean;
   speech?: string;
 }) {
   return (
     <View style={[styles.moment, !compact && styles.momentBig]}>
-      <CompanionAvatar mood={mood} size={compact ? 69 : 116} />
-      <View style={[styles.speech, onDark ? styles.speechDark : styles.speechLight]}>
-        <Text style={[styles.name, onDark && styles.nameDark]}>オイラー</Text>
-        <Text accessibilityLiveRegion="polite" style={[styles.message, onDark && styles.messageDark]}>
+      <CompanionAvatar mood={mood} size={dense ? 44 : compact ? 69 : 116} />
+      <View style={[styles.speech, onDark ? styles.speechDark : styles.speechLight, dense&&styles.speechDense]}>
+        <Text style={[styles.name, onDark && styles.nameDark, dense&&styles.nameDense]}>オイラー</Text>
+        <Text accessibilityLiveRegion="polite" style={[styles.message, onDark && styles.messageDark, dense&&styles.messageDense]}>
           {speech ?? companionSpeech(mood, variation)}
         </Text>
       </View>
@@ -164,6 +165,9 @@ export function TreasureCollection({ progress }: { progress: Progress }) {
 }
 
 const styles = StyleSheet.create({
+  speechDense: {paddingHorizontal:8,paddingVertical:4,borderRadius:10},
+  nameDense: {fontSize:11},
+  messageDense: {fontSize:14,lineHeight:19},
   moment: { flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   momentBig: { alignSelf: 'center', maxWidth: 480, paddingVertical: 3 },
   speech: { flexShrink: 1, borderRadius: 15, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, minWidth: 0 },
