@@ -1,3 +1,4 @@
+import { installApprovedAppIcons } from './approved-app-icons.mjs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
@@ -29,4 +30,5 @@ const run=spawnSync(process.execPath,[cli,'export','--platform',platform,...(pro
   },
 });
 if (run.error) throw run.error;
+if (run.status===0 && production && platform==='web') installApprovedAppIcons(target,'/kazu-no-tobira/');
 process.exitCode=run.status ?? 1;
