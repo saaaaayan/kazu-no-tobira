@@ -1,10 +1,10 @@
 // User-approved 2026-11-29 parchment map. One image for all screens; mobile can zoom.
 const artwork = {
-  "filename": "world-map-20261130.webp",
+  "filename": "world-map-title-only-20261130.webp",
   "width": 1672,
   "height": 941,
-  "bytes": 621900,
-  "sha256": "ab21fe31b4a688c88cfc491bf9633054e8d665d4071210185eba35cee8717b95",
+  "bytes": 2512788,
+  "sha256": "9e817006bbc8bdb5bc4832469d25af0efca3f19c4c64381c1fcd61029209d581",
   "hotspots": [
     {
       "x": 0.145024,

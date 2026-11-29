@@ -75,11 +75,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
   const measuredWidth=width||Math.min(1200,Math.max(244,viewportWidth-20));
   const imageWidth=compact&&zoomed?Math.max(960,measuredWidth):measuredWidth;
   const imageHeight=Math.round(imageWidth*map.height/map.width);
-  // Extend just the interactive atlas into the side gutters, not the header.
-  // All 16 hitboxes scale with the same measured width; never crop the image.
-  const atlasBleedWidth=viewportWidth>=700
-    ? Math.min(1200,Math.max(0,viewportWidth-4))
-    : undefined;
+  // Keep the atlas in the same content column as the other forms.
   const testing=mode==='test';
   const summary=unlockSummary(progress);
   const stats=worldIslands.map(grade=>gradeProgress(progress,grade.id));
@@ -112,7 +108,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
         <Text style={styles.mapZoomText}>{zoomed?'全体を見る':'拡大して見る'}</Text>
       </Pressable>}
     </View>
-    <View style={[styles.atlas,{height:imageHeight},atlasBleedWidth!==undefined&&{width:atlasBleedWidth,alignSelf:'center'}]} onLayout={event=>{
+    <View style={[styles.atlas,{height:imageHeight},{width:'100%',alignSelf:'center'}]} onLayout={event=>{
       const next=Math.round(event.nativeEvent.layout.width);
       if(next>0&&next!==width)setWidth(next);
     }}>
@@ -582,7 +578,7 @@ const styles=StyleSheet.create({
   preschoolMapTopNameWithPaws:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7},
   preschoolMapTopName:{color:'#344454',fontWeight:'900',fontSize:20,lineHeight:24,textAlign:'center'},
   preschoolMapTopNameCompact:{fontSize:17,lineHeight:21},
-  // Cancel only the 13px screen gap directly above the map, without scaling art.
+  // Match the surrounding content column; only the vertical gap is reduced.
   atlas:{borderRadius:22,backgroundColor:'#244e68',overflow:'hidden',position:'relative',borderWidth:0,marginTop:-13},
   worldMapControls:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,paddingHorizontal:4},
   mapZoomToggle:{paddingVertical:9,paddingHorizontal:11,minHeight:39,borderRadius:10,backgroundColor:'#e7e6db',

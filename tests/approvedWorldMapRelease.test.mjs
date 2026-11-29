@@ -97,8 +97,8 @@ test('mobile zoom still keeps all sixteen regions accessible in an exact image-r
   assert.match(ui,/onPress=\{\(\)=>onGrade\(grade\)\}/);
   assert.match(ui,/width:imageWidth\*plaqueWidth/);
   assert.match(ui,/height:imageHeight\*plaqueHeight/);
-  assert.match(ui,/const atlasBleedWidth=viewportWidth>=700/);
-  assert.match(ui,/width:atlasBleedWidth,alignSelf:'center'/);
+  assert.doesNotMatch(ui,/atlasBleedWidth/);
+  assert.ok(ui.includes("{width:'100%',alignSelf:'center'}"));
   assert.doesNotMatch(ui,/resizeMode="cover"/);
   assert.match(ui,/<WorldMapViewport zoomed=\{compact&&zoomed\}/);
   assert.match(ui,/地図全体を表示する/);
@@ -132,7 +132,7 @@ test('the approved parchment map has sixteen distinct in-bounds hit targets',()=
     assert.equal(bytes.length,map.bytes);
     assert.equal(map.width,1672);
     assert.equal(map.height,941);
-    assert.equal(map.filename,'world-map-20261130.webp');
+    assert.equal(map.filename,'world-map-title-only-20261130.webp');
     verifyResponsiveWorldMap(bytes,responsiveWorldMapAssets[0]);
     assert.equal(createHash('sha256').update(bytes).digest('hex'),map.sha256);
     assert.ok(responsiveWorldMapImageUrl(map).includes(map.filename));

@@ -21,10 +21,17 @@ export const previousResponsiveWorldMapAssets = [
     "chunks": 6
   }
 ];
-export const responsiveWorldMapAssets = [{"filename":"world-map-20261130.webp","width":1672,"height":941,"bytes":621900,"sha256":"ab21fe31b4a688c88cfc491bf9633054e8d665d4071210185eba35cee8717b95"}];
+export const previousParchmentWorldMapAssets = [{"filename":"world-map-20261130.webp","width":1672,"height":941,"bytes":621900,"sha256":"ab21fe31b4a688c88cfc491bf9633054e8d665d4071210185eba35cee8717b95"}];
+export const responsiveWorldMapAssets = [{"filename":"world-map-title-only-20261130.webp","width":1672,"height":941,"bytes":2512788,"sha256":"9e817006bbc8bdb5bc4832469d25af0efca3f19c4c64381c1fcd61029209d581"}];
 export function verifyResponsiveWorldMap(bytes,spec) {
   if(spec.filename.endsWith('.webp')) {
-    if(bytes.length!==spec.bytes || bytes.toString('ascii',0,4)!=='RIFF' || bytes.toString('ascii',8,16)!=='WEBPVP8 ' || bytes.readUInt32LE(4)+8!==bytes.length || bytes.subarray(23,26).toString('hex')!=='9d012a' || (bytes.readUInt16LE(26)&0x3fff)!==spec.width || (bytes.readUInt16LE(28)&0x3fff)!==spec.height || createHash('sha256').update(bytes).digest('hex')!==spec.sha256)
+    const chunk=bytes.toString('ascii',12,16);
+    const lossless=chunk==='VP8L' && bytes[20]===0x2f;
+    const lossy=chunk==='VP8 ' && bytes.subarray(23,26).toString('hex')==='9d012a';
+    const bits=lossless?bytes.readUInt32LE(21):0;
+    const width=lossless?(bits&0x3fff)+1:lossy?bytes.readUInt16LE(26)&0x3fff:0;
+    const height=lossless?((bits>>>14)&0x3fff)+1:lossy?bytes.readUInt16LE(28)&0x3fff:0;
+    if(bytes.length!==spec.bytes || bytes.toString('ascii',0,4)!=='RIFF' || bytes.toString('ascii',8,12)!=='WEBP' || bytes.readUInt32LE(4)+8!==bytes.length || width!==spec.width || height!==spec.height || createHash('sha256').update(bytes).digest('hex')!==spec.sha256)
       throw new Error('Approved parchment map differs from source: '+spec.filename);
     return bytes;
   }
