@@ -43,3 +43,8 @@ export async function onlineReviewLogin(credentials: { email: string; password: 
   if (verified.role !== 'question_admin') throw new Error('このアカウントには管理者権限がありません。');
   token = result.access_token;
 }
+
+export function onlineGuestActivityFetch(signal?:AbortSignal) {
+  if (!token) return Promise.resolve(new Response('{}',{status:401}));
+  return fetch(backend+'/functions/v1/guest-activity',{headers:{apikey:publicKey,Authorization:'Bearer '+token},signal:signal??AbortSignal.timeout(15000),credentials:'omit',cache:'no-store',redirect:'error'});
+}
