@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { worldIslands } from '../domain/worldCatalog';
 import type { PlayMode } from '../domain/playMode';
+import type { GuestActivity } from '../domain/guestActivity';
 import { playSound } from '../domain/gameSound';
 import VersionNotice from './VersionNotice';
 
@@ -38,8 +39,9 @@ export function ModeBadge({ mode }: { mode: PlayMode }) {
   </Text>;
 }
 
-export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false }: {
+export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity }: {
   compact?: boolean;
+  guestActivity?: GuestActivity;
   mode: PlayMode; onMode: (mode: PlayMode) => void; onStart: () => void;
   onTitles?: () => void; loading: boolean; preview?: boolean;
   soundOn?: boolean; onSoundChange?: (enabled: boolean) => void;
@@ -188,6 +190,13 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               <Text style={styles.noteText}>{mode === 'test'
                 ? 'テストモードでは きろくは のこらないよ。'
                 : 'あそんだ きろくを のこして すすもう。'}</Text>
+              {guestActivity && <View style={{gap:6,borderTopWidth:1,borderTopColor:'#7a745c',paddingTop:10,marginTop:8}}>
+                <Text style={styles.noteTitle}>保護者の方へ：利用状況</Text>
+                <Text style={styles.noteText}>サービス改善のため、ランダムなブラウザID・アクセス日時・ステージの開始と終了を自動記録します。専用DBで最大90日間の履歴を管理します。氏名や位置情報は収集しません。記録を停止しても遊べます。</Text>
+                <Pressable accessibilityRole="switch" accessibilityLabel="利用状況の記録" accessibilityState={{checked:guestActivity.consent==='yes'}} onPress={()=>guestActivity.choose(guestActivity.consent==='yes'?'no':'yes')} style={styles.modeButton}>
+                  <Text style={styles.modeLabel}>{guestActivity.consent==='yes'?'利用状況の記録を停止する':'利用状況の記録を再開する'}</Text>
+                </Pressable>
+              </View>}
             </>}
             {shareMessage !== '' && <Text style={styles.noteText} selectable>{shareMessage}</Text>}
             </ScrollView>

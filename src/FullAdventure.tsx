@@ -619,13 +619,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
-                onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} />
-              {activity.available && <View style={styles.playPanel}>
-                <Text style={styles.hintNote}>利用状況について：サービス改善のため、ランダムなブラウザID・アクセス日時・ステージの開始と終了を自動記録し、Supabaseの専用DBで最大90日間の履歴を管理します。氏名や位置情報は収集しません。記録を停止しても遊べます。</Text>
-                <GameButton label={activity.consent==='yes'?'利用状況の記録を停止する':'利用状況の記録を再開する'} secondary onPress={()=>activity.choose(activity.consent==='yes'?'no':'yes')}/>
-              </View>}
-              {process.env.EXPO_PUBLIC_KAZU_ONLINE_REVIEW === '1' && typeof window !== 'undefined' &&
-                <GameButton label="管理者ログイン" secondary onPress={() => window.location.assign('/kazu-no-tobira/admin/')} />}
+                onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} guestActivity={activity.available?activity:undefined} />
+
             </>
           ) : !standardIslandChildView ? (
             <View style={styles.navigation}>
