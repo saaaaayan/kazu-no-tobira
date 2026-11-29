@@ -11,7 +11,8 @@ function available() {
     typeof crypto!=='undefined' && typeof crypto.randomUUID==='function');
 }
 function readConsent():GuestConsent {
-  try {const v=localStorage.getItem(consentKey);return v==='yes'||v==='no'?v:'unset';}catch{return 'unset';}
+  // New visitors are recorded by default; respect an existing opt-out.
+  try {return localStorage.getItem(consentKey)==='no'?'no':'yes';}catch{return 'no';}
 }
 export function useGuestActivity(enabled:boolean):GuestActivity {
   const active=enabled && available();

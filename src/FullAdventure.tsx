@@ -621,10 +621,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
                 onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} />
               {activity.available && <View style={styles.playPanel}>
-                <Text style={styles.explanation}>保護者の方へ：サービス改善のため、ランダムID・アクセス日時・遊んだステージを記録できます。氏名や位置情報は収集しません。記録しなくても遊べます。設定はいつでも変更できます。</Text>
-                <Text style={styles.hintNote}>利用状況の記録：{activity.consent==='yes'?'許可中':activity.consent==='no'?'停止中':'未選択（記録なし）'}</Text>
-                <GameButton label="利用状況の記録を許可する" secondary onPress={()=>activity.choose('yes')}/>
-                <GameButton label="記録しない" secondary onPress={()=>activity.choose('no')}/>
+                <Text style={styles.hintNote}>利用状況について：サービス改善のため、ランダムなブラウザID・アクセス日時・ステージの開始と終了を自動記録し、Supabaseの専用DBで最大90日間の履歴を管理します。氏名や位置情報は収集しません。記録を停止しても遊べます。</Text>
+                <GameButton label={activity.consent==='yes'?'利用状況の記録を停止する':'利用状況の記録を再開する'} secondary onPress={()=>activity.choose(activity.consent==='yes'?'no':'yes')}/>
               </View>}
               {process.env.EXPO_PUBLIC_KAZU_ONLINE_REVIEW === '1' && typeof window !== 'undefined' &&
                 <GameButton label="管理者ログイン" secondary onPress={() => window.location.assign('/kazu-no-tobira/admin/')} />}

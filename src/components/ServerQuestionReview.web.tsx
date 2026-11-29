@@ -540,7 +540,7 @@ function GuestActivityPanel(){
   },[epoch]);
   const labels:Record<string,string>={access:'アクセス',stage_start:'プレイ開始',stage_complete:'プレイ終了'};
   return <section style={panel}>
-    <p>記録を許可したゲストのみ。人数は端末・ブラウザに保存したランダムID単位です（実人数ではありません）。直近90日、時刻は日本時間。プレイ終了はステージを最後まで進めたことを表します。</p>
+    <p>記録を停止していないゲストの利用状況。人数は端末・ブラウザに保存したランダムID単位です（実人数ではありません）。直近90日、時刻は日本時間。プレイ終了はステージを最後まで進めたことを表します。</p>
     <button type="button" style={button} onClick={()=>refresh(v=>v+1)}>更新</button>
     {notice&&<p role="alert">{notice}</p>}
     {!data&&!notice&&<p>読み込み中…</p>}
