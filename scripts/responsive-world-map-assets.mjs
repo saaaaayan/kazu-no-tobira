@@ -21,7 +21,8 @@ export const previousResponsiveWorldMapAssets = [
     "chunks": 6
   }
 ];
-export const responsiveWorldMapAssets = [{"filename":"world-map-20261130.webp","width":1672,"height":941,"bytes":621900,"sha256":"ab21fe31b4a688c88cfc491bf9633054e8d665d4071210185eba35cee8717b95"}];
+export const previousParchmentWorldMapAssets = [{"filename":"world-map-20261130.webp","width":1672,"height":941,"bytes":621900,"sha256":"ab21fe31b4a688c88cfc491bf9633054e8d665d4071210185eba35cee8717b95"}];
+export const responsiveWorldMapAssets = [{"filename":"world-map-final-20261130.webp","width":1672,"height":941,"bytes":773662,"sha256":"4d7b447c93cac2462307667791dbfd52fc3646b26d63ff8101fb2c1c92390609"}];
 export function verifyResponsiveWorldMap(bytes,spec) {
   if(spec.filename.endsWith('.webp')) {
     if(bytes.length!==spec.bytes || bytes.toString('ascii',0,4)!=='RIFF' || bytes.toString('ascii',8,16)!=='WEBPVP8 ' || bytes.readUInt32LE(4)+8!==bytes.length || bytes.subarray(23,26).toString('hex')!=='9d012a' || (bytes.readUInt16LE(26)&0x3fff)!==spec.width || (bytes.readUInt16LE(28)&0x3fff)!==spec.height || createHash('sha256').update(bytes).digest('hex')!==spec.sha256)
