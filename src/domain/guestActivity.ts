@@ -1,4 +1,4 @@
-export type GuestConsent = 'unset'|'yes'|'no';
+export type GuestConsent = 'yes'|'no';
 export type GuestActivity = {
   available: boolean;
   consent: GuestConsent;
