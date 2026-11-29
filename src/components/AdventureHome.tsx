@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { worldIslands } from '../domain/worldCatalog';
 import type { PlayMode } from '../domain/playMode';
 import { playSound } from '../domain/gameSound';
@@ -7,6 +7,7 @@ import VersionNotice from './VersionNotice';
 
 const EULER_HOME_ART = require('../../assets/euler-math-title.png');
 const PUBLIC_HOME_URL = 'https://saaaaayan.github.io/kazu-no-tobira/';
+const OFFICIAL_WEBSITE_URL = 'https://kazu-no-tobira.pages.dev/';
 type HomePanel = 'intro' | 'players' | 'settings' | null;
 
 /**
@@ -57,6 +58,18 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   function closePanel() {
     setActivePanel(null);
     setShareMessage('');
+  }
+
+  async function openOfficialWebsite() {
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.open(OFFICIAL_WEBSITE_URL, '_blank', 'noopener,noreferrer');
+      } else {
+        await Linking.openURL(OFFICIAL_WEBSITE_URL);
+      }
+    } catch {
+      setShareMessage(OFFICIAL_WEBSITE_URL);
+    }
   }
 
   async function shareHome() {
@@ -181,6 +194,11 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
           </View>
         </View>
       )}
+      <Pressable accessibilityRole="link" accessibilityLabel="数のトビラ 公式ホームページ" testID="official-website-link"
+        onPress={openOfficialWebsite} style={({pressed})=>[styles.officialWebsiteLink,pressed&&styles.portraitPressed]}>
+        <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
+        <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
+      </Pressable>
       {!preview && <VersionNotice />}
     </View>
   );
@@ -192,6 +210,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#0c2140', borderRadius: 22, overflow: 'hidden',
     alignItems: 'center',
   },
+  officialWebsiteLink: { minHeight:44, justifyContent:'center', alignItems:'center', paddingHorizontal:12, paddingVertical:6, width:'100%' },
+  officialWebsiteLabel: { color:'#f8e0ab', fontSize:14, fontWeight:'700', textDecorationLine:'underline', textAlign:'center' },
+  officialWebsiteUrl: { color:'#e7d5ad', fontSize:11, textAlign:'center' },
   portraitHero: { flexGrow:1, borderRadius:14, paddingBottom:8 },
   portraitArtRegion: { width:'100%', flexGrow:1, justifyContent:'center', backgroundColor:'#0c2140' },
   // Keep the original title illustration proportions; only omit the painted desktop menu.
