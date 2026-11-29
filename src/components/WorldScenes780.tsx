@@ -68,18 +68,14 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
 }) {
   const [width,setWidth]=useState(0);
   const {width:viewportWidth}=useWindowDimensions();
-  const [zoomed,setZoomed]=useState(viewportWidth<700);
+  const [zoomed,setZoomed]=useState(false);
   const [showIslandList,setShowIslandList]=useState(false);
   const compact=viewportWidth<700;
   const map=responsiveWorldMapForWidth(viewportWidth);
-  const measuredWidth=width||Math.min(1200,Math.max(244,viewportWidth-20));
+  const measuredWidth=width||Math.min(1200,Math.max(1,viewportWidth-40));
   const imageWidth=compact&&zoomed?Math.max(960,measuredWidth):measuredWidth;
   const imageHeight=Math.round(imageWidth*map.height/map.width);
-  // Extend just the interactive atlas into the side gutters, not the header.
-  // All 16 hitboxes scale with the same measured width; never crop the image.
-  const atlasBleedWidth=viewportWidth>=700
-    ? Math.min(1200,Math.max(0,viewportWidth-4))
-    : undefined;
+  // Keep the atlas in the same content column as the other forms.
   const testing=mode==='test';
   const summary=unlockSummary(progress);
   const stats=worldIslands.map(grade=>gradeProgress(progress,grade.id));
@@ -112,7 +108,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
         <Text style={styles.mapZoomText}>{zoomed?'全体を見る':'拡大して見る'}</Text>
       </Pressable>}
     </View>
-    <View style={[styles.atlas,{height:imageHeight},atlasBleedWidth!==undefined&&{width:atlasBleedWidth,alignSelf:'center'}]} onLayout={event=>{
+    <View style={[styles.atlas,{height:imageHeight},{width:'100%',alignSelf:'center'}]} onLayout={event=>{
       const next=Math.round(event.nativeEvent.layout.width);
       if(next>0&&next!==width)setWidth(next);
     }}>
