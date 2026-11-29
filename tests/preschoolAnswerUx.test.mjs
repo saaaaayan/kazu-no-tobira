@@ -36,5 +36,5 @@ test('choice answers use the shared inline buttons, while non-choice inputs reta
   assert.match(code,/question\.choices && question\.choices\.length>3 && styles\.inlineChoiceWrap/u);
   assert.match(code,/onPress=\{\(\)=>void submit\(\)\}/u);
   assert.match(code,/hints\.slice\(0,round\.hintLevel\)\.map/u);
-  assert.match(code,/onPress=\{showHint\} style=\{styles\.preschoolHintButton\}/u);
+  assert.match(code,/onPress=\{showHint\} style=\{\[styles\.preschoolHintButton,tightQuestion&&styles\.tightHintButton\]\}/u);
 });
