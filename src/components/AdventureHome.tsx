@@ -15,6 +15,19 @@ const titleFont=Platform.select({web:'"Hiragino Maru Gothic ProN", "Yu Gothic", 
 // Pixel coordinates on the unchanged 1448 × 1086 approved art.
 type ArtRect={x:number;y:number;w:number;h:number};
 const artRect=(r:ArtRect)=>({left:`${r.x/1448*100}%` as const,top:`${r.y/1086*100}%` as const,width:`${r.w/1448*100}%` as const,height:`${r.h/1086*100}%` as const});
+// Compress each original lower frame around its own center; adjacent scenery
+// fills the vacated edge space so no rectangular UI replaces the painted art.
+const lowerFramePatches = [
+  {sourceX:[198,220,710,724],targetX:[198,236,694,724]},
+  {sourceX:[724,737,1226,1248],targetX:[724,753,1210,1248]},
+].flatMap(({sourceX,targetX})=>{
+  const sourceY=[950,957,1046,1055],targetY=[950,960,1043,1055];
+  return Array.from({length:9},(_,i)=>{
+    const x=i%3,y=Math.floor(i/3);
+    return {from:{x:sourceX[x],y:sourceY[y],w:sourceX[x+1]-sourceX[x],h:sourceY[y+1]-sourceY[y]},
+      to:{x:targetX[x],y:targetY[y],w:targetX[x+1]-targetX[x],h:targetY[y+1]-targetY[y]}};
+  });
+});
 function ArtPatch({from,to}:{from:ArtRect;to:ArtRect}){
   return <View pointerEvents="none" style={[styles.artPatch,artRect(to)]}>
     <Image source={EULER_HOME_ART} resizeMode="stretch" accessible={false}
@@ -133,8 +146,9 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
         {/* Replace only the baked letter regions with matching texture; text never scales with the art. */}
         <ArtPatch from={{x:323,y:795,w:170,h:55}} to={{x:492,y:793,w:480,h:50}}/>
         <ArtPatch from={{x:332,y:884,w:202,h:49}} to={{x:520,y:875,w:414,h:55}}/>
-        <ArtPatch from={{x:602,y:967,w:72,h:67}} to={{x:411,y:967,w:194,h:67}}/>
-        <ArtPatch from={{x:1140,y:967,w:62,h:67}} to={{x:929,y:967,w:213,h:67}}/>
+        {lowerFramePatches.map((patch,i)=><ArtPatch key={i} {...patch}/>)}
+        <ArtPatch from={{x:602,y:967,w:72,h:67}} to={{x:419,y:968,w:177,h:67}}/>
+        <ArtPatch from={{x:1140,y:967,w:62,h:67}} to={{x:930,y:968,w:204,h:67}}/>
         <Pressable accessibilityRole="button" accessibilityLabel="ぼうけんを つづける"
           accessibilityState={{ disabled: loading }} disabled={loading} onPress={onStart}
           style={({ pressed }) => [styles.artHit, styles.artResumeHit, pressed && styles.artPressed]}>
@@ -293,13 +307,13 @@ const styles = StyleSheet.create({
   artHit: { position: 'absolute', backgroundColor: 'transparent', borderRadius: 0,alignItems:'center',justifyContent:'center' },
   artPatch:{position:'absolute',overflow:'hidden'},
   artMainLabel:{fontFamily:titleFont,fontWeight:'800',color:'#fff0c8',textAlign:'center',includeFontPadding:false},
-  artPairLabel:{position:'absolute',left:'40%',right:'5%',top:0,bottom:0,alignItems:'center',justifyContent:'center'},
+  artPairLabel:{position:'absolute',left:'28%',right:'10%',top:0,bottom:0,alignItems:'center',justifyContent:'center'},
   artPressed: { backgroundColor: 'rgba(255,242,190,0.16)' },
   // Source-image positions. All rectangles are inset within their illustrated buttons.
   artResumeHit: { left: '18.7%', top: '72.1%', width: '62.6%', height: '6.7%' },
   artIntroHit: { left: '18.7%', top: '79.9%', width: '62.6%', height: '6.7%' },
-  artPlayersHit: { left: '15.2%', top: '88.2%', width: '33.8%', height: '8.1%' },
-  artTitlesHit: { left: '51.0%', top: '88.2%', width: '33.8%', height: '8.1%' },
+  artPlayersHit: { left: '16.30%', top: '88.40%', width: '31.60%', height: '7.64%' },
+  artTitlesHit: { left: '52.00%', top: '88.40%', width: '31.60%', height: '7.64%' },
   artSettingsHit: { left: '2.2%', top: '89.0%', width: '5.8%', height: '8%' },
   artShareHit: { left: '92.0%', top: '89.0%', width: '5.8%', height: '8%' },
   overlayPanel: {
