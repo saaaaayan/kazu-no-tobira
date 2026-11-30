@@ -5,6 +5,7 @@ const notice=byId('notice');
 let busy=false;
 let currentAccount=null;
 function show(id,message=''){
+  document.body.classList.toggle('playing',id==='adventure');
   if(id!=='adventure')byId('adventure-frame').replaceChildren();
   if(id==='login'){currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id;
@@ -44,17 +45,7 @@ const startField=document.querySelector('[name=start_grade]');
 for(const [key,label] of grades){gradeField.add(new Option(label,key));startField.add(new Option(label,key));}
 gradeField.add(new Option('成人','adult'));gradeField.add(new Option('その他','other'));
 gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
-function showAccount(result){
-  if(!result.account||!Array.isArray(result.players))throw new Error('アカウント情報を確認できませんでした。');
-  currentAccount=result;
-  if(result.players.length===0){show('player');return;}
-  const list=byId('player-list');list.replaceChildren();
-  for(const player of result.players){
-    const li=document.createElement('li');
-    const button=document.createElement('button');
-    button.type='button';
-    button.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から） ▶';
-    button.addEventListener('click',()=>void run(async()=>{
+async function launchPlayer(player){
       const verified=await selectLearnerPlayer(player.id);
       const frame=document.createElement('iframe');
       frame.title='数のトビラの冒険（記録なし）';
@@ -64,12 +55,24 @@ function showAccount(result){
       byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
       byId('adventure-frame').replaceChildren(frame);
       show('adventure');
-    }));
+}
+async function showAccount(result,autoLaunch=true){
+  if(!result.account||!Array.isArray(result.players))throw new Error('アカウント情報を確認できませんでした。');
+  currentAccount=result;
+  if(result.players.length===0){show('player');return;}
+  const list=byId('player-list');list.replaceChildren();
+  for(const player of result.players){
+    const li=document.createElement('li');
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から） ▶';
+    button.addEventListener('click',()=>void run(()=>launchPlayer(player)));
     li.append(button);list.append(li);
   }
   show('players');
+  if(autoLaunch&&result.players.length===1)await launchPlayer(result.players[0]);
 }
-byId('back-to-players').addEventListener('click',()=>{if(!busy&&currentAccount)showAccount(currentAccount);});
+byId('back-to-players').addEventListener('click',()=>{if(!busy&&currentAccount)void run(()=>showAccount(currentAccount,false));});
 for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';show(button.dataset.screen);}});
 for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>void run(async()=>{try{await logoutLearner();}finally{show('login');}}));
 bind('signup-form',async fields=>{await requestLearnerRegistration(String(fields.get('email')).trim(),password(fields));show('sent');});
@@ -80,7 +83,12 @@ bind('password-form',async fields=>{await finishLearnerPassword(password(fields)
 bind('player-form',async fields=>{
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
-  showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
+  await showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
+});
+window.addEventListener('message',event=>{
+  const frame=byId('adventure-frame').querySelector('iframe');
+  if(event.origin!==location.origin||event.source!==frame?.contentWindow||event.data?.type!=='kazu-learner-players'||!currentAccount)return;
+  void run(()=>showAccount(currentAccount,false));
 });
 const callback=parseLearnerCallback(location.hash,location.search);
 // Remove all authentication data before any network operation. No persistent storage.
