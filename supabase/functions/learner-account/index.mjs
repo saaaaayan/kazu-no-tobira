@@ -1,0 +1,75 @@
+import pg from 'npm:pg@8.23.1';
+const origin='https://saaaaayan.github.io';
+const backend=Deno.env.get('SUPABASE_URL');
+const key=JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')??'{}').default??Deno.env.get('SUPABASE_ANON_KEY');
+const pool=new pg.Pool({connectionString:Deno.env.get('SUPABASE_DB_URL'),max:2,connectionTimeoutMillis:4000,idleTimeoutMillis:10000});
+pool.on('error',()=>console.error('Learner DB idle connection closed'));
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const school=/^(preschool|e[1-6]|j[1-3]|h[1-3])$/;
+async function body(req){
+  const reader=req.body?.getReader(); if(!reader)return null;
+  const d=new TextDecoder();let size=0,s='';
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1024){await reader.cancel();return null;}s+=d.decode(value,{stream:true});}return JSON.parse(s+d.decode());}catch{return null;}
+}
+async function authenticate(req){
+  const bearer=req.headers.get('authorization');
+  if(!bearer||!/^Bearer [\w.-]{1,8192}$/.test(bearer))return null;
+  const res=await fetch(backend+'/auth/v1/user',{headers:{apikey:key,Authorization:bearer},signal:AbortSignal.timeout(5000)});
+  if(!res.ok)return null;
+  const user=await res.json();
+  if(!uuid.test(user.id??'')||user.is_anonymous||!user.email_confirmed_at)return null;
+  // Only parse claims AFTER the Auth server has validated this exact token.
+  const p=bearer.slice(7).split('.')[1];
+  if(!p)return null;
+  const claims=JSON.parse(atob(p.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(p.length/4)*4,'=')));
+  if(claims.sub!==user.id||!uuid.test(claims.session_id??''))return null;
+  const now=Math.floor(Date.now()/1000);
+  const recent=Array.isArray(claims.amr)&&claims.amr.some(a=>['password','otp','oauth','sso'].includes(a.method)&&Number.isFinite(a.timestamp)&&a.timestamp<=now+10&&a.timestamp>=now-300);
+  return {id:user.id,session:claims.session_id,recent};
+}
+async function transaction(identity,work){
+  const c=await pool.connect();let broken=false;
+  try{
+    await c.query('begin');
+    await c.query('set local role kazu_learner_api');
+    await c.query("set local statement_timeout = '5s'");
+    await c.query("select set_config('kazu.learner_user_id',$1,true)",[identity.id]);
+    const active=await c.query('select 1 from auth.sessions where id=$1 and user_id=$2',[identity.session,identity.id]);
+    if(!active.rowCount){await c.query('rollback');return {status:401,body:{error:'再ログインしてください。'}};}
+    const r=await work(c);await c.query('commit');return r;
+  }catch(e){try{await c.query('rollback');}catch{broken=true;}throw e;}finally{c.release(broken);}
+}
+Deno.serve(async req=>{
+  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
+  const json=(status,body)=>new Response(JSON.stringify(body),{status,headers});
+  if(req.headers.get('origin')!==origin)return json(403,{error:'Forbidden'});
+  headers['Access-Control-Allow-Origin']=origin;
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'apikey, authorization, content-type'}});
+  if(!key||req.headers.get('apikey')!==key)return json(401,{error:'Unauthorized'});
+  if(!['GET','POST'].includes(req.method))return json(405,{error:'Method not allowed'});
+  try{
+    const identity=await authenticate(req);
+    if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
+    const data=req.method==='POST'?await body(req):null;
+    if(req.method==='POST'&&(!data||!['initialize','first-player'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(data?.action==='first-player'){
+      if(!identity.recent)return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
+      if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))return json(400,{error:'名前と学年を確認してください。'});
+    }
+    const r=await transaction(identity,async c=>{
+      // Serialize initialization and first-player creation for this account.
+      if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
+      if(data?.action==='initialize')await c.query('insert into learner_accounts.accounts(user_id) values($1) on conflict do nothing',[identity.id]);
+      const account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
+      if(!account)return {status:200,body:{account:null,players:[]}};
+      if(data?.action==='first-player'){
+        const existing=await c.query('select 1 from learner_accounts.players where user_id=$1 limit 1',[identity.id]);
+        if(existing.rowCount)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
+        await c.query('insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade) values($1,1,$2,$3,$4)',[identity.id,data.nickname,data.grade,data.start_grade]);
+      }
+      const players=(await c.query('select id,slot,nickname,grade,start_grade,created_at from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
+      return {status:200,body:{account,players}};
+    });
+    return json(r.status,r.body);
+  }catch(e){console.error('Learner account error',e?.code??e?.name);return json(503,{error:'ただいま接続できません。もう一度お試しください。'});}
+});

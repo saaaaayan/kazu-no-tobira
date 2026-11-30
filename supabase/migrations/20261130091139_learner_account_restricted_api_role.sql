@@ -1,0 +1,12 @@
+create role kazu_learner_api nologin noinherit;
+grant kazu_learner_api to postgres;
+grant usage on schema learner_accounts to kazu_learner_api;
+grant select on learner_accounts.accounts, learner_accounts.players to kazu_learner_api;
+grant insert(user_id) on learner_accounts.accounts to kazu_learner_api;
+grant insert(user_id,slot,nickname,grade,start_grade) on learner_accounts.players to kazu_learner_api;
+create policy learner_account_read on learner_accounts.accounts for select to kazu_learner_api using (user_id::text = current_setting('kazu.learner_user_id',true));
+create policy learner_account_create on learner_accounts.accounts for insert to kazu_learner_api with check (user_id::text = current_setting('kazu.learner_user_id',true) and membership='test');
+create policy learner_player_read on learner_accounts.players for select to kazu_learner_api using (user_id::text = current_setting('kazu.learner_user_id',true));
+create policy learner_player_create on learner_accounts.players for insert to kazu_learner_api with check (user_id::text = current_setting('kazu.learner_user_id',true));
+grant usage on schema auth to kazu_learner_api;
+grant select(id,user_id) on auth.sessions to kazu_learner_api;
