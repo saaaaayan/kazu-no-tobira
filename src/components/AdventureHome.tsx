@@ -6,8 +6,10 @@ import type { PlayMode } from '../domain/playMode';
 import type { GuestActivity } from '../domain/guestActivity';
 import { playSound } from '../domain/gameSound';
 import VersionNotice from './VersionNotice';
+import {titleMenuLayout,titleMenuArtTop,titleMenuArtHeight,titleMenuLabel} from '../domain/titleMenuLayout';
 
 const EULER_HOME_ART = require('../../assets/euler-math-title.png');
+const EULER_MENU_ART:string = require('../../assets/title-menu-aligned.generated.js');
 const PUBLIC_HOME_URL = 'https://saaaaayan.github.io/kazu-no-tobira/';
 const OFFICIAL_WEBSITE_URL = 'https://kazu-no-tobira.com/';
 type HomePanel = 'intro' | 'players' | 'settings' | null;
@@ -15,28 +17,6 @@ const titleFont=Platform.select({web:'"Hiragino Maru Gothic ProN", "Yu Gothic", 
 // Pixel coordinates on the unchanged 1448 × 1086 approved art.
 type ArtRect={x:number;y:number;w:number;h:number};
 const artRect=(r:ArtRect)=>({left:`${r.x/1448*100}%` as const,top:`${r.y/1086*100}%` as const,width:`${r.w/1448*100}%` as const,height:`${r.h/1086*100}%` as const});
-// Compress each original lower frame around its own center; adjacent scenery
-// fills the vacated edge space so no rectangular UI replaces the painted art.
-const lowerFramePatches = [
-  {sourceX:[198,220,710,724],targetX:[198,236,694,724]},
-  {sourceX:[724,737,1226,1248],targetX:[724,753,1210,1248]},
-].flatMap(({sourceX,targetX})=>{
-  const sourceY=[950,957,1046,1055],targetY=[950,960,1043,1055];
-  return Array.from({length:9},(_,i)=>{
-    const x=i%3,y=Math.floor(i/3);
-    return {from:{x:sourceX[x],y:sourceY[y],w:sourceX[x+1]-sourceX[x],h:sourceY[y+1]-sourceY[y]},
-      to:{x:targetX[x],y:targetY[y],w:targetX[x+1]-targetX[x],h:targetY[y+1]-targetY[y]}};
-  });
-});
-function ArtPatch({from,to}:{from:ArtRect;to:ArtRect}){
-  return <View pointerEvents="none" style={[styles.artPatch,artRect(to)]}>
-    <Image source={EULER_HOME_ART} resizeMode="stretch" accessible={false}
-      style={{position:'absolute',left:`${-from.x/from.w*100}%`,top:`${-from.y/from.h*100}%`,width:`${1448/from.w*100}%`,height:`${1086/from.h*100}%`}}/>
-  </View>;
-}
-
-
-/** Keep the approved title art and its painted menu on every viewport. Normalize the two main button bands in place, then map accessible controls onto the artwork. */
 export function ModeControls({ mode, onChange }: { mode: PlayMode; onChange: (mode: PlayMode) => void }) {
   return (
     <View style={styles.modeControls}>
@@ -73,9 +53,10 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const [shareMessage, setShareMessage] = useState('');
   const [trialPicker, setTrialPicker] = useState(false);
   const [artWidth,setArtWidth]=useState(0);
-  const mainFontSize=Math.max(10,artWidth*37/1448);
-  const pairFontSize=Math.max(9,artWidth*30/1448);
-  const subFontSize=Math.max(7,artWidth*20/1448);
+  const menuScale=artWidth/1448;
+  const mainFontSize=titleMenuLabel.main*menuScale;
+  const pairFontSize=titleMenuLabel.secondary*menuScale;
+  const subFontSize=titleMenuLabel.caption*menuScale;
 
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
@@ -140,15 +121,9 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
       <View style={styles.illustrationFrame} onLayout={event=>setArtWidth(event.nativeEvent.layout.width)}>
         <Image source={EULER_HOME_ART} resizeMode="stretch" style={styles.illustration} accessible
           accessibilityLabel="数のトビラ。数学記号と、トビラの前に立つオイラー。下部に冒険開始などのメニューがある。" />
-        {/* Keep the original painted borders and icons. Normalize only the two menu bands. */}
-        <ArtPatch from={{x:9,y:772,w:1430,h:100}} to={{x:0,y:772,w:1448,h:90}}/>
-        <ArtPatch from={{x:0,y:872,w:1448,h:81}} to={{x:0,y:862,w:1448,h:91}}/>
-        {/* Replace only the baked letter regions with matching texture; text never scales with the art. */}
-        <ArtPatch from={{x:323,y:795,w:170,h:55}} to={{x:492,y:793,w:480,h:50}}/>
-        <ArtPatch from={{x:332,y:884,w:202,h:49}} to={{x:520,y:875,w:414,h:55}}/>
-        {lowerFramePatches.map((patch,i)=><ArtPatch key={i} {...patch}/>)}
-        <ArtPatch from={{x:602,y:967,w:72,h:67}} to={{x:419,y:968,w:177,h:67}}/>
-        <ArtPatch from={{x:1140,y:967,w:62,h:67}} to={{x:930,y:968,w:204,h:67}}/>
+        <View pointerEvents="none" style={styles.alignedMenu}>
+          <Image source={{uri:EULER_MENU_ART}} resizeMode="stretch" accessible={false} style={styles.illustration}/>
+        </View>
         <Pressable accessibilityRole="button" accessibilityLabel="ぼうけんを つづける"
           accessibilityState={{ disabled: loading }} disabled={loading} onPress={onStart}
           style={({ pressed }) => [styles.artHit, styles.artResumeHit, pressed && styles.artPressed]}>
@@ -162,7 +137,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
         <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ・ついか"
           accessibilityState={{ expanded: activePanel === 'players' }} onPress={() => togglePanel('players')}
           style={({ pressed }) => [styles.artHit, styles.artPlayersHit, pressed && styles.artPressed]}>
-          <View style={styles.artPairLabel}><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:pairFontSize,lineHeight:pairFontSize*1.15}]}>プレイヤー</Text><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:subFontSize,lineHeight:subFontSize*1.2}]}>きりかえ・ついか</Text></View>
+          <View style={[styles.artPairLabel,{width:titleMenuLabel.textColumn*menuScale,left:(titleMenuLayout.players.w-(titleMenuLabel.iconColumn+titleMenuLabel.gap+titleMenuLabel.textColumn))/2*menuScale+(titleMenuLabel.iconColumn+titleMenuLabel.gap)*menuScale}]}><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:pairFontSize,lineHeight:pairFontSize*1.15}]}>プレイヤー</Text><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:subFontSize,lineHeight:subFontSize*1.2}]}>きりかえ・ついか</Text></View>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの"
           onPress={onTitles ?? onStart}
@@ -305,15 +280,15 @@ const styles = StyleSheet.create({
   },
   illustration: { width: '100%', height: '100%' },
   artHit: { position: 'absolute', backgroundColor: 'transparent', borderRadius: 0,alignItems:'center',justifyContent:'center' },
-  artPatch:{position:'absolute',overflow:'hidden'},
+  alignedMenu:{position:'absolute',left:0,width:'100%',top:`${titleMenuArtTop/1086*100}%`,height:`${titleMenuArtHeight/1086*100}%`},
   artMainLabel:{fontFamily:titleFont,fontWeight:'800',color:'#fff0c8',textAlign:'center',includeFontPadding:false},
-  artPairLabel:{position:'absolute',left:'28%',right:'10%',top:0,bottom:0,alignItems:'center',justifyContent:'center'},
+  artPairLabel:{position:'absolute',top:0,bottom:0,alignItems:'center',justifyContent:'center'},
   artPressed: { backgroundColor: 'rgba(255,242,190,0.16)' },
   // Source-image positions. All rectangles are inset within their illustrated buttons.
-  artResumeHit: { left: '18.7%', top: '72.1%', width: '62.6%', height: '6.7%' },
-  artIntroHit: { left: '18.7%', top: '79.9%', width: '62.6%', height: '6.7%' },
-  artPlayersHit: { left: '16.30%', top: '88.40%', width: '31.60%', height: '7.64%' },
-  artTitlesHit: { left: '52.00%', top: '88.40%', width: '31.60%', height: '7.64%' },
+  artResumeHit: artRect(titleMenuLayout.resume),
+  artIntroHit: artRect(titleMenuLayout.intro),
+  artPlayersHit: artRect(titleMenuLayout.players),
+  artTitlesHit: artRect(titleMenuLayout.titles),
   artSettingsHit: { left: '2.2%', top: '89.0%', width: '5.8%', height: '8%' },
   artShareHit: { left: '92.0%', top: '89.0%', width: '5.8%', height: '8%' },
   overlayPanel: {

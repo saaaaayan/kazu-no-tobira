@@ -1,3 +1,4 @@
+import {materializeTitleMenu} from './materialize-title-menu.mjs';
 import { buildLearnerAccount } from './build-learner-account.mjs';
 import { addLegacyPathAlias } from './pages-path-alias.mjs';
 import { responsiveWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
@@ -23,6 +24,7 @@ const version=git('rev-parse','HEAD');
 if (git('status','--porcelain') || !/^[a-f0-9]{40}$/.test(version)) {
   throw new Error('Build a clean commit so the preview version identifies its source.');
 }
+materializeTitleMenu(resolve('.'));
 const cli=createRequire(import.meta.url).resolve('expo/bin/cli');
 const env=Object.fromEntries(Object.entries(process.env).filter(([name])=>!/^(?:EXPO_|KAZU_|SUPABASE_|DATABASE_URL$)/i.test(name)));
 const originalConfig=pages ? readFileSync('app.json') : undefined;
