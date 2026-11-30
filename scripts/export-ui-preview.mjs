@@ -140,7 +140,7 @@ const index=resolve(target,'index.html');
 if (pages) writePagesAdminEntry(target);
 else writeFileSync(index,readFileSync(index,'utf8').replace('<head>',
   `<head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">`));
-// Separate invite-only developer route; the game bundle still has no learner API.
+// Separate free-registration test route; the game bundle still has no learner API.
 const learnerAccountSha256={};
 if(pages){
   buildLearnerAccount(target,{enabled:true,registrationTest:true});
@@ -155,7 +155,7 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   approvedTitleMusicSha256:contentDigest(titleMusic),
   pixelSceneryV2:true,
   preschoolPlushPixelV2:true,preschoolFantasyTownV1:true,toyIslandPixelV1:true,allIslandPixelThemesV1:true,
-  ...(pages ? {learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
+  ...(pages ? {learnerAccountMode:'free-registration-test',learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
 if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+version);
