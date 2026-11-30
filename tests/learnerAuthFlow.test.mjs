@@ -45,7 +45,13 @@ test('email enrollment, callback, recovery and login use scoped calls; no real n
   queue.push({...account,players:[{nickname:'Test'}]});
   await auth.firstLearnerPlayer({nickname:'Test',grade:'e1',start_grade:'e1'});
   assert.equal(JSON.parse(calls.at(-1).options.body).action,'first-player');
+  queue.push({...account,players:[{id:'own-player',nickname:'Test',start_grade:'e1'}]});
+  assert.equal((await auth.selectLearnerPlayer('own-player')).start_grade,'e1');
+  queue.push({...account,players:[]});await assert.rejects(auth.selectLearnerPlayer('foreign-player'));
+  assert.equal(auth.learnerTrialURL('e1'),'/?learner_trial_grade=e1');
+  assert.throws(()=>auth.learnerTrialURL('https://evil.test'));
   queue.push({});await auth.logoutLearner();
+  await assert.rejects(auth.selectLearnerPlayer('own-player'));
   assert.equal(queue.length,0);
   assert.ok(calls.every(c=>c.options.credentials==='omit'&&c.options.cache==='no-store'&&c.options.redirect==='error'));
 });

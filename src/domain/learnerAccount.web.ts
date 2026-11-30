@@ -98,6 +98,19 @@ export async function firstLearnerPlayer(player:NewLearnerPlayer):Promise<Learne
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'first-player',...player},true)).json();
 }
+// Re-read the server-owned list; the caller cannot choose a foreign player ID.
+export async function selectLearnerPlayer(id:string):Promise<LearnerPlayer>{
+  requireLogin();
+  const result:LearnerAccount=await(await request('/functions/v1/learner-account',undefined,true)).json();
+  const player=result.account&&Array.isArray(result.players)?result.players.find(p=>p.id===id):undefined;
+  if(!player||!/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(player.start_grade))throw new Error('プレイヤーを確認できませんでした。もう一度ログインしてください。');
+  return player;
+}
+export function learnerTrialURL(grade:string){
+  if(!/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(grade))throw new Error('開始学年を確認してください。');
+  // Only a non-identifying grade, never a token, name, player ID or email.
+  return '/?learner_trial_grade='+encodeURIComponent(grade);
+}
 export async function logoutLearner(){
   try{if(token)await request('/auth/v1/logout?scope=local',{},true);}finally{clear();}
 }

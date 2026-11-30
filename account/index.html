@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://jxitjcfgavemddlbygzx.supabase.co/auth/v1/ https://jxitjcfgavemddlbygzx.supabase.co/functions/v1/learner-account; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; connect-src https://jxitjcfgavemddlbygzx.supabase.co/auth/v1/ https://jxitjcfgavemddlbygzx.supabase.co/functions/v1/learner-account; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>数のトビラ | アカウント</title>
 <link rel="stylesheet" href="./account.css">
 <script type="module" src="./screen.mjs"></script>
@@ -58,7 +58,14 @@
 <button class="text" data-logout>ログアウト</button>
 </section>
 <section id="players" hidden>
-<h2>プレイヤー</h2><ul id="player-list"></ul><p>現在は最初のプレイヤー登録までの対応です。学習記録の連携・追加プレイヤーの管理は準備中です。</p><button data-logout>ログアウト</button>
+<h2>だれが あそぶ？</h2><ul id="player-list"></ul><p>現在は登録したプレイヤーで体験の冒険を開始できます。学習記録はまだ保存されません。追加プレイヤーの管理は準備中です。</p><button data-logout>ログアウト</button>
+</section>
+<section id="adventure" hidden>
+<h2 id="adventure-title">ぼうけん</h2>
+<p>動作確認用の冒険です。学習記録は保存されません。</p>
+<button class="secondary" id="back-to-players">プレイヤーを えらびなおす</button>
+<div id="adventure-frame"></div>
+<button class="text" data-logout>ログアウト</button>
 </section>
 <noscript>アカウント機能を使うにはJavaScriptを有効にしてください。</noscript>
 <footer><a href="https://game.kazu-no-tobira.com/">ゲームのタイトルへ</a><p>お問い合わせ：<a href="mailto:support@kazu-no-tobira.com">support@kazu-no-tobira.com</a></p></footer>

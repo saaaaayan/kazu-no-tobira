@@ -1,9 +1,12 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,loginLearner,firstLearnerPlayer,logoutLearner,validPassword} from './client.mjs';
-const ids=['login','signup','recover','resend','sent','confirmed','password','player','players'];
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL} from './client.mjs';
+const ids=['login','signup','recover','resend','sent','confirmed','password','player','players','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
+let currentAccount=null;
 function show(id,message=''){
+  if(id!=='adventure')byId('adventure-frame').replaceChildren();
+  if(id==='login'){currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id;
   notice.textContent=message;
   if(message)notice.focus();
@@ -43,11 +46,30 @@ gradeField.add(new Option('成人','adult'));gradeField.add(new Option('その�
 gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
 function showAccount(result){
   if(!result.account||!Array.isArray(result.players))throw new Error('アカウント情報を確認できませんでした。');
+  currentAccount=result;
   if(result.players.length===0){show('player');return;}
   const list=byId('player-list');list.replaceChildren();
-  for(const player of result.players){const li=document.createElement('li');li.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から）';list.append(li);}
+  for(const player of result.players){
+    const li=document.createElement('li');
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から） ▶';
+    button.addEventListener('click',()=>void run(async()=>{
+      const verified=await selectLearnerPlayer(player.id);
+      const frame=document.createElement('iframe');
+      frame.title='数のトビラの冒険（記録なし）';
+      frame.referrerPolicy='no-referrer';
+      frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+      frame.src=learnerTrialURL(verified.start_grade);
+      byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
+      byId('adventure-frame').replaceChildren(frame);
+      show('adventure');
+    }));
+    li.append(button);list.append(li);
+  }
   show('players');
 }
+byId('back-to-players').addEventListener('click',()=>{if(!busy&&currentAccount)showAccount(currentAccount);});
 for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';show(button.dataset.screen);}});
 for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>void run(async()=>{try{await logoutLearner();}finally{show('login');}}));
 bind('signup-form',async fields=>{await requestLearnerRegistration(String(fields.get('email')).trim(),password(fields));show('sent');});
