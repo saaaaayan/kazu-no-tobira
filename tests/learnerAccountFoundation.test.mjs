@@ -25,7 +25,11 @@ test('account API verifies Auth and live session before accepting scoped operati
   assert.match(s,/pg_advisory_xact_lock/);
   assert.match(s,/if\(!identity.recent\)/);
   assert.match(s,/if\(existing.rowCount\)/);
-  assert.match(s,/account.membership!=='test'/);
-  assert.doesNotMatch(s,/insert into learner_accounts\.accounts/);
+  assert.match(s,/if\(!account&&data\?\.action==='initialize'&&identity.recent\)/);
+  assert.match(s,/insert into learner_accounts\.accounts\(user_id,membership\) values\(\$1,'free'\) on conflict\(user_id\) do nothing/);
+  assert.match(s,/!\['test','free'\]\.includes\(account.membership\)/);
+  const enrollment=read('supabase/migrations/20261130234138_learner_free_registration.sql');
+  assert.match(enrollment,/user_id::text=current_setting\('kazu\.learner_user_id',true\) and membership='free'/);
+  assert.doesNotMatch(enrollment,/grant (update|delete|all)/i);
   assert.doesNotMatch(s,/service_role|user_metadata/);
 });

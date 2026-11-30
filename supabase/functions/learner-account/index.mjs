@@ -67,9 +67,14 @@ Deno.serve(async req=>{
     const r=await transaction(identity,async c=>{
       // Serialize initialization and first-player creation for this account.
       if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
-      // Invite-only pilot: accounts are provisioned by an administrator, never by this API.
-      const account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
-      if(!account||account.membership!=='test')return {status:403,body:{error:'限定テストの対象ではありません。'}};
+      // Only an authenticated, confirmed user with a recent login may enroll.
+      // Membership is server-assigned; public enrollment never creates test/admin/premium privileges.
+      let account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
+      if(!account&&data?.action==='initialize'&&identity.recent){
+        await c.query("insert into learner_accounts.accounts(user_id,membership) values($1,'free') on conflict(user_id) do nothing",[identity.id]);
+        account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
+      }
+      if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
       if(['load-progress','save-progress'].includes(data?.action)){
         const own=await c.query('select 1 from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
