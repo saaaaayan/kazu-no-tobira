@@ -1,3 +1,4 @@
+import { addLegacyPathAlias } from './pages-path-alias.mjs';
 import { responsiveWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
 import { execFileSync } from 'node:child_process';
 import { readdirSync,readFileSync,writeFileSync,mkdirSync,copyFileSync } from 'node:fs';
@@ -146,4 +147,5 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   preschoolPlushPixelV2:true,preschoolFantasyTownV1:true,toyIslandPixelV1:true,allIslandPixelThemesV1:true,
   ...(pages ? {adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
+if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+version);

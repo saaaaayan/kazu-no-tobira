@@ -1,3 +1,4 @@
+import { addLegacyPathAlias } from './pages-path-alias.mjs';
 import { appendFileSync,mkdirSync,writeFileSync } from 'node:fs';
 import { dirname,resolve } from 'node:path';
 import { releaseClient } from './verify-web-release.mjs';
@@ -34,6 +35,7 @@ if (manifest.profile!=='ui-preview') {
   }
   writeFileSync(resolve(directory,'version.json'),JSON.stringify(version)+'\n');
   writeFileSync(resolve(directory,'.nojekyll'),'');
+  addLegacyPathAlias(directory);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT,'version='+version.version+'\n');
   console.log('Prepared the last healthy sample-only site for recovery.');
 }
