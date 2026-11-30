@@ -6,6 +6,10 @@ let busy=false;
 let currentAccount=null;
 let activePlayer=null;
 let progressPending=false;
+const dialogChannel='kazu-account-dialog-v1';
+const embeddedDialog=(()=>{try{return new URLSearchParams(location.search).get('modal')==='1'&&window.parent!==window&&window.parent.location.origin===location.origin;}catch{return false;}})();
+if(embeddedDialog)document.body.classList.add('in-dialog');
+function notifyDialog(payload){if(embeddedDialog)window.parent.postMessage({channel:dialogChannel,...payload},location.origin);}
 function show(id,message=''){
   if(id!=='adventure'){activePlayer=null;byId('adventure-frame').replaceChildren();}
   if(id==='login'){currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
@@ -13,10 +17,12 @@ function show(id,message=''){
   document.body.classList.toggle('in-adventure',id==='adventure');
   notice.textContent=message;
   if(message)notice.focus();
+  notifyDialog({action:'screen',screen:id});
 }
 function setBusy(value){
   busy=value;
   for(const el of document.querySelectorAll('button,input,select'))el.disabled=value;
+  notifyDialog({action:'busy',busy:value});
 }
 function report(error){notice.textContent=error instanceof Error?error.message:'手続きに失敗しました。もう一度お試しください。';notice.focus();}
 async function run(fn){
@@ -78,7 +84,7 @@ async function showAccount(result,autoLaunch=true){
 }
 byId('back-to-players').addEventListener('click',()=>{if(!busy&&!progressPending&&currentAccount)void run(()=>showAccount(currentAccount,false));});
 for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';show(button.dataset.screen);}});
-for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>{if(progressPending)return;void run(async()=>{try{await logoutLearner();}finally{show('login');}});});
+for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>{if(progressPending)return;void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});});
 bind('signup-form',async fields=>{await requestLearnerRegistration(String(fields.get('email')).trim(),password(fields));show('sent');});
 bind('login-form',async fields=>showAccount(await loginLearner(String(fields.get('email')).trim(),String(fields.get('password')))));
 bind('recover-form',async fields=>{await requestLearnerRecovery(String(fields.get('email')).trim());show('sent');});
@@ -101,7 +107,19 @@ if(callback.type!=='none')void run(async()=>{
   else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
 });
 
+function closeEmbeddedDialog(){
+  if(!embeddedDialog||busy||progressPending)return;
+  void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});
+}
+if(embeddedDialog){
+  for(const link of document.querySelectorAll('a.return-link,footer a[href="https://game.kazu-no-tobira.com/"]')){
+    link.addEventListener('click',event=>{event.preventDefault();closeEmbeddedDialog();});
+  }
+}
 window.addEventListener('message',async event=>{
+  if(embeddedDialog&&event.origin===location.origin&&event.source===window.parent&&event.data?.channel===dialogChannel&&event.data.action==='close'){
+    closeEmbeddedDialog();return;
+  }
   const frame=byId('adventure-frame').querySelector('iframe');
   const message=event.data;
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='players'){

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { worldIslands, type WorldGrade } from '../domain/worldCatalog';
 import { trialGradeOptions } from '../domain/trialEntry';
@@ -6,6 +6,7 @@ import type { PlayMode } from '../domain/playMode';
 import type { GuestActivity } from '../domain/guestActivity';
 import { playSound } from '../domain/gameSound';
 import VersionNotice from './VersionNotice';
+import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
 import {titleMenuLayout,titleMenuArtTop,titleMenuArtHeight,titleMenuLabel} from '../domain/titleMenuLayout';
 
 const EULER_HOME_ART = require('../../assets/euler-math-title.png');
@@ -60,9 +61,13 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
 
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
+  const accountDialog=useRef<(()=>void)|null>(null);
+  useEffect(()=>()=>accountDialog.current?.(),[]);
   function openAccount(register=false){
     playSound('tap');
-    window.location.assign('/account/'+(register?'?register=1':''));
+    closePanel();
+    accountDialog.current?.();
+    accountDialog.current=openLearnerAccountDialog(register);
   }
   function togglePanel(panel: Exclude<HomePanel, null>) {
     playSound('tap');
