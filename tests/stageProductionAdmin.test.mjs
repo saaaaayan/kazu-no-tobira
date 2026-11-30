@@ -124,7 +124,7 @@ test('all 43 public bank pins are ordinary direct-play destinations, no admin re
   assert.match(map,/const unlocked=preview \? Boolean\(uiPreviewSampleKind\(stage\)\) \|\| hasStageBank\(stage\.id\)/);
   assert.match(map,/hasStageBank\(stage\.id\) \? '100問のなかから10問ずつ あそべる'/);
   assert.doesNotMatch(map,/管理者テスト・ログインが必要|reviewBankPin/);
-  assert.match(game,/if \(hasStageBank\(stage\.id\)\) \{/);
+  assert.match(game,/if \(!learnerStart && hasStageBank\(stage\.id\)\) \{/);
   assert.match(game,/await publicBankStageRound\(stage\)/);
   assert.doesNotMatch(game,/window\.location\.assign\('\/kazu-no-tobira\/admin\/\?stage='/);
   assert.match(exporter,/publishedBankQuestions:publicBankIds\.length\*100/);
