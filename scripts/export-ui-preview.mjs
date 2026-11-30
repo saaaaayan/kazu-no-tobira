@@ -143,7 +143,7 @@ else writeFileSync(index,readFileSync(index,'utf8').replace('<head>',
 // Separate invite-only developer route; the game bundle still has no learner API.
 const learnerAccountSha256={};
 if(pages){
-  buildLearnerAccount(target,{enabled:true,inviteOnly:true});
+  buildLearnerAccount(target,{enabled:true,registrationTest:true});
   for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
 }
