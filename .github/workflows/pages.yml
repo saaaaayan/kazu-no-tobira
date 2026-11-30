@@ -42,6 +42,9 @@ jobs:
     needs: explain-publish-gate
     if: github.ref == 'refs/heads/main' && (vars.PAGES_RELEASE_PROFILE == '' || vars.PAGES_RELEASE_PROFILE == 'prototype')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     outputs:
       previous: ${{ steps.snapshot.outputs.version }}
       site: ${{ steps.site.outputs.url }}
