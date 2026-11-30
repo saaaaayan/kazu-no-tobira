@@ -143,7 +143,7 @@ else writeFileSync(index,readFileSync(index,'utf8').replace('<head>',
 // Separate free-registration test route; the game bundle still has no learner API.
 const learnerAccountSha256={};
 if(pages){
-  buildLearnerAccount(target,{enabled:true,registrationTest:true});
+  buildLearnerAccount(target,{enabled:true,registrationTest:true,version});
   for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
 }
@@ -155,7 +155,7 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   approvedTitleMusicSha256:contentDigest(titleMusic),
   pixelSceneryV2:true,
   preschoolPlushPixelV2:true,preschoolFantasyTownV1:true,toyIslandPixelV1:true,allIslandPixelThemesV1:true,
-  ...(pages ? {learnerAccountMode:'free-registration-test',learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
+  ...(pages ? {learnerAccountMode:'free-registration-test',learnerAccountVersioned:true,learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
 if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+version);

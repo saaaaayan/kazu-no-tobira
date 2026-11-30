@@ -7,10 +7,13 @@ const channel='kazu-account-dialog-v1';
 // adventure frame remains mounted when the dialog expands.
 export function openLearnerAccountDialog(register=false):()=>void {
   const origin=window.location.origin;
+  const release=process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA;
+  const entry=release&&/^[a-f0-9]{40}$/.test(release)?'/account/'+release+'/index.html':'/account/index.html';
+  const url=entry+'?modal=1'+(register?'&register=1':'');
   const dialog=document.createElement('dialog');
   const previousFocus=document.activeElement;
   if(typeof dialog.showModal!=='function'){
-    window.location.assign('/account/'+(register?'?register=1':''));
+    window.location.assign(entry+(register?'?register=1':''));
     return ()=>{};
   }
   dialog.setAttribute('aria-label',register?'無料ユーザー登録':'ログイン');
@@ -28,7 +31,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
   const frame=document.createElement('iframe');
   frame.title='数のトビラ アカウント';
   frame.referrerPolicy='no-referrer';
-  frame.src='/account/?modal=1'+(register?'&register=1':'');
+  frame.src=url;
   Object.assign(frame.style,{display:'block',width:'100%',border:'0',background:'#0c2140'});
   dialog.append(header,frame);
   let closed=false,ready=false,busy=false,adventure=false;

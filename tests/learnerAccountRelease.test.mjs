@@ -24,3 +24,20 @@ test('release verifier accepts approved registration test and previous invite-on
     assert.match(exporter,/learnerAccountMode:'free-registration-test'/);
   }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test('versioned account popup contains matching HTML, styles and modules',()=>{
+  const root=mkdtempSync(join(tmpdir(),'kazu-account-version-'));
+  const version='a'.repeat(40);
+  try{
+    buildLearnerAccount(root,{enabled:true,registrationTest:true,version});
+    for(const file of ['index.html','account.css','screen.mjs','client.mjs']){
+      assert.deepEqual(readFileSync(join(root,'account',version,file)),readFileSync(join(root,'account',file)));
+    }
+    const html=readFileSync(join(root,'account',version,'index.html'),'utf8');
+    verifyLearnerAccountMode(html,'free-registration-test');
+    assert.match(html,/ver\. aaaaaaaa/);
+    assert.match(html,/src="\.\/screen\.mjs"/);
+    assert.match(html,/href="\.\/account\.css"/);
+    assert.throws(()=>buildLearnerAccount(join(root,'invalid'),{enabled:true,registrationTest:true,version:'../bad'}));
+  }finally{rmSync(root,{recursive:true,force:true});}
+});

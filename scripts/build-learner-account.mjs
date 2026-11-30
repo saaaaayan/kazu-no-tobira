@@ -1,8 +1,9 @@
 import {cpSync,mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {stripTypeScriptTypes} from 'node:module';
-export function buildLearnerAccount(target,{enabled=false,production=false,inviteOnly=false,registrationTest=false}={}){
+export function buildLearnerAccount(target,{enabled=false,production=false,inviteOnly=false,registrationTest=false,version}={}){
   if(!enabled)return false;
+  if(version!==undefined&&!/^[a-f0-9]{40}$/.test(version))throw new Error('Invalid account release version.');
   if(!production&&!inviteOnly&&!registrationTest)throw new Error('Live account pages are forbidden in the recordless prototype.');
   const out=resolve(target,'account');
   if(existsSync(out))throw new Error('Account route already exists.');
@@ -23,6 +24,14 @@ export function buildLearnerAccount(target,{enabled=false,production=false,invit
   }
   const source=readFileSync(new URL('../src/domain/learnerAccount.web.ts',import.meta.url),'utf8');
   writeFileSync(resolve(out,'client.mjs'),stripTypeScriptTypes(source,{mode:'strip'}));
+  if(version){
+    const htmlPath=resolve(out,'index.html');
+    const html=readFileSync(htmlPath,'utf8').replace('</footer>','<p class="account-version">ver. '+version.slice(0,8)+'</p></footer>');
+    writeFileSync(htmlPath,html);
+    const immutable=resolve(out,version);
+    mkdirSync(immutable);
+    for(const file of ['index.html','account.css','screen.mjs','client.mjs'])cpSync(resolve(out,file),resolve(immutable,file));
+  }
   return true;
 }
 if(import.meta.main)buildLearnerAccount(process.argv[2],{enabled:process.env.LEARNER_AUTH_READY==='true',production:process.argv[3]==='--production'});

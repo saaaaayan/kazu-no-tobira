@@ -21,10 +21,10 @@ export function releaseClient(address) {
     throw new Error('Use an HTTPS or loopback site base URL ending in /.');
   }
   const cacheBust=crypto.randomUUID();
-  async function get(path) {
+  async function get(path,bust=true) {
     const url=new URL(path,base);
     if (url.origin!==base.origin || !url.pathname.startsWith(base.pathname)) throw new Error('Entry escaped the site base.');
-    url.searchParams.set('release',cacheBust);
+    if(bust)url.searchParams.set('release',cacheBust);
     const response=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});
     if (!response.ok) throw new Error('HTTP '+response.status+' for '+url.pathname);
     return response;
@@ -175,6 +175,21 @@ export function releaseClient(address) {
       }
       const account=learnerAccountFiles[0].data.toString('utf8');
       verifyLearnerAccountMode(account,version.learnerAccountMode);
+      if(version.learnerAccountVersioned===true){
+        const prefix='account/'+sha+'/';
+        // Verify the exact URLs opened by the actual title popup, not just
+        // cache-busted copies of the root account page.
+        for(const query of ['?modal=1','?modal=1&register=1']){
+          const data=Buffer.from(await (await get(prefix+'index.html'+query,false)).arrayBuffer());
+          if(digest(data)!==hashes['index.html'])throw new Error('Account popup HTML differs: '+query);
+          verifyLearnerAccountMode(data.toString('utf8'),version.learnerAccountMode);
+        }
+        for(const file of ['account.css','screen.mjs','client.mjs']){
+          const data=Buffer.from(await (await get(prefix+file,false)).arrayBuffer());
+          if(digest(data)!==hashes[file])throw new Error('Versioned account asset differs: '+file);
+        }
+        if(!account.includes('ver. '+sha.slice(0,8)))throw new Error('Account version label missing.');
+      }else if(version.learnerAccountVersioned!==undefined)throw new Error('Invalid account version route flag.');
     }
     return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles};
   }};

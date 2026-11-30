@@ -36,6 +36,11 @@ if (manifest.profile!=='ui-preview') {
   if(learnerAccountFiles.length){
     mkdirSync(resolve(directory,'account'));
     for(const {file,data} of learnerAccountFiles)writeFileSync(resolve(directory,'account',file),data);
+    if(version.learnerAccountVersioned===true){
+      const immutable=resolve(directory,'account',version.version);
+      mkdirSync(immutable);
+      for(const {file,data} of learnerAccountFiles)writeFileSync(resolve(immutable,file),data);
+    }
   }
   writeFileSync(resolve(directory,'version.json'),JSON.stringify(version)+'\n');
   writeFileSync(resolve(directory,'.nojekyll'),'');
