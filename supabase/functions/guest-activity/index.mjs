@@ -1,5 +1,5 @@
 import pg from 'npm:pg@8.23.1';
-const origin = 'https://saaaaayan.github.io';
+const origins = new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']);
 const backend = Deno.env.get('SUPABASE_URL');
 const key = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}').default ?? Deno.env.get('SUPABASE_ANON_KEY');
 const pool = new pg.Pool({ connectionString: Deno.env.get('SUPABASE_DB_URL'), max: 2, connectionTimeoutMillis: 4000, idleTimeoutMillis: 10000 });
@@ -40,7 +40,8 @@ async function readBody(req) {
 Deno.serve(async req => {
   const headers = {'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
   const json=(status,body)=>new Response(JSON.stringify(body),{status,headers});
-  if (req.headers.get('origin') !== origin) return json(403,{error:'Forbidden'});
+  const origin = req.headers.get('origin');
+  if (!origins.has(origin)) return json(403,{error:'Forbidden'});
   headers['Access-Control-Allow-Origin']=origin;
   if (req.method==='OPTIONS') return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'apikey, authorization, content-type'}});
   if (!key || req.headers.get('apikey')!==key) return json(401,{error:'Unauthorized'});

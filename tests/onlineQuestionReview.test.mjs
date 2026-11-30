@@ -38,6 +38,13 @@ test('Online review protects private reads and writes and uses the server identi
   const preflight = await request('session', undefined, { method: 'OPTIONS' });
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
+  const custom = 'https://game.kazu-no-tobira.com';
+  const customPreflight = await request('session', undefined, { method: 'OPTIONS', from: custom });
+  assert.equal(customPreflight.status, 204);
+  assert.equal(customPreflight.headers.get('Access-Control-Allow-Origin'), custom);
+  assert.equal((await request('questions', undefined, {from:custom})).status,401);
+  assert.equal((await request('questions', 'ordinary', {from:custom})).status,403);
+  assert.equal((await request('questions', 'owner', {from:custom+'.example.com'})).status,403);
   assert.equal((await request('questions', undefined)).status, 401);
   assert.equal((await request('questions', 'invalid')).status, 401);
   assert.equal((await request('questions', 'ordinary')).status, 403);
