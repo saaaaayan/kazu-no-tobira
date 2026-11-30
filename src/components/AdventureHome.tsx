@@ -190,7 +190,10 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             </>}
             {activePanel === 'players' && <>
               <Text style={styles.noteTitle}>プレイヤー</Text>
-              <Text style={styles.noteText}>とうろく・きりかえは、じゅんびちゅう だよ。</Text>
+              {Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && !preview ?
+                <Pressable accessibilityRole="button" onPress={()=>window.location.assign('https://game.kazu-no-tobira.com/account/')} style={styles.panelButton}>
+                  <Text style={styles.panelButtonText}>ログイン・無料登録（保護者の方へ）</Text>
+                </Pressable> : <Text style={styles.noteText}>とうろく・きりかえは、じゅんびちゅう だよ。</Text>}
             </>}
             {activePanel === 'settings' && <>
               <Text style={styles.noteTitle}>せってい</Text>

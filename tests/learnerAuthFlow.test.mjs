@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,existsSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import * as auth from '../src/domain/learnerAccount.web.ts';
+import {buildLearnerAccount} from '../scripts/build-learner-account.mjs';
+const jwt='abc.def.ghi';
+const user={id:'test-user',email_confirmed_at:'2026-11-30T00:00:00Z',is_anonymous:false};
+const account={account:{user_id:'test-user',membership:'test'},players:[]};
+test('callback parser fails closed and ignores refresh tokens',()=>{
+  assert.deepEqual(auth.parseLearnerCallback(''),{type:'none'});
+  assert.deepEqual(auth.parseLearnerCallback('#access_token='+jwt+'&refresh_token=secret&type=recovery'),{type:'recovery',accessToken:jwt});
+  assert.deepEqual(auth.parseLearnerCallback('#access_token=bad&type=recovery'),{type:'error'});
+  assert.deepEqual(auth.parseLearnerCallback('#access_token='+jwt+'&type=unknown'),{type:'error'});
+  assert.deepEqual(auth.parseLearnerCallback('','?error_code=otp_expired'),{type:'error'});
+});
+test('email enrollment, callback, recovery and login use scoped calls; no real network',async t=>{
+  const calls=[];const queue=[];
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    calls.push({url,options});
+    assert.ok(queue.length,'unexpected network request');
+    return new Response(JSON.stringify(queue.shift()),{status:200});
+  });
+  await assert.rejects(auth.requestLearnerRegistration('test@example.test','short'));
+  assert.equal(calls.length,0);
+  queue.push({});
+  await auth.requestLearnerRegistration('test@example.test','long-test-password');
+  assert.match(calls.at(-1).url,/\/signup\?redirect_to=https%3A%2F%2Fgame\.kazu-no-tobira\.com%2Faccount%2F/);
+  queue.push({},{});await auth.resendLearnerConfirmation('test@example.test');await auth.requestLearnerRecovery('test@example.test');
+  assert.match(calls.at(-1).url,/\/recover\?redirect_to=/);
+  queue.push(user,{});
+  assert.equal(await auth.acceptLearnerCallback({type:'signup',accessToken:jwt}),'confirmed');
+  assert.match(calls.at(-1).url,/logout\?scope=local/);
+  await assert.rejects(auth.initializeLearner());
+  queue.push(user);assert.equal(await auth.acceptLearnerCallback({type:'recovery',accessToken:jwt}),'recovery');
+  await assert.rejects(auth.firstLearnerPlayer({nickname:'Test',grade:'e1',start_grade:'e1'}));
+  queue.push(user,{});await auth.finishLearnerPassword('another-test-password');
+  assert.equal(calls.at(-2).options.method,'PUT');
+  assert.equal(calls.at(-2).options.headers.Authorization,'Bearer '+jwt);
+  await assert.rejects(auth.finishLearnerPassword('another-test-password'));
+  queue.push({access_token:jwt},account);
+  assert.deepEqual(await auth.loginLearner('test@example.test','long-test-password'),account);
+  assert.equal(JSON.parse(calls.at(-1).options.body).action,'initialize');
+  queue.push({...account,players:[{nickname:'Test'}]});
+  await auth.firstLearnerPlayer({nickname:'Test',grade:'e1',start_grade:'e1'});
+  assert.equal(JSON.parse(calls.at(-1).options.body).action,'first-player');
+  queue.push({});await auth.logoutLearner();
+  assert.equal(queue.length,0);
+  assert.ok(calls.every(c=>c.options.credentials==='omit'&&c.options.cache==='no-store'&&c.options.redirect==='error'));
+});
+test('account route is absent by default, refuses prototype, and builds only with explicit production gate',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'kazu-account-'));
+  try{
+    assert.equal(buildLearnerAccount(dir),false);
+    assert.throws(()=>buildLearnerAccount(dir,{enabled:true}),/forbidden/);
+    assert.equal(existsSync(join(dir,'account')),false);
+    assert.equal(buildLearnerAccount(dir,{enabled:true,production:true}),true);
+    const html=readFileSync(join(dir,'account/index.html'),'utf8');
+    const js=readFileSync(join(dir,'account/screen.mjs'),'utf8');
+    const client=readFileSync(join(dir,'account/client.mjs'),'utf8');
+    assert.match(html,/form-action 'none'/);
+    assert.match(html,/no-referrer/);
+    assert.match(js,/history\.replaceState/);
+    assert.doesNotMatch(js+client,/localStorage|sessionStorage|innerHTML|console\.log/);
+    assert.doesNotMatch(client,/sb_secret_|service_role/);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

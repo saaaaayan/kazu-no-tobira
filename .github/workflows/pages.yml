@@ -194,6 +194,7 @@ jobs:
       - name: Build the DB-only production client
         env:
           EXPO_PUBLIC_KAZU_GAME_ORIGIN: ${{ vars.PRODUCTION_GAME_ORIGIN }}
+          EXPO_PUBLIC_KAZU_LEARNER_AUTH: ${{ vars.LEARNER_AUTH_READY == 'true' && '1' || '0' }}
         run: node scripts/export-db-preview.mjs web .expo/pages-release --production
       - name: Verify the hosted review API before publishing the admin route
         run: node scripts/verify-online-review.mjs
@@ -201,6 +202,10 @@ jobs:
         env:
           EXPO_PUBLIC_KAZU_GAME_ORIGIN: ${{ vars.PRODUCTION_GAME_ORIGIN }}
         run: node scripts/pages-admin-entry.mjs .expo/pages-release
+      - name: Add the learner account route only after separate enrollment approval
+        env:
+          LEARNER_AUTH_READY: ${{ vars.LEARNER_AUTH_READY }}
+        run: node scripts/build-learner-account.mjs .expo/pages-release --production
       - name: Publish the version manifest for update checks
         run: |
           node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import {contentDigest} from "./scripts/ui-preview-isolation.mjs";writeFileSync(".expo/pages-release/version.json",JSON.stringify({version:process.env.GITHUB_SHA,profile:"production",adminSha256:contentDigest(readFileSync(".expo/pages-release/admin/index.html"))})+"\n");'

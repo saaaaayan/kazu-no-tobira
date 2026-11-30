@@ -1,41 +1,103 @@
-// Web account enrollment candidate. Do not include in the recordless public sample.
+// Web account client. The public sample does not import or publish this module.
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
 const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
+export const accountURL = 'https://game.kazu-no-tobira.com/account/';
 export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string};
 export type LearnerAccount = {account:{user_id:string;membership:'test'|'free'}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string};
+type SessionKind = 'login'|'recovery'|'invite';
 let token: string | undefined;
-async function request(path:string, body?:unknown, authenticated=false) {
+let kind: SessionKind | undefined;
+function clear(){token=undefined;kind=undefined;}
+export function validPassword(password:string){
+  return [...password].length>=12 && new TextEncoder().encode(password).length<=72;
+}
+function checkPassword(password:string){
+  if(!validPassword(password))throw new Error('パスワードは12文字以上、UTF-8で72バイト以内にしてください。');
+}
+async function request(path:string, body?:unknown, authenticated=false, method?:string) {
   const headers:Record<string,string>={apikey:publicKey};
   if(authenticated){
-    if(!token)throw new Error('ログインしてください。');
+    if(!token)throw new Error('もう一度ログインしてください。');
     headers.Authorization='Bearer '+token;
   }
   if(body!==undefined)headers['Content-Type']='application/json';
-  const response=await fetch(backend+path,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
-  if(response.status===429)throw new Error('時間をおいて、もう一度お試しください。');
-  if(response.status===401&&authenticated){token=undefined;throw new Error('もう一度ログインしてください。');}
-  if(!response.ok)throw new Error('手続きができませんでした。入力内容を確認してください。');
+  let response:Response;
+  try{
+    response=await fetch(backend+path,{method:method??(body===undefined?'GET':'POST'),headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  }catch{throw new Error('通信できませんでした。接続を確認して、もう一度お試しください。');}
+  if(response.status===429)throw new Error('少し時間をおいて、もう一度お試しください。');
+  if(response.status===401&&authenticated){clear();throw new Error('有効期限が切れました。もう一度ログインしてください。');}
+  if(!response.ok)throw new Error('手続きができませんでした。入力内容を確認して、もう一度お試しください。');
   return response;
 }
+const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 export async function requestLearnerRegistration(email:string,password:string) {
-  // Email/password is a provisional provider. Verify SMTP, confirmation,
-  // redirect allowlist and consent before enabling real public enrollment.
-  await request('/auth/v1/signup',{email,password});
+  checkPassword(password);
+  const result:{access_token?:string}=await(await request('/auth/v1/signup'+redirect,{email,password})).json();
+  // Registration must not establish a session until email ownership is verified.
+  if(result.access_token){
+    token=result.access_token;kind='login';
+    try{await logoutLearner();}catch{clear();}
+    throw new Error('メール確認の設定に問題があります。運営事務局へお問い合わせください。');
+  }
+}
+export async function resendLearnerConfirmation(email:string){
+  await request('/auth/v1/resend'+redirect,{type:'signup',email});
+}
+export async function requestLearnerRecovery(email:string){
+  await request('/auth/v1/recover'+redirect,{email});
+}
+export type Callback = {type:'none'|'error'}|{type:'signup'|'recovery'|'invite'|'magiclink'|'email_change';accessToken:string};
+export function parseLearnerCallback(hash:string,search=''):Callback {
+  const p=new URLSearchParams(hash.replace(/^#/,''));
+  const q=new URLSearchParams(search);
+  if(p.has('error')||p.has('error_code')||q.has('error')||q.has('error_code'))return {type:'error'};
+  if(!p.has('access_token')&&!p.has('refresh_token')&&!p.has('type'))return {type:'none'};
+  const accessToken=p.get('access_token')??'';
+  const type=p.get('type');
+  if(!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(accessToken)||accessToken.length>8192)return {type:'error'};
+  if(type==='signup'||type==='recovery'||type==='invite'||type==='magiclink'||type==='email_change')return {type,accessToken};
+  return {type:'error'};
+}
+export async function acceptLearnerCallback(callback:Callback):Promise<'confirmed'|'recovery'|'invite'|'login'|'none'> {
+  clear();
+  if(callback.type==='none')return 'none';
+  if(callback.type==='error'||!('accessToken' in callback))throw new Error('リンクが無効か、有効期限が切れています。メールを送り直してください。');
+  token=callback.accessToken;
+  try{
+    const user:{id?:string;email_confirmed_at?:string;is_anonymous?:boolean}=await(await request('/auth/v1/user',undefined,true)).json();
+    if(!user.id||!user.email_confirmed_at||user.is_anonymous)throw new Error('メールアドレスを確認できませんでした。');
+    if(callback.type==='recovery'||callback.type==='invite'){kind=callback.type;return callback.type;}
+    // Do not automatically enroll or sign in from an unsolicited link.
+    kind='login';
+    await logoutLearner();
+    return callback.type==='signup'||callback.type==='email_change'?'confirmed':'login';
+  }catch(e){clear();throw e;}
+}
+export async function finishLearnerPassword(password:string){
+  if(kind!=='recovery'&&kind!=='invite')throw new Error('メールのリンクを開き直してください。');
+  checkPassword(password);
+  await request('/auth/v1/user',{password},true,'PUT');
+  // Password change succeeded even if the local logout request fails.
+  try{await logoutLearner();}catch{clear();}
 }
 export async function loginLearner(email:string,password:string):Promise<LearnerAccount> {
-  token=undefined;
+  clear();
   const result:{access_token?:string}=await (await request('/auth/v1/token?grant_type=password',{email,password})).json();
   if(!result.access_token)throw new Error('認証できませんでした。');
-  token=result.access_token;
-  try{return await initializeLearner();}catch(error){token=undefined;throw error;}
+  token=result.access_token;kind='login';
+  try{return await initializeLearner();}catch(error){try{await logoutLearner();}catch{clear();}throw error;}
 }
+function requireLogin(){if(kind!=='login'||!token)throw new Error('ログインしてください。');}
 export async function initializeLearner():Promise<LearnerAccount>{
+  requireLogin();
   return (await request('/functions/v1/learner-account',{action:'initialize'},true)).json();
 }
 export async function firstLearnerPlayer(player:NewLearnerPlayer):Promise<LearnerAccount>{
+  requireLogin();
   return (await request('/functions/v1/learner-account',{action:'first-player',...player},true)).json();
 }
 export async function logoutLearner(){
-  try{if(token)await request('/auth/v1/logout?scope=local',{},true);}finally{token=undefined;}
+  try{if(token)await request('/auth/v1/logout?scope=local',{},true);}finally{clear();}
 }
