@@ -60,9 +60,9 @@ Deno.serve(async req=>{
     const r=await transaction(identity,async c=>{
       // Serialize initialization and first-player creation for this account.
       if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
-      if(data?.action==='initialize')await c.query('insert into learner_accounts.accounts(user_id) values($1) on conflict do nothing',[identity.id]);
+      // Invite-only pilot: accounts are provisioned by an administrator, never by this API.
       const account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
-      if(!account)return {status:200,body:{account:null,players:[]}};
+      if(!account||account.membership!=='test')return {status:403,body:{error:'限定テストの対象ではありません。'}};
       if(data?.action==='first-player'){
         const existing=await c.query('select 1 from learner_accounts.players where user_id=$1 limit 1',[identity.id]);
         if(existing.rowCount)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
