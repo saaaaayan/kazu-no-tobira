@@ -33,3 +33,5 @@ jobs:
       - run: pnpm test
       - run: pnpm build:web
       - run: node scripts/export-ui-preview.mjs .expo/pages-prototype --pages
+
+      - run: node scripts/verify-online-review.mjs

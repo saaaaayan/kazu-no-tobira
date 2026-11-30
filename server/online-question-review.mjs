@@ -1,4 +1,4 @@
-const origin = 'https://saaaaayan.github.io';
+const origins = new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']);
 const base = '/question-admin/';
 const bodyLimit = 64 * 1024;
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -77,10 +77,10 @@ export function onlineQuestionReview({ store, auth }) {
     });
     const json = (status, data) => new Response(JSON.stringify(data), { status, headers });
     const requestOrigin = request.headers.get('origin');
-    if (requestOrigin && requestOrigin !== origin) return json(403, { error: '送信元を確認できません。' });
-    if (requestOrigin === origin) headers.set('Access-Control-Allow-Origin', origin);
+    if (requestOrigin && !origins.has(requestOrigin)) return json(403, { error: '送信元を確認できません。' });
+    if (requestOrigin && origins.has(requestOrigin)) headers.set('Access-Control-Allow-Origin', requestOrigin);
     if (request.method === 'OPTIONS') {
-      if (requestOrigin !== origin) return json(403, { error: '送信元を確認できません。' });
+      if (!origins.has(requestOrigin)) return json(403, { error: '送信元を確認できません。' });
       headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       headers.set('Access-Control-Allow-Headers', 'authorization, apikey, content-type');
       return new Response(null, { status: 204, headers });
