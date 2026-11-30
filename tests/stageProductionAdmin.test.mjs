@@ -121,7 +121,7 @@ test('all 43 public bank pins are ordinary direct-play destinations, no admin re
   const game=read('src/FullAdventure.tsx');
   const exporter=read('scripts/export-ui-preview.mjs');
   const isolation=read('scripts/ui-preview-isolation.mjs');
-  assert.match(map,/const unlocked=preview \? Boolean\(uiPreviewSampleKind\(stage\)\) \|\| hasStageBank\(stage\.id\)/);
+  assert.match(map,/const unlocked=learnerStartGrade \? learnerReady\(stage\) : preview \? Boolean\(uiPreviewSampleKind\(stage\)\) \|\| hasStageBank\(stage\.id\)/);
   assert.match(map,/hasStageBank\(stage\.id\) \? '100問のなかから10問ずつ あそべる'/);
   assert.doesNotMatch(map,/管理者テスト・ログインが必要|reviewBankPin/);
   assert.match(game,/if \(!learnerStart && hasStageBank\(stage\.id\)\) \{/);
