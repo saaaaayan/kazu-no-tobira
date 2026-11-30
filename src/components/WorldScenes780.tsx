@@ -15,6 +15,7 @@ import { hasStageBank } from '../domain/questionBank';
 import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
 import { featureAccess } from '../domain/accessPlan';
+import { learnerStageAvailable } from '../domain/trialEntry';
 import { uiPreviewSampleKind } from '../domain/uiPreviewRound';
 import { stageCategoryName, stageRowCategoryName } from '../domain/islandCurriculumView';
 import { preschoolStageMapInfo } from '../domain/preschoolStageMapInfo';
@@ -185,11 +186,12 @@ function stageText(stage:WorldStage):string {
   return '伝'+String(stage.order-59);
 }
 
-export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitles,onLearn,onCheckpoint,preview=false,focusStageId,onFocusStagePosition,onMapLayout}: {
+export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitles,onLearn,onCheckpoint,preview=false,learnerStartGrade,focusStageId,onFocusStagePosition,onMapLayout}: {
   grade:WorldGrade;progress:Progress;mode:PlayMode;access:Entitlement;onBack:()=>void;onStart:(stage:WorldStage)=>void;onTitles:()=>void;
   onLearn:(lesson:UnitLesson)=>void;
   onCheckpoint:(item:Checkpoint)=>void;
   preview?:boolean;
+  learnerStartGrade?:string;
   focusStageId?:string;
   onFocusStagePosition?:(position:number)=>void;
   onMapLayout?:(position:number)=>void;
@@ -214,12 +216,17 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
   const stageInfo=(stage:WorldStage)=>sharedIslandStageMapInfo(grade,stage);
   const stats=gradeProgress(progress,grade.id);
   const testing = mode === 'test';
-  const next = testing ? undefined : grade.stages.find(stage => ['play', 'learn'].includes(worldStageAction(mode, progress, stage, access)) && !progress.stages[stage.id]);
+  const learnerReady=(stage:WorldStage)=>learnerStartGrade!==undefined && learnerStageAvailable(progress,learnerStartGrade,stage);
+  const next = learnerStartGrade ? grade.stages.find(stage=>learnerReady(stage)&&!progress.stages[stage.id]?.clearedAt) : testing ? undefined : grade.stages.find(stage => ['play', 'learn'].includes(worldStageAction(mode, progress, stage, access)) && !progress.stages[stage.id]);
   const lessons = unitLessons.filter(lesson => lesson.grade === grade.id);
   const marker=Math.max(46,Math.min(57,Math.floor(actual/5)-9));
   const previewStage=preview ? grade.stages.find(stage=>Boolean(uiPreviewSampleKind(stage)) || hasStageBank(stage.id)) : undefined;
   const curriculumAvailability=(stage:WorldStage)=>{
     const action=worldStageAction(mode,progress,stage,access);
+    if(learnerStartGrade){
+      const enabled=learnerReady(stage);
+      return {enabled,label:enabled?'▶ あそぶ':uiPreviewSampleKind(stage)?'まだ とじている':'準備中'};
+    }
     if(preview){
       const ready=Boolean(uiPreviewSampleKind(stage))||hasStageBank(stage.id);
       return {enabled:ready,label:ready?'▶ あそぶ':'準備中'};
@@ -235,7 +242,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
   const supplementalPanels=(
     <>
       <IslandCurriculumPanel grade={grade} onStart={onStart} availability={curriculumAvailability} preview={preview}/>
-      {preview && <View style={styles.previewCard}>
+      {preview && !learnerStartGrade && <View style={styles.previewCard}>
         {previewStage ? <>
           <Text accessibilityRole="header" style={styles.previewHeading}>{preview && grade.id==='e1' ? 'かずから じゅんに まなぼう！' : hasStageBank(previewStage.id)
             ? 'このステージから あそぼう！' : 'まずは ここから！'}</Text>
@@ -280,7 +287,8 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
         <Text style={styles.legendText}>✦ あそべる</Text>
         {grade.id!=='e1' && grade.stages.some(stage=>hasStageBank(stage.id)) &&
           <Text style={styles.legendText}>◆ 100問から10問ずつ</Text>}
-        <Text style={styles.legendText}>● じゅんびちゅう</Text>
+        <Text style={styles.legendText}>● {learnerStartGrade?'まだ とじている・じゅんびちゅう':'じゅんびちゅう'}</Text>
+        {learnerStartGrade&&<Text style={styles.legendText}>✓ クリア　★ パーフェクト</Text>}
       </View>}
       {!preview && !testing && <View style={styles.legend}>
         <Text style={styles.legendText}>✦ 挑戦できる</Text>
@@ -436,7 +444,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
         {checkpointsFor(grade).map(checkpoint=>{
           const end=geometry.positions[checkpoint.after.order];
           // All ten preschool five-stage checks are playable in preview.
-          const enabled=preview ? (grade.id==='preschool'||grade.id==='e1') && checkpoint.number<=10
+          const enabled=preview ? (grade.id==='preschool'||grade.id==='e1') && checkpoint.number<=10 && (!learnerStartGrade || checkpoint.sourceStageIds.every(id=>Boolean(progress.stages[id]?.clearedAt)))
             : testing || checkpoint.sourceStageIds.every(id=>Boolean(progress.stages[id]?.clearedAt));
           const nextPoint=geometry.positions[checkpoint.after.order+1];
           const checkpointLayout=islandCheckpointLayout(actual,end,marker,nextPoint,standardPixelMap);
@@ -469,9 +477,9 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
         })}
         {grade.stages.map((stage,index)=>{
           const position=geometry.positions[index];
-          const record=(testing ? undefined : progress.stages[stage.id]) as {clearedAt?:string;perfectAt?:string}|undefined;
+          const record=(testing && !learnerStartGrade ? undefined : progress.stages[stage.id]) as {clearedAt?:string;perfectAt?:string}|undefined;
           const action=worldStageAction(mode,progress,stage,access);
-          const unlocked=preview ? Boolean(uiPreviewSampleKind(stage)) || hasStageBank(stage.id) : action === 'play' || action === 'learn';
+          const unlocked=learnerStartGrade ? learnerReady(stage) : preview ? Boolean(uiPreviewSampleKind(stage)) || hasStageBank(stage.id) : action === 'play' || action === 'learn';
           const selectable=preview ? unlocked : unlocked || action === 'premium';
           const cleared=Boolean(record?.clearedAt);
           const perfect=Boolean(record?.perfectAt||(legacy.has(stage.id)&&cleared));
@@ -479,7 +487,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
           return (
             <Pressable key={stage.id} accessibilityRole="button" disabled={!selectable}
               accessibilityState={{disabled:!selectable}}
-              accessibilityLabel={(preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.title : stageDisplayTitle(stage))+'、単元 '+(preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.unit : stageCategoryName(grade,stage))+'、'+(grade.id==='preschool'?'学習内容 '+preschoolStageMapInfo(stage).title+'、':'')+(preview ? (grade.id==='e1' && stage.kind==='normal' ? 'カリキュラム確認用10問' : hasStageBank(stage.id) ? '100問のなかから10問ずつ あそべる' : uiPreviewSampleKind(stage) ? 'サンプル問題' : '体験用問題は準備中') : action === 'premium' ? 'プレミアム限定' : perfect?'パーフェクト':cleared?'クリア済み':action === 'learn' ? 'まず まなぼう' : unlocked?'挑戦できる':!hasGeneratedWorldQuestions(stage.gradeId) && !hasStageBank(stage.id) ? '問題を準備中' : '未解放')}
+              accessibilityLabel={(preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.title : stageDisplayTitle(stage))+'、単元 '+(preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.unit : stageCategoryName(grade,stage))+'、'+(grade.id==='preschool'?'学習内容 '+preschoolStageMapInfo(stage).title+'、':'')+ (learnerStartGrade ? (perfect?'パーフェクト':cleared?'クリア済み':unlocked?'挑戦できる':uiPreviewSampleKind(stage)?'まだ とじている':'準備中') : preview ? (grade.id==='e1' && stage.kind==='normal' ? 'カリキュラム確認用10問' : hasStageBank(stage.id) ? '100問のなかから10問ずつ あそべる' : uiPreviewSampleKind(stage) ? 'サンプル問題' : '体験用問題は準備中') : action === 'premium' ? 'プレミアム限定' : perfect?'パーフェクト':cleared?'クリア済み':action === 'learn' ? 'まず まなぼう' : unlocked?'挑戦できる':!hasGeneratedWorldQuestions(stage.gradeId) && !hasStageBank(stage.id) ? '問題を準備中' : '未解放')}
               onPress={()=>onStart(stage)}
               style={({pressed})=>[
                 styles.stagePin,standardPixelMap&&styles.pixelStagePin,grade.id==='preschool'&&styles.fantasyPin,stage.kind==='extra'&&styles.extraPin,stage.kind==='secret'&&styles.secretPin,
@@ -499,7 +507,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
         {detailStage && (()=>{
           const info=stageInfo(detailStage);
           const position=geometry.positions[detailStage.order];
-          const playable=preview
+          const playable=learnerStartGrade ? learnerReady(detailStage) : preview
             ? Boolean(uiPreviewSampleKind(detailStage)) || hasStageBank(detailStage.id)
             : ['play','learn'].includes(worldStageAction(mode,progress,detailStage,access));
           return <View testID={grade.id==='preschool'?'preschool-stage-info-card':
