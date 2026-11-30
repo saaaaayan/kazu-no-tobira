@@ -1,5 +1,5 @@
 import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
-const ids=['login','signup','recover','resend','sent','confirmed','password','player','players','adventure'];
+const ids=['login','registration-info','signup','recover','resend','sent','confirmed','password','player','players','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
@@ -89,20 +89,25 @@ bind('player-form',async fields=>{
   if(!nickname)throw new Error('ニックネームを入力してください。');
   await showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
 });
+const registrationEntry=new URLSearchParams(location.search).get('register')==='1';
 const callback=parseLearnerCallback(location.hash,location.search);
 // Remove all authentication data before any network operation. No persistent storage.
 if(location.hash||location.search)history.replaceState(null,'',location.pathname);
-show('login');
+show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
 if(callback.type!=='none')void run(async()=>{
   const next=await acceptLearnerCallback(callback);
   if(next==='recovery'||next==='invite')show('password');
   else if(next==='confirmed')show('confirmed');
-  else show('login');
+  else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
 });
 
 window.addEventListener('message',async event=>{
   const frame=byId('adventure-frame').querySelector('iframe');
   const message=event.data;
+  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='players'){
+    if(!busy&&!progressPending&&currentAccount)void run(()=>showAccount(currentAccount,false));
+    return;
+  }
   if(event.origin!==location.origin||event.source!==frame?.contentWindow||!activePlayer||
     message?.channel!=='kazu-learner-progress-v1'||typeof message.id!=='string'||
     !['load','save'].includes(message.action))return;
