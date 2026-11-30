@@ -24,7 +24,7 @@ async function run(fn){
 function password(fields){
   const p=String(fields.get('password')??'');
   if(p!==fields.get('confirm'))throw new Error('確認用のパスワードが一致していません。');
-  if(!validPassword(p))throw new Error('パスワードは12文字以上、UTF-8で72バイト以内にしてください。');
+  if(!validPassword(p))throw new Error('パスワードは8文字以上、UTF-8で72バイト以内にしてください。');
   return p;
 }
 function bind(id,fn){
