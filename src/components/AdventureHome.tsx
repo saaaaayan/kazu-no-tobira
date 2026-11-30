@@ -54,6 +54,12 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const [shareMessage, setShareMessage] = useState('');
   const [trialPicker, setTrialPicker] = useState(false);
 
+  const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
+  const signedIn=accountEnabled && window.parent!==window;
+  function openAccount(register=false){
+    playSound('tap');
+    window.location.assign('/account/'+(register?'?register=1':''));
+  }
   function togglePanel(panel: Exclude<HomePanel, null>) {
     playSound('tap');
     setShareMessage('');
@@ -101,6 +107,13 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
 
   return (
     <View style={[styles.hero, compact && styles.portraitHero]}>
+      {accountEnabled && !signedIn && <View style={styles.accountBar} testID="title-account-entry">
+        <Text style={styles.accountCaption}>ゲストプレイ中</Text>
+        <View style={styles.accountActions}>
+          <Pressable accessibilityRole="button" accessibilityLabel="ログイン" onPress={()=>openAccount()} style={styles.accountButton}><Text style={styles.accountLabel}>ログイン</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="新規ユーザー登録" onPress={()=>openAccount(true)} style={[styles.accountButton,styles.accountPrimary]}><Text style={styles.accountPrimaryLabel}>無料ユーザー登録</Text></Pressable>
+        </View>
+      </View>}
       {compact ? <>
         <View style={styles.portraitArtRegion}>
           <View style={styles.portraitArtCrop}>
@@ -174,7 +187,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
                 </Pressable>
                 <Text style={styles.noteText}>とうろくなしで 10もんに ちょうせん。きろくは のこらないよ。</Text>
                 <Text style={styles.noteTitle}>ぼうけんを はじめる</Text>
-                <Text style={styles.noteText}>無料のユーザー登録・ログインは準備中です。</Text>
+                {accountEnabled && !signedIn ? <Pressable accessibilityRole="button" onPress={()=>openAccount(true)} style={styles.panelButton}><Text style={styles.panelButtonText}>無料ユーザー登録</Text></Pressable> : <Text style={styles.noteText}>無料のユーザー登録・ログインは準備中です。</Text>}
                 <Pressable accessibilityRole="button" onPress={()=>{closePanel();onStart();}} disabled={loading} style={styles.modeButton}>
                   <Text style={styles.modeLabel}>開発中の全体マップを見る（試作確認）</Text>
                 </Pressable>
@@ -190,10 +203,10 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             </>}
             {activePanel === 'players' && <>
               <Text style={styles.noteTitle}>プレイヤー</Text>
-              {Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && !preview ?
-                <Pressable accessibilityRole="button" onPress={()=>window.location.assign('https://game.kazu-no-tobira.com/account/')} style={styles.panelButton}>
+              {accountEnabled && !signedIn ?
+                <Pressable accessibilityRole="button" onPress={()=>openAccount()} style={styles.panelButton}>
                   <Text style={styles.panelButtonText}>ログイン・無料登録（保護者の方へ）</Text>
-                </Pressable> : <Text style={styles.noteText}>とうろく・きりかえは、じゅんびちゅう だよ。</Text>}
+                </Pressable> : signedIn ? <Pressable accessibilityRole="button" onPress={()=>window.parent.postMessage({channel:'kazu-learner-account-v1',action:'players'},window.location.origin)} style={styles.panelButton}><Text style={styles.panelButtonText}>プレイヤーを きりかえる</Text></Pressable> : <Text style={styles.noteText}>とうろく・きりかえは、じゅんびちゅう だよ。</Text>}
             </>}
             {activePanel === 'settings' && <>
               <Text style={styles.noteTitle}>せってい</Text>
@@ -253,6 +266,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#0c2140', borderRadius: 22, overflow: 'hidden',
     alignItems: 'center',
   },
+  accountBar:{width:'100%',padding:10,backgroundColor:'#0c2140',borderBottomWidth:1,borderBottomColor:'#ad9156',flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},
+  accountCaption:{color:'#e7d5ad',fontSize:12,fontWeight:'700'},
+  accountActions:{flexDirection:'row',flexWrap:'wrap',gap:8,flexGrow:1,justifyContent:'flex-end'},
+  accountButton:{minHeight:44,paddingHorizontal:14,justifyContent:'center',alignItems:'center',borderWidth:1,borderColor:'#e7c77e',borderRadius:6,backgroundColor:'#172f4d'},
+  accountPrimary:{backgroundColor:'#f3d184'},
+  accountLabel:{color:'#fff0c8',fontWeight:'800',fontSize:14},
+  accountPrimaryLabel:{color:'#102b3c',fontWeight:'900',fontSize:14},
   officialWebsiteLink: { minHeight:44, justifyContent:'center', alignItems:'center', paddingHorizontal:12, paddingVertical:6, width:'100%' },
   officialWebsiteLabel: { color:'#f8e0ab', fontSize:14, fontWeight:'700', textDecorationLine:'underline', textAlign:'center' },
   officialWebsiteUrl: { color:'#e7d5ad', fontSize:11, textAlign:'center' },
