@@ -23,7 +23,7 @@ test('account launch contains no credentials and the game is recordless',()=>{
   const app=read('src/FullAdventure.tsx');
   assert.match(screen,/await selectLearnerPlayer\(player\.id\)/);
   assert.match(screen,/frame\.src=learnerTrialURL\(verified\.start_grade\)/);
-  assert.match(screen,/if\(id!=='adventure'\)byId\('adventure-frame'\)\.replaceChildren/);
+  assert.match(screen,/if\(id!=='adventure'\)\{activePlayer=null;byId\('adventure-frame'\)\.replaceChildren/);
   assert.match(app,/const isolated = uiPreview \|\| Boolean\(review\)/);
   assert.match(app,/if \(isolated \|\| !progress \|\| testing/);
   assert.match(app,/const activity=useGuestActivity\(!review && !learnerStart/);
