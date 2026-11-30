@@ -97,5 +97,18 @@ test('all four labels use one Japanese font with equal main sizes and no image s
   assert.equal((source.match(/fontSize:mainFontSize,lineHeight:mainFontSize\*1\.2/g)||[]).length,2);
   assert.equal((source.match(/fontSize:pairFontSize,lineHeight:pairFontSize\*1\.15/g)||[]).length,2);
   assert.equal((source.match(/fontSize:subFontSize,lineHeight:subFontSize\*1\.2/g)||[]).length,2);
-  assert.match(source,/artPairLabel:\{position:'absolute',left:'40%',right:'5%',top:0,bottom:0/);
+  assert.match(source,/artPairLabel:\{position:'absolute',left:'28%',right:'10%',top:0,bottom:0/);
+});
+
+test('lower title buttons retain original artwork with smaller matching frames and centered text',()=>{
+  assert.match(source,/sourceX:\[198,220,710,724\],targetX:\[198,236,694,724\]/);
+  assert.match(source,/sourceX:\[724,737,1226,1248\],targetX:\[724,753,1210,1248\]/);
+  assert.match(source,/targetY=\[950,960,1043,1055\]/);
+  assert.match(source,/lowerFramePatches\.map/);
+  const left=source.match(/artPlayersHit: \{ left: '[^']+', top: '([^']+)', width: '([^']+)', height: '([^']+)'/);
+  const right=source.match(/artTitlesHit: \{ left: '[^']+', top: '([^']+)', width: '([^']+)', height: '([^']+)'/);
+  assert.ok(left&&right);
+  assert.deepEqual(left.slice(1),right.slice(1));
+  assert.match(source,/pairFontSize=Math.max\(9,artWidth\*30\/1448\)/);
+  assert.match(source,/subFontSize=Math.max\(7,artWidth\*20\/1448\)/);
 });
