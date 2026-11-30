@@ -23,3 +23,15 @@ export function learnerTrialStart(search:string,enabled:boolean){
   const problems=option.stage?uiPreviewRound(option.stage):[];
   return {grade:option.grade,stage:problems.length===10?option.stage:undefined,problems:problems.length===10?problems:[]};
 }
+
+/** Invite-only sample progression: memory only, never a grant of paid access. */
+export function learnerStageAvailable(progress: import('./progress.ts').Progress, startGrade: string, stage: import('./worldCatalog.ts').WorldStage): boolean {
+  const start = worldIslands.findIndex(g=>g.id===startGrade);
+  const index = worldIslands.findIndex(g=>g.id===stage.gradeId);
+  if (start<0 || index<0 || !uiPreviewSampleKind(stage)) return false;
+  if (progress.stages[stage.id]?.clearedAt) return true;
+  if (index>start && !worldIslands[index-1].stages.slice(0,50).every(s=>Boolean(progress.stages[s.id]?.clearedAt))) return false;
+  const island=worldIslands[index];
+  if (stage.kind==='secret' && !island.stages.slice(0,60).every(s=>Boolean((progress.stages[s.id] as import('./worldProgress.ts').FullStageProgress|undefined)?.perfectAt))) return false;
+  return stage.order===0 || Boolean(progress.stages[island.stages[stage.order-1]?.id]?.clearedAt);
+}
