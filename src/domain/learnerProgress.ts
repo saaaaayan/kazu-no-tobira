@@ -1,0 +1,46 @@
+import { emptyProgress, type Progress } from './progress.ts';
+import { allWorldStagesById, worldIslands } from './worldCatalog.ts';
+import { checkpointsFor } from './stageStructure.ts';
+import type { FullStageProgress } from './worldProgress.ts';
+
+const channel='kazu-learner-progress-v1';
+const checkpointIds=new Set(worldIslands.flatMap(island=>checkpointsFor(island).map(c=>c.id)));
+type Request = {action:'load'}|{action:'save';stageId:string;correct:number;perfect:boolean};
+
+export function decodeLearnerProgress(rows:unknown):Progress{
+  if(!Array.isArray(rows)||rows.length>1200)throw new Error('Invalid player progress');
+  const stages:Progress['stages']={};
+  const checkpoints:NonNullable<Progress['checkpoints']>={};
+  for(const row of rows){
+    if(!row||typeof row.stage_id!=='string'||!Number.isInteger(row.best_correct)||row.best_correct<0||row.best_correct>10||
+      typeof row.perfect!=='boolean'||(row.perfect&&row.best_correct!==10)||typeof row.updated_at!=='string'||!Number.isFinite(Date.parse(row.updated_at)))throw new Error('Invalid player progress');
+    if(checkpointIds.has(row.stage_id)){
+      checkpoints[row.stage_id]={correct:row.best_correct,total:10,completedAt:row.updated_at};
+      continue;
+    }
+    const stage=allWorldStagesById.get(row.stage_id);
+    if(!stage)continue;
+    if(row.best_correct>=8){
+      const record:FullStageProgress={clearedAt:row.updated_at,bestCorrect:row.best_correct,bestTotal:10,...(row.perfect?{perfectAt:row.updated_at}:{})};
+      stages[stage.id]=record;
+    }
+  }
+  return {...emptyProgress,stages,checkpoints};
+}
+
+export function requestLearnerProgress(request:Request):Promise<Progress>{
+  if(typeof window==='undefined'||window.parent===window)return Promise.reject(new Error('No account frame'));
+  const origin=window.location.origin;
+  const id=crypto.randomUUID();
+  return new Promise((resolve,reject)=>{
+    const cleanup=()=>{window.removeEventListener('message',receive);clearTimeout(timeout);};
+    const receive=(event:MessageEvent)=>{
+      if(event.origin!==origin||event.source!==window.parent||event.data?.channel!==channel||event.data.id!==id)return;
+      cleanup();
+      try{if(!event.data.ok)throw new Error('Save unavailable');resolve(decodeLearnerProgress(event.data.progress));}catch(error){reject(error);}
+    };
+    const timeout=setTimeout(()=>{cleanup();reject(new Error('Save timeout'));},20000);
+    window.addEventListener('message',receive);
+    window.parent.postMessage({channel,id,...request},origin);
+  });
+}
