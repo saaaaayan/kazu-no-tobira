@@ -65,9 +65,9 @@ const adventure = readFileSync(new URL('../src/FullAdventure.tsx', import.meta.u
 test('narrow home retains the embedded title art and the same six accessible hotspots', () => {
   assert.match(adventure, /compactHome = viewport <= 600 && screen === 'home' && !round/);
   assert.match(adventure, /<AdventureHome compact=\{compactHome\}/);
-  assert.match(source, /<View style=\{styles.illustrationFrame\}>/);
-  assert.match(source,/artResumeBand/);
-  assert.match(source,/artIntroBand/);
+  assert.match(source, /<View style=\{styles.illustrationFrame\} onLayout=/);
+  assert.match(source,/from=\{\{x:9,y:772,w:1430,h:100\}\}/);
+  assert.match(source,/from=\{\{x:0,y:872,w:1448,h:81\}\}/);
   assert.doesNotMatch(source,/styles\.portraitMenu/);
   assert.match(source, /portraitOverlay: \{ top:8, bottom:8/);
   assert.match(adventure, /portraitHomeShell: \{ flexGrow:1/);
@@ -87,7 +87,15 @@ test('main painted buttons are normalized in place and use matching hit rectangl
  const intro=source.match(/artIntroHit: \{ left: '([^']+)', top: '[^']+', width: '([^']+)', height: '([^']+)'/);
  assert.ok(resume&&intro);
  assert.deepEqual(resume.slice(1),intro.slice(1));
- assert.match(source,/style=\{styles.artResumeSlice\}/);
- assert.match(source,/style=\{styles.artIntroSlice\}/);
+ assert.match(source,/to=\{\{x:0,y:772,w:1448,h:90\}\}/);
+ assert.match(source,/to=\{\{x:0,y:862,w:1448,h:91\}\}/);
  assert.match(source,/const OFFICIAL_WEBSITE_URL = 'https:\/\/kazu-no-tobira\.com\/'/);
+});
+
+test('all four labels use one Japanese font with equal main sizes and no image stretching',()=>{
+  assert.match(source,/artMainLabel:\{fontFamily:titleFont/);
+  assert.equal((source.match(/fontSize:mainFontSize,lineHeight:mainFontSize\*1\.2/g)||[]).length,2);
+  assert.equal((source.match(/fontSize:pairFontSize,lineHeight:pairFontSize\*1\.15/g)||[]).length,2);
+  assert.equal((source.match(/fontSize:subFontSize,lineHeight:subFontSize\*1\.2/g)||[]).length,2);
+  assert.match(source,/artPairLabel:\{position:'absolute',left:'40%',right:'5%',top:0,bottom:0/);
 });

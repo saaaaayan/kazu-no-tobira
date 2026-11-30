@@ -11,6 +11,17 @@ const EULER_HOME_ART = require('../../assets/euler-math-title.png');
 const PUBLIC_HOME_URL = 'https://saaaaayan.github.io/kazu-no-tobira/';
 const OFFICIAL_WEBSITE_URL = 'https://kazu-no-tobira.com/';
 type HomePanel = 'intro' | 'players' | 'settings' | null;
+const titleFont=Platform.select({web:'"Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif',ios:'Hiragino Sans',android:'sans-serif-medium',default:'sans-serif'});
+// Pixel coordinates on the unchanged 1448 × 1086 approved art.
+type ArtRect={x:number;y:number;w:number;h:number};
+const artRect=(r:ArtRect)=>({left:`${r.x/1448*100}%` as const,top:`${r.y/1086*100}%` as const,width:`${r.w/1448*100}%` as const,height:`${r.h/1086*100}%` as const});
+function ArtPatch({from,to}:{from:ArtRect;to:ArtRect}){
+  return <View pointerEvents="none" style={[styles.artPatch,artRect(to)]}>
+    <Image source={EULER_HOME_ART} resizeMode="stretch" accessible={false}
+      style={{position:'absolute',left:`${-from.x/from.w*100}%`,top:`${-from.y/from.h*100}%`,width:`${1448/from.w*100}%`,height:`${1086/from.h*100}%`}}/>
+  </View>;
+}
+
 
 /** Keep the approved title art and its painted menu on every viewport. Normalize the two main button bands in place, then map accessible controls onto the artwork. */
 export function ModeControls({ mode, onChange }: { mode: PlayMode; onChange: (mode: PlayMode) => void }) {
@@ -48,6 +59,10 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const [activePanel, setActivePanel] = useState<HomePanel>(null);
   const [shareMessage, setShareMessage] = useState('');
   const [trialPicker, setTrialPicker] = useState(false);
+  const [artWidth,setArtWidth]=useState(0);
+  const mainFontSize=Math.max(10,artWidth*37/1448);
+  const pairFontSize=Math.max(9,artWidth*30/1448);
+  const subFontSize=Math.max(7,artWidth*20/1448);
 
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
@@ -109,28 +124,37 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
           <Pressable accessibilityRole="button" accessibilityLabel="新規ユーザー登録" onPress={()=>openAccount(true)} style={[styles.accountButton,styles.accountPrimary]}><Text style={styles.accountPrimaryLabel}>無料ユーザー登録</Text></Pressable>
         </View>
       </View>}
-      <View style={styles.illustrationFrame}>
+      <View style={styles.illustrationFrame} onLayout={event=>setArtWidth(event.nativeEvent.layout.width)}>
         <Image source={EULER_HOME_ART} resizeMode="stretch" style={styles.illustration} accessible
           accessibilityLabel="数のトビラ。数学記号と、トビラの前に立つオイラー。下部に冒険開始などのメニューがある。" />
-        {/* Rescale only the two painted menu bands. Their original gold trim, icons and scenery stay intact. */}
-        <View pointerEvents="none" style={styles.artResumeBand}>
-          <Image source={EULER_HOME_ART} resizeMode="stretch" style={styles.artResumeSlice} accessible={false}/>
-        </View>
-        <View pointerEvents="none" style={styles.artIntroBand}>
-          <Image source={EULER_HOME_ART} resizeMode="stretch" style={styles.artIntroSlice} accessible={false}/>
-        </View>
+        {/* Keep the original painted borders and icons. Normalize only the two menu bands. */}
+        <ArtPatch from={{x:9,y:772,w:1430,h:100}} to={{x:0,y:772,w:1448,h:90}}/>
+        <ArtPatch from={{x:0,y:872,w:1448,h:81}} to={{x:0,y:862,w:1448,h:91}}/>
+        {/* Replace only the baked letter regions with matching texture; text never scales with the art. */}
+        <ArtPatch from={{x:323,y:795,w:170,h:55}} to={{x:492,y:793,w:480,h:50}}/>
+        <ArtPatch from={{x:332,y:884,w:202,h:49}} to={{x:520,y:875,w:414,h:55}}/>
+        <ArtPatch from={{x:602,y:967,w:72,h:67}} to={{x:411,y:967,w:194,h:67}}/>
+        <ArtPatch from={{x:1140,y:967,w:62,h:67}} to={{x:929,y:967,w:213,h:67}}/>
         <Pressable accessibilityRole="button" accessibilityLabel="ぼうけんを つづける"
           accessibilityState={{ disabled: loading }} disabled={loading} onPress={onStart}
-          style={({ pressed }) => [styles.artHit, styles.artResumeHit, pressed && styles.artPressed]} />
+          style={({ pressed }) => [styles.artHit, styles.artResumeHit, pressed && styles.artPressed]}>
+          <Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:mainFontSize,lineHeight:mainFontSize*1.2,color:'#10213b'}]}>▶ ぼうけんを つづける</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="はじめて あそぶ"
           accessibilityState={{ expanded: activePanel === 'intro' }} onPress={() => togglePanel('intro')}
-          style={({ pressed }) => [styles.artHit, styles.artIntroHit, pressed && styles.artPressed]} />
+          style={({ pressed }) => [styles.artHit, styles.artIntroHit, pressed && styles.artPressed]}>
+          <Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:mainFontSize,lineHeight:mainFontSize*1.2}]}>▶ はじめて あそぶ</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ・ついか"
           accessibilityState={{ expanded: activePanel === 'players' }} onPress={() => togglePanel('players')}
-          style={({ pressed }) => [styles.artHit, styles.artPlayersHit, pressed && styles.artPressed]} />
+          style={({ pressed }) => [styles.artHit, styles.artPlayersHit, pressed && styles.artPressed]}>
+          <View style={styles.artPairLabel}><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:pairFontSize,lineHeight:pairFontSize*1.15}]}>プレイヤー</Text><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:subFontSize,lineHeight:subFontSize*1.2}]}>きりかえ・ついか</Text></View>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの"
           onPress={onTitles ?? onStart}
-          style={({ pressed }) => [styles.artHit, styles.artTitlesHit, pressed && styles.artPressed]} />
+          style={({ pressed }) => [styles.artHit, styles.artTitlesHit, pressed && styles.artPressed]}>
+          <View style={styles.artPairLabel}><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:pairFontSize,lineHeight:pairFontSize*1.15}]}>しょうごう</Text><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:subFontSize,lineHeight:subFontSize*1.2}]}>あつめた たからもの</Text></View>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="せってい"
           accessibilityState={{ expanded: activePanel === 'settings' }} onPress={() => togglePanel('settings')}
           style={({ pressed }) => [styles.artHit, styles.artSettingsHit, pressed && styles.artPressed]} />
@@ -246,15 +270,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   accountBar:{width:'100%',padding:10,backgroundColor:'#0c2140',borderBottomWidth:1,borderBottomColor:'#ad9156',flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},
-  accountCaption:{color:'#e7d5ad',fontSize:12,fontWeight:'700'},
+  accountCaption:{fontFamily:titleFont,color:'#e7d5ad',fontSize:12,fontWeight:'700'},
   accountActions:{flexDirection:'row',flexWrap:'wrap',gap:8,flexGrow:1,justifyContent:'flex-end'},
   accountButton:{minHeight:44,paddingHorizontal:14,justifyContent:'center',alignItems:'center',borderWidth:1,borderColor:'#e7c77e',borderRadius:6,backgroundColor:'#172f4d'},
   accountPrimary:{backgroundColor:'#f3d184'},
-  accountLabel:{color:'#fff0c8',fontWeight:'800',fontSize:14},
-  accountPrimaryLabel:{color:'#102b3c',fontWeight:'900',fontSize:14},
+  accountLabel:{fontFamily:titleFont,color:'#fff0c8',fontWeight:'800',fontSize:14},
+  accountPrimaryLabel:{fontFamily:titleFont,color:'#102b3c',fontWeight:'900',fontSize:14},
   officialWebsiteLink: { minHeight:44, justifyContent:'center', alignItems:'center', paddingHorizontal:12, paddingVertical:6, width:'100%' },
-  officialWebsiteLabel: { color:'#f8e0ab', fontSize:14, fontWeight:'700', textDecorationLine:'underline', textAlign:'center' },
-  officialWebsiteUrl: { color:'#e7d5ad', fontSize:11, textAlign:'center' },
+  officialWebsiteLabel: { fontFamily:titleFont,color:'#f8e0ab', fontSize:14, fontWeight:'700', textDecorationLine:'underline', textAlign:'center' },
+  officialWebsiteUrl: { fontFamily:titleFont,color:'#e7d5ad', fontSize:11, textAlign:'center' },
   portraitHero: { flexGrow:1, borderRadius:14, paddingBottom:8 },
   portraitDisabled: { opacity:.55 },
   portraitPressed: { opacity:.75 },
@@ -266,21 +290,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   illustration: { width: '100%', height: '100%' },
-  artHit: { position: 'absolute', backgroundColor: 'transparent', borderRadius: 0 },
+  artHit: { position: 'absolute', backgroundColor: 'transparent', borderRadius: 0,alignItems:'center',justifyContent:'center' },
+  artPatch:{position:'absolute',overflow:'hidden'},
+  artMainLabel:{fontFamily:titleFont,fontWeight:'800',color:'#fff0c8',textAlign:'center',includeFontPadding:false},
+  artPairLabel:{position:'absolute',left:'40%',right:'5%',top:0,bottom:0,alignItems:'center',justifyContent:'center'},
   artPressed: { backgroundColor: 'rgba(255,242,190,0.16)' },
   // Source-image positions. All rectangles are inset within their illustrated buttons.
-  artResumeHit: { left: '19%', top: '72.2%', width: '62%', height: '6.6%' },
-  artIntroHit: { left: '19%', top: '80.1%', width: '62%', height: '6.6%' },
-  artPlayersHit: { left: '15.2%', top: '88.6%', width: '33.6%', height: '8%' },
-  artTitlesHit: { left: '51.2%', top: '88.6%', width: '33.6%', height: '8%' },
+  artResumeHit: { left: '18.7%', top: '72.1%', width: '62.6%', height: '6.7%' },
+  artIntroHit: { left: '18.7%', top: '79.9%', width: '62.6%', height: '6.7%' },
+  artPlayersHit: { left: '15.2%', top: '88.2%', width: '33.8%', height: '8.1%' },
+  artTitlesHit: { left: '51.0%', top: '88.2%', width: '33.8%', height: '8.1%' },
   artSettingsHit: { left: '2.2%', top: '89.0%', width: '5.8%', height: '8%' },
   artShareHit: { left: '92.0%', top: '89.0%', width: '5.8%', height: '8%' },
-  // Source bands 71.5–80.5% and 80.5–88%; rendered 71.5–79.5% and 79.5–88%.
-  // Both main buttons retain their original pixel art and occupy matching visual heights.
-  artResumeBand:{position:'absolute',left:0,right:0,top:'71.5%',height:'8%',overflow:'hidden'},
-  artResumeSlice:{position:'absolute',left:'-0.8%',top:`${-71.5/9*100}%`,width:'101.6%',height:`${100/9*100}%`},
-  artIntroBand:{position:'absolute',left:0,right:0,top:'79.5%',height:'8.5%',overflow:'hidden'},
-  artIntroSlice:{position:'absolute',left:0,top:`${-80.5/7.5*100}%`,width:'100%',height:`${100/7.5*100}%`},
   overlayPanel: {
     position: 'absolute', top: '14%', left: '7%', right: '7%',
     maxWidth: 620, alignSelf: 'center', backgroundColor: '#112a47',
@@ -293,14 +314,14 @@ const styles = StyleSheet.create({
   volumeFill: { height:'100%', backgroundColor:'#f3d184', borderRadius:6 },
   volumeControls: { flexDirection:'row', gap:8 },
   closeButton: { minHeight: 36, alignSelf: 'flex-end', justifyContent: 'center', paddingHorizontal: 10 },
-  closeLabel: { color: '#fff0c8', fontSize: 14, fontWeight: '900' },
-  noteTitle: { color: '#f8e0ab', fontWeight: '900', fontSize: 19 },
-  noteText: { color: '#f4eedb', fontSize: 14, fontWeight: '700', lineHeight: 20 },
+  closeLabel: { fontFamily:titleFont,color: '#fff0c8', fontSize: 14, fontWeight: '900' },
+  noteTitle: { fontFamily:titleFont,color: '#f8e0ab', fontWeight: '900', fontSize: 19 },
+  noteText: { fontFamily:titleFont,color: '#f4eedb', fontSize: 14, fontWeight: '700', lineHeight: 20 },
   trialGrid: {flexDirection:'row',flexWrap:'wrap',gap:7},
   trialGradeButton: {minHeight:48,flexBasis:'29%',flexGrow:1,justifyContent:'center',alignItems:'center',backgroundColor:'#f3d184',borderRadius:6,padding:5},
   trialGradeNote: {color:'#102b3c',fontSize:11},
   panelButton: { alignItems: 'center', justifyContent: 'center', minHeight: 44, backgroundColor: '#f3d184', borderRadius: 0 },
-  panelButtonText: { color: '#102b3c', fontWeight: '900', fontSize: 16 },
+  panelButtonText: { fontFamily:titleFont,color: '#102b3c', fontWeight: '900', fontSize: 16 },
   modeControls: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 7 },
   modeButton: {
     minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 8,
@@ -308,7 +329,7 @@ const styles = StyleSheet.create({
   },
   selected: { backgroundColor: '#1c5c59', borderColor: '#88b7aa' },
   selectedTest: { backgroundColor: '#614c8c', borderColor: '#c8b3ed' },
-  modeLabel: { color: '#223c52', fontSize: 13, fontWeight: '800' },
+  modeLabel: { fontFamily:titleFont,color: '#223c52', fontSize: 13, fontWeight: '800' },
   selectedLabel: { color: '#fff' },
   badge: {
     alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 9,
