@@ -19,4 +19,13 @@ const pathname = typeof window === 'undefined' ? '' : window.location.pathname.r
 const hostedAdmin = process.env.EXPO_PUBLIC_KAZU_ONLINE_REVIEW === '1' && (pathname === '/kazu-no-tobira/admin' || pathname === '/admin');
 const localAdmin = (__DEV__ || process.env.EXPO_PUBLIC_KAZU_REVIEW_BUILD === '1') && pathname === '/admin';
 const Root = hostedAdmin || localAdmin ? require('./src/components/ServerQuestionReview').default : App;
-registerRootComponent(Root);
+// Dashboard invitations can use the root Site URL. Forward only Auth callback
+// fragments, on the exact HTTPS game origin, to the dedicated account handler.
+const accountCallback = process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH === '1' &&
+  typeof window !== 'undefined' && window.location.origin === 'https://game.kazu-no-tobira.com' &&
+  window.location.pathname === '/' && (() => {
+    const p=new URLSearchParams(window.location.hash.slice(1));
+    return p.has('access_token') && ['invite','signup','recovery','magiclink','email_change'].includes(p.get('type')??'') || p.has('error_code');
+  })();
+if(accountCallback)window.location.replace('/account/'+window.location.hash);
+else registerRootComponent(Root);

@@ -1,3 +1,4 @@
+import { buildLearnerAccount } from './build-learner-account.mjs';
 import { addLegacyPathAlias } from './pages-path-alias.mjs';
 import { responsiveWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
 import { execFileSync } from 'node:child_process';
@@ -36,7 +37,7 @@ try {
     env:{...env,EXPO_NO_DOTENV:'1',KAZU_DB_ONLY_PREVIEW:'1',KAZU_PUBLIC_BANK_FILES:'1',
       EXPO_PUBLIC_FOLDER:'.expo/ui-preview-empty-public',
       EXPO_PUBLIC_KAZU_UI_PREVIEW:'1',EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA:version,
-      EXPO_PUBLIC_KAZU_ONLINE_REVIEW:pages?'1':'0'},
+      EXPO_PUBLIC_KAZU_LEARNER_AUTH:pages?'1':'0',EXPO_PUBLIC_KAZU_ONLINE_REVIEW:pages?'1':'0'},
   });
 } finally {
   if (originalConfig) writeFileSync('app.json',originalConfig);
@@ -137,6 +138,13 @@ const index=resolve(target,'index.html');
 if (pages) writePagesAdminEntry(target);
 else writeFileSync(index,readFileSync(index,'utf8').replace('<head>',
   `<head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">`));
+// Separate invite-only developer route; the game bundle still has no learner API.
+const learnerAccountSha256={};
+if(pages){
+  buildLearnerAccount(target,{enabled:true,inviteOnly:true});
+  for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
+    learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
+}
 writeFileSync(resolve(target,'version.json'),JSON.stringify({
   version,profile:'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(bundle),
   publishedBankQuestions:publicBankIds.length*100,bankSha256:bankFiles,
@@ -145,7 +153,7 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   approvedTitleMusicSha256:contentDigest(titleMusic),
   pixelSceneryV2:true,
   preschoolPlushPixelV2:true,preschoolFantasyTownV1:true,toyIslandPixelV1:true,allIslandPixelThemesV1:true,
-  ...(pages ? {adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
+  ...(pages ? {learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
 if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+version);

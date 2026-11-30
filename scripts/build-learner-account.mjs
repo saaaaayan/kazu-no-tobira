@@ -1,13 +1,20 @@
 import {cpSync,mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {stripTypeScriptTypes} from 'node:module';
-export function buildLearnerAccount(target,{enabled=false,production=false}={}){
+export function buildLearnerAccount(target,{enabled=false,production=false,inviteOnly=false}={}){
   if(!enabled)return false;
-  if(!production)throw new Error('Live account pages are forbidden in the recordless prototype.');
+  if(!production&&!inviteOnly)throw new Error('Live account pages are forbidden in the recordless prototype.');
   const out=resolve(target,'account');
   if(existsSync(out))throw new Error('Account route already exists.');
   mkdirSync(out,{recursive:true});
   for(const file of ['index.html','account.css','screen.mjs'])cpSync(new URL('../account/'+file,import.meta.url),resolve(out,file));
+  if(inviteOnly){
+    const html=readFileSync(resolve(out,'index.html'),'utf8')
+      .replace('<p class="eyebrow">アカウント・保護者の方へ</p>','<p class="eyebrow">招待制・開発者限定テスト</p><p>一般登録はまだ開始していません。招待済みのアカウントでお試しください。</p>')
+      .replace('<button class="secondary" data-screen="signup">無料のアカウントを作る</button>','')
+      .replace('<button class="text" data-screen="resend">確認メールが届かない方</button>','');
+    writeFileSync(resolve(out,'index.html'),html);
+  }
   const source=readFileSync(new URL('../src/domain/learnerAccount.web.ts',import.meta.url),'utf8');
   writeFileSync(resolve(out,'client.mjs'),stripTypeScriptTypes(source,{mode:'strip'}));
   return true;

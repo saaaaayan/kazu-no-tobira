@@ -64,6 +64,16 @@ test('email enrollment, callback, recovery and login use scoped calls; no real n
   assert.equal(queue.length,0);
   assert.ok(calls.every(c=>c.options.credentials==='omit'&&c.options.cache==='no-store'&&c.options.redirect==='error'));
 });
+test('invite-only route has no signup button and still has login',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'kazu-invite-'));
+  try{
+    assert.equal(buildLearnerAccount(dir,{enabled:true,inviteOnly:true}),true);
+    const html=readFileSync(join(dir,'account/index.html'),'utf8');
+    assert.match(html,/招待制・開発者限定テスト/);
+    assert.doesNotMatch(html,/data-screen="signup"/);
+    assert.match(html,/id="login-form"/);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
 test('account route is absent by default, refuses prototype, and builds only with explicit production gate',()=>{
   const dir=mkdtempSync(join(tmpdir(),'kazu-account-'));
   try{

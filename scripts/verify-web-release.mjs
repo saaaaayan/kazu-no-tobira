@@ -153,7 +153,21 @@ export function releaseClient(address) {
           !admin.toString('utf8').includes('src="' + script + '"') ||
           !js.includes('/kazu-no-tobira/admin')) throw new Error('The admin route differs from the verified build.');
     }
-    return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons};
+    const learnerAccountFiles=[];
+    if(version.learnerAccountSha256!==undefined){
+      const names=['index.html','account.css','screen.mjs','client.mjs'];
+      const hashes=version.learnerAccountSha256;
+      if(Object.keys(hashes).length!==names.length)throw new Error('Incomplete learner account manifest.');
+      for(const file of names){
+        if(!/^[a-f0-9]{64}$/.test(hashes[file]??''))throw new Error('Invalid learner account hash.');
+        const data=Buffer.from(await (await get('account/'+file)).arrayBuffer());
+        if(digest(data)!==hashes[file])throw new Error('Learner account asset differs: '+file);
+        learnerAccountFiles.push({file,data});
+      }
+      const account=learnerAccountFiles[0].data.toString('utf8');
+      if(!account.includes('招待制・開発者限定テスト')||account.includes('data-screen="signup"')||!account.includes('no-referrer'))throw new Error('Learner pilot must remain invite-only.');
+    }
+    return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles};
   }};
 }
 

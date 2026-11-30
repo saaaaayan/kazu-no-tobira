@@ -22,5 +22,7 @@ test('account API verifies Auth and live session before accepting scoped operati
   assert.match(s,/pg_advisory_xact_lock/);
   assert.match(s,/if\(!identity.recent\)/);
   assert.match(s,/if\(existing.rowCount\)/);
+  assert.match(s,/account.membership!=='test'/);
+  assert.doesNotMatch(s,/insert into learner_accounts\.accounts/);
   assert.doesNotMatch(s,/service_role|user_metadata/);
 });
