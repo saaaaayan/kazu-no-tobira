@@ -46,6 +46,7 @@ import { ClockFace } from './components/ClockFace';
 import { MathText } from './components/MathText';
 import NumberPad from './components/NumberPad';
 import AdventureHome, { ModeBadge, ModeControls } from './components/AdventureHome';
+import { requestLearnerProgress } from './domain/learnerProgress';
 import { finishWorldStage } from './domain/worldProgress';
 import { trialStageForGrade, learnerTrialStart, learnerStageAvailable } from './domain/trialEntry';
 import { StudyPlanner } from './components/StudyPlanner';
@@ -90,9 +91,10 @@ type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: bool
 
 function AdventureWorld({ review }: { review?: ReviewPreview }) {
   const [learnerStart] = useState(()=>!review && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.location.pathname==='/' ? learnerTrialStart(window.location.search,process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1') : undefined);
+  const accountProgress=Boolean(learnerStart && typeof window!=='undefined' && window.parent!==window);
   const uiPreview = publicPreview || Boolean(learnerStart);
   const isolated = uiPreview || Boolean(review);
-  const [progress, setProgress] = useState<Progress | undefined>(isolated ? emptyProgress : undefined);
+  const [progress, setProgress] = useState<Progress | undefined>(isolated && !accountProgress ? emptyProgress : undefined);
   const [loadError, setLoadError] = useState(false);
   const [soundOn, setSoundOn] = useState(soundEnabled);
   const [soundLevel, setSoundLevel] = useState(soundVolume);
@@ -174,14 +176,14 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   }, [musicScene, review]);
 
   useEffect(() => {
-    if (isolated) return;
+    if (isolated && !accountProgress) return;
     let active = true;
-    loadProgress().then(
+    (accountProgress ? requestLearnerProgress({action:'load'}) : loadProgress()).then(
       saved => { if (active) setProgress(saved); },
       () => { if (active) setLoadError(true); },
     );
     return () => { active = false; };
-  }, [isolated]);
+  }, [isolated,accountProgress]);
 
   useEffect(() => {
     if (__DEV__ || isolated) return;
@@ -516,7 +518,10 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
       const problems=graded ? round.problems.map((item,index)=>index===round.index
         ? {...item,answer:graded.answer,explanation:graded.explanation,steps:graded.steps,clock:graded.clock??item.clock}
         : item) : round.problems;
-      if (learnerStart && last && !round.checkpoint) {
+      if (accountProgress && last) {
+        const restored=await requestLearnerProgress({action:'save',stageId:round.checkpoint?.id??round.stage.id,correct:newCorrect,perfect:newCorrect===10&&!round.usedHint&&!round.checkpoint});
+        setProgress(restored);
+      } else if (learnerStart && last && !round.checkpoint) {
         setProgress(previous=>previous ? finishWorldStage(previous,round.stage,newCorrect,round.usedHint,now) : previous);
       }
       if (saved) {
@@ -626,9 +631,9 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
           style={[styles.shell,standardIslandMapFirst&&styles.preschoolShell,round && !round.complete && styles.playShell,screen==='world' && !round && styles.worldMapSlightlyWider,compactHome && styles.portraitHomeShell]}>
           {!round && screen !== 'lesson' && screen !== 'study-plan' && !standardIslandMapFirst && <VersionNotice/>}
           {uiPreview && !standardIslandChildView && <View style={[styles.playPanel,compactHome && styles.portraitPreview]} testID="kazu-sample-only-preview">
-            {compactHome ? <Text accessibilityRole="header" style={styles.portraitPreviewText}>試作版・幼児65／小1 50ステージ・記録なし</Text> : <>
+            {compactHome ? <Text accessibilityRole="header" style={styles.portraitPreviewText}>{accountProgress?'限定テスト・プレイヤー別記録':'試作版・幼児65／小1 50ステージ・記録なし'}</Text> : <>
             <Text accessibilityRole="header" style={styles.answerHeading}>数のトビラ 試作版</Text>
-            <Text style={styles.explanation}>小1は全50ステージのカリキュラム確認用10問ずつを公開中です。以前の100問バンクは別途保管し、教材の見直し後に再統合します。幼児65ステージも遊べます。試作版の回答記録は保存されません。</Text></>}
+            <Text style={styles.explanation}>小1は全50ステージのカリキュラム確認用10問ずつを公開中です。以前の100問バンクは別途保管し、教材の見直し後に再統合します。幼児65ステージも遊べます。{accountProgress?'ステージの結果はプレイヤーごとに保存されます。':'試作版の回答記録は保存されません。'}</Text></>}
             <Text selectable style={compactHome ? styles.portraitVersion : styles.hintNote}>バージョン {process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA}</Text>
           </View>}
           {__DEV__ && !review && !standardIslandChildView && <View style={styles.navigation}>
@@ -710,7 +715,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                     <Text style={styles.finishCount}>{round.problems.length}もんのうち {round.correct}もん せいかい</Text>
                   </View>
                   <CompanionMoment mood={!testing && perfect?'clear':'encourage'} variation={round.dialogueOffset + round.index}/>
-                  {testing ? <Text style={styles.hintNote}>{trialRound?(learnerStart?'たいけん おしまい！ この きろくは のこらないよ。':'たいけん おしまい！ この きろくは のこらないよ。無料登録は準備中です。'):learnerStart?'この ぼうけんの あいだだけ きろくが のこるよ。':'テストの結果は 記録されません。'}</Text> : !specialRound && <WorldChest opened={cleared} perfect={perfect} stage={round.stage}/>}
+                  {testing ? <Text style={styles.hintNote}>{trialRound?(learnerStart?'たいけん おしまい！ この きろくは のこらないよ。':'たいけん おしまい！ この きろくは のこらないよ。無料登録は準備中です。'):learnerStart?(accountProgress?'ぼうけんの きろくを ほぞんしたよ。':'この ぼうけんの あいだだけ きろくが のこるよ。'):'テストの結果は 記録されません。'}</Text> : !specialRound && <WorldChest opened={cleared} perfect={perfect} stage={round.stage}/>}
                   {!testing && !specialRound && round.usedHint && (
                     <Text style={styles.hintNote}>ヒントをつかったので、パーフェクトは 次のチャレンジで めざそう！</Text>
                   )}
