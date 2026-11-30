@@ -1,13 +1,16 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
 const ids=['login','signup','recover','resend','sent','confirmed','password','player','players','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
 let currentAccount=null;
+let activePlayer=null;
+let progressPending=false;
 function show(id,message=''){
-  if(id!=='adventure')byId('adventure-frame').replaceChildren();
+  if(id!=='adventure'){activePlayer=null;byId('adventure-frame').replaceChildren();}
   if(id==='login'){currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id;
+  document.body.classList.toggle('in-adventure',id==='adventure');
   notice.textContent=message;
   if(message)notice.focus();
 }
@@ -44,7 +47,20 @@ const startField=document.querySelector('[name=start_grade]');
 for(const [key,label] of grades){gradeField.add(new Option(label,key));startField.add(new Option(label,key));}
 gradeField.add(new Option('成人','adult'));gradeField.add(new Option('その他','other'));
 gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
-function showAccount(result){
+async function launchPlayer(player){
+      const verified=await selectLearnerPlayer(player.id);
+      const frame=document.createElement('iframe');
+      frame.title='数のトビラの冒険';
+      frame.referrerPolicy='no-referrer';
+      frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+      frame.src=learnerTrialURL(verified.start_grade);
+      byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
+      activePlayer=verified.id;
+      byId('adventure-frame').replaceChildren(frame);
+      show('adventure');
+}
+
+async function showAccount(result,autoLaunch=true){
   if(!result.account||!Array.isArray(result.players))throw new Error('アカウント情報を確認できませんでした。');
   currentAccount=result;
   if(result.players.length===0){show('player');return;}
@@ -54,24 +70,15 @@ function showAccount(result){
     const button=document.createElement('button');
     button.type='button';
     button.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から） ▶';
-    button.addEventListener('click',()=>void run(async()=>{
-      const verified=await selectLearnerPlayer(player.id);
-      const frame=document.createElement('iframe');
-      frame.title='数のトビラの冒険（記録なし）';
-      frame.referrerPolicy='no-referrer';
-      frame.setAttribute('sandbox','allow-scripts allow-same-origin');
-      frame.src=learnerTrialURL(verified.start_grade);
-      byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
-      byId('adventure-frame').replaceChildren(frame);
-      show('adventure');
-    }));
+    button.addEventListener('click',()=>void run(()=>launchPlayer(player)));
     li.append(button);list.append(li);
   }
   show('players');
+  if(autoLaunch&&result.players.length===1)await launchPlayer(result.players[0]);
 }
-byId('back-to-players').addEventListener('click',()=>{if(!busy&&currentAccount)showAccount(currentAccount);});
+byId('back-to-players').addEventListener('click',()=>{if(!busy&&!progressPending&&currentAccount)void run(()=>showAccount(currentAccount,false));});
 for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';show(button.dataset.screen);}});
-for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>void run(async()=>{try{await logoutLearner();}finally{show('login');}}));
+for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>{if(progressPending)return;void run(async()=>{try{await logoutLearner();}finally{show('login');}});});
 bind('signup-form',async fields=>{await requestLearnerRegistration(String(fields.get('email')).trim(),password(fields));show('sent');});
 bind('login-form',async fields=>showAccount(await loginLearner(String(fields.get('email')).trim(),String(fields.get('password')))));
 bind('recover-form',async fields=>{await requestLearnerRecovery(String(fields.get('email')).trim());show('sent');});
@@ -80,7 +87,7 @@ bind('password-form',async fields=>{await finishLearnerPassword(password(fields)
 bind('player-form',async fields=>{
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
-  showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
+  await showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
 });
 const callback=parseLearnerCallback(location.hash,location.search);
 // Remove all authentication data before any network operation. No persistent storage.
@@ -91,4 +98,31 @@ if(callback.type!=='none')void run(async()=>{
   if(next==='recovery'||next==='invite')show('password');
   else if(next==='confirmed')show('confirmed');
   else show('login');
+});
+
+window.addEventListener('message',async event=>{
+  const frame=byId('adventure-frame').querySelector('iframe');
+  const message=event.data;
+  if(event.origin!==location.origin||event.source!==frame?.contentWindow||!activePlayer||
+    message?.channel!=='kazu-learner-progress-v1'||typeof message.id!=='string'||
+    !['load','save'].includes(message.action))return;
+  const player=activePlayer;
+  const reply=(payload)=>{
+    if(activePlayer===player&&frame===byId('adventure-frame').querySelector('iframe'))
+      frame.contentWindow?.postMessage({channel:'kazu-learner-progress-v1',id:message.id,...payload},location.origin);
+  };
+  if(progressPending){reply({ok:false});return;}
+  progressPending=true;
+  byId('back-to-players').disabled=true;
+  for(const button of byId('adventure').querySelectorAll('[data-logout]'))button.disabled=true;
+  try{
+    const result=message.action==='load'?await loadLearnerProgress(player):
+      await saveLearnerProgress(player,message.stageId,message.correct,message.perfect);
+    reply({ok:true,progress:result.progress});
+  }catch{reply({ok:false});}
+  finally{
+    progressPending=false;
+    byId('back-to-players').disabled=false;
+    for(const button of byId('adventure').querySelectorAll('[data-logout]'))button.disabled=false;
+  }
 });

@@ -54,17 +54,34 @@ Deno.serve(async req=>{
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
     const data=req.method==='POST'?await body(req):null;
-    if(req.method==='POST'&&(!data||!['initialize','first-player'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','load-progress','save-progress'].includes(data.action)))return json(400,{error:'Invalid request'});
     if(data?.action==='first-player'){
       if(!identity.recent)return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))return json(400,{error:'名前と学年を確認してください。'});
     }
+    if(['load-progress','save-progress'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+    if(data?.action==='save-progress'&&(
+      typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|10)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
+      !Number.isInteger(data.correct)||data.correct<0||data.correct>10||typeof data.perfect!=='boolean'||(data.perfect&&data.correct!==10)
+    ))return json(400,{error:'Invalid result'});
     const r=await transaction(identity,async c=>{
       // Serialize initialization and first-player creation for this account.
       if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
       // Invite-only pilot: accounts are provisioned by an administrator, never by this API.
       const account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
       if(!account||account.membership!=='test')return {status:403,body:{error:'限定テストの対象ではありません。'}};
+      if(['load-progress','save-progress'].includes(data?.action)){
+        const own=await c.query('select 1 from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
+        if(data.action==='save-progress'){
+          await c.query(`insert into learner_accounts.stage_progress as p(user_id,player_id,stage_id,best_correct,perfect)
+            values($1,$2,$3,$4,$5) on conflict(player_id,stage_id) do update
+            set best_correct=greatest(p.best_correct,excluded.best_correct),perfect=p.perfect or excluded.perfect,updated_at=now()`,
+            [identity.id,data.player_id,data.stage_id,data.correct,data.perfect]);
+        }
+        const rows=(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2 order by stage_id',[identity.id,data.player_id])).rows;
+        return {status:200,body:{progress:rows}};
+      }
       if(data?.action==='first-player'){
         const existing=await c.query('select 1 from learner_accounts.players where user_id=$1 limit 1',[identity.id]);
         if(existing.rowCount)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
