@@ -91,3 +91,8 @@ test('account route is absent by default, refuses prototype, and builds only wit
     assert.doesNotMatch(client,/sb_secret_|service_role/);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test('server failures are not described as input mistakes',async t=>{
+  t.mock.method(globalThis,'fetch',async ()=>new Response('{}',{status:503}));
+  await assert.rejects(auth.loginLearner('test@example.test','test1234'),/サーバーで一時的なエラー/);
+});

@@ -31,11 +31,13 @@ async function transaction(identity,work){
   const c=await pool.connect();let broken=false;
   try{
     await c.query('begin');
-    await c.query('set local role kazu_learner_api');
     await c.query("set local statement_timeout = '5s'");
-    await c.query("select set_config('kazu.learner_user_id',$1,true)",[identity.id]);
+    // Supabase owns the auth schema. Check the exact authenticated session
+    // with the connection role BEFORE restricting every learner-table operation.
     const active=await c.query('select 1 from auth.sessions where id=$1 and user_id=$2',[identity.session,identity.id]);
     if(!active.rowCount){await c.query('rollback');return {status:401,body:{error:'再ログインしてください。'}};}
+    await c.query('set local role kazu_learner_api');
+    await c.query("select set_config('kazu.learner_user_id',$1,true)",[identity.id]);
     const r=await work(c);await c.query('commit');return r;
   }catch(e){try{await c.query('rollback');}catch{broken=true;}throw e;}finally{c.release(broken);}
 }
