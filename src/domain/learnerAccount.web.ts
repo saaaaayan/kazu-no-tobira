@@ -115,3 +115,12 @@ export function learnerTrialURL(grade:string){
 export async function logoutLearner(){
   try{if(token)await request('/auth/v1/logout?scope=local',{},true);}finally{clear();}
 }
+
+export async function loadLearnerProgress(playerId:string){
+  requireLogin();
+  return (await request('/functions/v1/learner-account',{action:'load-progress',player_id:playerId},true)).json();
+}
+export async function saveLearnerProgress(playerId:string,stageId:string,correct:number,perfect:boolean){
+  requireLogin();
+  return (await request('/functions/v1/learner-account',{action:'save-progress',player_id:playerId,stage_id:stageId,correct,perfect},true)).json();
+}
