@@ -9,5 +9,5 @@ export function trialStageForGrade(grade: WorldGrade) {
 }
 export const trialGradeOptions = worldIslands.filter(g=>/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(g.id)).map(grade=>({
   grade,stage:trialStageForGrade(grade),
-  label:grade.id==='preschool'?'しょうがっこうの まえ':({e:'小',j:'中',h:'高'}[grade.id[0]]??'')+grade.id.slice(1),
+  label:grade.id==='preschool'?'しょうがっこうの まえ':(grade.id.startsWith('e')?'小':grade.id.startsWith('j')?'中':'高')+grade.id.slice(1),
 }));
