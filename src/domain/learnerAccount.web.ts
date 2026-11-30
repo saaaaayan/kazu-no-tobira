@@ -10,10 +10,10 @@ let token: string | undefined;
 let kind: SessionKind | undefined;
 function clear(){token=undefined;kind=undefined;}
 export function validPassword(password:string){
-  return [...password].length>=12 && new TextEncoder().encode(password).length<=72;
+  return [...password].length>=8 && new TextEncoder().encode(password).length<=72;
 }
 function checkPassword(password:string){
-  if(!validPassword(password))throw new Error('パスワードは12文字以上、UTF-8で72バイト以内にしてください。');
+  if(!validPassword(password))throw new Error('パスワードは8文字以上、UTF-8で72バイト以内にしてください。');
 }
 async function request(path:string, body?:unknown, authenticated=false, method?:string) {
   const headers:Record<string,string>={apikey:publicKey};

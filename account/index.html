@@ -30,8 +30,8 @@
 <h2>冒険のはじまり</h2><p>お子さまが利用する場合は、保護者の方が登録してください。ここではメールアドレスとパスワードのみを入力します。</p>
 <form id="signup-form">
 <label>メールアドレス<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
-<label>パスワード（12文字以上）<input name="password" type="password" required minlength="12" autocomplete="new-password"></label>
-<label>パスワード（確認）<input name="confirm" type="password" required minlength="12" autocomplete="new-password"></label>
+<label>パスワード（8文字以上）<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+<label>パスワード（確認）<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label>
 <button type="submit">確認メールを送る</button>
 </form><button class="text" data-screen="login">ログインに戻る</button>
 </section>
@@ -49,7 +49,7 @@
 <section id="confirmed" hidden><h2>メールアドレスの確認が完了しました</h2><p>設定したパスワードでログインしてください。</p><button data-screen="login">ログイン画面へ</button></section>
 <section id="password" hidden>
 <h2>新しいパスワードの設定</h2>
-<form id="password-form"><label>新しいパスワード（12文字以上）<input name="password" type="password" required minlength="12" autocomplete="new-password"></label><label>新しいパスワード（確認）<input name="confirm" type="password" required minlength="12" autocomplete="new-password"></label><button type="submit">パスワードを設定する</button></form>
+<form id="password-form"><label>新しいパスワード（8文字以上）<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><label>新しいパスワード（確認）<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label><button type="submit">パスワードを設定する</button></form>
 <button class="text" id="cancel-recovery">設定せずに戻る</button>
 </section>
 <section id="player" hidden>

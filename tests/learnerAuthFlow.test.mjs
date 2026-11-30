@@ -8,6 +8,15 @@ import {buildLearnerAccount} from '../scripts/build-learner-account.mjs';
 const jwt='abc.def.ghi';
 const user={id:'test-user',email_confirmed_at:'2026-11-30T00:00:00Z',is_anonymous:false};
 const account={account:{user_id:'test-user',membership:'test'},players:[]};
+test('password policy accepts eight characters and preserves the UTF-8 byte ceiling',()=>{
+  assert.equal(auth.validPassword('1234567'),false);
+  assert.equal(auth.validPassword('12345678'),true);
+  assert.equal(auth.validPassword('abcdefgh'),true);
+  assert.equal(auth.validPassword('あ'.repeat(8)),true);
+  assert.equal(auth.validPassword('a'.repeat(72)),true);
+  assert.equal(auth.validPassword('a'.repeat(73)),false);
+  assert.equal(auth.validPassword('あ'.repeat(25)),false);
+});
 test('callback parser fails closed and ignores refresh tokens',()=>{
   assert.deepEqual(auth.parseLearnerCallback(''),{type:'none'});
   assert.deepEqual(auth.parseLearnerCallback('#access_token='+jwt+'&refresh_token=secret&type=recovery'),{type:'recovery',accessToken:jwt});
@@ -25,7 +34,7 @@ test('email enrollment, callback, recovery and login use scoped calls; no real n
   await assert.rejects(auth.requestLearnerRegistration('test@example.test','short'));
   assert.equal(calls.length,0);
   queue.push({});
-  await auth.requestLearnerRegistration('test@example.test','long-test-password');
+  await auth.requestLearnerRegistration('test@example.test','test1234');
   assert.match(calls.at(-1).url,/\/signup\?redirect_to=https%3A%2F%2Fgame\.kazu-no-tobira\.com%2Faccount%2F/);
   queue.push({},{});await auth.resendLearnerConfirmation('test@example.test');await auth.requestLearnerRecovery('test@example.test');
   assert.match(calls.at(-1).url,/\/recover\?redirect_to=/);
@@ -35,7 +44,7 @@ test('email enrollment, callback, recovery and login use scoped calls; no real n
   await assert.rejects(auth.initializeLearner());
   queue.push(user);assert.equal(await auth.acceptLearnerCallback({type:'recovery',accessToken:jwt}),'recovery');
   await assert.rejects(auth.firstLearnerPlayer({nickname:'Test',grade:'e1',start_grade:'e1'}));
-  queue.push(user,{});await auth.finishLearnerPassword('another-test-password');
+  queue.push(user,{});await auth.finishLearnerPassword('reset123');
   assert.equal(calls.at(-2).options.method,'PUT');
   assert.equal(calls.at(-2).options.headers.Authorization,'Bearer '+jwt);
   await assert.rejects(auth.finishLearnerPassword('another-test-password'));
