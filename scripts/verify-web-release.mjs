@@ -5,6 +5,15 @@ import { createHash } from 'node:crypto';
 const fullSha=/^[a-f0-9]{40}$/;
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 
+export function verifyLearnerAccountMode(account,mode){
+  if(!account.includes('no-referrer')||!account.includes("form-action 'none'")||!account.includes('id="login-form"'))throw new Error('Learner account security or login form missing.');
+  if(mode==='free-registration-test'){
+    if(!account.includes('開発中・無料アカウント登録テスト')||!account.includes('data-screen="signup"')||!account.includes('id="signup-form"')||account.includes('data-invite-only="true"'))throw new Error('Approved free registration test form missing.');
+  }else if(mode===undefined||mode==='invite-only'){
+    if(!account.includes('招待制・開発者限定テスト')||!account.includes('data-invite-only="true"')||account.includes('data-screen="signup"'))throw new Error('Learner pilot must remain invite-only.');
+  }else throw new Error('Unknown learner account mode.');
+}
+
 export function releaseClient(address) {
   const base=new URL(address);
   if ((base.protocol!=='https:' && !(base.protocol==='http:' && base.hostname==='127.0.0.1')) ||
@@ -165,7 +174,7 @@ export function releaseClient(address) {
         learnerAccountFiles.push({file,data});
       }
       const account=learnerAccountFiles[0].data.toString('utf8');
-      if(!account.includes('招待制・開発者限定テスト')||account.includes('data-screen="signup"')||!account.includes('no-referrer'))throw new Error('Learner pilot must remain invite-only.');
+      verifyLearnerAccountMode(account,version.learnerAccountMode);
     }
     return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles};
   }};
