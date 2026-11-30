@@ -96,3 +96,16 @@ test('server failures are not described as input mistakes',async t=>{
   t.mock.method(globalThis,'fetch',async ()=>new Response('{}',{status:503}));
   await assert.rejects(auth.loginLearner('test@example.test','test1234'),/サーバーで一時的なエラー/);
 });
+
+test('explicit registration test mode exposes the real signup form without invite-only notice',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'kazu-free-registration-'));
+ try{
+  assert.equal(buildLearnerAccount(dir,{enabled:true,registrationTest:true}),true);
+  const html=readFileSync(join(dir,'account/index.html'),'utf8');
+  assert.match(html,/開発中・無料アカウント登録テスト/);
+  assert.match(html,/data-screen="signup"/);
+  assert.match(html,/id="signup-form"/);
+  assert.doesNotMatch(html,/data-invite-only="true"/);
+  assert.match(html,/minlength="8"/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
