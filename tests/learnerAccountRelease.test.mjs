@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {buildLearnerAccount} from '../scripts/build-learner-account.mjs';
+import {verifyLearnerAccountMode} from '../scripts/verify-web-release.mjs';
+
+test('release verifier accepts approved registration test and previous invite-only recovery, not mismatched modes',()=>{
+  const root=mkdtempSync(join(tmpdir(),'kazu-account-release-'));
+  try{
+    buildLearnerAccount(join(root,'new'),{enabled:true,registrationTest:true});
+    buildLearnerAccount(join(root,'old'),{enabled:true,inviteOnly:true});
+    const fresh=readFileSync(join(root,'new/account/index.html'),'utf8');
+    const old=readFileSync(join(root,'old/account/index.html'),'utf8');
+    assert.doesNotThrow(()=>verifyLearnerAccountMode(fresh,'free-registration-test'));
+    assert.doesNotThrow(()=>verifyLearnerAccountMode(old,undefined));
+    assert.throws(()=>verifyLearnerAccountMode(fresh,undefined));
+    assert.throws(()=>verifyLearnerAccountMode(old,'free-registration-test'));
+    assert.throws(()=>verifyLearnerAccountMode(fresh,'unknown'));
+    assert.throws(()=>verifyLearnerAccountMode(fresh.replace("form-action 'none'","form-action *"),'free-registration-test'));
+    assert.throws(()=>verifyLearnerAccountMode(fresh.replace('id="signup-form"','id="broken-form"'),'free-registration-test'));
+    const exporter=readFileSync(new URL('../scripts/export-ui-preview.mjs',import.meta.url),'utf8');
+    assert.match(exporter,/learnerAccountMode:'free-registration-test'/);
+  }finally{rmSync(root,{recursive:true,force:true});}
+});
