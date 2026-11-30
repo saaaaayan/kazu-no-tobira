@@ -28,3 +28,11 @@ footer{border-color:#52647a}
 .adventure-actions button{background:#172f4d;color:#fff0c8}
 .return-link{display:block;text-align:center;padding:8px}
 @media(max-width:580px){main{margin:12px}}
+
+/* Account dialog reuses the existing forms, without a redundant page header. */
+body.in-dialog:not(.in-adventure){background:#0c2140}
+body.in-dialog:not(.in-adventure)>header{display:none}
+body.in-dialog:not(.in-adventure) main{max-width:none;margin:0;padding:clamp(16px,4vw,24px);border:0;border-radius:0;box-shadow:none;background:#0c2140}
+body.in-dialog:not(.in-adventure) footer{margin-top:12px;padding-top:12px}
+body.in-dialog:not(.in-adventure) label{margin-bottom:12px}
+body.in-dialog:not(.in-adventure) h2{font-size:1.25rem}
