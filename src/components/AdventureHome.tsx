@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { worldIslands } from '../domain/worldCatalog';
+import { worldIslands, type WorldGrade } from '../domain/worldCatalog';
+import { trialGradeOptions } from '../domain/trialEntry';
 import type { PlayMode } from '../domain/playMode';
 import type { GuestActivity } from '../domain/guestActivity';
 import { playSound } from '../domain/gameSound';
@@ -39,8 +40,9 @@ export function ModeBadge({ mode }: { mode: PlayMode }) {
   </Text>;
 }
 
-export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity }: {
+export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart }: {
   compact?: boolean;
+  onTrialStart?: (grade: WorldGrade) => void;
   guestActivity?: GuestActivity;
   mode: PlayMode; onMode: (mode: PlayMode) => void; onStart: () => void;
   onTitles?: () => void; loading: boolean; preview?: boolean;
@@ -50,10 +52,12 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
 }) {
   const [activePanel, setActivePanel] = useState<HomePanel>(null);
   const [shareMessage, setShareMessage] = useState('');
+  const [trialPicker, setTrialPicker] = useState(false);
 
   function togglePanel(panel: Exclude<HomePanel, null>) {
     playSound('tap');
     setShareMessage('');
+    setTrialPicker(false);
     setActivePanel(current => current === panel ? null : panel);
   }
 
@@ -143,13 +147,40 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
       </View>}
       {(activePanel !== null || shareMessage !== '') && (
         <View style={compact ? styles.portraitOverlayHost : styles.desktopOverlayHost} pointerEvents="box-none">
-          <View style={[styles.overlayPanel, activePanel === 'settings' && styles.settingsOverlay, compact && styles.portraitOverlay]}>
+          <View style={[styles.overlayPanel, (activePanel === 'settings' || activePanel === 'intro') && styles.settingsOverlay, compact && styles.portraitOverlay]}>
             <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:7}}>
             <Pressable accessibilityRole="button" accessibilityLabel="メニューを とじる"
               onPress={closePanel} style={styles.closeButton}>
               <Text style={styles.closeLabel}>× とじる</Text>
             </Pressable>
-            {activePanel === 'intro' && <>
+            {activePanel === 'intro' && onTrialStart && <>
+              <Text accessibilityRole="header" style={styles.noteTitle}>{trialPicker ? 'なんねんせい？' : 'はじめての ぼうけん'}</Text>
+              {trialPicker ? <>
+                <Text style={styles.noteText}>あそんでみたい がくねんを えらんでね。</Text>
+                <View style={styles.trialGrid}>
+                  {trialGradeOptions.map(({grade,label,stage}) => <Pressable key={grade.id} accessibilityRole="button"
+                    accessibilityLabel={label+'の もんだい'} accessibilityState={{disabled:loading||!stage}}
+                    disabled={loading||!stage} onPress={()=>{closePanel();onTrialStart(grade);}}
+                    style={[styles.trialGradeButton,(!stage||loading)&&styles.portraitDisabled]}>
+                    <Text style={styles.panelButtonText}>{label}</Text>
+                    {!stage && <Text style={styles.trialGradeNote}>じゅんびちゅう</Text>}
+                  </Pressable>)}
+                </View>
+                <Pressable accessibilityRole="button" onPress={()=>setTrialPicker(false)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
+              </> : <>
+                <Text style={styles.noteText}>オイラーと いっしょに、かずの せかいへ！</Text>
+                <Pressable accessibilityRole="button" onPress={()=>setTrialPicker(true)} style={styles.panelButton}>
+                  <Text style={styles.panelButtonText}>▶ ちょっと あそんでみる</Text>
+                </Pressable>
+                <Text style={styles.noteText}>とうろくなしで 10もんに ちょうせん。きろくは のこらないよ。</Text>
+                <Text style={styles.noteTitle}>ぼうけんを はじめる</Text>
+                <Text style={styles.noteText}>無料のユーザー登録・ログインは準備中です。</Text>
+                <Pressable accessibilityRole="button" onPress={()=>{closePanel();onStart();}} disabled={loading} style={styles.modeButton}>
+                  <Text style={styles.modeLabel}>開発中の全体マップを見る（試作確認）</Text>
+                </Pressable>
+              </>}
+            </>}
+            {activePanel === 'intro' && !onTrialStart && <>
               <Text style={styles.noteTitle}>はじめての ぼうけん</Text>
               <Text style={styles.noteText}>せかいちずから しまを えらんで、もんだいに ちょうせんしよう。</Text>
               <Text style={styles.noteText}>こまったら ヒントを みてね。オイラーと {worldIslands.length}の しまを めぐろう！</Text>
@@ -268,6 +299,9 @@ const styles = StyleSheet.create({
   closeLabel: { color: '#fff0c8', fontSize: 14, fontWeight: '900' },
   noteTitle: { color: '#f8e0ab', fontWeight: '900', fontSize: 19 },
   noteText: { color: '#f4eedb', fontSize: 14, fontWeight: '700', lineHeight: 20 },
+  trialGrid: {flexDirection:'row',flexWrap:'wrap',gap:7},
+  trialGradeButton: {minHeight:48,flexBasis:'29%',flexGrow:1,justifyContent:'center',alignItems:'center',backgroundColor:'#f3d184',borderRadius:6,padding:5},
+  trialGradeNote: {color:'#102b3c',fontSize:11},
   panelButton: { alignItems: 'center', justifyContent: 'center', minHeight: 44, backgroundColor: '#f3d184', borderRadius: 0 },
   panelButtonText: { color: '#102b3c', fontWeight: '900', fontSize: 16 },
   modeControls: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 7 },
