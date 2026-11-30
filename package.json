@@ -11,8 +11,8 @@
   "scripts": {
     "start": "node scripts/materialize-approved-world-map.mjs && expo start",
     "web": "node scripts/materialize-approved-world-map.mjs && expo start --web",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "node scripts/materialize-approved-world-map.mjs && expo start --android",
+    "ios": "node scripts/materialize-approved-world-map.mjs && expo start --ios",
     "build:web": "node scripts/materialize-approved-world-map.mjs && expo export --platform web",
     "typecheck": "tsc --noEmit",
     "bank:build": "node scripts/build-question-banks.mjs",
