@@ -84,7 +84,7 @@ bind('password-form',async fields=>{await finishLearnerPassword(password(fields)
 bind('player-form',async fields=>{
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
-  showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
+  await showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
 });
 const callback=parseLearnerCallback(location.hash,location.search);
 // Remove all authentication data before any network operation. No persistent storage.
