@@ -9,15 +9,10 @@ import VersionNotice from './VersionNotice';
 
 const EULER_HOME_ART = require('../../assets/euler-math-title.png');
 const PUBLIC_HOME_URL = 'https://saaaaayan.github.io/kazu-no-tobira/';
-const OFFICIAL_WEBSITE_URL = 'https://kazu-no-tobira.pages.dev/';
+const OFFICIAL_WEBSITE_URL = 'https://kazu-no-tobira.com/';
 type HomePanel = 'intro' | 'players' | 'settings' | null;
 
-/**
- * The approved 1448x1086 picture already paints ALL SIX home buttons.
- * No extra button artwork is allowed underneath it. Transparent, accessible
- * Pressables are positioned directly over the corresponding painted buttons.
- * Percentages refer to the source image itself, not the page or screen.
- */
+/** Keep the approved title art byte-for-byte. Crop only its painted menu and render the same six accessible, equally sized controls on every viewport. */
 export function ModeControls({ mode, onChange }: { mode: PlayMode; onChange: (mode: PlayMode) => void }) {
   return (
     <View style={styles.modeControls}>
@@ -114,50 +109,30 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
           <Pressable accessibilityRole="button" accessibilityLabel="新規ユーザー登録" onPress={()=>openAccount(true)} style={[styles.accountButton,styles.accountPrimary]}><Text style={styles.accountPrimaryLabel}>無料ユーザー登録</Text></Pressable>
         </View>
       </View>}
-      {compact ? <>
+      <>
         <View style={styles.portraitArtRegion}>
           <View style={styles.portraitArtCrop}>
             <Image source={EULER_HOME_ART} resizeMode="stretch" style={styles.portraitArt} accessible
               accessibilityLabel="数のトビラ。数学記号と、トビラの前に立つオイラー。" />
           </View>
         </View>
-        <View style={styles.portraitMenu} testID="portrait-home-menu">
+        <View style={[styles.portraitMenu,!compact&&styles.desktopMenu]} testID={compact?"portrait-home-menu":"desktop-home-menu"}>
           <Pressable accessibilityRole="button" accessibilityLabel="ぼうけんを つづける" disabled={loading} accessibilityState={{disabled:loading}} onPress={onStart}
-            style={({pressed})=>[styles.portraitButton,styles.portraitPrimary,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
+            style={({pressed})=>[styles.portraitButton,!compact&&styles.desktopButton,styles.portraitPrimary,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
             <Text style={styles.portraitPrimaryText}>▶ ぼうけんを つづける</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="はじめて あそぶ" accessibilityState={{expanded:activePanel==='intro'}} onPress={()=>togglePanel('intro')}
-            style={({pressed})=>[styles.portraitButton,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>はじめて あそぶ</Text></Pressable>
+            style={({pressed})=>[styles.portraitButton,!compact&&styles.desktopButton,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>▶ はじめて あそぶ</Text></Pressable>
           <View style={styles.portraitPair}>
-            <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ・ついか" accessibilityState={{expanded:activePanel==='players'}} onPress={()=>togglePanel('players')} style={({pressed})=>[styles.portraitButton,styles.portraitHalf,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>プレイヤー</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの" onPress={onTitles??onStart} style={({pressed})=>[styles.portraitButton,styles.portraitHalf,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>しょうごう</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ・ついか" accessibilityState={{expanded:activePanel==='players'}} onPress={()=>togglePanel('players')} style={({pressed})=>[styles.portraitButton,!compact&&styles.desktopButton,styles.portraitHalf,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>プレイヤー</Text><Text style={styles.menuSubLabel}>きりかえ・ついか</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの" onPress={onTitles ?? onStart} style={({pressed})=>[styles.portraitButton,!compact&&styles.desktopButton,styles.portraitHalf,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>しょうごう</Text><Text style={styles.menuSubLabel}>あつめた たからもの</Text></Pressable>
           </View>
           <View style={styles.portraitPair}>
-            <Pressable accessibilityRole="button" accessibilityLabel="せってい" accessibilityState={{expanded:activePanel==='settings'}} onPress={()=>togglePanel('settings')} style={({pressed})=>[styles.portraitButton,styles.portraitHalf,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>⚙ せってい</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome} style={({pressed})=>[styles.portraitButton,styles.portraitHalf,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>きょうゆう</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="せってい" accessibilityState={{expanded:activePanel==='settings'}} onPress={()=>togglePanel('settings')} style={({pressed})=>[styles.portraitButton,!compact&&styles.desktopButton,styles.portraitHalf,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>⚙ せってい</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome} style={({pressed})=>[styles.portraitButton,!compact&&styles.desktopButton,styles.portraitHalf,pressed&&styles.portraitPressed]}><Text style={styles.portraitButtonText}>きょうゆう</Text></Pressable>
           </View>
         </View>
-      </> : <View style={styles.illustrationFrame}>
-        <Image source={EULER_HOME_ART} resizeMode="stretch" style={styles.illustration} accessible
-          accessibilityLabel="数のトビラ。数学記号と、トビラの前に立つオイラー。下部に冒険開始などのメニューがある。" />
-        <Pressable accessibilityRole="button" accessibilityLabel="ぼうけんを つづける"
-          accessibilityState={{ disabled: loading }} disabled={loading} onPress={onStart}
-          style={({ pressed }) => [styles.artHit, styles.artResumeHit, pressed && styles.artPressed]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="はじめて あそぶ"
-          accessibilityState={{ expanded: activePanel === 'intro' }} onPress={() => togglePanel('intro')}
-          style={({ pressed }) => [styles.artHit, styles.artIntroHit, pressed && styles.artPressed]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ・ついか"
-          accessibilityState={{ expanded: activePanel === 'players' }} onPress={() => togglePanel('players')}
-          style={({ pressed }) => [styles.artHit, styles.artPlayersHit, pressed && styles.artPressed]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの"
-          onPress={onTitles ?? onStart}
-          style={({ pressed }) => [styles.artHit, styles.artTitlesHit, pressed && styles.artPressed]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="せってい"
-          accessibilityState={{ expanded: activePanel === 'settings' }} onPress={() => togglePanel('settings')}
-          style={({ pressed }) => [styles.artHit, styles.artSettingsHit, pressed && styles.artPressed]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome}
-          style={({ pressed }) => [styles.artHit, styles.artShareHit, pressed && styles.artPressed]} />
-      </View>}
+      </>
       {(activePanel !== null || shareMessage !== '') && (
         <View style={compact ? styles.portraitOverlayHost : styles.desktopOverlayHost} pointerEvents="box-none">
           <View style={[styles.overlayPanel, (activePanel === 'settings' || activePanel === 'intro') && styles.settingsOverlay, compact && styles.portraitOverlay]}>
@@ -283,30 +258,19 @@ const styles = StyleSheet.create({
   portraitArt: { position:'absolute', top:0, left:0, width:'100%', height:`${100/.72}%` },
   portraitMenu: { width:'100%', paddingHorizontal:12, paddingVertical:8, gap:6 },
   portraitPair: { flexDirection:'row', gap:6 },
-  portraitButton: { minHeight:46, borderWidth:2, borderColor:'#c4a875', backgroundColor:'#183950', borderRadius:8, justifyContent:'center', alignItems:'center', paddingHorizontal:5, paddingVertical:5 },
-  portraitPrimary: { backgroundColor:'#e9d5a4', minHeight:52 },
+  portraitButton: { minHeight:54, borderWidth:2, borderColor:'#c4a875', backgroundColor:'#183950', borderRadius:8, justifyContent:'center', alignItems:'center', paddingHorizontal:5, paddingVertical:5 },
+  portraitPrimary: { backgroundColor:'#e9d5a4' },
+  desktopMenu: {maxWidth:850,paddingHorizontal:24,paddingVertical:14,gap:10},
+  desktopButton: {minHeight:60},
+  menuSubLabel: {color:'#e7d5ad',fontSize:11,fontWeight:'700',textAlign:'center'},
   portraitHalf: { flex:1 },
   portraitDisabled: { opacity:.55 },
   portraitPressed: { opacity:.75 },
   portraitButtonText: { color:'#fff0c8', fontWeight:'900', fontSize:16, textAlign:'center' },
-  portraitPrimaryText: { color:'#112a47', fontWeight:'900', fontSize:18, textAlign:'center' },
+  portraitPrimaryText: { color:'#112a47', fontWeight:'900', fontSize:16, textAlign:'center' },
   portraitOverlayHost: { position:'absolute', top:0, bottom:0, left:0, right:0, zIndex:10 },
-  desktopOverlayHost: { position:'absolute', top:0, left:0, right:0, aspectRatio:1448/1086, zIndex:10 },
+  desktopOverlayHost: { position:'absolute', top:0, left:0, right:0, bottom:0, zIndex:10 },
   portraitOverlay: { top:8, bottom:8, left:8, right:8, maxHeight:undefined, maxWidth:undefined },
-  illustrationFrame: {
-    position: 'relative', width: '100%', aspectRatio: 1448 / 1086,
-    overflow: 'hidden',
-  },
-  illustration: { width: '100%', height: '100%' },
-  artHit: { position: 'absolute', backgroundColor: 'transparent', borderRadius: 0 },
-  artPressed: { backgroundColor: 'rgba(255,242,190,0.16)' },
-  // Source-image positions. All rectangles are inset within their illustrated buttons.
-  artResumeHit: { left: '19.5%', top: '72.5%', width: '61%', height: '7.5%' },
-  artIntroHit: { left: '19.0%', top: '81.0%', width: '62%', height: '6.4%' },
-  artPlayersHit: { left: '15.2%', top: '88.6%', width: '33.6%', height: '8%' },
-  artTitlesHit: { left: '51.2%', top: '88.6%', width: '33.6%', height: '8%' },
-  artSettingsHit: { left: '2.2%', top: '89.0%', width: '5.8%', height: '8%' },
-  artShareHit: { left: '92.0%', top: '89.0%', width: '5.8%', height: '8%' },
   overlayPanel: {
     position: 'absolute', top: '14%', left: '7%', right: '7%',
     maxWidth: 620, alignSelf: 'center', backgroundColor: '#112a47',
