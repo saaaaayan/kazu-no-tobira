@@ -40,9 +40,10 @@ export function ModeBadge({ mode }: { mode: PlayMode }) {
   </Text>;
 }
 
-export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart }: {
+export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onLearnerPlayers }: {
   compact?: boolean;
   onTrialStart?: (grade: WorldGrade) => void;
+  onLearnerPlayers?:()=>void;
   guestActivity?: GuestActivity;
   mode: PlayMode; onMode: (mode: PlayMode) => void; onStart: () => void;
   onTitles?: () => void; loading: boolean; preview?: boolean;
@@ -190,14 +191,14 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             </>}
             {activePanel === 'players' && <>
               <Text style={styles.noteTitle}>プレイヤー</Text>
-              {Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && !preview ?
+              {onLearnerPlayers ? <Pressable accessibilityRole="button" onPress={onLearnerPlayers} style={styles.panelButton}><Text style={styles.panelButtonText}>プレイヤー・ログアウト</Text></Pressable> : Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && !preview ?
                 <Pressable accessibilityRole="button" onPress={()=>window.location.assign('https://game.kazu-no-tobira.com/account/')} style={styles.panelButton}>
                   <Text style={styles.panelButtonText}>ログイン・無料登録（保護者の方へ）</Text>
                 </Pressable> : <Text style={styles.noteText}>とうろく・きりかえは、じゅんびちゅう だよ。</Text>}
             </>}
             {activePanel === 'settings' && <>
               <Text style={styles.noteTitle}>せってい</Text>
-              <ModeControls mode={mode} onChange={onMode} />
+              {!onLearnerPlayers && <ModeControls mode={mode} onChange={onMode} />}
               {onMusicChange && <Pressable testID="home-music-toggle" accessibilityRole="switch" accessibilityLabel="BGM" accessibilityState={{checked:musicOn}} onPress={()=>onMusicChange(!musicOn)} style={styles.panelButton}>
                 <Text style={styles.panelButtonText}>BGM：{musicOn ? 'ON（あり）' : 'OFF（なし）'}</Text>
               </Pressable>}

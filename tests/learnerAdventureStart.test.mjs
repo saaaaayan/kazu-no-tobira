@@ -29,3 +29,13 @@ test('account launch contains no credentials and the game is recordless',()=>{
   assert.match(app,/const activity=useGuestActivity\(!review && !learnerStart/);
   assert.match(app,/let saved=isolated \? undefined/);
 });
+
+test('learner pilot starts at the real title and enforces progression without storing records',()=>{
+  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+  const app=read('src/FullAdventure.tsx');
+  const map=read('src/components/WorldScenes780.tsx');
+  assert.match(app,/useState<Screen>\('home'\)/);
+  assert.match(app,/learnerStart && !learnerPilotStageOpen\(progress,stage\)/);
+  assert.match(map,/learnerPilot \? learnerPilotStageOpen\(progress,stage\)/);
+  assert.match(read('account/account.css'),/body\.playing #adventure-frame\{position:fixed;inset:0\}/);
+});

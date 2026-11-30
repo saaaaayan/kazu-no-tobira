@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { learnerPilotStageOpen, learnerPilotCheckpointOpen } from '../src/domain/learnerPilotProgress.ts';
+import { worldIslands } from '../src/domain/worldCatalog.ts';
+import { checkpointsFor } from '../src/domain/stageStructure.ts';
+import { emptyProgress } from '../src/domain/progress.ts';
+test('first stage opens, later stages stay locked until their prerequisites clear',()=>{
+  const grade=worldIslands.find(g=>g.id==='e1');
+  const [first,second,third]=grade.stages;
+  assert.equal(learnerPilotStageOpen(emptyProgress,first),true);
+  assert.equal(learnerPilotStageOpen(emptyProgress,second),false);
+  const progress={...emptyProgress,stages:{[first.id]:{clearedAt:'2026-12-01'}}};
+  assert.equal(learnerPilotStageOpen(progress,first),true);
+  assert.equal(learnerPilotStageOpen(progress,second),true);
+  assert.equal(learnerPilotStageOpen(progress,third),false);
+  assert.equal(learnerPilotStageOpen(progress,grade.stages[50]),false);
+  assert.equal(learnerPilotCheckpointOpen(progress,checkpointsFor(grade)[0]),false);
+  const five={...emptyProgress,stages:Object.fromEntries(grade.stages.slice(0,5).map(s=>[s.id,{clearedAt:'2026-12-01'}]))};
+  assert.equal(learnerPilotCheckpointOpen(five,checkpointsFor(grade)[0]),true);
+});
