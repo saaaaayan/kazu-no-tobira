@@ -28,6 +28,7 @@ async function request(path:string, body?:unknown, authenticated=false, method?:
   }catch{throw new Error('通信できませんでした。接続を確認して、もう一度お試しください。');}
   if(response.status===429)throw new Error('少し時間をおいて、もう一度お試しください。');
   if(response.status===401&&authenticated){clear();throw new Error('有効期限が切れました。もう一度ログインしてください。');}
+  if(response.status>=500)throw new Error('サーバーで一時的なエラーが発生しました。時間をおいて、もう一度お試しください。');
   if(!response.ok)throw new Error('手続きができませんでした。入力内容を確認して、もう一度お試しください。');
   return response;
 }
