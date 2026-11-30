@@ -11,3 +11,20 @@ body.in-adventure main{max-width:none;margin:0;padding:0;border:0;border-radius:
 .adventure-actions button{width:auto;min-height:40px;margin:0;padding:5px 9px;font-size:.8rem;border:1px solid #b9a46b;background:#355747;color:#fff9e7;text-decoration:none}
 #adventure-frame iframe{display:block;width:100%;height:calc(100dvh - 55px);min-height:0;border:0;border-radius:0;background:#182b36}
 .adventure-note{margin:0;padding:7px 12px;color:#f8efd7;font-size:.78rem;text-align:center}
+
+/* Use the same deep blue and muted gold as the approved title artwork. */
+:root{background:#0c2140;color:#fff0d1;color-scheme:dark}
+header{background:#0c2140;border-color:#ad9156;padding:22px 16px}
+header p,header span{color:#dfc584}
+main{background:#142e49;border:1px solid #ad9156;color:#fff0d1;box-shadow:0 8px 30px #06172b70;margin:20px auto}
+.eyebrow{color:#ddc48e}
+input,select{background:#0b2038;color:#fff0d1;border-color:#8b9aae}
+button{background:#f3d184;color:#102b3c;border-color:#e7c77e}
+button.secondary{background:#172f4d;color:#fff0c8;border-color:#ad9156}
+button.text,a{color:#f3d184}
+footer{border-color:#52647a}
+#notice:not(:empty){background:#273d56;border-color:#f3d184;color:#fff0d1}
+.adventure-toolbar{background:#0c2140;border-color:#ad9156}
+.adventure-actions button{background:#172f4d;color:#fff0c8}
+.return-link{display:block;text-align:center;padding:8px}
+@media(max-width:580px){main{margin:12px}}

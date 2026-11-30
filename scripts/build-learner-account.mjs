@@ -11,7 +11,8 @@ export function buildLearnerAccount(target,{enabled=false,production=false,invit
   if(inviteOnly){
     const html=readFileSync(resolve(out,'index.html'),'utf8')
       .replace('<p class="eyebrow">アカウント・保護者の方へ</p>','<p class="eyebrow">招待制・開発者限定テスト</p><p>一般登録はまだ開始していません。招待済みのアカウントでお試しください。</p>')
-      .replace('<button class="secondary" data-screen="signup">無料のアカウントを作る</button>','')
+      .replace('<body>','<body data-invite-only="true">')
+      .replace('<button class="secondary" data-screen="signup">無料のアカウントを作る</button>','<button class="secondary" data-screen="registration-info">無料ユーザー登録</button>')
       .replace('<button class="text" data-screen="resend">確認メールが届かない方</button>','');
     writeFileSync(resolve(out,'index.html'),html);
   }

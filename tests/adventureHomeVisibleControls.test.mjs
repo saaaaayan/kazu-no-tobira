@@ -75,3 +75,10 @@ test('narrow home uses proportionate art and six accessible portrait controls wi
   assert.match(adventure, /portraitHomeScroll: \{ padding: 6, paddingBottom: 6/);
   assert.match(adventure, /compactHome \? styles.portraitVersion : styles.hintNote/);
 });
+
+test('title offers login and registration before the art without changing the six original controls',()=>{
+ assert.match(source,/accountEnabled && !signedIn && <View style=\{styles.accountBar\}/);
+ assert.match(source,/accessibilityLabel="ログイン" onPress=\{\(\)=>openAccount\(\)\}/);
+ assert.match(source,/accessibilityLabel="新規ユーザー登録" onPress=\{\(\)=>openAccount\(true\)\}/);
+ assert.match(source,/window.location.assign\('\/account\/'\+\(register\?'\?register=1':''\)\)/);
+});
