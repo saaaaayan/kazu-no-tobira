@@ -31,7 +31,8 @@ export function releaseClient(address) {
     const script=html.match(/<script\b[^>]*\bsrc="([^"]*\/_expo\/static\/js\/web\/[^"]+\.js)"/)?.[1];
     const entry=script && new URL(script,base);
     if (!entry || entry.origin!==base.origin || !entry.pathname.startsWith(base.pathname)) throw new Error('The Expo entry script was not found.');
-    const entryPath=entry.pathname.slice(base.pathname.length);
+    const rawEntryPath=entry.pathname.slice(base.pathname.length);
+    const entryPath=base.pathname==='/' ? rawEntryPath.replace(/^kazu-no-tobira\//,'') : rawEntryPath;
     if (!/^_expo\/static\/js\/web\/[A-Za-z0-9._-]+\.js$/.test(entryPath)) throw new Error('Unexpected path for the Expo entry.');
     const bundle=Buffer.from(await (await get(script)).arrayBuffer());
     const js=bundle.toString('utf8');
@@ -140,7 +141,7 @@ export function releaseClient(address) {
         appIcons.push({file,data});
       }
       for(const file of ['favicon.ico','icon-192.png','icon-180.png','manifest.webmanifest']){
-        if(!html.includes('href="'+base.pathname+file+'"')&&!html.includes('href="./'+file+'"'))throw new Error('Missing icon link: '+file);
+        if(!html.includes('href="'+base.pathname+file+'"')&&!html.includes('href="./'+file+'"')&&!(base.pathname==='/'&&html.includes('href="/kazu-no-tobira/'+file+'"')))throw new Error('Missing icon link: '+file);
       }
       const webManifest=JSON.parse(appIcons.find(item=>item.file==='manifest.webmanifest').data.toString('utf8'));
       if(webManifest.name!=='数のトビラ'||webManifest.start_url!=='./'||!['192x192','512x512'].every(size=>webManifest.icons.some(icon=>icon.sizes===size&&icon.src==='icon-'+size.split('x')[0]+'.png')))throw new Error('Invalid web app manifest');

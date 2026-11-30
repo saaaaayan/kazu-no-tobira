@@ -44,6 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       previous: ${{ steps.snapshot.outputs.version }}
+      site: ${{ steps.site.outputs.url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,13 +60,24 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: node scripts/export-ui-preview.mjs .expo/pages-prototype --pages
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Select the configured site URL
+        id: site
+        env:
+          CONFIGURED_SITE: ${{ steps.pages.outputs.base_url }}
+        run: |
+          case "${CONFIGURED_SITE%/}" in
+            https://saaaaayan.github.io/kazu-no-tobira|https://game.kazu-no-tobira.com) echo "url=${CONFIGURED_SITE%/}/" >> "$GITHUB_OUTPUT" ;;
+            *) echo 'Unexpected Pages site URL'; exit 1 ;;
+          esac
       - name: Verify the exact artifact at the Pages base path
         run: |
-          node scripts/serve-review.mjs .expo/pages-prototype 8130 /kazu-no-tobira/ &
+          node scripts/serve-review.mjs .expo/pages-prototype 8130 / &
           server=$!
           trap 'kill "$server"' EXIT
           for attempt in {1..5}; do
-            if node scripts/verify-web-release.mjs http://127.0.0.1:8130/kazu-no-tobira/ "$GITHUB_SHA" ui-preview; then
+            if node scripts/verify-web-release.mjs http://127.0.0.1:8130/kazu-no-tobira/ "$GITHUB_SHA" ui-preview && node scripts/verify-web-release.mjs http://127.0.0.1:8130/ "$GITHUB_SHA" ui-preview; then
               exit 0
             fi
             sleep 1
@@ -75,6 +87,8 @@ jobs:
         run: node scripts/verify-online-review.mjs
       - name: Prepare recovery from the current verified prototype
         id: snapshot
+        env:
+          SITE: ${{ steps.site.outputs.url }}
         run: node scripts/snapshot-pages-prototype.mjs "$SITE" .expo/pages-prototype-previous
       - run: touch .expo/pages-prototype/.nojekyll
       - uses: actions/upload-pages-artifact@v4
@@ -90,6 +104,8 @@ jobs:
   deploy-prototype:
     needs: build-prototype
     runs-on: ubuntu-latest
+    env:
+      SITE: ${{ needs.build-prototype.outputs.site }}
     permissions:
       contents: read
       pages: write

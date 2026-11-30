@@ -6,8 +6,8 @@ const consentKey='kazu:guest-activity-consent-v1';
 const idKey='kazu:guest-activity-id-v1';
 type Session = {guest:string; session:string; access:boolean};
 function available() {
-  return Boolean(backend && typeof window!=='undefined' && window.location.origin==='https://saaaaayan.github.io' &&
-    ['/kazu-no-tobira/','/kazu-no-tobira/index.html','/kazu-no-tobira'].includes(window.location.pathname) &&
+  return Boolean(backend && typeof window!=='undefined' && ((window.location.origin==='https://saaaaayan.github.io' && ['/kazu-no-tobira/','/kazu-no-tobira/index.html','/kazu-no-tobira'].includes(window.location.pathname)) ||
+    (window.location.origin==='https://game.kazu-no-tobira.com' && ['/','/index.html','/kazu-no-tobira/','/kazu-no-tobira/index.html','/kazu-no-tobira'].includes(window.location.pathname))) &&
     typeof crypto!=='undefined' && typeof crypto.randomUUID==='function');
 }
 function readConsent():GuestConsent {
