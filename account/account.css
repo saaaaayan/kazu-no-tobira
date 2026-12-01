@@ -41,3 +41,14 @@ body.in-dialog:not(.in-adventure) label{margin-bottom:12px}
 body.in-dialog:not(.in-adventure) h2{font-size:1.25rem}
 
 .password-hint{font-size:.85rem;color:#dfc584;margin-top:-5px}
+
+/* Password visibility: maintain room for the eye and browser password managers. */
+label:has(+.password-field){margin-bottom:5px}
+.password-field{position:relative;display:block;margin-bottom:16px}
+.password-field input{padding-right:92px;margin-top:0}
+.password-field .password-visibility{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;min-height:44px;height:44px;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#f3d184;box-shadow:none;cursor:pointer}
+.password-field .password-visibility:hover{background:#263e58}
+.password-field .password-visibility[aria-pressed=true]{color:#fff0d1;background:#263e58}
+.password-field .password-visibility:disabled{opacity:.55;cursor:wait}
+body.in-dialog:not(.in-adventure) label:has(+.password-field){margin-bottom:5px}
+body.in-dialog .password-field{margin-bottom:12px}
