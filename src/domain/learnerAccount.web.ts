@@ -8,29 +8,123 @@ export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string}
 type SessionKind = 'login'|'recovery'|'invite';
 let token: string | undefined;
 let kind: SessionKind | undefined;
-function clear(){token=undefined;kind=undefined;}
+type SavedLogin={generation:string;refreshToken:string};
+type LiveLogin=SavedLogin&{expiresAt:number;persistent:boolean};
+type TokenResponse={access_token?:string;refresh_token?:string;expires_in?:number;user?:{id?:string}};
+const storageKey='kazu.learner.login.v1';
+let loginSession:LiveLogin|undefined;
+let refreshPending:Promise<void>|undefined;
+function clear(){token=undefined;kind=undefined;loginSession=undefined;}
+export class LearnerSessionEnded extends Error{
+  constructor(){super('ログインの有効期限が切れました。保護者の方がログインしてください。');}
+}
+// This static site retains only the rotating refresh credential, never the
+// password, email, access token, player IDs or learning records.
+function storage():Storage|undefined{
+  try{return typeof window!=='undefined'&&typeof navigator!=='undefined'&&navigator.locks?window.localStorage:undefined;}catch{return undefined;}
+}
+function savedLogin():SavedLogin|undefined{
+  try{
+    const raw=storage()?.getItem(storageKey);if(!raw)return;
+    const v=JSON.parse(raw);
+    if(typeof v.generation==='string'&&/^[a-f0-9-]{36}$/.test(v.generation)&&typeof v.refreshToken==='string'&&v.refreshToken.length>0&&v.refreshToken.length<=4096)return {generation:v.generation,refreshToken:v.refreshToken};
+  }catch{}
+}
+export function hasSavedLearnerLogin(){return Boolean(savedLogin());}
+function storeLogin(value:SavedLogin):boolean{
+  try{const st=storage();if(!st)return false;st.setItem(storageKey,JSON.stringify({generation:value.generation,refreshToken:value.refreshToken}));return true;}catch{return false;}
+}
+function forgetLogin(generation?:string){
+  try{if(generation&&savedLogin()?.generation===generation)storage()?.removeItem(storageKey);}catch{}
+}
+function locked<T>(fn:()=>Promise<T>):Promise<T>{
+  return typeof navigator!=='undefined'&&navigator.locks?navigator.locks.request(storageKey,fn):fn();
+}
+function validateGeneration(){
+  if(loginSession?.persistent&&savedLogin()?.generation!==loginSession.generation){clear();throw new LearnerSessionEnded();}
+}
+function installLogin(result:TokenResponse,generation:string,persist:boolean){
+  if(!result.access_token)throw new Error('認証できませんでした。');
+  token=result.access_token;kind='login';
+  loginSession=result.refresh_token?{
+    generation,refreshToken:result.refresh_token,
+    expiresAt:Date.now()+Math.max(1,Number(result.expires_in)||3600)*1000,
+    persistent:persist&&storeLogin({generation,refreshToken:result.refresh_token}),
+  }:undefined;
+}
+async function transport(path:string,body?:unknown,authToken?:string,method?:string){
+  const headers:Record<string,string>={apikey:publicKey};
+  if(authToken)headers.Authorization='Bearer '+authToken;
+  if(body!==undefined)headers['Content-Type']='application/json';
+  try{
+    return await fetch(backend+path,{method:method??(body===undefined?'GET':'POST'),headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  }catch{throw new Error('通信できませんでした。接続を確認して、もう一度お試しください。');}
+}
+function checkResponse(response:Response){
+  if(response.status===429)throw new Error('少し時間をおいて、もう一度お試しください。');
+  if(response.status>=500)throw new Error('サーバーで一時的なエラーが発生しました。時間をおいて、もう一度お試しください。');
+  if(!response.ok)throw new Error('手続きができませんでした。入力内容を確認して、もう一度お試しください。');
+  return response;
+}
+async function refreshLogin(force=false){
+  if(refreshPending)return refreshPending;
+  if(!loginSession)return;
+  const previous=loginSession;
+  if(!force&&token&&previous.expiresAt>Date.now()+60000){validateGeneration();return;}
+  const work=locked(async()=>{
+    if(loginSession?.generation!==previous.generation)throw new LearnerSessionEnded();
+    validateGeneration();
+    const latest=previous.persistent?savedLogin():previous;
+    if(!latest||latest.generation!==previous.generation)throw new LearnerSessionEnded();
+    const response=await transport('/auth/v1/token?grant_type=refresh_token',{refresh_token:latest.refreshToken});
+    if(!response.ok){
+      // Do not discard the credential on an outage, rate limit or unknown error.
+      const detail=await response.json().catch(()=>({}));
+      const terminal=['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired','user_not_found','user_banned','invalid_grant'];
+      if([400,401,403].includes(response.status)&&terminal.includes(detail.error_code??detail.code??detail.error)){
+        forgetLogin(previous.generation);clear();throw new LearnerSessionEnded();
+      }
+      checkResponse(response);
+    }
+    const next:TokenResponse=await response.json();
+    if(!next.access_token||!next.refresh_token)throw new Error('ログインの更新ができませんでした。もう一度お試しください。');
+    validateGeneration();
+    installLogin(next,previous.generation,previous.persistent);
+  });
+  refreshPending=work;
+  try{await work;}finally{if(refreshPending===work)refreshPending=undefined;}
+}
+export async function restoreLearner():Promise<LearnerAccount|null>{
+  const saved=savedLogin();
+  if(!loginSession&&!saved)return null;
+  if(!loginSession&&saved){loginSession={...saved,expiresAt:0,persistent:true};kind='login';}
+  try{await refreshLogin();return await initializeLearner();}
+  catch(error){if(error instanceof LearnerSessionEnded)return null;throw error;}
+}
+export async function keepLearnerLoginAlive(){
+  if(kind==='login'&&loginSession)await refreshLogin();
+}
+
 export function validPassword(password:string){
   return [...password].length>=8 && new TextEncoder().encode(password).length<=72;
 }
 function checkPassword(password:string){
   if(!validPassword(password))throw new Error('パスワードは8文字以上、UTF-8で72バイト以内にしてください。');
 }
-async function request(path:string, body?:unknown, authenticated=false, method?:string) {
-  const headers:Record<string,string>={apikey:publicKey};
-  if(authenticated){
-    if(!token)throw new Error('もう一度ログインしてください。');
-    headers.Authorization='Bearer '+token;
+async function request(path:string,body?:unknown,authenticated=false,method?:string){
+  if(authenticated&&kind==='login'&&loginSession)await refreshLogin();
+  if(authenticated&&!token)throw new LearnerSessionEnded();
+  let response=await transport(path,body,authenticated?token:undefined,method);
+  if(response.status===401&&authenticated){
+    if(kind==='login'&&loginSession){
+      await refreshLogin(true);
+      response=await transport(path,body,token,method);
+      // If a freshly refreshed token is still rejected, retain the session
+      // unless Auth itself explicitly invalidated it.
+      if(response.status===401)throw new Error('認証を確認できませんでした。もう一度お試しください。');
+    }else{clear();throw new LearnerSessionEnded();}
   }
-  if(body!==undefined)headers['Content-Type']='application/json';
-  let response:Response;
-  try{
-    response=await fetch(backend+path,{method:method??(body===undefined?'GET':'POST'),headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
-  }catch{throw new Error('通信できませんでした。接続を確認して、もう一度お試しください。');}
-  if(response.status===429)throw new Error('少し時間をおいて、もう一度お試しください。');
-  if(response.status===401&&authenticated){clear();throw new Error('有効期限が切れました。もう一度ログインしてください。');}
-  if(response.status>=500)throw new Error('サーバーで一時的なエラーが発生しました。時間をおいて、もう一度お試しください。');
-  if(!response.ok)throw new Error('手続きができませんでした。入力内容を確認して、もう一度お試しください。');
-  return response;
+  return checkResponse(response);
 }
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 export async function requestLearnerRegistration(email:string,password:string) {
@@ -39,7 +133,7 @@ export async function requestLearnerRegistration(email:string,password:string) {
   // Registration must not establish a session until email ownership is verified.
   if(result.access_token){
     token=result.access_token;kind='login';
-    try{await logoutLearner();}catch{clear();}
+    try{await logoutTemporary();}catch{clear();}
     throw new Error('メール確認の設定に問題があります。運営事務局へお問い合わせください。');
   }
 }
@@ -72,7 +166,7 @@ export async function acceptLearnerCallback(callback:Callback):Promise<'confirme
     if(callback.type==='recovery'||callback.type==='invite'){kind=callback.type;return callback.type;}
     // Do not automatically enroll or sign in from an unsolicited link.
     kind='login';
-    await logoutLearner();
+    await logoutTemporary();
     return callback.type==='signup'||callback.type==='email_change'?'confirmed':'login';
   }catch(e){clear();throw e;}
 }
@@ -81,46 +175,52 @@ export async function finishLearnerPassword(password:string){
   checkPassword(password);
   await request('/auth/v1/user',{password},true,'PUT');
   // Password change succeeded even if the local logout request fails.
-  try{await logoutLearner();}catch{clear();}
+  try{await logoutTemporary();}catch{clear();}
+  forgetLogin(savedLogin()?.generation);
 }
-export async function loginLearner(email:string,password:string):Promise<LearnerAccount> {
-  clear();
-  const result:{access_token?:string}=await (await request('/auth/v1/token?grant_type=password',{email,password})).json();
-  if(!result.access_token)throw new Error('認証できませんでした。');
-  token=result.access_token;kind='login';
-  try{return await initializeLearner();}catch(error){try{await logoutLearner();}catch{clear();}throw error;}
+export async function loginLearner(email:string,password:string):Promise<LearnerAccount>{
+  return locked(async()=>{
+    const result:TokenResponse=await(await request('/auth/v1/token?grant_type=password',{email,password})).json();
+    if(!result.access_token)throw new Error('認証できませんでした。');
+    const previous=savedLogin();
+    clear();
+    forgetLogin(previous?.generation);
+    installLogin(result,globalThis.crypto.randomUUID(),Boolean(storage()));
+    // Do not log out for a transient failure fetching the account.
+    return await (await transport('/functions/v1/learner-account',{action:'initialize'},token)).then(checkResponse).then(response=>response.json());
+  });
 }
-function requireLogin(){if(kind!=='login'||!token)throw new Error('ログインしてください。');}
+function requireLogin(){if(kind!=='login'||(!token&&!loginSession))throw new Error('ログインしてください。');}
 // A normal account password change requires proof of the current password,
 // independently of optional Auth dashboard reauthentication settings.
-export function learnerSignedIn(){return kind==='login'&&Boolean(token);}
+export function learnerSignedIn(){return kind==='login'&&Boolean(token||loginSession);}
 export async function changeLearnerPassword(currentPassword:string,newPassword:string):Promise<{signedOutEverywhere:boolean}>{
   requireLogin();
   checkPassword(newPassword);
   if(!currentPassword)throw new Error('現在のパスワードを入力してください。');
   if(currentPassword===newPassword)throw new Error('現在と異なるパスワードを設定してください。');
-  const previousToken=token;
   const user:{id?:string;email?:string;email_confirmed_at?:string;is_anonymous?:boolean}=await(await request('/auth/v1/user',undefined,true)).json();
   if(!user.id||!user.email||!user.email_confirmed_at||user.is_anonymous)throw new Error('アカウントを確認できませんでした。もう一度ログインしてください。');
   // A fresh password-authenticated session verifies the old secret on Auth,
   // even if requiring current_password is not enabled in project settings.
   const verified:{access_token?:string;user?:{id?:string}}=await(await request('/auth/v1/token?grant_type=password',{email:user.email,password:currentPassword})).json();
   if(!verified.access_token||verified.user?.id!==user.id)throw new Error('現在のパスワードを確認できませんでした。');
-  token=verified.access_token;kind='login';
+  const previousToken=token,previousSession=loginSession;
+  loginSession=undefined;token=verified.access_token;kind='login';
   try{
     await request('/auth/v1/user',{password:newPassword,current_password:currentPassword},true,'PUT');
   }catch(error){
     // Dispose of the extra authentication session on failure; resume the
     // original session if still valid. Never log or persist either password.
-    try{await logoutLearner();}catch{clear();}
-    token=previousToken;kind=previousToken?'login':undefined;
+    try{await logoutTemporary();}catch{clear();}
+    token=previousToken;loginSession=previousSession;kind=previousToken?'login':undefined;
     throw error;
   }
   // Revoke other sessions as well as the fresh one after a successful update.
   let signedOutEverywhere=false;
   try{await request('/auth/v1/logout?scope=global',{},true);signedOutEverywhere=true;}
   catch{/* The password update already succeeded; do not claim it failed. */}
-  finally{clear();}
+  finally{forgetLogin(previousSession?.generation);clear();}
   return {signedOutEverywhere};
 }
 
@@ -145,8 +245,15 @@ export function learnerTrialURL(grade:string){
   // Only a non-identifying grade, never a token, name, player ID or email.
   return '/?learner_trial_grade='+encodeURIComponent(grade);
 }
+async function logoutTemporary(){
+  try{if(token)checkResponse(await transport('/auth/v1/logout?scope=local',{},token));}finally{clear();}
+}
 export async function logoutLearner(){
-  try{if(token)await request('/auth/v1/logout?scope=local',{},true);}finally{clear();}
+  const generation=loginSession?.generation??savedLogin()?.generation;
+  try{
+    if(loginSession)await refreshLogin();
+    if(token)checkResponse(await transport('/auth/v1/logout?scope=local',{},token));
+  }finally{forgetLogin(generation);clear();}
 }
 
 export async function loadLearnerProgress(playerId:string){
