@@ -80,8 +80,11 @@ body.account-busy .restore-retry{display:none}
 
 /* Initial authenticated selection uses the real title in the parent document.
    Keep the complete modal viewport inert, with only the central form opaque. */
-html.in-dialog{background:transparent}
-body.in-dialog.title-behind:not(.in-adventure){display:grid;place-items:center;min-height:100dvh;padding:16px 12px;background:#0003}
-body.in-dialog.title-behind:not(.in-adventure) main{width:min(520px,100%);max-width:520px;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;margin:0;padding:clamp(16px,4vw,24px);border:1px solid #ad9156;border-radius:14px;box-shadow:0 12px 60px #0008;background:#0c2140}
-body.in-dialog.title-behind>header,body.in-dialog.title-behind .eyebrow,body.in-dialog.title-behind .account-intro,body.in-dialog.title-behind footer{display:none}
+html.in-dialog{background:#0c2140}
+body.in-dialog.title-behind:not(.in-adventure){display:block;padding:0;background:#0c2140;overscroll-behavior:contain}
+body.in-dialog.title-behind:not(.in-adventure) main{width:100%;max-width:none;margin:0;padding:clamp(16px,4vw,24px);border:0;border-radius:0;box-shadow:none;background:#0c2140}
+body.in-dialog.title-behind>header,body.in-dialog.title-behind .eyebrow,body.in-dialog.title-behind .account-intro{display:none}
+body.in-dialog.title-behind footer{display:block;border:0;margin:8px 0 0;padding:0;text-align:center}
+body.in-dialog.title-behind footer>a,body.in-dialog.title-behind footer>p:not(.account-version){display:none}
+body.in-dialog.title-behind .account-version{margin:0;color:#dfc584;font-size:.75rem}
 body.in-dialog.title-behind #notice:not(:empty){margin:0 0 12px}
