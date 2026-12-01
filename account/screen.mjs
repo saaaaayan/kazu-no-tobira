@@ -135,7 +135,7 @@ window.addEventListener('message',async event=>{
   const message=event.data;
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel===gameChannel){
     if(message.action==='ready'){clearTimeout(launchTimer);notice.textContent='';}
-    if(message.action==='error'){clearTimeout(launchTimer);if(currentAccount&&!busy&&!progressPending)void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームの読み込みに失敗しました。もう一度プレイヤーを選んでください。';});}
+    if(message.action==='error'&&currentAccount&&!busy&&!progressPending){clearTimeout(launchTimer);void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームの読み込みに失敗しました。もう一度プレイヤーを選んでください。';});}
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='players'){
