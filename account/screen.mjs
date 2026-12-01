@@ -264,6 +264,14 @@ bind('player-form',async fields=>{
   if(!nickname)throw new Error('ニックネームを入力してください。');
   await showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
 });
+// Measure only the selector content; the parent clamps the card to its viewport.
+if(embeddedDialog&&typeof ResizeObserver==='function'){
+  const panel=document.querySelector('main');
+  new ResizeObserver(()=>{
+    if(document.body.classList.contains('title-behind'))
+      notifyDialog({action:'panel-size',height:panel.getBoundingClientRect().height});
+  }).observe(panel);
+}
 const registrationEntry=new URLSearchParams(location.search).get('register')==='1';
 const callback=parseLearnerCallback(location.hash,location.search);
 // Remove callback credentials from the URL before any network operation.

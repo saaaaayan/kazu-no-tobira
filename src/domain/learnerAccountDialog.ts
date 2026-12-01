@@ -22,6 +22,10 @@ export function openLearnerAccountDialog(register=false):()=>void {
     window.location.assign('/account/index.html?refresh='+crypto.randomUUID()+(register?'&register=1':''));
     return ()=>{};
   }
+  dialog.className='kazu-account-dialog';
+  const backdropStyle=document.createElement('style');
+  backdropStyle.textContent='.kazu-account-dialog::backdrop{background:rgba(0,0,0,.38)}';
+  document.head.append(backdropStyle);
   dialog.setAttribute('aria-label',register?'無料ユーザー登録':'ログイン');
   Object.assign(dialog.style,{padding:'0',border:'1px solid #e7c77e',borderRadius:'14px',background:'#0c2140',color:'#fff0c8',boxShadow:'0 12px 60px #000b',overflow:'hidden',boxSizing:'border-box'});
   const header=document.createElement('div');
@@ -48,6 +52,8 @@ export function openLearnerAccountDialog(register=false):()=>void {
   // Older title bundles and account pages may coexist until the next reload.
   // Once authenticated, keep the outer guest UI covered until actual logout.
   let authenticated=false;
+  let titlePanel=false;
+  let panelHeight=480;
   let loadTimer:ReturnType<typeof setTimeout>|undefined;
   const updateLayout=(full:boolean,titleBehind=false)=>{
     if(full!==adventure){adventure=full;setAccountAudioSuppressed(full);}
@@ -55,12 +61,17 @@ export function openLearnerAccountDialog(register=false):()=>void {
     header.style.display=full?'none':'flex';
     Object.assign(dialog.style,full?{width:'100vw',height:'100dvh',maxWidth:'100vw',maxHeight:'100dvh',border:'0',borderRadius:'0',margin:'0',position:'fixed',inset:'0'}:{width:'min(520px, calc(100vw - 24px))',height:'min(620px, calc(100dvh - 24px))',maxWidth:'none',maxHeight:'none',border:'1px solid #e7c77e',borderRadius:'14px',margin:'auto',position:'fixed',inset:'0'});
     frame.style.height=full?'100%':'calc(100% - 57px)';
-    // The full native modal still blocks all interaction with the guest title.
-    // Only its visual background becomes transparent until a player is chosen.
-    const transparent=full&&titleBehind;
-    dialog.style.background=transparent?'transparent':'#0c2140';
-    dialog.style.boxShadow=transparent?'none':'0 12px 60px #000b';
-    frame.style.background=transparent?'transparent':'#0c2140';
+    // A transparent fullscreen iframe can still paint an opaque dark canvas
+    // when its color scheme differs from the embedding document (Chromium).
+    // Keep the native modal active, but physically bound the iframe to the card.
+    titlePanel=full&&titleBehind;
+    if(titlePanel){
+      Object.assign(dialog.style,{width:'min(520px, calc(100vw - 24px))',height:'min('+panelHeight+'px, calc(100dvh - 32px))',maxWidth:'none',maxHeight:'none',border:'1px solid #ad9156',borderRadius:'14px',margin:'auto'});
+      frame.style.height='100%';
+    }
+    dialog.style.background='#0c2140';
+    dialog.style.boxShadow=full&&!titlePanel?'none':'0 12px 60px #000b';
+    frame.style.background='#0c2140';
   };
   function cleanup(restoreMusic=true){
     if(closed)return;
@@ -68,6 +79,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
     window.removeEventListener('message',receive);
     clearTimeout(loadTimer);
     dialog.remove();
+    backdropStyle.remove();
     if(adventure&&restoreMusic)setAccountAudioSuppressed(false);
     if(previousFocus instanceof HTMLElement&&previousFocus.isConnected)previousFocus.focus();
   }
@@ -86,6 +98,9 @@ export function openLearnerAccountDialog(register=false):()=>void {
       if(event.data.screen==='login')authenticated=false;
       else if(event.data.full===true||['adventure','players','player','change-password','restore-login'].includes(event.data.screen))authenticated=true;
       updateLayout(authenticated,event.data.titleBehind===true);
+    }else if(event.data.action==='panel-size'&&titlePanel&&typeof event.data.height==='number'&&Number.isFinite(event.data.height)){
+      panelHeight=Math.min(1600,Math.max(160,Math.ceil(event.data.height)+2));
+      dialog.style.height='min('+panelHeight+'px, calc(100dvh - 32px))';
     }else if(event.data.action==='busy'&&typeof event.data.busy==='boolean'){
       busy=event.data.busy;close.disabled=busy;
     }else if(event.data.action==='close'){cleanup();}

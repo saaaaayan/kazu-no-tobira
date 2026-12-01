@@ -83,15 +83,21 @@ test('restoring multiple players without an active game reveals the title but ne
  assert.equal(byId('adventure').inert,true);
  show('login');assert.equal(messages.at(-1).full,false);
 });
-test('startup modal is transparent, centered, and standalone saved login returns to the real title without touching callbacks',()=>{
+test('startup modal physically bounds the iframe, dims the real title and preserves full authenticated blocking',()=>{
  const d=read('src/domain/learnerAccountDialog.ts'),css=read('account/account.css'),s=read('account/screen.mjs');
- assert.match(d,/const transparent=full&&titleBehind/);
- assert.match(d,/dialog.style.background=transparent\?'transparent':'#0c2140'/);
- assert.match(d,/frame.style.background=transparent\?'transparent':'#0c2140'/);
+ assert.match(d,/titlePanel=full&&titleBehind/);
+ assert.match(d,/if\(titlePanel\)\{\s*Object.assign\(dialog.style,\{width:'min\(520px, calc\(100vw - 24px\)\)'/);
+ assert.match(d,/dialog.style.background='#0c2140'/);
+ assert.match(d,/frame.style.background='#0c2140'/);
+ assert.match(d,/\.kazu-account-dialog::backdrop\{background:rgba\(0,0,0,\.38\)\}/);
  assert.match(d,/dialog.showModal\(\)/);
  assert.match(d,/updateLayout\(authenticated,event.data.titleBehind===true\)/);
- assert.match(css,/html.in-dialog\{background:transparent\}/);
- assert.match(css,/body.in-dialog.title-behind:not\(\.in-adventure\)\{display:grid;place-items:center/);
+ assert.match(d,/event.data.action==='panel-size'&&titlePanel&&typeof event.data.height==='number'&&Number.isFinite\(event.data.height\)/);
+ assert.match(d,/Math.min\(1600,Math.max\(160,Math.ceil\(event.data.height\)\+2\)\)/);
+ assert.match(s,/new ResizeObserver/);
+ assert.match(s,/notifyDialog\(\{action:'panel-size',height:panel.getBoundingClientRect\(\).height\}\)/);
+ assert.match(css,/body.in-dialog.title-behind:not\(\.in-adventure\) main\{width:100%;max-width:none;margin:0/);
+ assert.match(css,/body.in-dialog.title-behind \.account-version\{margin:0/);
  assert.match(s,/if\(callback.type==='none'&&hasSavedLearnerLogin\(\)\)\{[\s\S]*?if\(!embeddedDialog&&!registrationEntry&&window.parent===window&&typeof document.createElement\('dialog'\).showModal==='function'\)\{\s*location.replace\('\/'\)/);
  assert.match(s,/if\(callback.type!=='none'\)void run/);
 });
