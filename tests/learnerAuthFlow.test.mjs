@@ -87,7 +87,10 @@ test('account route is absent by default, refuses prototype, and builds only wit
     assert.match(html,/form-action 'none'/);
     assert.match(html,/no-referrer/);
     assert.match(js,/history\.replaceState/);
-    assert.doesNotMatch(js+client,/localStorage|sessionStorage|innerHTML|console\.log/);
+    assert.doesNotMatch(js,/localStorage|sessionStorage|innerHTML|console\.log/);
+    assert.doesNotMatch(client,/sessionStorage|innerHTML|console\.log/);
+    assert.match(client,/window\.localStorage/);
+    assert.match(client,/JSON\.stringify\(\{generation:value.generation,refreshToken:value.refreshToken\}\)/);
     assert.doesNotMatch(client,/sb_secret_|service_role/);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
