@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {worldIslands} from '../src/domain/worldCatalog.ts';
+import {learnerStageAvailable} from '../src/domain/trialEntry.ts';
+import {decodeLearnerProgress} from '../src/domain/learnerProgress.ts';
+const source=readFileSync(new URL('../supabase/functions/learner-account/index.mjs',import.meta.url),'utf8');
+const code=source.slice(source.indexOf('const learnerGradeOrder='),source.indexOf('async function body(req)'));
+const {learnerStageIds,learnerResultAllowed}=runInNewContext(code+';({learnerStageIds,learnerResultAllowed})');
+const row=(stage_id,best_correct=8,perfect=false)=>({stage_id,best_correct,perfect,updated_at:'2026-12-01T00:00:00Z'});
+test('server route matches canonical client order including relocated first grade landmarks',()=>{
+ for(const island of worldIslands.slice(0,13))assert.deepEqual(Array.from(learnerStageIds(island.id)),island.stages.map(s=>s.id));
+});
+test('server rejects skipped stages, earlier grades, future grades and premature checkpoints',()=>{
+ const [first,second,third]=learnerStageIds('e1');
+ assert.equal(learnerResultAllowed('e1',first,[]),true);
+ assert.equal(learnerResultAllowed('e1',second,[]),false);
+ assert.equal(learnerResultAllowed('e1',second,[row(first,7)]),false);
+ assert.equal(learnerResultAllowed('e1',second,[row(first,8)]),true);
+ assert.equal(learnerResultAllowed('e1',third,[row(second,10)]),false);
+ assert.equal(learnerResultAllowed('e1','preschool.n01',[]),false);
+ assert.equal(learnerResultAllowed('e1','e2.n01',[]),false);
+ assert.equal(learnerResultAllowed('e1','e1.checkpoint1',[]),false);
+ assert.equal(learnerResultAllowed('e1','e1.checkpoint1',learnerStageIds('e1').slice(0,5).map(id=>row(id))),true);
+ assert.equal(learnerResultAllowed('e1','e2.n01',learnerStageIds('e1').slice(0,50).map(id=>row(id))),true);
+ assert.equal(learnerResultAllowed('e1','e1.x01',learnerStageIds('e1').slice(0,50).map(id=>row(id))),false);
+ assert.equal(learnerResultAllowed('e1','sage.n01',[]),false);
+ const rows=[row(first)];
+ for(const stage of worldIslands.find(g=>g.id==='e1').stages)assert.equal(learnerResultAllowed('e1',stage.id,rows),learnerStageAvailable(decodeLearnerProgress(rows),'e1',stage));
+ assert.match(source,/learnerResultAllowed\(own.rows\[0\].start_grade,data.stage_id,existing\)/);
+});
