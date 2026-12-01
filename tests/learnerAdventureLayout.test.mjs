@@ -33,3 +33,20 @@ test('embedded signed-in game has no duplicate account toolbar or footer consumi
  assert.match(home,/onPress=\{selectPlayers\}/);
  assert.match(home,/action:'players'/);
 });
+
+test('signed-in title restores visible player name, switching and logout in the game card',()=>{
+ const home=read('src/components/AdventureHome.tsx'),screen=read('account/screen.mjs');
+ assert.match(home,/\{signedIn && <View style=\{styles.accountBar\} testID="title-player-entry">/);
+ assert.match(home,/playerName\+' の ぼうけん'/);
+ assert.match(home,/accessibilityLabel="プレイヤー切り替え" onPress=\{selectPlayers\}/);
+ assert.match(home,/accessibilityLabel="ログアウト" onPress=\{signOut\}/);
+ assert.match(home,/event.origin!==window.location.origin\|\|event.source!==window.parent/);
+ assert.match(home,/window.parent.postMessage\(\{channel:'kazu-learner-account-v1',action:'player-info'\},window.location.origin\)/);
+ assert.match(home,/window.parent.postMessage\(\{channel:'kazu-learner-account-v1',action:'logout'\},window.location.origin\)/);
+ assert.match(screen,/event.origin===location.origin&&event.source===frame\?\.contentWindow&&activePlayer&&message\?\.channel==='kazu-learner-account-v1'&&message.action==='player-info'/);
+ assert.match(screen,/currentAccount\?\.players.find\(p=>p.id===activePlayer\)/);
+ assert.match(screen,/if\(player&&learnerSignedIn\(\)\)frame.contentWindow\?\.postMessage\(\{channel:'kazu-learner-account-v1',action:'player-info',nickname:player.nickname\},location.origin\)/);
+ assert.match(screen,/event.origin===location.origin&&event.source===frame\?\.contentWindow&&activePlayer&&message\?\.channel==='kazu-learner-account-v1'&&message.action==='logout'/);
+ assert.match(screen,/if\(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId\('adventure'\).inert&&learnerSignedIn\(\)\)void run\(async\(\)=>\{try\{await logoutLearner\(\);\}finally\{show\('login'\);notifyDialog\(\{action:'close'\}\);\}\}\)/);
+ assert.ok(home.indexOf('testID="title-player-entry"')<home.indexOf('<View style={styles.illustrationFrame}'));
+});
