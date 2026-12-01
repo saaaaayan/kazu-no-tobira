@@ -44,9 +44,9 @@ body.in-dialog:not(.in-adventure) h2{font-size:1.25rem}
 
 /* Password visibility: maintain room for the eye and browser password managers. */
 label:has(+.password-field){margin-bottom:5px}
-.password-field{position:relative;display:block;margin-bottom:16px}
-.password-field input{padding-right:92px;margin-top:0}
-.password-field .password-visibility{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;min-height:44px;height:44px;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#f3d184;box-shadow:none;cursor:pointer}
+.password-field{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;margin-bottom:16px;border:1px solid #8b9aae;border-radius:6px;background:#0b2038;padding-right:2px}
+.password-field input{min-width:0;margin-top:0;border:0;background:transparent;border-radius:6px;padding:12px}
+.password-field .password-visibility{display:grid;place-items:center;width:44px;min-height:44px;height:44px;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#f3d184;box-shadow:none;cursor:pointer}
 .password-field .password-visibility:hover{background:#263e58}
 .password-field .password-visibility[aria-pressed=true]{color:#fff0d1;background:#263e58}
 .password-field .password-visibility:disabled{opacity:.55;cursor:wait}
