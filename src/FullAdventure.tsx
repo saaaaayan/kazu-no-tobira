@@ -667,7 +667,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
                 onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} guestActivity={activity.available?activity:undefined} />
-              {uiPreview && <View testID="kazu-sample-only-preview" style={{alignItems:'center',padding:4}}><Text style={{color:'#596579',fontSize:11,textAlign:'center'}}>{accountProgress?'限定テスト・学習記録を保存':'開発中の体験版・ゲストの学習記録は保存されません'}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA?.slice(0,8)}</Text></View>}
+              {uiPreview && <View testID="kazu-sample-only-preview" style={{alignItems:'center',padding:4}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#596579',fontSize:11,textAlign:'center'}}>{accountProgress?'限定テスト・学習記録を保存':'開発中の体験版・ゲストの学習記録は保存されません'}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA?.slice(0,8)}</Text></View>}
 
             </>
           ) : !standardIslandChildView ? (
