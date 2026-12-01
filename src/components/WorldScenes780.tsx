@@ -17,6 +17,7 @@ import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
 import { featureAccess } from '../domain/accessPlan';
 import { learnerStageAvailable, learnerIslandAvailable } from '../domain/trialEntry';
+import {stageMapState,stageMapPalette,stageMapStates} from '../domain/stageMapState';
 import { uiPreviewSampleKind } from '../domain/uiPreviewRound';
 import { stageCategoryName, stageRowCategoryName } from '../domain/islandCurriculumView';
 import { preschoolStageMapInfo } from '../domain/preschoolStageMapInfo';
@@ -290,14 +291,22 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
           </View>;
         })}
       </View>}
-      {preview && <View style={styles.legend}>
+      {learnerStartGrade && <View style={styles.legend} testID="stage-progress-legend">
+        {stageMapStates.map(state=>{
+          const color=stageMapPalette[state];
+          return <View key={state} style={styles.progressLegendItem}>
+            <View style={[styles.progressLegendDot,{backgroundColor:color.backgroundColor,borderColor:color.borderColor}]}/>
+            <Text style={styles.progressLegendLabel}>{grade.id==='preschool'||grade.id==='e1'||grade.id==='e2'?color.easyLabel:color.label}</Text>
+          </View>;
+        })}
+      </View>}
+      {preview && !learnerStartGrade && <View style={styles.legend}>
         <Text style={styles.legendText}>✦ あそべる</Text>
         {grade.id!=='e1' && grade.stages.some(stage=>hasStageBank(stage.id)) &&
           <Text style={styles.legendText}>◆ 100問から10問ずつ</Text>}
         <Text style={styles.legendText}>● {learnerStartGrade?'まだ とじている・じゅんびちゅう':'じゅんびちゅう'}</Text>
-        {learnerStartGrade&&<Text style={styles.legendText}>✓ クリア　★ パーフェクト</Text>}
       </View>}
-      {!preview && !testing && <View style={styles.legend}>
+      {!preview && !testing && !learnerStartGrade && <View style={styles.legend}>
         <Text style={styles.legendText}>✦ 挑戦できる</Text>
         <Text style={styles.legendText}>✓ クリア</Text>
         <Text style={styles.legendText}>★ パーフェクト</Text>
@@ -489,26 +498,30 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
           const action=worldStageAction(mode,progress,stage,access);
           const unlocked=learnerStartGrade ? learnerReady(stage) : preview ? Boolean(uiPreviewSampleKind(stage)) || hasStageBank(stage.id) : action === 'play' || action === 'learn';
           const selectable=preview ? unlocked : unlocked || action === 'premium';
-          const cleared=Boolean(record?.clearedAt);
-          const perfect=Boolean(record?.perfectAt||(legacy.has(stage.id)&&cleared));
+          const state=stageMapState(unlocked,record,!learnerStartGrade&&legacy.has(stage.id));
+          const color=stageMapPalette[state];
+          const cleared=state==='cleared'||state==='perfect';
+          const perfect=state==='perfect';
           const current=stage.id===next?.id;
           return (
             <Pressable key={stage.id} accessibilityRole="button" disabled={!selectable}
+              testID={'stage-pin-'+stage.id}
               accessibilityState={{disabled:!selectable}}
               accessibilityLabel={(preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.title : stageDisplayTitle(stage))+'、単元 '+(preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.unit : stageCategoryName(grade,stage))+'、'+(grade.id==='preschool'?'学習内容 '+preschoolStageMapInfo(stage).title+'、':'')+ (learnerStartGrade ? (perfect?'パーフェクト':cleared?'クリア済み':unlocked?'挑戦できる':uiPreviewSampleKind(stage)?'まだ とじている':'準備中') : preview ? (grade.id==='e1' && stage.kind==='normal' ? 'カリキュラム確認用10問' : hasStageBank(stage.id) ? '100問のなかから10問ずつ あそべる' : uiPreviewSampleKind(stage) ? 'サンプル問題' : '体験用問題は準備中') : action === 'premium' ? 'プレミアム限定' : perfect?'パーフェクト':cleared?'クリア済み':action === 'learn' ? 'まず まなぼう' : unlocked?'挑戦できる':!hasGeneratedWorldQuestions(stage.gradeId) && !hasStageBank(stage.id) ? '問題を準備中' : '未解放')}
               onPress={()=>onStart(stage)}
               style={({pressed})=>[
                 styles.stagePin,standardPixelMap&&styles.pixelStagePin,grade.id==='preschool'&&styles.fantasyPin,stage.kind==='extra'&&styles.extraPin,stage.kind==='secret'&&styles.secretPin,
                 !unlocked&&styles.lockedPin,cleared&&styles.clearedPin,perfect&&styles.perfectPin,
-                current&&styles.currentPin,pressed&&styles.pressed,
+                current&&styles.currentPin,
+                learnerStartGrade&&{backgroundColor:color.backgroundColor,borderColor:color.borderColor},pressed&&styles.pressed,
                 {width:marker,height:marker,left:position.x-marker/2,top:position.y-marker/2},
               ]}>
-              <Text style={[styles.stageNumber,!unlocked&&styles.lockedNumber,stage.kind!=='normal'&&styles.specialNumber]}>
+              <Text style={[styles.stageNumber,!unlocked&&styles.lockedNumber,stage.kind!=='normal'&&styles.specialNumber,learnerStartGrade&&{color:color.numberColor}]}>
                 {stageText(stage)}
               </Text>
-              {perfect&&<Text style={styles.pinStar}>★</Text>}
-              {cleared&&!perfect&&<Text style={styles.pinCheck}>✓</Text>}
-              {!unlocked&&<Text style={styles.pinLock}>●</Text>}
+              {perfect&&<Text style={[styles.pinStar,learnerStartGrade&&{color:color.numberColor}]}>★</Text>}
+              {cleared&&!perfect&&<Text style={[styles.pinCheck,learnerStartGrade&&{color:color.numberColor}]}>✓</Text>}
+              {!unlocked&&<Text style={[styles.pinLock,learnerStartGrade&&{color:color.numberColor}]}>●</Text>}
             </Pressable>
           );
         })}
@@ -551,7 +564,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
         <Text style={styles.footerInfo}>冒険の道 50こ → 試練の道 10こ → 伝説のトビラ 5こ。伝説のトビラは最初の60ステージをぜんぶパーフェクトにすると開くよ。</Text>
         <Text style={styles.footerInfo}>伝説のトビラまで パーフェクト：{grade.stages.slice(0,60).filter(stage=>{
           const r=progress.stages[stage.id] as {perfectAt?:string;clearedAt?:string}|undefined;
-          return Boolean(r?.perfectAt||(legacy.has(stage.id)&&r?.clearedAt));
+          return Boolean(r?.perfectAt||(!learnerStartGrade&&legacy.has(stage.id)&&r?.clearedAt));
         }).length} / 60</Text>
       </View>}
       {!testing && <Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
@@ -633,6 +646,9 @@ const styles=StyleSheet.create({
   studyStage:{backgroundColor:'#f3d896',minHeight:46,justifyContent:'center',paddingHorizontal:12,borderRadius:10},
   studyButtonText:{color:'#fff',fontSize:15,fontWeight:'900'},
   legend:{flexDirection:'row',flexWrap:'wrap',gap:7,alignItems:'center'},
+  progressLegendItem:{flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:7,paddingVertical:5,borderRadius:8,backgroundColor:'#fff9ed'},
+  progressLegendDot:{width:18,height:18,borderRadius:9,borderWidth:2},
+  progressLegendLabel:{fontSize:12,fontWeight:'800',color:'#354469'},
   legendText:{backgroundColor:'#e7eaf1',color:'#485779',paddingVertical:5,paddingHorizontal:8,borderRadius:9,fontSize:12,fontWeight:'800'},
   nextButton:{minHeight:49,justifyContent:'center',alignItems:'center',padding:11,borderRadius:13,backgroundColor:'#f4d188',borderWidth:2,borderColor:'#d19e56'},
   nextText:{color:'#544268',fontWeight:'900',fontSize:15,textAlign:'center'},
