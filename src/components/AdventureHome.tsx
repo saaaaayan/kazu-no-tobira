@@ -62,7 +62,18 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
   const accountDialog=useRef<(()=>void)|null>(null);
-  useEffect(()=>()=>accountDialog.current?.(),[]);
+  useEffect(()=>{
+    // Read only the existence of the login record, never its credential.
+    // The account frame performs restoration and owns authentication.
+    if(accountEnabled&&!signedIn){
+      try{
+        if(window.localStorage.getItem('kazu.learner.login.v1')){
+          accountDialog.current=openLearnerAccountDialog(false);
+        }
+      }catch{/* Browser storage is unavailable. Normal login remains possible. */}
+    }
+    return ()=>accountDialog.current?.();
+  },[accountEnabled,signedIn]);
   function openAccount(register=false){
     playSound('tap');
     closePanel();
