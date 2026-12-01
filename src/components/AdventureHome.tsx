@@ -162,7 +162,6 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
       {signedIn && <View style={styles.accountBar} testID="title-player-entry">
         <Text style={[styles.accountCaption,styles.playerCaption]}>{playerName ? playerName+' の ぼうけん' : 'ぼうけん'}</Text>
         <View style={styles.accountActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー切り替え" onPress={selectPlayers} style={styles.accountButton}><Text style={styles.accountLabel}>プレイヤー</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" onPress={signOut} style={styles.accountButton}><Text style={styles.accountLabel}>ログアウト</Text></Pressable>
         </View>
       </View>}
