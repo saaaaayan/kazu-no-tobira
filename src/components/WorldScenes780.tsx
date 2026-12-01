@@ -350,7 +350,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
         <View pointerEvents="none" testID={grade.id==='preschool'?'preschool-plush-pixel-v2':grade.id==='e1'?'toy-island-pixel-v1':'pixel-island-'+grade.id}
           style={StyleSheet.absoluteFill}>
           <IslandTerrain width={actual} height={geometry.height}
-            positions={geometry.positions} grade={grade} next={next?.order ?? -1}/>
+            positions={geometry.positions} grade={grade} next={-1}/>
         </View>
         {grade.id==='preschool' && (
           <View testID="preschool-map-top-title" pointerEvents="none"
@@ -516,6 +516,8 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
                 learnerStartGrade&&{backgroundColor:color.backgroundColor,borderColor:color.borderColor},pressed&&styles.pressed,
                 {width:marker,height:marker,left:position.x-marker/2,top:position.y-marker/2},
               ]}>
+              {current&&<View pointerEvents="none" accessible={false} testID={'current-stage-ring-'+stage.id}
+                style={[styles.currentStageRing,{width:marker+10,height:marker+10,left:-9,top:-9}]}/>}
               <Text style={[styles.stageNumber,!unlocked&&styles.lockedNumber,stage.kind!=='normal'&&styles.specialNumber,learnerStartGrade&&{color:color.numberColor}]}>
                 {stageText(stage)}
               </Text>
@@ -712,6 +714,7 @@ const styles=StyleSheet.create({
   clearedPin:{backgroundColor:'#c1eedc',borderColor:'#3b9985'},
   perfectPin:{backgroundColor:'#ffeda5',borderColor:'#d7a444'},
   currentPin:{borderColor:'#ffdf8c',backgroundColor:'#fff9d6',borderWidth:4},
+  currentStageRing:{position:'absolute',borderRadius:50,borderColor:'#ce4036',borderWidth:2},
   stageNumber:{color:'#354469',fontSize:15,fontWeight:'900'},
   specialNumber:{fontSize:12},
   lockedNumber:{color:'#747f8c'},
