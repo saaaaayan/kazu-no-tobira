@@ -106,6 +106,14 @@ function show(id,message=''){
   notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind});
   if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
 }
+// Measure only the selector content; the parent clamps the card to its viewport.
+if(embeddedDialog&&typeof ResizeObserver==='function'){
+  const panel=document.querySelector('main');
+  new ResizeObserver(()=>{
+    if(document.body.classList.contains('title-behind'))
+      notifyDialog({action:'panel-size',height:panel.getBoundingClientRect().height});
+  }).observe(panel);
+}
 function setBusy(value){
   busy=value;
   document.body.classList.toggle('account-busy',value);
