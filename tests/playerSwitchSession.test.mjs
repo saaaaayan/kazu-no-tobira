@@ -15,7 +15,7 @@ test('closing authenticated player selection resumes the previous player and nev
  ctx.progressPending=true;ctx.lastPlayerId='first';close();assert.deepEqual(calls,['second']);
  assert.match(s,/lastPlayerId=verified.id/);
  assert.match(s,/\[data-logout\],#cancel-recovery/);
- assert.match(s,/message.action==='players'\)\{\s*if\(!busy&&!progressPending&&currentAccount\)void run\(\(\)=>showAccount\(currentAccount,false\)\)/);
+ assert.match(s,/message.action==='players'\)\{\s*if\(!busy&&!progressPending&&currentAccount&&!byId\('adventure'\).inert\)void run\(\(\)=>showAccount\(currentAccount,false\)\)/);
 });
 test('title switches directly when signed in; guest retains its panel',()=>{
  const s=read('src/components/AdventureHome.tsx');
