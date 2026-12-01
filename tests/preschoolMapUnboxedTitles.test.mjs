@@ -23,7 +23,7 @@ test('65 stage-title frames wrap just the words and sit below the stage pins',()
  assert.match(ui,/onPress=\{\(\)=>setDetailStageId\(stage.id\)\}/);
  assert.match(ui,/numberOfLines=\{compactStageMap\?3:2\}/);
  assert.match(ui,/const labelLayout=preschoolStageLabelLayout\(actual,position,marker\)/);
- assert.match(ui,/style=\{\[styles\.preschoolStageTopic,labelLayout,learnerStartGrade&&!learnerReady\(stage\)&&styles\.lockedWorldListItem\]\}/);
+ assert.match(ui,/style=\{\[styles\.preschoolStageTopic,labelLayout\]\}/);
  assert.match(ui,/preschoolStageTopic:\{position:'absolute',paddingHorizontal:0,paddingVertical:0/);
  assert.match(ui,/backgroundColor:'transparent',borderWidth:0/);
  assert.match(ui,/preschoolStageTopicText:\{fontSize:12,lineHeight:16/);
@@ -31,6 +31,12 @@ test('65 stage-title frames wrap just the words and sit below the stage pins',()
  assert.match(ui,/preschoolStageTopicSmall:\{fontSize:10,lineHeight:14\}/);
  assert.match(ui,/borderRadius:3,paddingHorizontal:2,paddingVertical:2,overflow:'hidden'/);
  assert.match(ui,/grade.id==='e1'\?'toy-stage-info-card':'island-stage-info-card-'/);
+});
+test('locked stages keep their normal compact title without a gray panel, and remain unselectable',()=>{
+ assert.doesNotMatch(ui,/lockedWorldListItem/);
+ assert.match(ui,/disabled=\{Boolean\(learnerStartGrade\)&&!learnerReady\(stage\)\}/);
+ assert.match(ui,/const unlocked=learnerStartGrade \? learnerReady\(stage\)/);
+ assert.match(ui,/disabled=\{!selectable\}/);
 });
 test('the regular other-island zone labels remain unchanged',()=>{
  assert.match(ui,/zoneLabel:\{position:'absolute',paddingVertical:5,paddingHorizontal:9,backgroundColor:'#fff8dd'/);
