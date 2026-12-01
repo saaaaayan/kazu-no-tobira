@@ -1,5 +1,5 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
-const ids=['login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','adventure'];
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
+const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
@@ -165,7 +165,13 @@ byId('back-to-players').addEventListener('click',()=>{if(!busy&&!progressPending
 for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';show(button.dataset.screen);}});
 for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>{if(progressPending)return;void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});});
 bind('signup-form',async fields=>{await requestLearnerRegistration(String(fields.get('email')).trim(),password(fields));show('sent');});
-bind('login-form',async fields=>showAccount(await loginLearner(String(fields.get('email')).trim(),String(fields.get('password')))));
+bind('login-form',async fields=>{
+  try{await showAccount(await loginLearner(String(fields.get('email')).trim(),String(fields.get('password'))));}
+  catch(error){
+    if(learnerSignedIn())show('restore-login');
+    throw error;
+  }
+});
 bind('recover-form',async fields=>{await requestLearnerRecovery(String(fields.get('email')).trim());show('sent');});
 bind('resend-form',async fields=>{await resendLearnerConfirmation(String(fields.get('email')).trim());show('sent');});
 bind('password-form',async fields=>{await finishLearnerPassword(password(fields));show('login','パスワードを設定しました。新しいパスワードでログインしてください。');});
@@ -194,9 +200,24 @@ bind('player-form',async fields=>{
 });
 const registrationEntry=new URLSearchParams(location.search).get('register')==='1';
 const callback=parseLearnerCallback(location.hash,location.search);
-// Remove all authentication data before any network operation. No persistent storage.
+// Remove callback credentials from the URL before any network operation.
 if(location.hash||location.search)history.replaceState(null,'',location.pathname);
-show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
+async function restoreAccount(){
+  show('restore-login');
+  try{
+    const restored=await restoreLearner();
+    if(restored)await showAccount(restored);
+    else show('login','ログインが必要です。保護者の方がログインしてください。');
+  }catch(error){
+    show('restore-login');
+    throw error;
+  }
+}
+byId('retry-restore').addEventListener('click',()=>void run(restoreAccount));
+if(callback.type==='none'&&hasSavedLearnerLogin()){
+  show('restore-login');
+  void run(restoreAccount);
+}else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
 if(callback.type!=='none')void run(async()=>{
   const next=await acceptLearnerCallback(callback);
   if(next==='recovery'||next==='invite')show('password');
@@ -215,6 +236,9 @@ function closeEmbeddedDialog(){
     notice.focus();
     return;
   }
+  // The reconnect screen must never revoke the saved session just because
+  // the dialog was closed. The next visit can resume it.
+  if(!byId('restore-login').hidden||hasSavedLearnerLogin()){notifyDialog({action:'close'});return;}
   void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});
 }
 if(embeddedDialog){
@@ -253,10 +277,28 @@ window.addEventListener('message',async event=>{
     const result=message.action==='load'?await loadLearnerProgress(player):
       await saveLearnerProgress(player,message.stageId,message.correct,message.perfect);
     reply({ok:true,progress:result.progress});
-  }catch{reply({ok:false});}
+  }catch{reply({ok:false});if(!learnerSignedIn())show('login','ログインを確認できませんでした。保護者の方がログインしてください。');}
   finally{
     progressPending=false;
     byId('back-to-players').disabled=false;
     for(const button of byId('adventure').querySelectorAll('[data-logout]'))button.disabled=false;
   }
 });
+
+let renewing=false;
+async function maintainLogin(){
+  if(busy||progressPending||renewing||document.hidden)return;
+  if(learnerSessionWasReplaced()){show('login','別の画面でログアウトまたはアカウントが変更されました。');return;}
+  if(!byId('restore-login').hidden){void run(restoreAccount);return;}
+  if(!learnerSignedIn())return;
+  renewing=true;
+  try{await keepLearnerLoginAlive();}
+  catch{
+    if(!learnerSignedIn())show('login','ログインの有効期限が切れました。保護者の方がログインしてください。');
+    // A network failure leaves the current screen and saved session intact.
+  }finally{renewing=false;}
+}
+window.addEventListener('online',()=>void maintainLogin());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void maintainLogin();});
+window.addEventListener('storage',()=>void maintainLogin());
+setInterval(()=>void maintainLogin(),30000);
