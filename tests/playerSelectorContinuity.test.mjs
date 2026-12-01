@@ -38,7 +38,7 @@ test('reselecting the current player does not launch a second game or interrupt 
  assert.match(s,/if\(adventureReady&&activePlayer===player.id&&learnerSignedIn\(\)\)\{\s*show\('adventure'\);\s*return;/);
  assert.match(s,/byId\('resume-player'\).addEventListener/);
  const dialog=read('src/domain/learnerAccountDialog.ts');
- assert.match(dialog,/updateLayout\(event.data.screen==='adventure'\|\|event.data.full===true\)/);
- assert.match(dialog,/if\(full!==adventure\)\{adventure=full;setMusicScene/);
+ assert.match(dialog,/updateLayout\(authenticated\)/);
+ assert.match(dialog,/if\(full!==adventure\)\{adventure=full;setAccountAudioSuppressed/);
  assert.match(read('account/account.css'),/body.account-overlay #players:not\(\[hidden\]\)/);
 });

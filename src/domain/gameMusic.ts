@@ -88,6 +88,8 @@ let source: AudioBufferSourceNode|undefined;
 let desired: MusicScene|undefined;
 let playing: MusicScene|undefined;
 let unlocked=false;
+// An authenticated adventure owns the audio while the outer title is covered.
+let accountAudioSuppressed=false;
 const titleAsset='title-infinity-v3.flac';
 const titleLoopStart=416500/44100;
 const titleLoopEnd=3552500/44100;
@@ -123,7 +125,7 @@ function stop(){
   source=undefined;playing=undefined;
 }
 function sync(){
-  if(!context||!gain||!unlocked||!enabled||!volume||!desired||typeof document==='undefined'||document.hidden){stop();return;}
+  if(accountAudioSuppressed||!context||!gain||!unlocked||!enabled||!volume||!desired||typeof document==='undefined'||document.hidden){stop();return;}
   if(context.state!=='running')return;
   if(source&&playing===desired)return;
   stop();
@@ -141,6 +143,12 @@ function sync(){
     next.start();source=next;playing=desired;
   }catch{}
 }
+export function setAccountAudioSuppressed(suppressed:boolean){
+  if(accountAudioSuppressed===suppressed)return;
+  accountAudioSuppressed=suppressed;
+  if(suppressed)stop();
+  else unlockMusic();
+}
 export function setMusicScene(scene: MusicScene|undefined){
   desired=scene;
   // Try browser-permitted autoplay on entry, rather than requiring a click
@@ -155,7 +163,7 @@ export function setMusicVolume(level:number){
   if(enabled&&volume>0&&desired)unlockMusic();else sync();
 }
 export function unlockMusic(){
-  if(typeof window==='undefined'||typeof document==='undefined'||document.hidden||!enabled||!volume||!desired)return;
+  if(accountAudioSuppressed||typeof window==='undefined'||typeof document==='undefined'||document.hidden||!enabled||!volume||!desired)return;
   try{
     const Constructor=window.AudioContext??(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
     if(!Constructor)return;

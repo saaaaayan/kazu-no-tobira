@@ -1,4 +1,4 @@
-import {setMusicScene} from './gameMusic';
+import {setAccountAudioSuppressed} from './gameMusic';
 
 const channel='kazu-account-dialog-v1';
 
@@ -45,9 +45,12 @@ export function openLearnerAccountDialog(register=false):()=>void {
   Object.assign(frame.style,{display:'none',width:'100%',border:'0',background:'#0c2140'});
   dialog.append(header,status,frame);
   let closed=false,ready=false,busy=false,adventure=false;
+  // Older title bundles and account pages may coexist until the next reload.
+  // Once authenticated, keep the outer guest UI covered until actual logout.
+  let authenticated=false;
   let loadTimer:ReturnType<typeof setTimeout>|undefined;
   const updateLayout=(full:boolean)=>{
-    if(full!==adventure){adventure=full;setMusicScene(full?undefined:'title');}
+    if(full!==adventure){adventure=full;setAccountAudioSuppressed(full);}
     header.hidden=full;
     header.style.display=full?'none':'flex';
     Object.assign(dialog.style,full?{width:'100vw',height:'100dvh',maxWidth:'100vw',maxHeight:'100dvh',border:'0',borderRadius:'0',margin:'0',position:'fixed',inset:'0'}:{width:'min(520px, calc(100vw - 24px))',height:'min(620px, calc(100dvh - 24px))',maxWidth:'none',maxHeight:'none',border:'1px solid #e7c77e',borderRadius:'14px',margin:'auto',position:'fixed',inset:'0'});
@@ -59,7 +62,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
     window.removeEventListener('message',receive);
     clearTimeout(loadTimer);
     dialog.remove();
-    if(adventure&&restoreMusic)setMusicScene('title');
+    if(adventure&&restoreMusic)setAccountAudioSuppressed(false);
     if(previousFocus instanceof HTMLElement&&previousFocus.isConnected)previousFocus.focus();
   }
   function requestClose(){
@@ -74,7 +77,9 @@ export function openLearnerAccountDialog(register=false):()=>void {
       clearTimeout(loadTimer);
       status.hidden=true;
       frame.hidden=false;frame.style.display='block';
-      updateLayout(event.data.screen==='adventure'||event.data.full===true);
+      if(event.data.screen==='login')authenticated=false;
+      else if(event.data.full===true||['adventure','players','player','change-password','restore-login'].includes(event.data.screen))authenticated=true;
+      updateLayout(authenticated);
     }else if(event.data.action==='busy'&&typeof event.data.busy==='boolean'){
       busy=event.data.busy;close.disabled=busy;
     }else if(event.data.action==='close'){cleanup();}
@@ -100,5 +105,5 @@ export function openLearnerAccountDialog(register=false):()=>void {
     const url=entry+'?modal=1'+(register?'&register=1':'');
     frame.src=url;
   }).catch(failure);
-  return ()=>cleanup(false);
+  return ()=>{cleanup(false);setAccountAudioSuppressed(false);};
 }
