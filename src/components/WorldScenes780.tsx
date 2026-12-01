@@ -517,7 +517,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
                 {width:marker,height:marker,left:position.x-marker/2,top:position.y-marker/2},
               ]}>
               {current&&<View pointerEvents="none" accessible={false} testID={'current-stage-ring-'+stage.id}
-                style={[styles.currentStageRing,{width:marker+10,height:marker+10,left:-9,top:-9}]}/>}
+                style={[styles.currentStageRing,{width:marker+10,height:marker+10,left:'50%',top:'50%',transform:[{translateX:-(marker+10)/2},{translateY:-(marker+10)/2}]}]}/>}
               <Text style={[styles.stageNumber,!unlocked&&styles.lockedNumber,stage.kind!=='normal'&&styles.specialNumber,learnerStartGrade&&{color:color.numberColor}]}>
                 {stageText(stage)}
               </Text>
