@@ -45,6 +45,9 @@ export function openLearnerAccountDialog(register=false):()=>void {
   Object.assign(frame.style,{display:'none',width:'100%',border:'0',background:'#0c2140'});
   dialog.append(header,status,frame);
   let closed=false,ready=false,busy=false,adventure=false;
+  // Older title bundles and account pages may coexist until the next reload.
+  // Once authenticated, keep the outer guest UI covered until actual logout.
+  let authenticated=false;
   let loadTimer:ReturnType<typeof setTimeout>|undefined;
   const updateLayout=(full:boolean)=>{
     if(full!==adventure){adventure=full;setAccountAudioSuppressed(full);}
@@ -74,7 +77,9 @@ export function openLearnerAccountDialog(register=false):()=>void {
       clearTimeout(loadTimer);
       status.hidden=true;
       frame.hidden=false;frame.style.display='block';
-      updateLayout(event.data.screen==='adventure'||event.data.full===true);
+      if(event.data.screen==='login')authenticated=false;
+      else if(event.data.full===true||['adventure','players','player','change-password','restore-login'].includes(event.data.screen))authenticated=true;
+      updateLayout(authenticated);
     }else if(event.data.action==='busy'&&typeof event.data.busy==='boolean'){
       busy=event.data.busy;close.disabled=busy;
     }else if(event.data.action==='close'){cleanup();}
