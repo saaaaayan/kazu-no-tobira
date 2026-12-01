@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
 const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
@@ -277,7 +277,7 @@ window.addEventListener('message',async event=>{
     const result=message.action==='load'?await loadLearnerProgress(player):
       await saveLearnerProgress(player,message.stageId,message.correct,message.perfect);
     reply({ok:true,progress:result.progress});
-  }catch{reply({ok:false});if(!learnerSignedIn())show('login','ログインを確認できませんでした。保護者の方がログインしてください。');}
+  }catch{reply({ok:false});if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。保護者の方がログインしてください。');}}
   finally{
     progressPending=false;
     byId('back-to-players').disabled=false;
@@ -288,13 +288,13 @@ window.addEventListener('message',async event=>{
 let renewing=false;
 async function maintainLogin(){
   if(busy||progressPending||renewing||document.hidden)return;
-  if(learnerSessionWasReplaced()){show('login','別の画面でログアウトまたはアカウントが変更されました。');return;}
+  if(learnerSessionWasReplaced()){discardReplacedLearnerLogin();show('login','別の画面でログアウトまたはアカウントが変更されました。');return;}
   if(!byId('restore-login').hidden){void run(restoreAccount);return;}
   if(!learnerSignedIn())return;
   renewing=true;
   try{await keepLearnerLoginAlive();}
   catch{
-    if(!learnerSignedIn())show('login','ログインの有効期限が切れました。保護者の方がログインしてください。');
+    if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインの有効期限が切れました。保護者の方がログインしてください。');}
     // A network failure leaves the current screen and saved session intact.
   }finally{renewing=false;}
 }
