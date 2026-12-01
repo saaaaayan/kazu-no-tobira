@@ -192,7 +192,7 @@ export async function loginLearner(email:string,password:string):Promise<Learner
     forgetLogin(previous?.generation);
     installLogin(result,globalThis.crypto.randomUUID(),Boolean(storage()));
     // Do not log out for a transient failure fetching the account.
-    return await (await transport('/functions/v1/learner-account',{action:'initialize'},token)).then(checkResponse).then(response=>response.json());
+    return checkResponse(await transport('/functions/v1/learner-account',{action:'initialize'},token)).json();
   });
 }
 function requireLogin(){if(kind!=='login'||(!token&&!loginSession))throw new Error('ログインしてください。');}
