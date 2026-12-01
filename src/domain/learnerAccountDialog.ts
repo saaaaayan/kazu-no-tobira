@@ -39,7 +39,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
     if(full!==adventure){adventure=full;setMusicScene(full?undefined:'title');}
     header.hidden=full;
     header.style.display=full?'none':'flex';
-    Object.assign(dialog.style,full?{width:'100vw',height:'100dvh',maxWidth:'100vw',maxHeight:'100dvh',border:'0',borderRadius:'0',margin:'0'}:{width:'min(520px, calc(100vw - 24px))',height:'min(620px, calc(100dvh - 24px))',maxWidth:'none',maxHeight:'none',border:'1px solid #e7c77e',borderRadius:'14px',margin:'auto'});
+    Object.assign(dialog.style,full?{width:'100vw',height:'100dvh',maxWidth:'100vw',maxHeight:'100dvh',border:'0',borderRadius:'0',margin:'0',position:'fixed',inset:'0'}:{width:'min(520px, calc(100vw - 24px))',height:'min(620px, calc(100dvh - 24px))',maxWidth:'none',maxHeight:'none',border:'1px solid #e7c77e',borderRadius:'14px',margin:'auto',position:'fixed',inset:'0'});
     frame.style.height=full?'100%':'calc(100% - 57px)';
   };
   function cleanup(restoreMusic=true){
