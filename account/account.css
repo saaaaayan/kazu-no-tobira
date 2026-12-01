@@ -61,7 +61,7 @@ body.account-overlay #notice:not(:empty){position:fixed;z-index:11;bottom:0;left
 
 .player-selector-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .player-selector-heading h2{margin:0;min-width:0}
-.player-selector-heading #resume-player{flex-shrink:0;width:auto;min-height:44px;margin:0;padding:6px 12px;white-space:nowrap;font-size:.9rem}
+.player-selector-heading #resume-player,.player-selector-heading #cancel-password-change{flex-shrink:0;width:auto;min-height:44px;margin:0;padding:6px 12px;white-space:nowrap;font-size:.9rem}
 
 /* Restoring a saved login is normal startup, not a communication error. */
 body.restoring-account>header,body.restoring-account .eyebrow,body.restoring-account .account-intro,body.restoring-account footer{display:none}
