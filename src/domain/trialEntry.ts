@@ -24,14 +24,17 @@ export function learnerTrialStart(search:string,enabled:boolean){
   return {grade:option.grade,stage:problems.length===10?option.stage:undefined,problems:problems.length===10?problems:[]};
 }
 
-/** Invite-only sample progression: memory only, never a grant of paid access. */
+/** Signed-in sample progression is anchored at the selected starting grade. */
+export function learnerIslandAvailable(progress: import('./progress.ts').Progress, startGrade:string, gradeId:string):boolean{
+  const start=worldIslands.findIndex(g=>g.id===startGrade);
+  const index=worldIslands.findIndex(g=>g.id===gradeId);
+  if(start<0||index<start||index<0||! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(gradeId))return false;
+  return worldIslands.slice(start,index).every(island=>island.stages.slice(0,50).every(stage=>Boolean(progress.stages[stage.id]?.clearedAt)));
+}
 export function learnerStageAvailable(progress: import('./progress.ts').Progress, startGrade: string, stage: import('./worldCatalog.ts').WorldStage): boolean {
-  const start = worldIslands.findIndex(g=>g.id===startGrade);
-  const index = worldIslands.findIndex(g=>g.id===stage.gradeId);
-  if (start<0 || index<0 || !uiPreviewSampleKind(stage)) return false;
-  if (progress.stages[stage.id]?.clearedAt) return true;
-  if (index>start && !worldIslands[index-1].stages.slice(0,50).every(s=>Boolean(progress.stages[s.id]?.clearedAt))) return false;
-  const island=worldIslands[index];
-  if (stage.kind==='secret' && !island.stages.slice(0,60).every(s=>Boolean((progress.stages[s.id] as import('./worldProgress.ts').FullStageProgress|undefined)?.perfectAt))) return false;
-  return stage.order===0 || Boolean(progress.stages[island.stages[stage.order-1]?.id]?.clearedAt);
+  if(!learnerIslandAvailable(progress,startGrade,stage.gradeId)||!uiPreviewSampleKind(stage))return false;
+  const island=worldIslands.find(g=>g.id===stage.gradeId);
+  if(!island||island.stages[stage.order]?.id!==stage.id)return false;
+  if(stage.kind==='secret'&&!island.stages.slice(0,60).every(s=>Boolean((progress.stages[s.id] as import('./worldProgress.ts').FullStageProgress|undefined)?.perfectAt)))return false;
+  return island.stages.slice(0,stage.order).every(s=>Boolean(progress.stages[s.id]?.clearedAt));
 }
