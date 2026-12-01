@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
 const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','add-player','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
@@ -193,7 +193,16 @@ async function showAccount(result,autoLaunch=true){
     button.addEventListener('click',()=>void run(()=>launchPlayer(player)));
     li.append(button);list.append(li);
   }
-  if(autoLaunch&&result.players.length===1){await launchPlayer(result.players[0]);return;}
+  if(autoLaunch){
+    const player=resumeLearnerPlayer(result);
+    if(player){
+      try{await launchPlayer(player);return;}
+      catch{
+        if(!learnerSignedIn()){show('login','ログインを確認できませんでした。保護者の方がログインしてください。');return;}
+        show('players','ゲームを読み込めませんでした。もう一度プレイヤーを選んでください。');return;
+      }
+    }
+  }
   show('players');
 }
 byId('open-add-player').addEventListener('click',()=>{
@@ -339,7 +348,7 @@ window.addEventListener('message',async event=>{
   const frame=byId('adventure-frame').querySelector('iframe');
   const message=event.data;
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel===gameChannel){
-    if(message.action==='ready'){adventureReady=true;clearTimeout(launchTimer);notice.textContent='';}
+    if(message.action==='ready'){adventureReady=true;clearTimeout(launchTimer);notice.textContent='';if(currentAccount)rememberLearnerPlayer(currentAccount,activePlayer);}
     if(message.action==='error'&&currentAccount&&!busy&&!progressPending){adventureReady=false;clearTimeout(launchTimer);void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームの読み込みに失敗しました。もう一度プレイヤーを選んでください。';});}
     return;
   }

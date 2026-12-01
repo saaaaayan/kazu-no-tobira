@@ -17,7 +17,7 @@ function environment(){
    const next=queue.shift();if(next instanceof Error)throw next;
    return new Response(JSON.stringify(next.body??{}),{status:next.status??200});
  }};
- const open=()=>runInNewContext(code+';({loginLearner,restoreLearner,keepLearnerLoginAlive,logoutLearner,learnerSignedIn,hasSavedLearnerLogin,loadLearnerProgress,learnerSessionWasReplaced,discardReplacedLearnerLogin,changeLearnerPassword})',{...globals});
+ const open=()=>runInNewContext(code+';({loginLearner,restoreLearner,keepLearnerLoginAlive,logoutLearner,learnerSignedIn,hasSavedLearnerLogin,loadLearnerProgress,learnerSessionWasReplaced,discardReplacedLearnerLogin,changeLearnerPassword,rememberLearnerPlayer,resumeLearnerPlayer})',{...globals});
  return {open,data,calls,queue,advance:ms=>clock+=ms,enqueue:(...bodies)=>queue.push(...bodies.map(body=>({body})))};
 }
 const tokens=(n,expires_in=3600)=>({access_token:'access.test.'+n,refresh_token:'refresh-'+n,expires_in,user:{id:'test'}});
@@ -89,12 +89,54 @@ test('title auto-opens account on return and reconnect screen retries rather tha
  assert.match(screen,/if\(!byId\('restore-login'\).hidden\|\|hasSavedLearnerLogin\(\)\)\{notifyDialog\(\{action:'close'\}\);return;\}/);
 });
 
-test('normal session restoration hides reconnect controls and opens a single player without flashing the selector',()=>{
+test('normal session restoration hides reconnect controls and resumes the selected or single player without flashing the selector',()=>{
  const html=read('account/index.html'),css=read('account/account.css'),screen=read('account/screen.mjs');
  assert.match(html,/class="restore-loading" role="status"/);
  assert.match(html,/class="restore-retry">[\s\S]*?id="retry-restore"/);
  assert.match(css,/body.account-busy \.restore-retry\{display:none\}/);
  assert.match(css,/body.account-busy \.restore-loading\{display:flex/);
  assert.match(screen,/classList.toggle\('account-busy',value\)/);
- assert.match(screen,/if\(autoLaunch&&result.players.length===1\)\{await launchPlayer\(result.players\[0\]\);return;\}\s*show\('players'\)/);
+ assert.match(screen,/if\(autoLaunch\)\{\s*const player=resumeLearnerPlayer\(result\);/);
+ assert.match(screen,/try\{await launchPlayer\(player\);return;\}/);
+ assert.match(screen,/if\(message.action==='ready'\).*rememberLearnerPlayer\(currentAccount,activePlayer\)/);
+ assert.match(screen,/message.action==='players'[\s\S]*?showAccount\(currentAccount,false\)/);
+});
+
+const playerKey='kazu.learner.last-player.v1';
+const players=[{id:'player-a',nickname:'A',start_grade:'e1',grade:'e1',slot:1},{id:'player-b',nickname:'B',start_grade:'h1',grade:'h1',slot:2}];
+const multi={...account,players};
+test('last successful player survives reload and follows switches within the same login',async()=>{
+ const e=environment(),a=e.open();
+ e.enqueue(tokens(1),multi);await a.loginLearner('test@example.test','oldpassword');
+ assert.equal(a.resumeLearnerPlayer(multi),undefined);
+ a.rememberLearnerPlayer(multi,'player-b');
+ assert.equal(a.resumeLearnerPlayer(multi).id,'player-b');
+ assert.deepEqual(Object.keys(JSON.parse(e.data.get(playerKey))).sort(),['generation','playerId']);
+ const b=e.open();e.enqueue(tokens(2),multi);await b.restoreLearner();
+ assert.equal(b.resumeLearnerPlayer(multi).id,'player-b');
+ b.rememberLearnerPlayer(multi,'player-a');
+ const c=e.open();e.enqueue(tokens(3),multi);await c.restoreLearner();
+ assert.equal(c.resumeLearnerPlayer(multi).id,'player-a');
+ c.rememberLearnerPlayer(multi,'foreign-player');
+ assert.equal(c.resumeLearnerPlayer(multi).id,'player-a');
+ assert.equal(c.resumeLearnerPlayer({...multi,players:[players[1],{...players[0],id:'player-c'}]}),undefined);
+ assert.equal(c.resumeLearnerPlayer({...multi,players:[players[1]]}).id,'player-b');
+ e.data.set(playerKey,'invalid JSON');
+ assert.equal(c.resumeLearnerPlayer(multi),undefined);
+ assert.equal(e.queue.length,0);
+});
+test('logout clears preference and a new login cannot inherit or overwrite it from an old session',async()=>{
+ const e=environment(),a=e.open();e.enqueue(tokens(1),multi);await a.loginLearner('test@example.test','oldpassword');
+ a.rememberLearnerPlayer(multi,'player-b');
+ const stale=e.data.get(playerKey);
+ const b=e.open();e.enqueue(tokens(2),multi);await b.restoreLearner();
+ e.enqueue({});await b.logoutLearner();
+ assert.equal(e.data.has(playerKey),false);
+ assert.equal(a.resumeLearnerPlayer(multi),undefined);
+ a.rememberLearnerPlayer(multi,'player-a');
+ assert.equal(e.data.has(playerKey),false);
+ const c=e.open();e.enqueue(tokens(3),multi);await c.loginLearner('test@example.test','oldpassword');
+ e.data.set(playerKey,stale);
+ assert.equal(c.resumeLearnerPlayer(multi),undefined);
+ assert.equal(e.queue.length,0);
 });
