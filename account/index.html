@@ -16,10 +16,16 @@
 <p class="eyebrow">アカウント・保護者の方へ</p>
 <p id="notice" role="status" aria-live="polite" tabindex="-1"></p>
 <section id="restore-login" hidden>
-<h2>ぼうけんの きろくを よみこんでいます</h2>
-<p>ログインの きろくを たしかめています。つうしんが つながると、つづきから あそべるよ。</p>
+<div class="restore-loading" role="status" aria-live="polite">
+<span class="restore-spinner" aria-hidden="true"></span>
+<h2>ぼうけんの きろくを よみこんでいます…</h2>
+</div>
+<div class="restore-retry">
+<h2>つうしんを たしかめてね</h2>
+<p>ログインの きろくは そのままです。つうしんが つながったら、もういちど つないでね。</p>
 <button id="retry-restore" type="button">もういちど つなぐ</button>
 <button class="text" data-logout>ログアウト（保護者）</button>
+</div>
 </section>
 <section id="login" hidden>
 <h2>おかえりなさい</h2><p>メールアドレスとパスワードでログインしてください。</p>

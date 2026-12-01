@@ -88,3 +88,13 @@ test('title auto-opens account on return and reconnect screen retries rather tha
  assert.match(html,/id="retry-restore"/);
  assert.match(screen,/if\(!byId\('restore-login'\).hidden\|\|hasSavedLearnerLogin\(\)\)\{notifyDialog\(\{action:'close'\}\);return;\}/);
 });
+
+test('normal session restoration hides reconnect controls and opens a single player without flashing the selector',()=>{
+ const html=read('account/index.html'),css=read('account/account.css'),screen=read('account/screen.mjs');
+ assert.match(html,/class="restore-loading" role="status"/);
+ assert.match(html,/class="restore-retry">[\s\S]*?id="retry-restore"/);
+ assert.match(css,/body.account-busy \.restore-retry\{display:none\}/);
+ assert.match(css,/body.account-busy \.restore-loading\{display:flex/);
+ assert.match(screen,/classList.toggle\('account-busy',value\)/);
+ assert.match(screen,/if\(autoLaunch&&result.players.length===1\)\{await launchPlayer\(result.players\[0\]\);return;\}\s*show\('players'\)/);
+});
