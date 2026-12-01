@@ -34,11 +34,12 @@ test('embedded signed-in game has no duplicate account toolbar or footer consumi
  assert.match(home,/action:'players'/);
 });
 
-test('signed-in title restores visible player name, switching and logout in the game card',()=>{
+test('signed-in title keeps player name and logout with one main player switch button',()=>{
  const home=read('src/components/AdventureHome.tsx'),screen=read('account/screen.mjs');
  assert.match(home,/\{signedIn && <View style=\{styles.accountBar\} testID="title-player-entry">/);
  assert.match(home,/playerName\+' の ぼうけん'/);
- assert.match(home,/accessibilityLabel="プレイヤー切り替え" onPress=\{selectPlayers\}/);
+ assert.doesNotMatch(home,/accessibilityLabel="プレイヤー切り替え" onPress=\{selectPlayers\}/);
+ assert.equal([...home.matchAll(/accessibilityLabel="プレイヤー きりかえ・ついか"\s+accessibilityState=\{\{ expanded: activePanel === 'players' \}\} onPress=\{selectPlayers\}/g)].length,1);
  assert.match(home,/accessibilityLabel="ログアウト" onPress=\{signOut\}/);
  assert.match(home,/event.origin!==window.location.origin\|\|event.source!==window.parent/);
  assert.match(home,/window.parent.postMessage\(\{channel:'kazu-learner-account-v1',action:'player-info'\},window.location.origin\)/);
