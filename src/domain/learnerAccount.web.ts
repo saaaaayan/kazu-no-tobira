@@ -41,6 +41,7 @@ function locked<T>(fn:()=>Promise<T>):Promise<T>{
   return typeof navigator!=='undefined'&&navigator.locks?navigator.locks.request(storageKey,fn):fn();
 }
 export function learnerSessionWasReplaced(){return Boolean(loginSession?.persistent&&savedLogin()?.generation!==loginSession.generation);}
+export function discardReplacedLearnerLogin(){if(learnerSessionWasReplaced())clear();}
 function validateGeneration(){
   if(learnerSessionWasReplaced()){clear();throw new LearnerSessionEnded();}
 }
@@ -100,7 +101,7 @@ async function refreshLogin(force=false){
 export async function restoreLearner():Promise<LearnerAccount|null>{
   const saved=savedLogin();
   if(learnerSessionWasReplaced()){clear();return null;}
-  if(!loginSession&&!saved)return null;
+  if(!loginSession&&!saved){if(learnerSignedIn())return await initializeLearner();return null;}
   if(!loginSession&&saved){loginSession={...saved,expiresAt:0,persistent:true};kind='login';}
   try{await refreshLogin();return await initializeLearner();}
   catch(error){if(error instanceof LearnerSessionEnded)return null;throw error;}
