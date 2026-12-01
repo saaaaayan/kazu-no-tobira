@@ -88,3 +88,8 @@ body.in-dialog.title-behind footer{display:block;border:0;margin:8px 0 0;padding
 body.in-dialog.title-behind footer>a,body.in-dialog.title-behind footer>p:not(.account-version){display:none}
 body.in-dialog.title-behind .account-version{margin:0;color:#dfc584;font-size:.75rem}
 body.in-dialog.title-behind #notice:not(:empty){margin:0 0 12px}
+
+/* The embedded game already provides player switching and logout via its
+   existing title menu. Do not consume any of the game's viewport for a second
+   account toolbar or status footer; retain them for the standalone fallback. */
+body.in-dialog.in-adventure .adventure-toolbar,body.in-dialog.in-adventure .adventure-note{display:none}
