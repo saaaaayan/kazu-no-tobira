@@ -53,13 +53,24 @@
 <form id="password-form"><label>新しいパスワード（8文字以上）<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><label>新しいパスワード（確認）<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label><button type="submit">パスワードを設定する</button></form>
 <button class="text" id="cancel-recovery">設定せずに戻る</button>
 </section>
+<section id="change-password" hidden>
+<h2>パスワード変更</h2><p>保護者の方が操作してください。変更するとログアウトします。新しいパスワードでログインし直してください。学習記録はそのまま残ります。</p>
+<form id="change-password-form">
+<label>現在のパスワード<input name="current_password" type="password" required autocomplete="current-password"></label>
+<label>新しいパスワード（8文字以上）<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+<label>新しいパスワード（確認）<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label>
+<p class="password-hint">他のサービスとは異なるパスワードを使用してください。</p>
+<button type="submit">パスワードを変更する</button>
+</form><button class="text" id="cancel-password-change">変更せずに戻る</button>
+</section>
 <section id="player" hidden>
 <h2>最初のプレイヤーを登録</h2><p>本名ではなく、好きなニックネームを使ってください。学年と、冒険をはじめたい学年を選べます。</p>
 <form id="player-form"><label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label><label>今の学年<select name="grade" required></select></label><label>はじめたい学年<select name="start_grade" required></select></label><button type="submit">プレイヤーを登録する</button></form>
+<button class="secondary" data-change-password>パスワード変更（保護者）</button>
 <button class="text" data-logout>ログアウト</button>
 </section>
 <section id="players" hidden>
-<h2>だれが あそぶ？</h2><ul id="player-list"></ul><p>現在は登録したプレイヤーで体験の冒険を開始できます。学習記録はプレイヤーごとに保存されます。追加プレイヤーの管理は準備中です。</p><button data-logout>ログアウト</button>
+<h2>だれが あそぶ？</h2><ul id="player-list"></ul><p>現在は登録したプレイヤーで体験の冒険を開始できます。学習記録はプレイヤーごとに保存されます。追加プレイヤーの管理は準備中です。</p><button class="secondary" data-change-password>パスワード変更（保護者）</button><button data-logout>ログアウト</button>
 </section>
 <section id="adventure" hidden>
 <div class="adventure-toolbar">

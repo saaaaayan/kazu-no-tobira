@@ -91,6 +91,39 @@ export async function loginLearner(email:string,password:string):Promise<Learner
   try{return await initializeLearner();}catch(error){try{await logoutLearner();}catch{clear();}throw error;}
 }
 function requireLogin(){if(kind!=='login'||!token)throw new Error('ログインしてください。');}
+// A normal account password change requires proof of the current password,
+// independently of optional Auth dashboard reauthentication settings.
+export function learnerSignedIn(){return kind==='login'&&Boolean(token);}
+export async function changeLearnerPassword(currentPassword:string,newPassword:string):Promise<{signedOutEverywhere:boolean}>{
+  requireLogin();
+  checkPassword(newPassword);
+  if(!currentPassword)throw new Error('現在のパスワードを入力してください。');
+  if(currentPassword===newPassword)throw new Error('現在と異なるパスワードを設定してください。');
+  const previousToken=token;
+  const user:{id?:string;email?:string;email_confirmed_at?:string;is_anonymous?:boolean}=await(await request('/auth/v1/user',undefined,true)).json();
+  if(!user.id||!user.email||!user.email_confirmed_at||user.is_anonymous)throw new Error('アカウントを確認できませんでした。もう一度ログインしてください。');
+  // A fresh password-authenticated session verifies the old secret on Auth,
+  // even if requiring current_password is not enabled in project settings.
+  const verified:{access_token?:string;user?:{id?:string}}=await(await request('/auth/v1/token?grant_type=password',{email:user.email,password:currentPassword})).json();
+  if(!verified.access_token||verified.user?.id!==user.id)throw new Error('現在のパスワードを確認できませんでした。');
+  token=verified.access_token;kind='login';
+  try{
+    await request('/auth/v1/user',{password:newPassword,current_password:currentPassword},true,'PUT');
+  }catch(error){
+    // Dispose of the extra authentication session on failure; resume the
+    // original session if still valid. Never log or persist either password.
+    try{await logoutLearner();}catch{clear();}
+    token=previousToken;kind=previousToken?'login':undefined;
+    throw error;
+  }
+  // Revoke other sessions as well as the fresh one after a successful update.
+  let signedOutEverywhere=false;
+  try{await request('/auth/v1/logout?scope=global',{},true);signedOutEverywhere=true;}
+  catch{/* The password update already succeeded; do not claim it failed. */}
+  finally{clear();}
+  return {signedOutEverywhere};
+}
+
 export async function initializeLearner():Promise<LearnerAccount>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'initialize'},true)).json();

@@ -1,5 +1,5 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
-const ids=['login','registration-info','signup','recover','resend','sent','confirmed','password','player','players','adventure'];
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
+const ids=['login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
@@ -13,6 +13,8 @@ const embeddedDialog=(()=>{try{return new URLSearchParams(location.search).get('
 if(embeddedDialog)document.body.classList.add('in-dialog');
 function notifyDialog(payload){if(embeddedDialog)window.parent.postMessage({channel:dialogChannel,...payload},location.origin);}
 function show(id,message=''){
+  for(const el of document.querySelectorAll('input[type=password]'))el.value='';
+  if(id==='change-password'&&(!currentAccount||!learnerSignedIn()))id='login';
   if(id!=='adventure'){clearTimeout(launchTimer);activePlayer=null;byId('adventure-frame').replaceChildren();}
   if(id==='login'){currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id;
@@ -101,6 +103,24 @@ bind('login-form',async fields=>showAccount(await loginLearner(String(fields.get
 bind('recover-form',async fields=>{await requestLearnerRecovery(String(fields.get('email')).trim());show('sent');});
 bind('resend-form',async fields=>{await resendLearnerConfirmation(String(fields.get('email')).trim());show('sent');});
 bind('password-form',async fields=>{await finishLearnerPassword(password(fields));show('login','パスワードを設定しました。新しいパスワードでログインしてください。');});
+for(const button of document.querySelectorAll('[data-change-password]'))button.addEventListener('click',()=>{
+  if(!busy&&!progressPending&&currentAccount&&learnerSignedIn())show('change-password');
+});
+byId('cancel-password-change').addEventListener('click',()=>{
+  if(!busy&&currentAccount&&learnerSignedIn())void run(()=>showAccount(currentAccount,false));
+  else if(!busy)show('login');
+});
+bind('change-password-form',async fields=>{
+  try{
+    const result=await changeLearnerPassword(String(fields.get('current_password')??''),password(fields));
+    show('login',result.signedOutEverywhere
+      ?'パスワードを変更しました。新しいパスワードでログインしてください。'
+      :'パスワードを変更しました。新しいパスワードでログインしてください。他の端末のログアウトを確認できなかったため、念のため各端末でログアウトしてください。');
+  }catch(error){
+    if(!learnerSignedIn())show('login');
+    throw error;
+  }
+});
 bind('player-form',async fields=>{
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
