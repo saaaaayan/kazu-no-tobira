@@ -38,8 +38,8 @@ test('reselecting the current player does not launch a second game or interrupt 
  assert.match(s,/if\(adventureReady&&activePlayer===player.id&&learnerSignedIn\(\)\)\{\s*show\('adventure'\);\s*return;/);
  assert.match(s,/byId\('resume-player'\).addEventListener/);
  const dialog=read('src/domain/learnerAccountDialog.ts');
- assert.match(dialog,/updateLayout\(authenticated,event.data.titleBehind===true\)/);
- assert.match(dialog,/if\(full!==adventure\)\{adventure=full;setAccountAudioSuppressed/);
+ assert.match(dialog,/updateLayout\(authenticated,event.data.titleBehind===true,authenticated&&/);
+ assert.match(dialog,/if\(gameOwnsAudio!==ownsAudio\)\{gameOwnsAudio=ownsAudio;setAccountAudioSuppressed/);
  assert.match(read('account/account.css'),/body.account-overlay #players:not\(\[hidden\]\)/);
 });
 
@@ -91,7 +91,7 @@ test('startup modal physically bounds the iframe, dims the real title and preser
  assert.match(d,/frame.style.background='#0c2140'/);
  assert.match(d,/\.kazu-account-dialog::backdrop\{background:rgba\(0,0,0,\.38\)\}/);
  assert.match(d,/dialog.showModal\(\)/);
- assert.match(d,/updateLayout\(authenticated,event.data.titleBehind===true\)/);
+ assert.match(d,/updateLayout\(authenticated,event.data.titleBehind===true,authenticated&&/);
  assert.match(d,/event.data.action==='panel-size'&&titlePanel&&typeof event.data.height==='number'&&Number.isFinite\(event.data.height\)/);
  assert.match(d,/Math.min\(1600,Math.max\(160,Math.ceil\(event.data.height\)\+2\)\)/);
  assert.match(s,/new ResizeObserver/);
