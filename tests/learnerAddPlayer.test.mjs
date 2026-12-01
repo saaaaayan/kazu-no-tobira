@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const server=read('supabase/functions/learner-account/index.mjs');
+const owner='11111111-1111-4111-8111-111111111111';
+const other='22222222-2222-4222-8222-222222222222';
+const session='33333333-3333-4333-8333-333333333333';
+function harness(initial=[1],options={}){
+ const rows=initial.map(slot=>({user_id:owner,slot,id:'own-'+slot,nickname:'既存',grade:'e1',start_grade:'e1'}));
+ rows.push({user_id:other,slot:1,id:'foreign-1',nickname:'他人',grade:'e2',start_grade:'e2'});
+ const calls=[];let handler;
+ const query=async(sql,args=[])=>{
+   calls.push({sql,args});
+   if(sql.startsWith('select 1 from auth.sessions'))return {rowCount:options.revoked?0:1};
+   if(sql.startsWith('select user_id,membership'))return {rows:options.noAccount?[]:[{user_id:owner,membership:'free'}]};
+   if(sql.startsWith('select slot from learner_accounts.players'))return {rows:rows.filter(r=>r.user_id===args[0]).map(r=>({slot:r.slot}))};
+   if(sql.startsWith('select 1 from learner_accounts.players'))return {rowCount:rows.filter(r=>r.user_id===args[0]).length};
+   if(sql.startsWith('insert into learner_accounts.players')){
+      const [user_id,slot,nickname,grade,start_grade]=args;
+      assert.equal(user_id,owner);
+      assert.ok(slot>=1&&slot<=3&&!rows.some(r=>r.user_id===user_id&&r.slot===slot));
+      rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade});
+      return {rowCount:1};
+   }
+   if(sql.startsWith('select id,slot,nickname'))return {rows:rows.filter(r=>r.user_id===args[0]).sort((a,b)=>a.slot-b.slot)};
+   return {rows:[],rowCount:0};
+ };
+ const context={Deno:{env:{get:key=>key==='SUPABASE_URL'?'https://auth.test':key==='SUPABASE_ANON_KEY'?'public-test':undefined},serve:fn=>{handler=fn;}},pg:{Pool:class{on(){}async connect(){return {query,release(){}}}}},fetch:async()=>new Response(JSON.stringify({id:owner,email_confirmed_at:'confirmed',is_anonymous:false})),Response,TextDecoder,AbortSignal,atob,console};
+ runInNewContext(server.replace(/^import pg[^\n]*\n/,''),context);
+ const bearer='header.'+Buffer.from(JSON.stringify({sub:owner,session_id:session,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)-3600}]})).toString('base64url')+'.signature';
+ const send=(data,authenticated=true)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer}:{})},body:JSON.stringify(data)}));
+ return {send,rows,calls};
+}
+const input={action:'add-player',nickname:'二人目',grade:'e2',start_grade:'e1'};
+test('existing signed-in family may add two players without a fresh login; fourth is rejected',async()=>{
+ const h=harness();
+ const response=await h.send({...input,user_id:other,slot:99});
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).players.length,2);
+ assert.equal((await h.send({...input,nickname:'三人目'})).status,200);
+ assert.equal((await h.send(input)).status,409);
+ assert.deepEqual(h.rows.filter(r=>r.user_id===owner).map(r=>r.slot),[1,2,3]);
+ assert.equal(h.rows.find(r=>r.user_id===other).nickname,'他人');
+ assert.ok(h.calls.findIndex(c=>c.sql.includes('pg_advisory_xact_lock'))<h.calls.findIndex(c=>c.sql.startsWith('select slot')));
+});
+test('first available slot reused; invalid data, missing account and revoked sessions rejected',async()=>{
+ const h=harness([1,3]);assert.equal((await h.send(input)).status,200);
+ assert.equal(h.rows.find(r=>r.nickname==='二人目').slot,2);
+ for(const patch of [{nickname:''},{nickname:'a'.repeat(25)},{grade:'bad'},{start_grade:'adult'}])assert.equal((await harness().send({...input,...patch})).status,400);
+ assert.equal((await harness().send(input,false)).status,401);
+ assert.equal((await harness([1],{revoked:true}).send(input)).status,401);
+ assert.equal((await harness([1],{noAccount:true}).send(input)).status,403);
+ assert.equal((await harness([]).send(input)).status,409);
+});
+test('separate popup displays available slots, avoids duplicate writes after failure and never stores learning data',()=>{
+ const html=read('account/index.html'),screen=read('account/screen.mjs'),client=read('src/domain/learnerAccount.web.ts');
+ assert.match(html,/id="add-player-form"/);
+ assert.match(html,/id="cancel-add-player"/);
+ assert.match(screen,/byId\('open-add-player'\).hidden=result.players.length>=3/);
+ assert.match(screen,/\['players','change-password','add-player'\].includes\(id\)/);
+ assert.match(screen,/await showAccount\(await initializeLearner\(\),false\)/);
+ assert.match(client,/action:'add-player',\.\.\.player/);
+ assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
+});
