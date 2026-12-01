@@ -177,6 +177,11 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
     if (!review) setMusicScene(musicScene);
   }, [musicScene, review]);
 
+  useEffect(()=>{
+    if(typeof window==='undefined'||window.parent===window||(!accountProgress&&!invalidLearnerFrame))return;
+    if(loadError||progress)window.parent.postMessage({channel:'kazu-learner-launch-v1',action:loadError?'error':'ready'},window.location.origin);
+  },[accountProgress,invalidLearnerFrame,loadError,progress]);
+
   useEffect(() => {
     if (invalidLearnerFrame || (isolated && !accountProgress)) return;
     let active = true;
