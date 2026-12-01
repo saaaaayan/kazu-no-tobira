@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {stageMapState,stageMapPalette,stageMapStates} from '../src/domain/stageMapState.ts';
+import {worldIslands} from '../src/domain/worldCatalog.ts';
+import {emptyProgress} from '../src/domain/progress.ts';
+import {finishWorldStage} from '../src/domain/worldProgress.ts';
+import {learnerStageAvailable} from '../src/domain/trialEntry.ts';
+import {decodeLearnerProgress} from '../src/domain/learnerProgress.ts';
+
+const at='2026-12-01T00:00:00Z';
+test('all four states have distinct backgrounds, borders and legible number colors',()=>{
+ for(const field of ['backgroundColor','borderColor','numberColor'])assert.equal(new Set(stageMapStates.map(state=>stageMapPalette[state][field])).size,4);
+ const luminance=hex=>{
+  const rgb=hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+ };
+ for(const color of Object.values(stageMapPalette))assert.ok((luminance(color.backgroundColor)+.05)/(luminance(color.numberColor)+.05)>=4.5,color.label);
+});
+test('7 correct leaves stage current, 8 or 9 clears it, and unaided 10 is perfect',()=>{
+ const grade=worldIslands[0], [first,second,third]=grade.stages;
+ const states=p=>grade.stages.slice(0,3).map(s=>stageMapState(learnerStageAvailable(p,grade.id,s),p.stages[s.id]));
+ assert.deepEqual(states(emptyProgress),['current','locked','locked']);
+ const failed=finishWorldStage(emptyProgress,first,7,false,at);
+ assert.deepEqual(states(failed),['current','locked','locked']);
+ for(const score of [8,9]){
+  const cleared=finishWorldStage(emptyProgress,first,score,false,at);
+  assert.deepEqual(states(cleared),['cleared','current','locked']);
+ }
+ const assisted=finishWorldStage(emptyProgress,first,10,true,at);
+ assert.deepEqual(states(assisted),['cleared','current','locked']);
+ const perfect=finishWorldStage(assisted,first,10,false,at);
+ assert.deepEqual(states(perfect),['perfect','current','locked']);
+ const replay=finishWorldStage(perfect,first,8,false,at);
+ assert.deepEqual(states(replay),['perfect','current','locked']);
+ assert.equal(stageMapState(false,replay.stages[first.id]),'locked');
+});
+test('saved learner score restores actual color, not old special stage perfect assumption',()=>{
+ const normal=decodeLearnerProgress([{stage_id:'e1.forest',best_correct:8,perfect:false,updated_at:at}]);
+ const perfect=decodeLearnerProgress([{stage_id:'e1.forest',best_correct:10,perfect:true,updated_at:at}]);
+ assert.equal(stageMapState(true,normal.stages['e1.forest']),'cleared');
+ assert.equal(stageMapState(true,perfect.stages['e1.forest']),'perfect');
+ assert.equal(stageMapState(true,normal.stages['e1.forest'],true),'perfect');
+});
+test('existing circular pin shape, dimensions and icon positions remain intact',()=>{
+ const s=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
+ assert.match(s,/stageMapState\(unlocked,record,!learnerStartGrade&&legacy.has\(stage.id\)\)/);
+ assert.match(s,/learnerStartGrade&&\{backgroundColor:color.backgroundColor,borderColor:color.borderColor\}/);
+ assert.match(s,/learnerStartGrade&&\{color:color.numberColor\}/);
+ assert.match(s,/stagePin:\{position:'absolute',borderRadius:50/);
+ assert.match(s,/\{width:marker,height:marker,left:position.x-marker\/2,top:position.y-marker\/2\}/);
+ assert.match(s,/pinStar:\{position:'absolute',top:-11,right:-4/);
+ assert.match(s,/pinCheck:\{position:'absolute',top:-9,right:-4/);
+ assert.match(s,/pinLock:\{position:'absolute',bottom:1/);
+ assert.match(s,/testID="stage-progress-legend"/);
+ assert.match(s,/disabled=\{!selectable\}/);
+});
