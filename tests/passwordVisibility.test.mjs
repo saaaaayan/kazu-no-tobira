@@ -46,5 +46,9 @@ test('all password fields have independent accessible visibility controls and cl
  assert.match(source,/const fields=new FormData\(form\);[\s\S]*?resetPasswords\(form\);/);
  assert.match(source,/function show\(id,message=''\)\{\s*resetPasswords\(\)/);
  assert.equal((read('account/index.html').match(/type="password"/g)||[]).length,8);
- assert.match(read('account/account.css'),/grid-template-columns:minmax\(0,1fr\) 48px/);
+ const css=read('account/account.css');
+ assert.match(css,/\.password-field\{position:relative;display:block;min-height:48px/);
+ assert.match(css,/\.password-field input\{display:block;width:calc\(100% - 48px\)/);
+ assert.match(css,/\.password-field \.password-visibility\{position:absolute;right:2px;top:50%;transform:translateY\(-50%\)/);
+ assert.doesNotMatch(css,/\.password-field\{[^}]*grid-template-columns/);
 });
