@@ -66,14 +66,14 @@
 <button class="text" id="cancel-recovery">設定せずに戻る</button>
 </section>
 <section id="change-password" hidden>
-<h2>パスワード変更</h2><p>保護者の方が操作してください。変更するとログアウトします。新しいパスワードでログインし直してください。学習記録はそのまま残ります。</p>
+<div class="player-selector-heading"><h2>パスワード変更</h2><button type="button" class="secondary" id="cancel-password-change" aria-label="パスワード変更を閉じる">× とじる</button></div><p>保護者の方が操作してください。変更するとログアウトします。新しいパスワードでログインし直してください。学習記録はそのまま残ります。</p>
 <form id="change-password-form">
 <label>現在のパスワード<input name="current_password" type="password" required autocomplete="current-password"></label>
 <label>新しいパスワード（8文字以上）<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
 <label>新しいパスワード（確認）<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label>
 <p class="password-hint">他のサービスとは異なるパスワードを使用してください。</p>
 <button type="submit">パスワードを変更する</button>
-</form><button class="text" id="cancel-password-change">変更せずに戻る</button>
+</form>
 </section>
 <section id="player" hidden>
 <h2>最初のプレイヤーを登録</h2><p>本名ではなく、好きなニックネームを使ってください。学年と、冒険をはじめたい学年を選べます。</p>
