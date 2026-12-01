@@ -343,6 +343,15 @@ window.addEventListener('message',async event=>{
     if(message.action==='error'&&currentAccount&&!busy&&!progressPending){adventureReady=false;clearTimeout(launchTimer);void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームの読み込みに失敗しました。もう一度プレイヤーを選んでください。';});}
     return;
   }
+  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='player-info'){
+    const player=currentAccount?.players.find(p=>p.id===activePlayer);
+    if(player&&learnerSignedIn())frame.contentWindow?.postMessage({channel:'kazu-learner-account-v1',action:'player-info',nickname:player.nickname},location.origin);
+    return;
+  }
+  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='logout'){
+    if(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});
+    return;
+  }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='change-password'){
     if(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())show('change-password');
     return;
