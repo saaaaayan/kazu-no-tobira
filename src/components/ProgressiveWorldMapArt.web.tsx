@@ -4,7 +4,7 @@ import type {ProgressiveWorldMapArtProps} from './ProgressiveWorldMapArt';
 import {playSound} from '../domain/gameSound';
 
 const W=mapArtworkSize.width,H=mapArtworkSize.height;
-function makeCanvas(width=W,height=H){
+function makeCanvas(width:number=W,height:number=H){
  const c=document.createElement('canvas');c.width=width;c.height=height;
  const g=c.getContext('2d');if(!g)throw new Error('Canvas unavailable');
  return {c,g};
@@ -45,7 +45,7 @@ function cloudTexture(source:HTMLImageElement){
  }
  for(let y=-18;y<H;y+=33)for(let x=-22;x<W;x+=47){
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  g.drawImage(tiles[seed%tiles.length],x,y);
+  g.drawImage(tiles[(seed>>>16)%tiles.length],x,y);
  }
  return c;
 }
@@ -87,7 +87,7 @@ export function ProgressiveWorldMapArt({uri,width,height,available,startGrade,on
     const unlocked=previous?.some((v,i)=>!v&&available[i])&&previous.every((v,i)=>!v||available[i]);
     lastMap={uri,startGrade,available:[...available]};
     ctx.drawImage(next,0,0);
-    setStatus('ready');readyCallback.current(true);
+    setStatus('ready');
     if(unlocked){
      playSound('clear');
      if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&previous){
@@ -97,11 +97,12 @@ export function ProgressiveWorldMapArt({uri,width,height,available,startGrade,on
        const t=Math.min(1,(now-begin)/800);
        ctx.clearRect(0,0,W,H);ctx.drawImage(next,0,0);
        ctx.globalAlpha=1-t;ctx.drawImage(old,0,0);ctx.globalAlpha=1;
-       if(t<1)raf=requestAnimationFrame(draw);
+       if(t<1)raf=requestAnimationFrame(draw);else readyCallback.current(true);
       };
-      ctx.drawImage(old,0,0);raf=requestAnimationFrame(draw);
+      ctx.drawImage(old,0,0);raf=requestAnimationFrame(draw);return;
      }
     }
+    readyCallback.current(true);
    }catch{setStatus('error');readyCallback.current(false);}
   };
   source.onerror=()=>{if(active){setStatus('error');readyCallback.current(false);}};
