@@ -9,7 +9,8 @@ test('title opens an in-page modal and keeps account tokens in the existing acco
  assert.match(dialog,/document.createElement\('dialog'\)/);
  assert.match(dialog,/dialog.showModal\(\)/);
  assert.match(dialog,/frame.src=url/);
- assert.match(dialog,/EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA/);
+ assert.match(dialog,/fetch\('\/version\.json\?account_refresh='/);
+ assert.match(dialog,/manifest\.learnerAccountVersioned!==true/);
  assert.match(dialog,/release\+'\/index\.html'/);
  assert.match(dialog,/entry\+'\?modal=1'/);
  assert.match(dialog,/event.origin!==origin\|\|event.source!==frame.contentWindow/);

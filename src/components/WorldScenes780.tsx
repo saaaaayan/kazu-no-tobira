@@ -15,7 +15,7 @@ import { hasStageBank } from '../domain/questionBank';
 import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
 import { featureAccess } from '../domain/accessPlan';
-import { learnerStageAvailable } from '../domain/trialEntry';
+import { learnerStageAvailable, learnerIslandAvailable } from '../domain/trialEntry';
 import { uiPreviewSampleKind } from '../domain/uiPreviewRound';
 import { stageCategoryName, stageRowCategoryName } from '../domain/islandCurriculumView';
 import { preschoolStageMapInfo } from '../domain/preschoolStageMapInfo';
@@ -63,9 +63,9 @@ function ToyBlockStamp({flipped=false,compact=false}:{flipped?:boolean;compact?:
   </Svg>;
 }
 
-export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview = false }: {
+export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview = false, learnerStartGrade }: {
   progress: Progress; mode: PlayMode; access: Entitlement;
-  onGrade: (grade: WorldGrade) => void; onTitles: () => void; preview?: boolean;
+  onGrade: (grade: WorldGrade) => void; onTitles: () => void; preview?: boolean; learnerStartGrade?:string;
 }) {
   const [width,setWidth]=useState(0);
   const {width:viewportWidth}=useWindowDimensions();
@@ -80,10 +80,11 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
   const testing=mode==='test';
   const summary=unlockSummary(progress);
   const stats=worldIslands.map(grade=>gradeProgress(progress,grade.id));
-  const available=worldIslands.map(grade=>preview || (!isPlannedIsland(grade.id) &&
+  const available=worldIslands.map(grade=>learnerStartGrade ? learnerIslandAvailable(progress,learnerStartGrade,grade.id) : preview || (!isPlannedIsland(grade.id) &&
     (grade.id!=='sage'||hasPremium(access)) && (testing||isIslandUnlocked(progress,grade.id))));
   const current=testing?-1:available.findIndex((open,index)=>open&&worldIslands[index].id!=='sage'&&stats[index].regularCleared<50);
   const islandAction=(grade:WorldGrade,index:number)=>{
+    if(learnerStartGrade)return available[index]?'ぼうけんへ':'まだ とじている';
     if(preview)return '地図をみる';
     if(isPlannedIsland(grade.id))return '教材を準備中';
     if(grade.id==='sage'&&!hasPremium(access))return 'プレミアム限定';
@@ -127,8 +128,10 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
             return <Pressable key={grade.id} testID={'approved-world-island-'+grade.id}
               accessibilityRole="button"
               accessibilityLabel={String(index+1).padStart(2,'0')+' '+responsiveWorldMapGradeLabels[index]+' '+approvedWorldMapAreaNames[index]+'、'+label}
+              disabled={Boolean(learnerStartGrade)&&!available[index]}
+              accessibilityState={{disabled:Boolean(learnerStartGrade)&&!available[index]}}
               onPress={()=>onGrade(grade)}
-              style={({pressed})=>[styles.approvedMapTarget,{
+              style={({pressed})=>[styles.approvedMapTarget,learnerStartGrade&&!available[index]&&styles.lockedWorldTarget,{
                 left:imageWidth*(spot.x-plaqueWidth/2),
                 top:imageHeight*(spot.y-plaqueHeight/2),
                 width:imageWidth*plaqueWidth,
@@ -148,9 +151,10 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
         {worldIslands.map((grade,index)=><Pressable key={grade.id} accessibilityRole="button"
           testID={'world-list-'+grade.id}
           accessibilityLabel={String(index+1).padStart(2,'0')+' '+responsiveWorldMapGradeLabels[index]+' '+approvedWorldMapAreaNames[index]}
-          onPress={()=>onGrade(grade)} style={styles.worldListItem}>
+          disabled={Boolean(learnerStartGrade)&&!available[index]} accessibilityState={{disabled:Boolean(learnerStartGrade)&&!available[index]}}
+          onPress={()=>onGrade(grade)} style={[styles.worldListItem,learnerStartGrade&&!available[index]&&styles.lockedWorldListItem]}>
           <Text style={styles.worldListItemText}>{String(index+1).padStart(2,'0')}　{approvedWorldMapAreaNames[index]}</Text>
-          <Text style={styles.worldListGradeText}>{responsiveWorldMapGradeLabels[index]}</Text>
+          <Text style={styles.worldListGradeText}>{responsiveWorldMapGradeLabels[index]}{learnerStartGrade&&!available[index]?' · 未解放':''}</Text>
         </Pressable>)}
       </View>}
     </View>}
@@ -410,8 +414,9 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
             accessibilityRole="button" accessibilityLabel={'ステージ '+String(index+1)+' の ないようを みる '+info.title}
             testID={(grade.id==='preschool'?'preschool-stage-topic-':
               grade.id==='e1'?'toy-stage-topic-':'island-stage-topic-'+grade.id+'-')+String(index+1)}
+            disabled={Boolean(learnerStartGrade)&&!learnerReady(stage)} accessibilityState={{disabled:Boolean(learnerStartGrade)&&!learnerReady(stage)}}
             onPress={()=>setDetailStageId(stage.id)}
-            style={[styles.preschoolStageTopic,labelLayout]}>
+            style={[styles.preschoolStageTopic,labelLayout,learnerStartGrade&&!learnerReady(stage)&&styles.lockedWorldListItem]}>
             <Text numberOfLines={compactStageMap?3:2}
               style={[styles.preschoolStageTopicText,compactStageMap&&styles.preschoolStageTopicSmall,grade.id==='preschool'&&styles.fantasyTopic]}>
               {info.title}
@@ -593,6 +598,8 @@ const styles=StyleSheet.create({
     borderWidth:1,borderColor:'#a3afad'},
   mapZoomText:{color:'#30516a',fontWeight:'900',fontSize:12},
   approvedMapTarget:{position:'absolute',borderRadius:10},
+  lockedWorldTarget:{backgroundColor:'rgba(65,72,82,.65)',borderWidth:1,borderColor:'#9199a2'},
+  lockedWorldListItem:{backgroundColor:'#d1d5dc',opacity:.68},
   approvedMapTargetPressed:{backgroundColor:'rgba(244,236,206,.25)',borderWidth:2,borderColor:'#eadbbd'},
   mobileWorldList:{gap:8},
   worldListToggle:{padding:12,minHeight:44,backgroundColor:'#e4e9e9',borderRadius:10,alignItems:'center'},

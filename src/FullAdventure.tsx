@@ -48,7 +48,7 @@ import NumberPad from './components/NumberPad';
 import AdventureHome, { ModeBadge, ModeControls } from './components/AdventureHome';
 import { requestLearnerProgress } from './domain/learnerProgress';
 import { finishWorldStage } from './domain/worldProgress';
-import { trialStageForGrade, learnerTrialStart, learnerStageAvailable } from './domain/trialEntry';
+import { trialStageForGrade, learnerTrialStart, learnerStageAvailable, learnerIslandAvailable } from './domain/trialEntry';
 import { StudyPlanner } from './components/StudyPlanner';
 import { StudyWorkshop } from './components/StudyWorkshop';
 import { completeLiveStudy } from './domain/studyPlans';
@@ -92,10 +92,12 @@ type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: bool
 function AdventureWorld({ review }: { review?: ReviewPreview }) {
   const [learnerStart] = useState(()=>!review && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.location.pathname==='/' ? learnerTrialStart(window.location.search,process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1') : undefined);
   const accountProgress=Boolean(learnerStart && typeof window!=='undefined' && window.parent!==window);
+  const invalidLearnerFrame=!review && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
+    (!learnerStart || (new URLSearchParams(window.location.search).has('learner_release') && new URLSearchParams(window.location.search).get('learner_release')!==process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA));
   const uiPreview = publicPreview || Boolean(learnerStart);
   const isolated = uiPreview || Boolean(review);
-  const [progress, setProgress] = useState<Progress | undefined>(isolated && !accountProgress ? emptyProgress : undefined);
-  const [loadError, setLoadError] = useState(false);
+  const [progress, setProgress] = useState<Progress | undefined>(isolated && !accountProgress && !invalidLearnerFrame ? emptyProgress : undefined);
+  const [loadError, setLoadError] = useState(invalidLearnerFrame);
   const [soundOn, setSoundOn] = useState(soundEnabled);
   const [soundLevel, setSoundLevel] = useState(soundVolume);
   const [musicOn, setMusicOn] = useState(musicEnabled);
@@ -175,15 +177,20 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
     if (!review) setMusicScene(musicScene);
   }, [musicScene, review]);
 
+  useEffect(()=>{
+    if(typeof window==='undefined'||window.parent===window||(!accountProgress&&!invalidLearnerFrame))return;
+    if(loadError||progress)window.parent.postMessage({channel:'kazu-learner-launch-v1',action:loadError?'error':'ready'},window.location.origin);
+  },[accountProgress,invalidLearnerFrame,loadError,progress]);
+
   useEffect(() => {
-    if (isolated && !accountProgress) return;
+    if (invalidLearnerFrame || (isolated && !accountProgress)) return;
     let active = true;
     (accountProgress ? requestLearnerProgress({action:'load'}) : loadProgress()).then(
       saved => { if (active) setProgress(saved); },
       () => { if (active) setLoadError(true); },
     );
     return () => { active = false; };
-  }, [isolated,accountProgress]);
+  }, [isolated,accountProgress,invalidLearnerFrame]);
 
   useEffect(() => {
     if (__DEV__ || isolated) return;
@@ -306,6 +313,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   }
 
   function startCheckpoint(item:Checkpoint) {
+    if(invalidLearnerFrame || (learnerStart && (!progress || !learnerIslandAvailable(progress,learnerStart.grade.id,grade.id)))) return;
     if (learnerStart && !item.sourceStageIds.every(id=>Boolean(progress?.stages[id]?.clearedAt))) return;
     if (!review) playSound('walk');
     if (uiPreview) {
@@ -337,7 +345,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   }
 
   async function start(stage: WorldStage) {
-    if (!progress || starting.current || submitting.current || lessonWrite.current) return;
+    if (invalidLearnerFrame || !progress || starting.current || submitting.current || lessonWrite.current) return;
     if (learnerStart && !learnerStageAvailable(progress,learnerStart.grade.id,stage)) return;
     if (!review) playSound('walk');
     if (uiPreview) {
@@ -591,6 +599,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
       round?.live?.mode==='diagnosis'||round?.live?.mode==='remediation'?'study':'island');
   }
   function openGrade(next: WorldGrade) {
+    if(!progress || invalidLearnerFrame || (learnerStart && !learnerIslandAvailable(progress,learnerStart.grade.id,next.id))) return;
     if (!review) playSound('walk');
     if (!uiPreview && next.id === 'sage' && !hasPremium(access)) { setShowPlanInfo(true); scroll.current?.scrollTo({ y: 0 }); return; }
     resetAnswer();
@@ -670,7 +679,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                     <Text style={styles.logo}>‹ 数のトビラ</Text>
                   </Pressable>
                 )}
-                <ModeBadge mode={playMode} />
+                {!learnerStart && <ModeBadge mode={playMode} />}
               </View>
               {!uiPreview && !round && screen !== 'titles' && screen !== 'lesson' && screen !== 'study' && screen !== 'study-plan' && screen !== 'admin' && <ModeControls mode={playMode} onChange={setPlayMode} />}
             </View>
@@ -688,7 +697,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
           {progress && !round && screen === 'study' && <StudyWorkshop access={access} progress={progress} busy={saving}
             error={studyError} onLiveStart={gameOrigin?startLiveStudy:undefined} onAnswer={answerPractice} onBack={()=>setScreen('world')}/>}
           {progress && !round && screen === 'world' &&
-            <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} preview={uiPreview}/>}
+            <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id}/>}
           {progress && !round && screen === 'island' &&
             <IslandStageMap key={grade.id} grade={grade} progress={progress} mode={playMode} access={access} onCheckpoint={startCheckpoint} onBack={()=>setScreen('world')}
               onTitles={()=>setScreen('titles')} onStart={start} onLearn={openLesson} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id}

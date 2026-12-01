@@ -6,6 +6,37 @@ const pool=new pg.Pool({connectionString:Deno.env.get('SUPABASE_DB_URL'),max:2,c
 pool.on('error',()=>console.error('Learner DB idle connection closed'));
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const school=/^(preschool|e[1-6]|j[1-3]|h[1-3])$/;
+// Canonical progression order matches worldCatalog, including the three moved e1 landmarks.
+const learnerGradeOrder=['preschool','e1','e2','e3','e4','e5','e6','j1','j2','j3','h1','h2','h3'];
+function learnerStageIds(grade){
+  const normals=Array.from({length:50},(_,i)=>grade+'.n'+String(i+1).padStart(2,'0'));
+  if(grade==='e1'){
+    normals.splice(0,3);
+    normals.splice(2,0,'e1.forest');
+    normals.splice(13,0,'e1.bridge');
+    normals.splice(24,0,'e1.tower');
+  }
+  return [...normals,...Array.from({length:10},(_,i)=>grade+'.x'+String(i+1).padStart(2,'0')),...Array.from({length:5},(_,i)=>grade+'.s'+String(i+1).padStart(2,'0'))];
+}
+function learnerResultAllowed(startGrade,stageId,rows){
+  const [grade,part]=stageId.split('.');
+  const start=learnerGradeOrder.indexOf(startGrade),target=learnerGradeOrder.indexOf(grade);
+  if(start<0||target<start)return false;
+  const scores=new Map(rows.map(row=>[row.stage_id,row]));
+  const cleared=id=>(scores.get(id)?.best_correct??0)>=8;
+  if(!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)))return false;
+  const route=learnerStageIds(grade);
+  if(/^checkpoint(?:[1-9]|10)$/.test(part)){
+    if(!['preschool','e1'].includes(grade))return false;
+    const end=Number(part.slice(10))*5;
+    return route.slice(0,end).every(cleared);
+  }
+  const index=route.indexOf(stageId);
+  if(index<0||(index>=50&&grade!=='preschool'))return false;
+  if(index>=60&&!route.slice(0,60).every(id=>scores.get(id)?.perfect===true&&scores.get(id)?.best_correct===10))return false;
+  return route.slice(0,index).every(cleared);
+}
+
 async function body(req){
   const reader=req.body?.getReader(); if(!reader)return null;
   const d=new TextDecoder();let size=0,s='';
@@ -76,9 +107,11 @@ Deno.serve(async req=>{
       }
       if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
       if(['load-progress','save-progress'].includes(data?.action)){
-        const own=await c.query('select 1 from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        const own=await c.query('select start_grade from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         if(data.action==='save-progress'){
+          const existing=(await c.query('select stage_id,best_correct,perfect from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows;
+          if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,existing))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
           await c.query(`insert into learner_accounts.stage_progress as p(user_id,player_id,stage_id,best_correct,perfect)
             values($1,$2,$3,$4,$5) on conflict(player_id,stage_id) do update
             set best_correct=greatest(p.best_correct,excluded.best_correct),perfect=p.perfect or excluded.perfect,updated_at=now()`,

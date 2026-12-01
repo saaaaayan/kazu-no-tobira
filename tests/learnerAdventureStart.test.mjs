@@ -23,7 +23,7 @@ test('account launch contains no credentials and the game is recordless',()=>{
   const app=read('src/FullAdventure.tsx');
   assert.match(screen,/await selectLearnerPlayer\(player\.id\)/);
   assert.match(screen,/frame\.src=learnerTrialURL\(verified\.start_grade\)/);
-  assert.match(screen,/if\(id!=='adventure'\)\{activePlayer=null;byId\('adventure-frame'\)\.replaceChildren/);
+  assert.match(screen,/if\(id!=='adventure'\)\{clearTimeout\(launchTimer\);activePlayer=null;byId\('adventure-frame'\)\.replaceChildren/);
   assert.match(app,/const isolated = uiPreview \|\| Boolean\(review\)/);
   assert.match(app,/if \(isolated \|\| !progress \|\| testing/);
   assert.match(app,/const activity=useGuestActivity\(!review && !learnerStart/);
@@ -49,4 +49,45 @@ test('signed-in sample opens on title and unlocks only after a clear',async()=>{
   assert.match(app,/useState<Screen>\('home'\)/);
   assert.match(app,/learnerStart && !learnerStageAvailable/);
   assert.match(app,/learnerStart && last && !round.checkpoint/);
+});
+
+test('new player cannot open earlier or later islands or jump over uncleared stages',async()=>{
+  const {emptyProgress}=await import('../src/domain/progress.ts');
+  const {finishWorldStage}=await import('../src/domain/worldProgress.ts');
+  const {worldIslands}=await import('../src/domain/worldCatalog.ts');
+  const {learnerIslandAvailable}=await import('../src/domain/trialEntry.ts');
+  const firstGrade=worldIslands.find(g=>g.id==='e1'),[first,second,third]=firstGrade.stages;
+  for(const island of worldIslands)assert.equal(learnerIslandAvailable(emptyProgress,'e1',island.id),island.id==='e1');
+  assert.deepEqual(firstGrade.stages.filter(s=>learnerStageAvailable(emptyProgress,'e1',s)).map(s=>s.id),[first.id]);
+  const at='2026-12-01T00:00:00Z';
+  const failed=finishWorldStage(emptyProgress,first,7,false,at);
+  assert.equal(learnerStageAvailable(failed,'e1',second),false);
+  const passed=finishWorldStage(emptyProgress,first,8,false,at);
+  assert.equal(learnerStageAvailable(passed,'e1',second),true);
+  assert.equal(learnerStageAvailable(passed,'e1',third),false);
+  const skipped=finishWorldStage(emptyProgress,second,10,false,at);
+  assert.equal(learnerStageAvailable(skipped,'e1',second),false);
+  assert.equal(learnerStageAvailable(skipped,'e1',third),false);
+  const all=firstGrade.stages.slice(0,50).reduce((p,s)=>finishWorldStage(p,s,8,false,at),emptyProgress);
+  assert.equal(learnerIslandAvailable(all,'e1','e2'),true);
+  assert.equal(learnerIslandAvailable(all,'e1','e3'),false);
+  const app=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
+  const map=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
+  assert.match(app,/learnerStart && !learnerIslandAvailable\(progress,learnerStart.grade.id,next.id\)/);
+  assert.match(app,/preview=\{uiPreview\} learnerStartGrade=\{learnerStart\?\.grade.id\}/);
+  assert.match(map,/disabled=\{Boolean\(learnerStartGrade\)&&!available\[index\]\}/);
+  assert.match(map,/disabled=\{Boolean\(learnerStartGrade\)&&!learnerReady\(stage\)\}/);
+});
+test('account launch checks actual release and does not fall back to unrestricted guest when embedded',()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const screen=read('account/screen.mjs'),app=read('src/FullAdventure.tsx'),modal=read('src/domain/learnerAccountDialog.ts');
+ assert.match(screen,/fetch\('\/version\.json\?learner_refresh='/);
+ assert.match(screen,/learner_release='\+manifest.version/);
+ assert.match(screen,/launchTimer=setTimeout\(recover,35000\)/);
+ assert.match(screen,/message.action==='ready'/);
+ assert.match(app,/invalidLearnerFrame \|\| \(isolated && !accountProgress\)/);
+ assert.match(app,/action:loadError\?'error':'ready'/);
+ assert.match(modal,/fetch\('\/version\.json\?account_refresh='/);
+ assert.match(modal,/loadTimer=setTimeout\(failure,25000\)/);
+ assert.match(read('account/index.html'),/connect-src 'self' https:/);
 });

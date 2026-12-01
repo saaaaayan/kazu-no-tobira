@@ -6,12 +6,14 @@ let busy=false;
 let currentAccount=null;
 let activePlayer=null;
 let progressPending=false;
+let launchTimer;
+const gameChannel='kazu-learner-launch-v1';
 const dialogChannel='kazu-account-dialog-v1';
 const embeddedDialog=(()=>{try{return new URLSearchParams(location.search).get('modal')==='1'&&window.parent!==window&&window.parent.location.origin===location.origin;}catch{return false;}})();
 if(embeddedDialog)document.body.classList.add('in-dialog');
 function notifyDialog(payload){if(embeddedDialog)window.parent.postMessage({channel:dialogChannel,...payload},location.origin);}
 function show(id,message=''){
-  if(id!=='adventure'){activePlayer=null;byId('adventure-frame').replaceChildren();}
+  if(id!=='adventure'){clearTimeout(launchTimer);activePlayer=null;byId('adventure-frame').replaceChildren();}
   if(id==='login'){currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id;
   document.body.classList.toggle('in-adventure',id==='adventure');
@@ -59,11 +61,20 @@ async function launchPlayer(player){
       frame.title='数のトビラの冒険';
       frame.referrerPolicy='no-referrer';
       frame.setAttribute('sandbox','allow-scripts allow-same-origin');
-      frame.src=learnerTrialURL(verified.start_grade);
+      const response=await fetch('/version.json?learner_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'omit',redirect:'error'});
+      if(!response.ok)throw new Error('ゲームの最新版を確認できませんでした。');
+      const manifest=await response.json();
+      if(typeof manifest.version!=='string'||!/^[a-f0-9]{40}$/.test(manifest.version))throw new Error('ゲームの最新版を確認できませんでした。');
+      frame.src=learnerTrialURL(verified.start_grade)+'&learner_release='+manifest.version+'&launch='+crypto.randomUUID();
+      const recover=()=>{
+        if(activePlayer!==verified.id||frame!==byId('adventure-frame').querySelector('iframe'))return;
+        if(currentAccount){void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームを読み込めませんでした。もう一度プレイヤーを選んでください。';});}
+      };
       byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
       activePlayer=verified.id;
       byId('adventure-frame').replaceChildren(frame);
-      show('adventure');
+      show('adventure','ぼうけんの きろくを よみこんでいます…');
+      launchTimer=setTimeout(recover,35000);
 }
 
 async function showAccount(result,autoLaunch=true){
@@ -122,6 +133,11 @@ window.addEventListener('message',async event=>{
   }
   const frame=byId('adventure-frame').querySelector('iframe');
   const message=event.data;
+  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel===gameChannel){
+    if(message.action==='ready'){clearTimeout(launchTimer);notice.textContent='';}
+    if(message.action==='error'&&currentAccount&&!busy&&!progressPending){clearTimeout(launchTimer);void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームの読み込みに失敗しました。もう一度プレイヤーを選んでください。';});}
+    return;
+  }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='players'){
     if(!busy&&!progressPending&&currentAccount)void run(()=>showAccount(currentAccount,false));
     return;
