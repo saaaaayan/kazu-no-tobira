@@ -1,4 +1,4 @@
-import {setAccountAudioSuppressed} from './gameMusic';
+import {setAccountAudioSuppressed,unlockMusic} from './gameMusic';
 
 const channel='kazu-account-dialog-v1';
 
@@ -24,7 +24,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
   }
   dialog.className='kazu-account-dialog';
   const backdropStyle=document.createElement('style');
-  backdropStyle.textContent='.kazu-account-dialog::backdrop{background:rgba(0,0,0,.38)}';
+  backdropStyle.textContent='.kazu-account-dialog::backdrop{background:rgba(0,0,0,.38)} html[data-kazu-account-authenticated] [data-testid="title-account-entry"],html[data-kazu-account-authenticated] [data-testid="guest-record-notice"]{display:none!important}';
   document.head.append(backdropStyle);
   dialog.setAttribute('aria-label',register?'無料ユーザー登録':'ログイン');
   Object.assign(dialog.style,{padding:'0',border:'1px solid #e7c77e',borderRadius:'14px',background:'#0c2140',color:'#fff0c8',boxShadow:'0 12px 60px #000b',overflow:'hidden',boxSizing:'border-box'});
@@ -52,11 +52,14 @@ export function openLearnerAccountDialog(register=false):()=>void {
   // Older title bundles and account pages may coexist until the next reload.
   // Once authenticated, keep the outer guest UI covered until actual logout.
   let authenticated=false;
+  let gameOwnsAudio=false;
   let titlePanel=false;
   let panelHeight=480;
   let loadTimer:ReturnType<typeof setTimeout>|undefined;
-  const updateLayout=(full:boolean,titleBehind=false)=>{
-    if(full!==adventure){adventure=full;setAccountAudioSuppressed(full);}
+  const updateLayout=(full:boolean,titleBehind=false,ownsAudio=full&&!titleBehind)=>{
+    adventure=full;
+    if(gameOwnsAudio!==ownsAudio){gameOwnsAudio=ownsAudio;setAccountAudioSuppressed(ownsAudio);}
+    document.documentElement.toggleAttribute('data-kazu-account-authenticated',full);
     header.hidden=full;
     header.style.display=full?'none':'flex';
     Object.assign(dialog.style,full?{width:'100vw',height:'100dvh',maxWidth:'100vw',maxHeight:'100dvh',border:'0',borderRadius:'0',margin:'0',position:'fixed',inset:'0'}:{width:'min(520px, calc(100vw - 24px))',height:'min(620px, calc(100dvh - 24px))',maxWidth:'none',maxHeight:'none',border:'1px solid #e7c77e',borderRadius:'14px',margin:'auto',position:'fixed',inset:'0'});
@@ -80,7 +83,8 @@ export function openLearnerAccountDialog(register=false):()=>void {
     clearTimeout(loadTimer);
     dialog.remove();
     backdropStyle.remove();
-    if(adventure&&restoreMusic)setAccountAudioSuppressed(false);
+    document.documentElement.removeAttribute('data-kazu-account-authenticated');
+    if(gameOwnsAudio&&restoreMusic)setAccountAudioSuppressed(false);
     if(previousFocus instanceof HTMLElement&&previousFocus.isConnected)previousFocus.focus();
   }
   function requestClose(){
@@ -97,7 +101,9 @@ export function openLearnerAccountDialog(register=false):()=>void {
       frame.hidden=false;frame.style.display='block';
       if(event.data.screen==='login')authenticated=false;
       else if(event.data.full===true||['adventure','players','player','change-password','restore-login'].includes(event.data.screen))authenticated=true;
-      updateLayout(authenticated,event.data.titleBehind===true);
+      updateLayout(authenticated,event.data.titleBehind===true,authenticated&&(typeof event.data.gameOwnsAudio==='boolean'?event.data.gameOwnsAudio:!event.data.titleBehind));
+    }else if(event.data.action==='audio-unlock'&&!gameOwnsAudio){
+      unlockMusic();
     }else if(event.data.action==='panel-size'&&titlePanel&&typeof event.data.height==='number'&&Number.isFinite(event.data.height)){
       panelHeight=Math.min(1600,Math.max(160,Math.ceil(event.data.height)+2));
       dialog.style.height='min('+panelHeight+'px, calc(100dvh - 32px))';
