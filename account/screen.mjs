@@ -12,8 +12,72 @@ const dialogChannel='kazu-account-dialog-v1';
 const embeddedDialog=(()=>{try{return new URLSearchParams(location.search).get('modal')==='1'&&window.parent!==window&&window.parent.location.origin===location.origin;}catch{return false;}})();
 if(embeddedDialog)document.body.classList.add('in-dialog');
 function notifyDialog(payload){if(embeddedDialog)window.parent.postMessage({channel:dialogChannel,...payload},location.origin);}
+// Keep track of the original password fields even while their type is "text".
+const passwordFields=[...document.querySelectorAll('input[type=password]')];
+const visibilityControls=new Map();
+function setPasswordVisible(field,visible){
+  field.type=visible?'text':'password';
+  const control=visibilityControls.get(field);
+  if(control){
+    control.button.setAttribute('aria-pressed',String(visible));
+    control.button.setAttribute('aria-label',control.label+(visible?'を隠す':'を表示する'));
+    control.button.title=visible?'パスワードを隠す':'パスワードを表示する';
+    control.slash.setAttribute('visibility',visible?'visible':'hidden');
+  }
+}
+function resetPasswords(scope=document){
+  for(const field of passwordFields){
+    if(!scope.contains(field))continue;
+    field.value='';
+    setPasswordVisible(field,false);
+  }
+}
+for(const [index,field] of passwordFields.entries()){
+  const label=field.closest('label');
+  if(!label)continue;
+  const fieldLabel=label.textContent.trim();
+  field.id=field.id||'account-password-'+index;
+  field.setAttribute('autocapitalize','none');
+  field.spellcheck=false;
+  const wrapper=document.createElement('span');
+  wrapper.className='password-field';
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='password-visibility';
+  button.setAttribute('aria-controls',field.id);
+  // The eye and slash are inline SVG elements created without HTML injection.
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('width','22');
+  svg.setAttribute('height','22');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('fill','none');
+  svg.setAttribute('stroke','currentColor');
+  svg.setAttribute('stroke-width','1.8');
+  svg.setAttribute('stroke-linecap','round');
+  svg.setAttribute('stroke-linejoin','round');
+  const eye=document.createElementNS(svg.namespaceURI,'path');
+  eye.setAttribute('d','M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z');
+  const pupil=document.createElementNS(svg.namespaceURI,'circle');
+  pupil.setAttribute('cx','12');pupil.setAttribute('cy','12');pupil.setAttribute('r','3');
+  const slash=document.createElementNS(svg.namespaceURI,'path');
+  slash.setAttribute('d','M3 3 21 21');
+  svg.append(eye,pupil,slash);
+  button.append(svg);
+  label.after(wrapper);
+  wrapper.append(field,button);
+  label.htmlFor=field.id;
+  visibilityControls.set(field,{button,slash,label:fieldLabel});
+  setPasswordVisible(field,false);
+  button.addEventListener('click',()=>{if(!busy)setPasswordVisible(field,field.type==='password');});
+}
+// Hide visible passwords when leaving the page, including a backgrounded phone.
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)for(const field of passwordFields)setPasswordVisible(field,false);
+});
+
 function show(id,message=''){
-  for(const el of document.querySelectorAll('input[type=password]'))el.value='';
+  resetPasswords();
   if(id==='change-password'&&(!currentAccount||!learnerSignedIn()))id='login';
   if(id!=='adventure'){clearTimeout(launchTimer);activePlayer=null;byId('adventure-frame').replaceChildren();}
   if(id==='login'){currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
@@ -47,7 +111,7 @@ function bind(id,fn){
     if(busy||!form.reportValidity())return;
     const fields=new FormData(form);
     // Never keep passwords in hidden forms after submission.
-    for(const el of form.querySelectorAll('input[type=password]'))el.value='';
+    resetPasswords(form);
     void run(()=>fn(fields));
   });
 }
