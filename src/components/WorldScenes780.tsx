@@ -463,7 +463,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
               grade.id==='e1'?'toy-stage-topic-':'island-stage-topic-'+grade.id+'-')+String(index+1)}
             disabled={Boolean(learnerStartGrade)&&!learnerReady(stage)} accessibilityState={{disabled:Boolean(learnerStartGrade)&&!learnerReady(stage)}}
             onPress={()=>setDetailStageId(stage.id)}
-            style={[styles.preschoolStageTopic,labelLayout,learnerStartGrade&&!learnerReady(stage)&&styles.lockedWorldListItem]}>
+            style={[styles.preschoolStageTopic,labelLayout]}>
             <Text numberOfLines={compactStageMap?3:2}
               style={[styles.preschoolStageTopicText,compactStageMap&&styles.preschoolStageTopicSmall,grade.id==='preschool'&&styles.fantasyTopic]}>
               {info.title}
@@ -651,7 +651,6 @@ const styles=StyleSheet.create({
     borderWidth:1,borderColor:'#a3afad'},
   mapZoomText:{color:'#30516a',fontWeight:'900',fontSize:12},
   approvedMapTarget:{position:'absolute',borderRadius:10},
-  lockedWorldListItem:{backgroundColor:'#d1d5dc',opacity:.68},
   approvedMapTargetPressed:{backgroundColor:'rgba(244,236,206,.25)',borderWidth:2,borderColor:'#eadbbd'},
   mobileWorldList:{gap:8},
   worldListToggle:{padding:12,minHeight:44,backgroundColor:'#e4e9e9',borderRadius:10,alignItems:'center'},
