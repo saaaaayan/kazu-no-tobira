@@ -95,6 +95,7 @@ function show(id,message=''){
   }
   document.body.classList.toggle('in-adventure',id==='adventure'||overlay);
   document.body.classList.toggle('account-overlay',overlay);
+  document.body.classList.toggle('restoring-account',id==='restore-login');
   document.body.classList.toggle('authenticated-account',id!=='login'&&(authenticated||id==='restore-login'));
   notice.textContent=message;
   if(message)notice.focus();
@@ -103,6 +104,7 @@ function show(id,message=''){
 }
 function setBusy(value){
   busy=value;
+  document.body.classList.toggle('account-busy',value);
   for(const el of document.querySelectorAll('button,input,select'))el.disabled=value;
   notifyDialog({action:'busy',busy:value});
 }
@@ -176,8 +178,8 @@ async function showAccount(result,autoLaunch=true){
     button.addEventListener('click',()=>void run(()=>launchPlayer(player)));
     li.append(button);list.append(li);
   }
+  if(autoLaunch&&result.players.length===1){await launchPlayer(result.players[0]);return;}
   show('players');
-  if(autoLaunch&&result.players.length===1)await launchPlayer(result.players[0]);
 }
 byId('resume-player').addEventListener('click',()=>{
   if(!busy&&!progressPending&&adventureReady&&activePlayer&&learnerSignedIn())show('adventure');
