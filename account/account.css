@@ -39,3 +39,5 @@ body.in-dialog:not(.in-adventure) main{max-width:none;margin:0;padding:clamp(16p
 body.in-dialog:not(.in-adventure) footer{margin-top:12px;padding-top:12px}
 body.in-dialog:not(.in-adventure) label{margin-bottom:12px}
 body.in-dialog:not(.in-adventure) h2{font-size:1.25rem}
+
+.password-hint{font-size:.85rem;color:#dfc584;margin-top:-5px}
