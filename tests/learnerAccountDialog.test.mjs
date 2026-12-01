@@ -16,7 +16,7 @@ test('title opens an in-page modal and keeps account tokens in the existing acco
  assert.match(dialog,/event.origin!==origin\|\|event.source!==frame.contentWindow/);
  assert.match(account,/event.origin===location.origin&&event.source===window.parent&&event.data\?\.channel===dialogChannel/);
  assert.doesNotMatch(dialog,/access_token|refresh_token|Authorization|localStorage|sessionStorage/);
- assert.match(dialog,/updateLayout\(event.data.screen==='adventure'\)/);
+ assert.match(dialog,/updateLayout\(event.data.screen==='adventure'\|\|event.data.full===true\)/);
  assert.match(dialog,/if\(closed\|\|busy\|\|adventure\)return/);
  assert.match(account,/if\(!embeddedDialog\|\|busy\|\|progressPending\)return/);
  assert.match(account,/await logoutLearner\(\);\}finally\{show\('login'\);notifyDialog\(\{action:'close'\}\)/);
