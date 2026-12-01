@@ -78,3 +78,14 @@ test('password change is separate from email recovery and available only in pare
  assert.match(screen,/bind\('password-form',async fields=>\{await finishLearnerPassword/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|console\.log/);
 });
+
+test('password change has a non-submit top-right close button using the existing cancel flow',()=>{
+ const html=readFileSync(new URL('../account/index.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../account/account.css',import.meta.url),'utf8');
+ const screen=readFileSync(new URL('../account/screen.mjs',import.meta.url),'utf8');
+ assert.match(html,/<div class="player-selector-heading"><h2>パスワード変更<\/h2><button type="button" class="secondary" id="cancel-password-change" aria-label="パスワード変更を閉じる">× とじる<\/button><\/div>/);
+ assert.equal((html.match(/id="cancel-password-change"/g)||[]).length,1);
+ assert.match(css,/\.player-selector-heading #cancel-password-change\{flex-shrink:0;width:auto/);
+ assert.match(screen,/byId\('cancel-password-change'\).addEventListener\('click',\(\)=>\{\s*if\(!busy&&currentAccount&&learnerSignedIn\(\)\)void run\(\(\)=>showAccount\(currentAccount,false\)\)/);
+ assert.match(screen,/function show\(id,message=''\)\{\s*resetPasswords\(\)/);
+});
