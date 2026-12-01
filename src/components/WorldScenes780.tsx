@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, {G,Rect} from 'react-native-svg';
+import Svg, {Circle,Defs,G,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
 import { CompanionAvatar } from './AdventureCompanion';
 import { WorldMapViewport } from './WorldMapViewport';
 import { ProgressiveWorldMapArt } from './ProgressiveWorldMapArt';
@@ -192,6 +192,41 @@ function stageText(stage:WorldStage):string {
   if(stage.kind==='normal') return String(stage.order+1).padStart(2,'0');
   if(stage.kind==='extra') return '試'+String(stage.order-49);
   return '伝'+String(stage.order-59);
+}
+
+/** An embossed gold medal; the stage number is kept above this decoration. */
+function PerfectMedal({stageId}:{stageId:string}){
+  const gradientId='medal-'+stageId.replace(/[^a-zA-Z0-9_-]/g,'-');
+  return <View pointerEvents="none" accessible={false} style={styles.medalFace}>
+    <Svg width="100%" height="100%" viewBox="0 0 56 56">
+      <Defs>
+        <LinearGradient id={gradientId} x1="12%" y1="0%" x2="88%" y2="100%">
+          <Stop offset="0%" stopColor="#fff8c9"/>
+          <Stop offset="24%" stopColor="#ffe381"/>
+          <Stop offset="49%" stopColor="#dca83b"/>
+          <Stop offset="69%" stopColor="#fff1a6"/>
+          <Stop offset="100%" stopColor="#c78b23"/>
+        </LinearGradient>
+      </Defs>
+      <Circle cx={28} cy={28} r={27.5} fill={'url(#'+gradientId+')'}/>
+      <Circle cx={28} cy={28} r={25.5} fill="none" stroke="#fff5bf" strokeWidth={2}/>
+      <Circle cx={28} cy={28} r={21.8} fill="#fff0ab" stroke="#b47a22" strokeWidth={1.2}/>
+      <Path d="M8 22 A21 21 0 0 1 26 7" stroke="#fffbe5" strokeWidth={2} strokeLinecap="round" fill="none"/>
+      <Path d="M29 49 A21 21 0 0 0 48 31" stroke="#a96e1d" strokeWidth={1.5} strokeLinecap="round" fill="none"/>
+    </Svg>
+  </View>;
+}
+
+/** Thick vector symbols remain legible on dark scenery at small phone sizes. */
+function StageAchievementBadge({perfect}:{perfect:boolean}){
+  return <View pointerEvents="none" accessible={false} style={[styles.achievementBadge,perfect?styles.pinStar:styles.pinCheck]}>
+    <Svg width="100%" height="100%" viewBox="0 0 32 32">
+      <Circle cx={16} cy={16} r={15} fill={perfect?'#805214':'#214e86'} stroke="#fffdf2" strokeWidth={2}/>
+      {perfect
+        ? <Path d="M16 5.5 L19.2 12.3 L26.8 13.3 L21.3 18.5 L22.7 26 L16 22.5 L9.3 26 L10.7 18.5 L5.2 13.3 L12.8 12.3 Z" fill="#ffdf65" stroke="#fff1a3" strokeWidth={1.2} strokeLinejoin="round"/>
+        : <Path d="M8 16 L13.5 21.5 L24 10.5" fill="none" stroke="#ffffff" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round"/>}
+    </Svg>
+  </View>;
 }
 
 export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitles,onLearn,onCheckpoint,preview=false,learnerStartGrade,focusStageId,onFocusStagePosition,onMapLayout}: {
@@ -518,11 +553,11 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
               ]}>
               {current&&<View pointerEvents="none" accessible={false} testID={'current-stage-ring-'+stage.id}
                 style={[styles.currentStageRing,{width:marker+10,height:marker+10,left:'50%',top:'50%',transform:[{translateX:-(marker+10)/2},{translateY:-(marker+10)/2}]}]}/>}
+              {perfect&&<PerfectMedal stageId={stage.id}/>}
               <Text style={[styles.stageNumber,!unlocked&&styles.lockedNumber,stage.kind!=='normal'&&styles.specialNumber,learnerStartGrade&&{color:color.numberColor}]}>
                 {stageText(stage)}
               </Text>
-              {perfect&&<Text style={[styles.pinStar,learnerStartGrade&&{color:color.numberColor}]}>★</Text>}
-              {cleared&&!perfect&&<Text style={[styles.pinCheck,learnerStartGrade&&{color:color.numberColor}]}>✓</Text>}
+              {cleared&&<StageAchievementBadge perfect={perfect}/>}
               {!unlocked&&<Text style={[styles.pinLock,learnerStartGrade&&{color:color.numberColor}]}>●</Text>}
             </Pressable>
           );
@@ -718,8 +753,10 @@ const styles=StyleSheet.create({
   stageNumber:{color:'#354469',fontSize:15,fontWeight:'900'},
   specialNumber:{fontSize:12},
   lockedNumber:{color:'#747f8c'},
-  pinStar:{position:'absolute',top:-11,right:-4,fontSize:18,color:'#ce9030',fontWeight:'900'},
-  pinCheck:{position:'absolute',top:-9,right:-4,fontSize:16,color:'#368c78',fontWeight:'900'},
+  medalFace:{position:'absolute',top:0,bottom:0,left:0,right:0},
+  achievementBadge:{width:27,height:27,zIndex:2},
+  pinStar:{position:'absolute',top:-11,right:-4},
+  pinCheck:{position:'absolute',top:-9,right:-4},
   pinLock:{position:'absolute',bottom:1,fontSize:5,color:'#6d7c91'},
   footer:{padding:14,gap:7,backgroundColor:'#fff9e7',borderRadius:15,borderWidth:1,borderColor:'#e9dbb9'},
   footerTitle:{color:'#4f4775',fontWeight:'900',fontSize:17},
