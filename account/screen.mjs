@@ -198,12 +198,11 @@ bind('login-form',async fields=>{
 bind('recover-form',async fields=>{await requestLearnerRecovery(String(fields.get('email')).trim());show('sent');});
 bind('resend-form',async fields=>{await resendLearnerConfirmation(String(fields.get('email')).trim());show('sent');});
 bind('password-form',async fields=>{await finishLearnerPassword(password(fields));show('login','パスワードを設定しました。新しいパスワードでログインしてください。');});
-for(const button of document.querySelectorAll('[data-change-password]'))button.addEventListener('click',()=>{
-  if(!busy&&!progressPending&&currentAccount&&learnerSignedIn())show('change-password');
-});
 byId('cancel-password-change').addEventListener('click',()=>{
-  if(!busy&&currentAccount&&learnerSignedIn())void run(()=>showAccount(currentAccount,false));
-  else if(!busy)show('login');
+  if(busy||progressPending)return;
+  if(currentAccount&&learnerSignedIn()&&adventureReady&&activePlayer)show('adventure');
+  else if(currentAccount&&learnerSignedIn())void run(()=>showAccount(currentAccount,false));
+  else show('login');
 });
 bind('change-password-form',async fields=>{
   try{
@@ -278,6 +277,10 @@ window.addEventListener('message',async event=>{
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel===gameChannel){
     if(message.action==='ready'){adventureReady=true;clearTimeout(launchTimer);notice.textContent='';}
     if(message.action==='error'&&currentAccount&&!busy&&!progressPending){adventureReady=false;clearTimeout(launchTimer);void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームの読み込みに失敗しました。もう一度プレイヤーを選んでください。';});}
+    return;
+  }
+  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='change-password'){
+    if(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())show('change-password');
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='players'){

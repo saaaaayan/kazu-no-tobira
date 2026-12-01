@@ -61,18 +61,21 @@ test('authenticated password change validates current password, handles failures
  assert.equal(queue.length,0);
  assert.ok(calls.every(c=>c.options.credentials==='omit'&&c.options.cache==='no-store'&&c.options.redirect==='error'));
 });
-test('password change is separate from email recovery and available only in parent/player screens',()=>{
+test('password change is separate from recovery and accessed through authenticated settings',()=>{
  const html=readFileSync(new URL('../account/index.html',import.meta.url),'utf8');
  const screen=readFileSync(new URL('../account/screen.mjs',import.meta.url),'utf8');
  const section=id=>html.match(new RegExp('<section id="'+id+'"[^>]*>([\\s\\S]*?)</section>'))?.[1]??'';
- assert.match(section('player'),/data-change-password/);
- assert.match(section('players'),/data-change-password/);
+ assert.doesNotMatch(section('player'),/data-change-password|パスワード変更/);
+ assert.doesNotMatch(section('players'),/data-change-password|パスワード変更/);
  assert.doesNotMatch(section('login'),/data-change-password/);
  assert.doesNotMatch(section('adventure'),/data-change-password/);
  assert.match(section('change-password'),/name="current_password" type="password" required autocomplete="current-password"/);
  assert.match(section('change-password'),/name="password" type="password" required minlength="8" autocomplete="new-password"/);
  assert.match(section('change-password'),/name="confirm" type="password" required minlength="8" autocomplete="new-password"/);
- assert.match(screen,/currentAccount&&learnerSignedIn\(\)\)show\('change-password'\)/);
+ const home=readFileSync(new URL('../src/components/AdventureHome.tsx',import.meta.url),'utf8');
+ assert.match(home,/activePanel === 'settings' && <>[\s\S]*?signedIn && <Pressable[^>]*accessibilityLabel="パスワード変更（保護者）"[^\n]*action:'change-password'/);
+ assert.match(screen,/event.origin===location.origin&&event.source===frame\?\.contentWindow&&activePlayer&&message\?\.channel==='kazu-learner-account-v1'&&message.action==='change-password'/);
+ assert.match(screen,/currentAccount&&adventureReady&&!byId\('adventure'\).inert&&learnerSignedIn\(\)\)show\('change-password'\)/);
  assert.match(screen,/changeLearnerPassword\(String\(fields.get\('current_password'\)\?\?''\),password\(fields\)\)/);
  assert.match(screen,/show\('login',result.signedOutEverywhere/);
  assert.match(screen,/bind\('password-form',async fields=>\{await finishLearnerPassword/);
@@ -86,6 +89,6 @@ test('password change has a non-submit top-right close button using the existing
  assert.match(html,/<div class="player-selector-heading"><h2>パスワード変更<\/h2><button type="button" class="secondary" id="cancel-password-change" aria-label="パスワード変更を閉じる">× とじる<\/button><\/div>/);
  assert.equal((html.match(/id="cancel-password-change"/g)||[]).length,1);
  assert.match(css,/\.player-selector-heading #cancel-password-change\{flex-shrink:0;width:auto/);
- assert.match(screen,/byId\('cancel-password-change'\).addEventListener\('click',\(\)=>\{\s*if\(!busy&&currentAccount&&learnerSignedIn\(\)\)void run\(\(\)=>showAccount\(currentAccount,false\)\)/);
+ assert.match(screen,/byId\('cancel-password-change'\).addEventListener\('click',\(\)=>\{\s*if\(busy\|\|progressPending\)return;\s*if\(currentAccount&&learnerSignedIn\(\)&&adventureReady&&activePlayer\)show\('adventure'\)/);
  assert.match(screen,/function show\(id,message=''\)\{\s*resetPasswords\(\)/);
 });
