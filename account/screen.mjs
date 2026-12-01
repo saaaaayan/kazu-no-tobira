@@ -12,7 +12,7 @@ let launchTimer;
 const gameChannel='kazu-learner-launch-v1';
 const dialogChannel='kazu-account-dialog-v1';
 const embeddedDialog=(()=>{try{return new URLSearchParams(location.search).get('modal')==='1'&&window.parent!==window&&window.parent.location.origin===location.origin;}catch{return false;}})();
-if(embeddedDialog)document.body.classList.add('in-dialog');
+if(embeddedDialog){document.body.classList.add('in-dialog');document.documentElement.classList.add('in-dialog');}
 function notifyDialog(payload){if(embeddedDialog)window.parent.postMessage({channel:dialogChannel,...payload},location.origin);}
 // Keep track of the original password fields even while their type is "text".
 const passwordFields=[...document.querySelectorAll('input[type=password]')];
@@ -83,6 +83,9 @@ function show(id,message=''){
   if(['change-password','add-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
   const authenticated=Boolean(currentAccount&&learnerSignedIn());
   const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&['players','change-password','add-player'].includes(id);
+  // Before a player is chosen, use the actual outer title as the modal background.
+  // Never launch a player or load learning records merely to obtain a background.
+  const titleBehind=authenticated&&!overlay&&['players','add-player','player'].includes(id);
   if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();}
   if(id==='login'){lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
@@ -90,17 +93,18 @@ function show(id,message=''){
   byId('resume-player').hidden=!overlay;
   for(const name of ['players','change-password','add-player']){
     const panel=byId(name);
-    if(overlay&&name===id){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
+    if((overlay||titleBehind)&&name===id){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
     else{panel.removeAttribute('role');panel.removeAttribute('aria-modal');}
   }
   document.body.classList.toggle('in-adventure',id==='adventure'||overlay);
   document.body.classList.toggle('account-overlay',overlay);
+  document.body.classList.toggle('title-behind',titleBehind);
   document.body.classList.toggle('restoring-account',id==='restore-login');
   document.body.classList.toggle('authenticated-account',id!=='login'&&(authenticated||id==='restore-login'));
   notice.textContent=message;
   if(message)notice.focus();
-  notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure')});
-  if(overlay&&!message)byId(id).querySelector('button,input')?.focus();
+  notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind});
+  if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
 }
 function setBusy(value){
   busy=value;
@@ -277,8 +281,14 @@ async function restoreAccount(){
 }
 byId('retry-restore').addEventListener('click',()=>void run(restoreAccount));
 if(callback.type==='none'&&hasSavedLearnerLogin()){
-  show('restore-login');
-  void run(restoreAccount);
+  // A direct bookmark or reopened standalone account tab should resume through
+  // the game title, not the bare account page. Keep the old-browser fallback.
+  if(!embeddedDialog&&!registrationEntry&&window.parent===window&&typeof document.createElement('dialog').showModal==='function'){
+    location.replace('/');
+  }else{
+    show('restore-login');
+    void run(restoreAccount);
+  }
 }else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
 if(callback.type!=='none')void run(async()=>{
   const next=await acceptLearnerCallback(callback);

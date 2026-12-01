@@ -38,7 +38,7 @@ test('reselecting the current player does not launch a second game or interrupt 
  assert.match(s,/if\(adventureReady&&activePlayer===player.id&&learnerSignedIn\(\)\)\{\s*show\('adventure'\);\s*return;/);
  assert.match(s,/byId\('resume-player'\).addEventListener/);
  const dialog=read('src/domain/learnerAccountDialog.ts');
- assert.match(dialog,/updateLayout\(authenticated\)/);
+ assert.match(dialog,/updateLayout\(authenticated,event.data.titleBehind===true\)/);
  assert.match(dialog,/if\(full!==adventure\)\{adventure=full;setAccountAudioSuppressed/);
  assert.match(read('account/account.css'),/body.account-overlay #players:not\(\[hidden\]\)/);
 });
@@ -49,4 +49,49 @@ test('player selector has a clearly named top-right close control, hidden withou
  assert.match(css,/\.player-selector-heading\{display:flex;align-items:center;justify-content:space-between/);
  assert.match(screen,/byId\('resume-player'\).hidden=!overlay/);
  assert.match(screen,/byId\('resume-player'\).addEventListener\('click',\(\)=>\{\s*if\(!busy&&!progressPending&&adventureReady&&activePlayer&&learnerSignedIn\(\)\)show\('adventure'\)/);
+});
+
+test('restoring multiple players without an active game reveals the title but never launches or selects a player',()=>{
+ const s=read('account/screen.mjs');
+ const code=s.slice(s.indexOf('function show('),s.indexOf('function setBusy('));
+ const ids=['login','restore-login','player','players','change-password','add-player','adventure'];
+ const nodes=new Map(),messages=[],classes=new Map();
+ const byId=id=>{
+   if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,replaceChildren(){},setAttribute(){},removeAttribute(){},querySelector(){return null;}});
+   return nodes.get(id);
+ };
+ const ctx={ids,byId,resetPasswords(){},currentAccount:{players:[{id:'p1'},{id:'p2'},{id:'p3'}]},learnerSignedIn:()=>true,adventureReady:false,activePlayer:null,lastPlayerId:null,launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
+ const show=runInNewContext(code+';show',ctx);
+ for(const screen of ['players','add-player','players']){
+   show(screen);
+   assert.equal(classes.get('title-behind'),true);
+   assert.equal(classes.get('in-adventure'),false);
+   assert.equal(byId('adventure').hidden,true);
+   assert.equal(byId('resume-player').hidden,true);
+   assert.equal(byId(screen).hidden,false);
+   assert.equal(messages.at(-1).full,true);
+   assert.equal(messages.at(-1).titleBehind,true);
+   assert.equal(ctx.activePlayer,null);
+ }
+ ctx.activePlayer='p2';show('adventure');
+ assert.equal(messages.at(-1).titleBehind,false);
+ assert.equal(messages.at(-1).full,true);
+ assert.equal(byId('adventure').hidden,false);
+ ctx.adventureReady=true;show('players');
+ assert.equal(messages.at(-1).titleBehind,false);
+ assert.equal(byId('adventure').hidden,false);
+ assert.equal(byId('adventure').inert,true);
+ show('login');assert.equal(messages.at(-1).full,false);
+});
+test('startup modal is transparent, centered, and standalone saved login returns to the real title without touching callbacks',()=>{
+ const d=read('src/domain/learnerAccountDialog.ts'),css=read('account/account.css'),s=read('account/screen.mjs');
+ assert.match(d,/const transparent=full&&titleBehind/);
+ assert.match(d,/dialog.style.background=transparent\?'transparent':'#0c2140'/);
+ assert.match(d,/frame.style.background=transparent\?'transparent':'#0c2140'/);
+ assert.match(d,/dialog.showModal\(\)/);
+ assert.match(d,/updateLayout\(authenticated,event.data.titleBehind===true\)/);
+ assert.match(css,/html.in-dialog\{background:transparent\}/);
+ assert.match(css,/body.in-dialog.title-behind:not\(\.in-adventure\)\{display:grid;place-items:center/);
+ assert.match(s,/if\(callback.type==='none'&&hasSavedLearnerLogin\(\)\)\{[\s\S]*?if\(!embeddedDialog&&!registrationEntry&&window.parent===window&&typeof document.createElement\('dialog'\).showModal==='function'\)\{\s*location.replace\('\/'\)/);
+ assert.match(s,/if\(callback.type!=='none'\)void run/);
 });

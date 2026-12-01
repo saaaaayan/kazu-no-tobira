@@ -77,3 +77,11 @@ body.account-busy .restore-retry{display:none}
 #open-add-player[hidden],#player-limit[hidden]{display:none}
 .player-count{color:#dfc584;font-size:.9rem;text-align:center;margin:4px 0 12px}
 #player-limit{font-size:.85rem;text-align:center;color:#dfc584}
+
+/* Initial authenticated selection uses the real title in the parent document.
+   Keep the complete modal viewport inert, with only the central form opaque. */
+html.in-dialog{background:transparent}
+body.in-dialog.title-behind:not(.in-adventure){display:grid;place-items:center;min-height:100dvh;padding:16px 12px;background:#0003}
+body.in-dialog.title-behind:not(.in-adventure) main{width:min(520px,100%);max-width:520px;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;margin:0;padding:clamp(16px,4vw,24px);border:1px solid #ad9156;border-radius:14px;box-shadow:0 12px 60px #0008;background:#0c2140}
+body.in-dialog.title-behind>header,body.in-dialog.title-behind .eyebrow,body.in-dialog.title-behind .account-intro,body.in-dialog.title-behind footer{display:none}
+body.in-dialog.title-behind #notice:not(:empty){margin:0 0 12px}

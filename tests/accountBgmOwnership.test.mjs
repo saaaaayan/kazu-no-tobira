@@ -27,7 +27,7 @@ test('all authenticated account screens keep the outer title covered until login
  const d=read('src/domain/learnerAccountDialog.ts');
  assert.match(d,/if\(event.data.screen==='login'\)authenticated=false/);
  assert.match(d,/\['adventure','players','player','change-password','restore-login'\].includes\(event.data.screen\)/);
- assert.match(d,/updateLayout\(authenticated\)/);
+ assert.match(d,/updateLayout\(authenticated,event.data.titleBehind===true\)/);
  assert.match(d,/setAccountAudioSuppressed\(full\)/);
  assert.match(d,/event.origin!==origin\|\|event.source!==frame.contentWindow/);
 });
