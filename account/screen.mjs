@@ -5,6 +5,7 @@ const notice=byId('notice');
 let busy=false;
 let currentAccount=null;
 let activePlayer=null;
+let lastPlayerId=null;
 let progressPending=false;
 let launchTimer;
 const gameChannel='kazu-learner-launch-v1';
@@ -80,7 +81,7 @@ function show(id,message=''){
   resetPasswords();
   if(id==='change-password'&&(!currentAccount||!learnerSignedIn()))id='login';
   if(id!=='adventure'){clearTimeout(launchTimer);activePlayer=null;byId('adventure-frame').replaceChildren();}
-  if(id==='login'){currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
+  if(id==='login'){lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id;
   document.body.classList.toggle('in-adventure',id==='adventure');
   notice.textContent=message;
@@ -138,6 +139,7 @@ async function launchPlayer(player){
       };
       byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
       activePlayer=verified.id;
+      lastPlayerId=verified.id;
       byId('adventure-frame').replaceChildren(frame);
       show('adventure','ぼうけんの きろくを よみこんでいます…');
       launchTimer=setTimeout(recover,35000);
@@ -204,6 +206,15 @@ if(callback.type!=='none')void run(async()=>{
 
 function closeEmbeddedDialog(){
   if(!embeddedDialog||busy||progressPending)return;
+  // Closing player/account settings returns to the authenticated adventure.
+  // Only the explicit logout action signs a learner out.
+  if(currentAccount&&learnerSignedIn()){
+    const previous=currentAccount.players.find(player=>player.id===lastPlayerId);
+    if(previous){void run(()=>launchPlayer(previous));return;}
+    notice.textContent='プレイヤーを えらんでね。ログアウトするには、ログアウトボタンを押してください。';
+    notice.focus();
+    return;
+  }
   void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});
 }
 if(embeddedDialog){

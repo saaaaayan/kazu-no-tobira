@@ -39,7 +39,8 @@ test('all real controls remain accessible and use the same grid as their artwork
  for(const name of ['Settings','Share'])assert.match(source,new RegExp('styles\\.art'+name+'Hit'));
  assert.match(source,/disabled=\{loading\} onPress=\{onStart\}/);
  assert.match(source,/onPress=\{\(\) => togglePanel\('intro'\)\}/);
- assert.match(source,/onPress=\{\(\) => togglePanel\('players'\)\}/);
+ assert.match(source,/onPress=\{selectPlayers\}/);
+ assert.match(source,/togglePanel\('players'\)/);
  assert.match(source,/onPress=\{onTitles \?\? onStart\}/);
  assert.match(source,/onPress=\{\(\) => togglePanel\('settings'\)\}/);
  assert.match(source,/onPress=\{shareHome\}/);
