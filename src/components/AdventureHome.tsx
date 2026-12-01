@@ -227,6 +227,9 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             </>}
             {activePanel === 'settings' && <>
               <Text style={styles.noteTitle}>せってい</Text>
+              {signedIn && <Pressable accessibilityRole="button" accessibilityLabel="パスワード変更（保護者）" onPress={()=>{playSound('tap');closePanel();window.parent.postMessage({channel:'kazu-learner-account-v1',action:'change-password'},window.location.origin);}} style={styles.panelButton}>
+                <Text style={styles.panelButtonText}>パスワード変更（保護者）</Text>
+              </Pressable>}
               <ModeControls mode={mode} onChange={onMode} />
               {onMusicChange && <Pressable testID="home-music-toggle" accessibilityRole="switch" accessibilityLabel="BGM" accessibilityState={{checked:musicOn}} onPress={()=>onMusicChange(!musicOn)} style={styles.panelButton}>
                 <Text style={styles.panelButtonText}>BGM：{musicOn ? 'ON（あり）' : 'OFF（なし）'}</Text>
