@@ -237,6 +237,10 @@ export async function firstLearnerPlayer(player:NewLearnerPlayer):Promise<Learne
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'first-player',...player},true)).json();
 }
+export async function addLearnerPlayer(player:NewLearnerPlayer):Promise<LearnerAccount>{
+  requireLogin();
+  return (await request('/functions/v1/learner-account',{action:'add-player',...player},true)).json();
+}
 // Re-read the server-owned list; the caller cannot choose a foreign player ID.
 export async function selectLearnerPlayer(id:string):Promise<LearnerPlayer>{
   requireLogin();
