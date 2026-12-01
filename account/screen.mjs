@@ -14,6 +14,12 @@ const dialogChannel='kazu-account-dialog-v1';
 const embeddedDialog=(()=>{try{return new URLSearchParams(location.search).get('modal')==='1'&&window.parent!==window&&window.parent.location.origin===location.origin;}catch{return false;}})();
 if(embeddedDialog){document.body.classList.add('in-dialog');document.documentElement.classList.add('in-dialog');}
 function notifyDialog(payload){if(embeddedDialog)window.parent.postMessage({channel:dialogChannel,...payload},location.origin);}
+// A real click or keypress within the account card also lets the outer title
+// retry audio under the browser's autoplay rules. No audio plays in this frame.
+if(embeddedDialog){
+  const retryTitleAudio=event=>{if(event.isTrusted)notifyDialog({action:'audio-unlock'});};
+  for(const name of ['pointerup','click','touchend','keydown'])document.addEventListener(name,retryTitleAudio,true);
+}
 // Keep track of the original password fields even while their type is "text".
 const passwordFields=[...document.querySelectorAll('input[type=password]')];
 const visibilityControls=new Map();
@@ -103,7 +109,7 @@ function show(id,message=''){
   document.body.classList.toggle('authenticated-account',id!=='login'&&(authenticated||id==='restore-login'));
   notice.textContent=message;
   if(message)notice.focus();
-  notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind});
+  notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind,gameOwnsAudio:id==='adventure'||overlay});
   if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
 }
 function setBusy(value){
