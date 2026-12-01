@@ -1,5 +1,5 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
-const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','adventure'];
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
+const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','add-player','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
@@ -80,15 +80,15 @@ document.addEventListener('visibilitychange',()=>{
 
 function show(id,message=''){
   resetPasswords();
-  if(id==='change-password'&&(!currentAccount||!learnerSignedIn()))id='login';
+  if(['change-password','add-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
   const authenticated=Boolean(currentAccount&&learnerSignedIn());
-  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&['players','change-password'].includes(id);
+  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&['players','change-password','add-player'].includes(id);
   if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();}
   if(id==='login'){lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
   byId('resume-player').hidden=!overlay;
-  for(const name of ['players','change-password']){
+  for(const name of ['players','change-password','add-player']){
     const panel=byId(name);
     if(overlay&&name===id){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
     else{panel.removeAttribute('role');panel.removeAttribute('aria-modal');}
@@ -132,11 +132,13 @@ function bind(id,fn){
   });
 }
 const grades=[['preschool','幼児'],...Array.from({length:6},(_,i)=>['e'+(i+1),'小学'+(i+1)+'年生']),...Array.from({length:3},(_,i)=>['j'+(i+1),'中学'+(i+1)+'年生']),...Array.from({length:3},(_,i)=>['h'+(i+1),'高校'+(i+1)+'年生'])];
-const gradeField=document.querySelector('[name=grade]');
-const startField=document.querySelector('[name=start_grade]');
+for(const form of [byId('player-form'),byId('add-player-form')]){
+const gradeField=form.querySelector('[name=grade]');
+const startField=form.querySelector('[name=start_grade]');
 for(const [key,label] of grades){gradeField.add(new Option(label,key));startField.add(new Option(label,key));}
 gradeField.add(new Option('成人','adult'));gradeField.add(new Option('その他','other'));
 gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
+}
 async function launchPlayer(player){
       if(adventureReady&&activePlayer===player.id&&learnerSignedIn()){
         show('adventure');
@@ -170,6 +172,9 @@ async function showAccount(result,autoLaunch=true){
   currentAccount=result;
   if(result.players.length===0){show('player');return;}
   const list=byId('player-list');list.replaceChildren();
+  byId('player-count').textContent='とうろく：'+result.players.length+' / 3人';
+  byId('open-add-player').hidden=result.players.length>=3;
+  byId('player-limit').hidden=result.players.length<3;
   for(const player of result.players){
     const li=document.createElement('li');
     const button=document.createElement('button');
@@ -181,6 +186,41 @@ async function showAccount(result,autoLaunch=true){
   if(autoLaunch&&result.players.length===1){await launchPlayer(result.players[0]);return;}
   show('players');
 }
+byId('open-add-player').addEventListener('click',()=>{
+  if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
+  void run(async()=>{
+    const latest=await initializeLearner();
+    await showAccount(latest,false);
+    if(latest.players.length>=3){notice.textContent='プレイヤーは3人まで登録できます。';return;}
+    if(!latest.players.length)return;
+    byId('add-player-form').reset();
+    show('add-player');
+  });
+});
+byId('cancel-add-player').addEventListener('click',()=>{
+  if(busy||progressPending)return;
+  byId('add-player-form').reset();
+  if(currentAccount&&learnerSignedIn())void run(()=>showAccount(currentAccount,false));
+  else show('login');
+});
+bind('add-player-form',async fields=>{
+  if(progressPending||!currentAccount||!learnerSignedIn())return;
+  const nickname=String(fields.get('nickname')).trim();
+  if(!nickname)throw new Error('ニックネームを入力してください。');
+  if(currentAccount.players.length>=3)throw new Error('プレイヤーは3人まで登録できます。');
+  try{
+    const result=await addLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))});
+    byId('add-player-form').reset();
+    await showAccount(result,false);
+    notice.textContent='プレイヤーを とうろくしました。';
+  }catch(error){
+    // A connection may have failed after the server committed the new player.
+    // Refresh the authoritative list rather than automatically retrying a write.
+    if(!learnerSignedIn()){show('login');throw error;}
+    try{await showAccount(await initializeLearner(),false);}catch{show('players');}
+    throw new Error('登録結果を確認してください。追加されていない場合は、もう一度お試しください。');
+  }
+});
 byId('resume-player').addEventListener('click',()=>{
   if(!busy&&!progressPending&&adventureReady&&activePlayer&&learnerSignedIn())show('adventure');
 });
