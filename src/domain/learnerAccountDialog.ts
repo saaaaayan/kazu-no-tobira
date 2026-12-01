@@ -42,7 +42,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
   status.textContent='ログイン画面を読み込んでいます…';
   status.setAttribute('role','status');
   Object.assign(status.style,{padding:'16px',textAlign:'center'});
-  Object.assign(frame.style,{display:'block',width:'100%',border:'0',background:'#0c2140'});
+  Object.assign(frame.style,{display:'none',width:'100%',border:'0',background:'#0c2140'});
   dialog.append(header,status,frame);
   let closed=false,ready=false,busy=false,adventure=false;
   let loadTimer:ReturnType<typeof setTimeout>|undefined;
@@ -73,7 +73,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
       ready=true;
       clearTimeout(loadTimer);
       status.hidden=true;
-      frame.hidden=false;
+      frame.hidden=false;frame.style.display='block';
       updateLayout(event.data.screen==='adventure');
     }else if(event.data.action==='busy'&&typeof event.data.busy==='boolean'){
       busy=event.data.busy;close.disabled=busy;
@@ -90,7 +90,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
   const failure=()=>{
     if(closed||ready)return;
     clearTimeout(loadTimer);
-    frame.hidden=true;frame.removeAttribute('src');
+    frame.hidden=true;frame.style.display='none';frame.removeAttribute('src');
     status.hidden=false;
     status.textContent='ログイン画面を読み込めませんでした。閉じて、ページを再読み込みしてからお試しください。';
   };
