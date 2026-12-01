@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'r
 import Svg, {G,Rect} from 'react-native-svg';
 import { CompanionAvatar } from './AdventureCompanion';
 import { WorldMapViewport } from './WorldMapViewport';
+import { ProgressiveWorldMapArt } from './ProgressiveWorldMapArt';
 import { allWorldStages, hasGeneratedWorldQuestions, isPlannedIsland, worldIslands, type WorldGrade, type WorldStage } from '../domain/worldCatalog';
 import { hasPremium, type Entitlement } from '../domain/accessPlan';
 import { gradeProgress, isIslandUnlocked, unlockSummary } from '../domain/worldProgress';
@@ -71,6 +72,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
   const {width:viewportWidth}=useWindowDimensions();
   const [zoomed,setZoomed]=useState(false);
   const [showIslandList,setShowIslandList]=useState(false);
+  const [discoveryReady,setDiscoveryReady]=useState(false);
   const compact=viewportWidth<700;
   const map=responsiveWorldMapForWidth(viewportWidth);
   const measuredWidth=width||Math.min(1200,Math.max(1,viewportWidth-40));
@@ -95,7 +97,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
   return <View style={styles.screen}>
     <View style={styles.worldBanner}>
       <Text accessibilityRole="header" style={styles.bannerHeading}>数のトビラ 世界地図</Text>
-      <Text style={styles.bannerDescription}>1から16へ、道にそって進もう。地域をタップすると学習マップが開くよ。</Text>
+      <Text style={styles.bannerDescription}>{learnerStartGrade?'ぼうけんを すすむと、あたらしい しまへの みちが あらわれるよ。':'1から16へ、道にそって進もう。地域をタップすると学習マップが開くよ。'}</Text>
       <View style={styles.stats}>
         <Text style={styles.stat}>{worldIslands.length}のエリア · {allWorldStages.length.toLocaleString('ja-JP')}地点</Text>
         {!testing&&<Text style={styles.stat}>{summary.cleared} / 780 クリア</Text>}
@@ -116,10 +118,11 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
     }}>
       <WorldMapViewport zoomed={compact&&zoomed} imageWidth={imageWidth} imageHeight={imageHeight}>
         <View style={{width:imageWidth,height:imageHeight}}>
-          <Image source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="stretch"
+          {learnerStartGrade ? <ProgressiveWorldMapArt uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={available} startGrade={learnerStartGrade} onReady={setDiscoveryReady}/> : <Image source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="stretch"
             accessibilityLabel="16エリアを描いた、手書き風のファンタジー世界地図"
-            style={{width:imageWidth,height:imageHeight}} />
+            style={{width:imageWidth,height:imageHeight}} />}
           {worldIslands.map((grade,index)=>{
+            if(learnerStartGrade&&(!available[index]||!discoveryReady))return null;
             const spot=map.hotspots[index];
             const label=islandAction(grade,index);
             // All grade labels are painted into the approved map; hit targets cover both plaques.
@@ -131,7 +134,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
               disabled={Boolean(learnerStartGrade)&&!available[index]}
               accessibilityState={{disabled:Boolean(learnerStartGrade)&&!available[index]}}
               onPress={()=>onGrade(grade)}
-              style={({pressed})=>[styles.approvedMapTarget,learnerStartGrade&&!available[index]&&styles.lockedWorldTarget,{
+              style={({pressed})=>[styles.approvedMapTarget,{
                 left:imageWidth*(spot.x-plaqueWidth/2),
                 top:imageHeight*(spot.y-plaqueHeight/2),
                 width:imageWidth*plaqueWidth,
@@ -145,16 +148,16 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
       <Pressable accessibilityRole="button" testID="approved-world-list-toggle"
         onPress={()=>setShowIslandList(value=>!value)}
         accessibilityState={{expanded:showIslandList}} style={styles.worldListToggle}>
-        <Text style={styles.worldListToggleText}>{showIslandList?'島の一覧をとじる ▲':'16エリアの一覧から選ぶ ▼'}</Text>
+        <Text style={styles.worldListToggleText}>{showIslandList?'島の一覧をとじる ▲':learnerStartGrade?'いける しまを えらぶ ▼':'16エリアの一覧から選ぶ ▼'}</Text>
       </Pressable>
       {showIslandList&&<View style={styles.worldListGrid}>
-        {worldIslands.map((grade,index)=><Pressable key={grade.id} accessibilityRole="button"
+        {worldIslands.map((grade,index)=>learnerStartGrade&&(!available[index]||!discoveryReady)?null:<Pressable key={grade.id} accessibilityRole="button"
           testID={'world-list-'+grade.id}
           accessibilityLabel={String(index+1).padStart(2,'0')+' '+responsiveWorldMapGradeLabels[index]+' '+approvedWorldMapAreaNames[index]}
           disabled={Boolean(learnerStartGrade)&&!available[index]} accessibilityState={{disabled:Boolean(learnerStartGrade)&&!available[index]}}
-          onPress={()=>onGrade(grade)} style={[styles.worldListItem,learnerStartGrade&&!available[index]&&styles.lockedWorldListItem]}>
+          onPress={()=>onGrade(grade)} style={styles.worldListItem}>
           <Text style={styles.worldListItemText}>{String(index+1).padStart(2,'0')}　{approvedWorldMapAreaNames[index]}</Text>
-          <Text style={styles.worldListGradeText}>{responsiveWorldMapGradeLabels[index]}{learnerStartGrade&&!available[index]?' · 未解放':''}</Text>
+          <Text style={styles.worldListGradeText}>{responsiveWorldMapGradeLabels[index]}</Text>
         </Pressable>)}
       </View>}
     </View>}
@@ -598,7 +601,6 @@ const styles=StyleSheet.create({
     borderWidth:1,borderColor:'#a3afad'},
   mapZoomText:{color:'#30516a',fontWeight:'900',fontSize:12},
   approvedMapTarget:{position:'absolute',borderRadius:10},
-  lockedWorldTarget:{backgroundColor:'rgba(65,72,82,.65)',borderWidth:1,borderColor:'#9199a2'},
   lockedWorldListItem:{backgroundColor:'#d1d5dc',opacity:.68},
   approvedMapTargetPressed:{backgroundColor:'rgba(244,236,206,.25)',borderWidth:2,borderColor:'#eadbbd'},
   mobileWorldList:{gap:8},
