@@ -5,6 +5,7 @@ const notice=byId('notice');
 let busy=false;
 let currentAccount=null;
 let activePlayer=null;
+let adventureReady=false;
 let lastPlayerId=null;
 let progressPending=false;
 let launchTimer;
@@ -80,13 +81,25 @@ document.addEventListener('visibilitychange',()=>{
 function show(id,message=''){
   resetPasswords();
   if(id==='change-password'&&(!currentAccount||!learnerSignedIn()))id='login';
-  if(id!=='adventure'){clearTimeout(launchTimer);activePlayer=null;byId('adventure-frame').replaceChildren();}
+  const authenticated=Boolean(currentAccount&&learnerSignedIn());
+  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&['players','change-password'].includes(id);
+  if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();}
   if(id==='login'){lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
-  for(const name of ids)byId(name).hidden=name!==id;
-  document.body.classList.toggle('in-adventure',id==='adventure');
+  for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
+  byId('adventure').inert=overlay;
+  byId('resume-player').hidden=!overlay;
+  for(const name of ['players','change-password']){
+    const panel=byId(name);
+    if(overlay&&name===id){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
+    else{panel.removeAttribute('role');panel.removeAttribute('aria-modal');}
+  }
+  document.body.classList.toggle('in-adventure',id==='adventure'||overlay);
+  document.body.classList.toggle('account-overlay',overlay);
+  document.body.classList.toggle('authenticated-account',id!=='login'&&(authenticated||id==='restore-login'));
   notice.textContent=message;
   if(message)notice.focus();
-  notifyDialog({action:'screen',screen:id});
+  notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure')});
+  if(overlay&&!message)byId(id).querySelector('button,input')?.focus();
 }
 function setBusy(value){
   busy=value;
@@ -123,6 +136,10 @@ for(const [key,label] of grades){gradeField.add(new Option(label,key));startFiel
 gradeField.add(new Option('成人','adult'));gradeField.add(new Option('その他','other'));
 gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
 async function launchPlayer(player){
+      if(adventureReady&&activePlayer===player.id&&learnerSignedIn()){
+        show('adventure');
+        return;
+      }
       const verified=await selectLearnerPlayer(player.id);
       const frame=document.createElement('iframe');
       frame.title='数のトビラの冒険';
@@ -135,10 +152,11 @@ async function launchPlayer(player){
       frame.src=learnerTrialURL(verified.start_grade)+'&learner_release='+manifest.version+'&launch='+crypto.randomUUID();
       const recover=()=>{
         if(activePlayer!==verified.id||frame!==byId('adventure-frame').querySelector('iframe'))return;
-        if(currentAccount){void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームを読み込めませんでした。もう一度プレイヤーを選んでください。';});}
+        if(currentAccount){adventureReady=false;void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームを読み込めませんでした。もう一度プレイヤーを選んでください。';});}
       };
       byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
       activePlayer=verified.id;
+      adventureReady=false;
       lastPlayerId=verified.id;
       byId('adventure-frame').replaceChildren(frame);
       show('adventure','ぼうけんの きろくを よみこんでいます…');
@@ -161,6 +179,9 @@ async function showAccount(result,autoLaunch=true){
   show('players');
   if(autoLaunch&&result.players.length===1)await launchPlayer(result.players[0]);
 }
+byId('resume-player').addEventListener('click',()=>{
+  if(!busy&&!progressPending&&adventureReady&&activePlayer&&learnerSignedIn())show('adventure');
+});
 byId('back-to-players').addEventListener('click',()=>{if(!busy&&!progressPending&&currentAccount)void run(()=>showAccount(currentAccount,false));});
 for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';show(button.dataset.screen);}});
 for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>{if(progressPending)return;void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});});
@@ -253,12 +274,12 @@ window.addEventListener('message',async event=>{
   const frame=byId('adventure-frame').querySelector('iframe');
   const message=event.data;
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel===gameChannel){
-    if(message.action==='ready'){clearTimeout(launchTimer);notice.textContent='';}
-    if(message.action==='error'&&currentAccount&&!busy&&!progressPending){clearTimeout(launchTimer);void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームの読み込みに失敗しました。もう一度プレイヤーを選んでください。';});}
+    if(message.action==='ready'){adventureReady=true;clearTimeout(launchTimer);notice.textContent='';}
+    if(message.action==='error'&&currentAccount&&!busy&&!progressPending){adventureReady=false;clearTimeout(launchTimer);void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームの読み込みに失敗しました。もう一度プレイヤーを選んでください。';});}
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='players'){
-    if(!busy&&!progressPending&&currentAccount)void run(()=>showAccount(currentAccount,false));
+    if(!busy&&!progressPending&&currentAccount&&!byId('adventure').inert)void run(()=>showAccount(currentAccount,false));
     return;
   }
   if(event.origin!==location.origin||event.source!==frame?.contentWindow||!activePlayer||

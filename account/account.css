@@ -52,3 +52,9 @@ label:has(+.password-field){margin-bottom:5px}
 .password-field .password-visibility:disabled{opacity:.55;cursor:wait}
 body.in-dialog:not(.in-adventure) label:has(+.password-field){margin-bottom:5px}
 body.in-dialog .password-field{margin-bottom:12px}
+
+/* Keep the signed-in game mounted behind its own player settings. */
+body.in-dialog.authenticated-account:not(.in-adventure) main{max-width:540px;margin:24px auto;padding:clamp(18px,5vw,32px);border:1px solid #ad9156;border-radius:12px;background:#142e49}
+body.account-overlay #players:not([hidden]),body.account-overlay #change-password:not([hidden]){position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,24px);border:1px solid #ad9156;border-radius:14px;background:#0c2140;color:#fff0d1;box-shadow:0 0 0 100vmax #0008,0 12px 60px #0008}
+body.account-overlay #notice:not(:empty){position:fixed;z-index:11;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));margin:0}
+#resume-player[hidden]{display:none}

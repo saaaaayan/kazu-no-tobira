@@ -74,7 +74,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
       clearTimeout(loadTimer);
       status.hidden=true;
       frame.hidden=false;frame.style.display='block';
-      updateLayout(event.data.screen==='adventure');
+      updateLayout(event.data.screen==='adventure'||event.data.full===true);
     }else if(event.data.action==='busy'&&typeof event.data.busy==='boolean'){
       busy=event.data.busy;close.disabled=busy;
     }else if(event.data.action==='close'){cleanup();}
