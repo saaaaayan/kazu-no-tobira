@@ -11,8 +11,8 @@ test('signed-in adventure uses full viewport instead of the legacy 1100px accoun
  const main=css.match(/body\.in-adventure main\{([^}]+)\}/)?.[1]??'';
  for(const rule of ['width:100%','max-width:none','margin:0','height:100dvh','flex-direction:column'])assert.ok(main.split(';').includes(rule),rule);
  assert.match(css,/body\.in-adventure #adventure:not\(\[hidden\]\)\{display:flex;flex-direction:column;flex:1;min-height:0;width:100%\}/);
- assert.match(css,/body\.in-adventure #adventure-frame\{display:flex;flex:1;min-height:0;width:100%\}/);
- assert.match(css,/body\.in-adventure #adventure-frame iframe\{flex:1;min-width:0;height:auto\}/);
+ assert.match(css,/body\.in-adventure #adventure-frame\{position:relative;display:flex;flex:1;min-height:0;width:100%\}/);
+ assert.match(css,/body\.in-adventure #adventure-frame iframe\{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0\}/);
  assert.match(css,/body\.in-adventure \.account-intro,body\.in-adventure footer\{display:none\}/);
  assert.match(read('src/domain/learnerAccountDialog.ts'),/borderRadius:'0',margin:'0',position:'fixed',inset:'0'/);
 });
