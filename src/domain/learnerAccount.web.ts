@@ -40,8 +40,9 @@ function forgetLogin(generation?:string){
 function locked<T>(fn:()=>Promise<T>):Promise<T>{
   return typeof navigator!=='undefined'&&navigator.locks?navigator.locks.request(storageKey,fn):fn();
 }
+export function learnerSessionWasReplaced(){return Boolean(loginSession?.persistent&&savedLogin()?.generation!==loginSession.generation);}
 function validateGeneration(){
-  if(loginSession?.persistent&&savedLogin()?.generation!==loginSession.generation){clear();throw new LearnerSessionEnded();}
+  if(learnerSessionWasReplaced()){clear();throw new LearnerSessionEnded();}
 }
 function installLogin(result:TokenResponse,generation:string,persist:boolean){
   if(!result.access_token)throw new Error('認証できませんでした。');
@@ -90,12 +91,15 @@ async function refreshLogin(force=false){
     if(!next.access_token||!next.refresh_token)throw new Error('ログインの更新ができませんでした。もう一度お試しください。');
     validateGeneration();
     installLogin(next,previous.generation,previous.persistent);
+    // If storage became unavailable, avoid leaving a stale rotating token.
+    if(previous.persistent&&!loginSession?.persistent)forgetLogin(previous.generation);
   });
   refreshPending=work;
   try{await work;}finally{if(refreshPending===work)refreshPending=undefined;}
 }
 export async function restoreLearner():Promise<LearnerAccount|null>{
   const saved=savedLogin();
+  if(learnerSessionWasReplaced()){clear();return null;}
   if(!loginSession&&!saved)return null;
   if(!loginSession&&saved){loginSession={...saved,expiresAt:0,persistent:true};kind='login';}
   try{await refreshLogin();return await initializeLearner();}
@@ -193,7 +197,7 @@ export async function loginLearner(email:string,password:string):Promise<Learner
 function requireLogin(){if(kind!=='login'||(!token&&!loginSession))throw new Error('ログインしてください。');}
 // A normal account password change requires proof of the current password,
 // independently of optional Auth dashboard reauthentication settings.
-export function learnerSignedIn(){return kind==='login'&&Boolean(token||loginSession);}
+export function learnerSignedIn(){return kind==='login'&&Boolean(token||loginSession)&&!learnerSessionWasReplaced();}
 export async function changeLearnerPassword(currentPassword:string,newPassword:string):Promise<{signedOutEverywhere:boolean}>{
   requireLogin();
   checkPassword(newPassword);
@@ -252,7 +256,11 @@ export async function logoutLearner(){
   const generation=loginSession?.generation??savedLogin()?.generation;
   try{
     if(loginSession)await refreshLogin();
-    if(token)checkResponse(await transport('/auth/v1/logout?scope=local',{},token));
+    await locked(async()=>{
+      validateGeneration();
+      if(token)checkResponse(await transport('/auth/v1/logout?scope=local',{},token));
+      forgetLogin(generation);
+    });
   }finally{forgetLogin(generation);clear();}
 }
 
