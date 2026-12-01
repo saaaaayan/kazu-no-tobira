@@ -42,3 +42,11 @@ test('reselecting the current player does not launch a second game or interrupt 
  assert.match(dialog,/if\(full!==adventure\)\{adventure=full;setAccountAudioSuppressed/);
  assert.match(read('account/account.css'),/body.account-overlay #players:not\(\[hidden\]\)/);
 });
+
+test('player selector has a clearly named top-right close control, hidden without an active adventure',()=>{
+ const html=read('account/index.html'),css=read('account/account.css'),screen=read('account/screen.mjs');
+ assert.match(html,/<div class="player-selector-heading"><h2>だれが あそぶ？<\/h2><button id="resume-player" type="button" class="secondary" aria-label="プレイヤー選択を閉じる" hidden>× とじる<\/button><\/div>/);
+ assert.match(css,/\.player-selector-heading\{display:flex;align-items:center;justify-content:space-between/);
+ assert.match(screen,/byId\('resume-player'\).hidden=!overlay/);
+ assert.match(screen,/byId\('resume-player'\).addEventListener\('click',\(\)=>\{\s*if\(!busy&&!progressPending&&adventureReady&&activePlayer&&learnerSignedIn\(\)\)show\('adventure'\)/);
+});

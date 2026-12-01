@@ -58,3 +58,7 @@ body.in-dialog.authenticated-account:not(.in-adventure) main{max-width:540px;mar
 body.account-overlay #players:not([hidden]),body.account-overlay #change-password:not([hidden]){position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,24px);border:1px solid #ad9156;border-radius:14px;background:#0c2140;color:#fff0d1;box-shadow:0 0 0 100vmax #0008,0 12px 60px #0008}
 body.account-overlay #notice:not(:empty){position:fixed;z-index:11;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));margin:0}
 #resume-player[hidden]{display:none}
+
+.player-selector-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.player-selector-heading h2{margin:0;min-width:0}
+.player-selector-heading #resume-player{flex-shrink:0;width:auto;min-height:44px;margin:0;padding:6px 12px;white-space:nowrap;font-size:.9rem}
