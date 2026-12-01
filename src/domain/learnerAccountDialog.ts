@@ -7,13 +7,19 @@ const channel='kazu-account-dialog-v1';
 // adventure frame remains mounted when the dialog expands.
 export function openLearnerAccountDialog(register=false):()=>void {
   const origin=window.location.origin;
-  const release=process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA;
-  const entry=release&&/^[a-f0-9]{40}$/.test(release)?'/account/'+release+'/index.html':'/account/index.html';
-  const url=entry+'?modal=1'+(register?'&register=1':'');
+  // Always resolve the current deployment, even when this title tab predates it.
+  const freshEntry=async()=>{
+    const response=await fetch('/version.json?account_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'omit',redirect:'error'});
+    if(!response.ok)throw new Error('Version unavailable');
+    const manifest=await response.json();
+    const release=manifest.version;
+    if(typeof release!=='string'||!/^[a-f0-9]{40}$/.test(release)||manifest.learnerAccountVersioned!==true)throw new Error('Account unavailable');
+    return '/account/'+release+'/index.html';
+  };
   const dialog=document.createElement('dialog');
   const previousFocus=document.activeElement;
   if(typeof dialog.showModal!=='function'){
-    window.location.assign(entry+(register?'?register=1':''));
+    window.location.assign('/account/index.html?refresh='+crypto.randomUUID()+(register?'&register=1':''));
     return ()=>{};
   }
   dialog.setAttribute('aria-label',register?'無料ユーザー登録':'ログイン');
@@ -31,10 +37,15 @@ export function openLearnerAccountDialog(register=false):()=>void {
   const frame=document.createElement('iframe');
   frame.title='数のトビラ アカウント';
   frame.referrerPolicy='no-referrer';
-  frame.src=url;
+  frame.hidden=true;
+  const status=document.createElement('p');
+  status.textContent='ログイン画面を読み込んでいます…';
+  status.setAttribute('role','status');
+  Object.assign(status.style,{padding:'16px',textAlign:'center'});
   Object.assign(frame.style,{display:'block',width:'100%',border:'0',background:'#0c2140'});
-  dialog.append(header,frame);
+  dialog.append(header,status,frame);
   let closed=false,ready=false,busy=false,adventure=false;
+  let loadTimer:ReturnType<typeof setTimeout>|undefined;
   const updateLayout=(full:boolean)=>{
     if(full!==adventure){adventure=full;setMusicScene(full?undefined:'title');}
     header.hidden=full;
@@ -46,6 +57,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
     if(closed)return;
     closed=true;
     window.removeEventListener('message',receive);
+    clearTimeout(loadTimer);
     dialog.remove();
     if(adventure&&restoreMusic)setMusicScene('title');
     if(previousFocus instanceof HTMLElement&&previousFocus.isConnected)previousFocus.focus();
@@ -59,6 +71,9 @@ export function openLearnerAccountDialog(register=false):()=>void {
     if(event.origin!==origin||event.source!==frame.contentWindow||event.data?.channel!==channel)return;
     if(event.data.action==='screen'){
       ready=true;
+      clearTimeout(loadTimer);
+      status.hidden=true;
+      frame.hidden=false;
       updateLayout(event.data.screen==='adventure');
     }else if(event.data.action==='busy'&&typeof event.data.busy==='boolean'){
       busy=event.data.busy;close.disabled=busy;
@@ -72,5 +87,18 @@ export function openLearnerAccountDialog(register=false):()=>void {
   document.body.append(dialog);
   dialog.showModal();
   close.focus();
+  const failure=()=>{
+    if(closed||ready)return;
+    clearTimeout(loadTimer);
+    frame.hidden=true;frame.removeAttribute('src');
+    status.hidden=false;
+    status.textContent='ログイン画面を読み込めませんでした。閉じて、ページを再読み込みしてからお試しください。';
+  };
+  loadTimer=setTimeout(failure,25000);
+  void freshEntry().then(entry=>{
+    if(closed)return;
+    const url=entry+'?modal=1'+(register?'&register=1':'');
+    frame.src=url;
+  }).catch(failure);
   return ()=>cleanup(false);
 }
