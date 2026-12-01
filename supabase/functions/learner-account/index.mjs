@@ -85,9 +85,9 @@ Deno.serve(async req=>{
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
     const data=req.method==='POST'?await body(req):null;
-    if(req.method==='POST'&&(!data||!['initialize','first-player','load-progress','save-progress'].includes(data.action)))return json(400,{error:'Invalid request'});
-    if(data?.action==='first-player'){
-      if(!identity.recent)return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(['first-player','add-player'].includes(data?.action)){
+      if(!identity.recent&&data.action==='first-player')return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))return json(400,{error:'名前と学年を確認してください。'});
     }
     if(['load-progress','save-progress'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
@@ -96,7 +96,7 @@ Deno.serve(async req=>{
       !Number.isInteger(data.correct)||data.correct<0||data.correct>10||typeof data.perfect!=='boolean'||(data.perfect&&data.correct!==10)
     ))return json(400,{error:'Invalid result'});
     const r=await transaction(identity,async c=>{
-      // Serialize initialization and first-player creation for this account.
+      // Serialize initialization and player creation for this account.
       if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
       // Only an authenticated, confirmed user with a recent login may enroll.
       // Membership is server-assigned; public enrollment never creates test/admin/premium privileges.
@@ -124,6 +124,16 @@ Deno.serve(async req=>{
         const existing=await c.query('select 1 from learner_accounts.players where user_id=$1 limit 1',[identity.id]);
         if(existing.rowCount)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
         await c.query('insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade) values($1,1,$2,$3,$4)',[identity.id,data.nickname,data.grade,data.start_grade]);
+      }
+      if(data?.action==='add-player'){
+        // Existing authenticated families may add a profile without signing out.
+        // The advisory lock above and the database's unique bounded slots
+        // prevent two devices from claiming the same slot or exceeding three.
+        const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
+        if(!occupied.length)return {status:409,body:{error:'最初のプレイヤーを登録してください。'}};
+        const slot=[1,2,3].find(n=>!occupied.some(row=>row.slot===n));
+        if(slot===undefined)return {status:409,body:{error:'プレイヤーは3人まで登録できます。'}};
+        await c.query('insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade) values($1,$2,$3,$4,$5)',[identity.id,slot,data.nickname,data.grade,data.start_grade]);
       }
       const players=(await c.query('select id,slot,nickname,grade,start_grade,created_at from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
       return {status:200,body:{account,players}};
