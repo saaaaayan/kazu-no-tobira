@@ -69,6 +69,15 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
     accountDialog.current?.();
     accountDialog.current=openLearnerAccountDialog(register);
   }
+  function selectPlayers(){
+    if(signedIn){
+      playSound('tap');
+      closePanel();
+      window.parent.postMessage({channel:'kazu-learner-account-v1',action:'players'},window.location.origin);
+      return;
+    }
+    togglePanel('players');
+  }
   function togglePanel(panel: Exclude<HomePanel, null>) {
     playSound('tap');
     setShareMessage('');
@@ -140,7 +149,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
           <Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:mainFontSize,lineHeight:mainFontSize*1.2}]}>▶ はじめて あそぶ</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ・ついか"
-          accessibilityState={{ expanded: activePanel === 'players' }} onPress={() => togglePanel('players')}
+          accessibilityState={{ expanded: activePanel === 'players' }} onPress={selectPlayers}
           style={({ pressed }) => [styles.artHit, styles.artPlayersHit, pressed && styles.artPressed]}>
           <View style={[styles.artPairLabel,{width:titleMenuLabel.textColumn*menuScale,left:(titleMenuLayout.players.w-(titleMenuLabel.iconColumn+titleMenuLabel.gap+titleMenuLabel.textColumn))/2*menuScale+(titleMenuLabel.iconColumn+titleMenuLabel.gap)*menuScale}]}><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:pairFontSize,lineHeight:pairFontSize*1.15}]}>プレイヤー</Text><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:subFontSize,lineHeight:subFontSize*1.2}]}>きりかえ・ついか</Text></View>
         </Pressable>
@@ -203,7 +212,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               {accountEnabled && !signedIn ?
                 <Pressable accessibilityRole="button" onPress={()=>openAccount()} style={styles.panelButton}>
                   <Text style={styles.panelButtonText}>ログイン・無料登録（保護者の方へ）</Text>
-                </Pressable> : signedIn ? <Pressable accessibilityRole="button" onPress={()=>window.parent.postMessage({channel:'kazu-learner-account-v1',action:'players'},window.location.origin)} style={styles.panelButton}><Text style={styles.panelButtonText}>プレイヤーを きりかえる</Text></Pressable> : <Text style={styles.noteText}>とうろく・きりかえは、じゅんびちゅう だよ。</Text>}
+                </Pressable> : signedIn ? <Pressable accessibilityRole="button" onPress={selectPlayers} style={styles.panelButton}><Text style={styles.panelButtonText}>プレイヤーを きりかえる</Text></Pressable> : <Text style={styles.noteText}>とうろく・きりかえは、じゅんびちゅう だよ。</Text>}
             </>}
             {activePanel === 'settings' && <>
               <Text style={styles.noteTitle}>せってい</Text>
