@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('opening settings and returning preserves the same game frame and full viewport',()=>{
  const s=read('account/screen.mjs');
  const code=s.slice(s.indexOf('function show('),s.indexOf('function setBusy('));
- const ids=['login','restore-login','players','change-password','adventure'];
+ const ids=['login','restore-login','players','change-password','add-player','adventure'];
  const nodes=new Map(),messages=[],classes=new Map();let removals=0;
  const byId=id=>{
    if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,replaceChildren(){removals++;},setAttribute(){},removeAttribute(){},querySelector(){return null;}});
@@ -14,7 +14,7 @@ test('opening settings and returning preserves the same game frame and full view
  };
  const ctx={ids,byId,resetPasswords(){},currentAccount:{players:[]},learnerSignedIn:()=>true,adventureReady:true,activePlayer:'p1',lastPlayerId:'p1',launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
  const show=runInNewContext(code+';show',ctx);
- for(const id of ['players','change-password','players']){
+ for(const id of ['players','add-player','players','change-password','players']){
    show(id);
    assert.equal(byId('adventure').hidden,false);
    assert.equal(byId('adventure').inert,true);
