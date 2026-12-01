@@ -61,7 +61,23 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
 
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
+  const [playerName,setPlayerName]=useState('');
   const accountDialog=useRef<(()=>void)|null>(null);
+  useEffect(()=>{
+    if(!signedIn)return;
+    const receive=(event:MessageEvent)=>{
+      if(event.origin!==window.location.origin||event.source!==window.parent||event.data?.channel!=='kazu-learner-account-v1'||event.data.action!=='player-info')return;
+      if(typeof event.data.nickname==='string')setPlayerName(event.data.nickname);
+    };
+    window.addEventListener('message',receive);
+    window.parent.postMessage({channel:'kazu-learner-account-v1',action:'player-info'},window.location.origin);
+    return ()=>window.removeEventListener('message',receive);
+  },[signedIn]);
+  function signOut(){
+    if(!signedIn)return;
+    playSound('tap');
+    window.parent.postMessage({channel:'kazu-learner-account-v1',action:'logout'},window.location.origin);
+  }
   useEffect(()=>{
     // Read only the existence of the login record, never its credential.
     // The account frame performs restoration and owns authentication.
@@ -141,6 +157,13 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
         <View style={styles.accountActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="ログイン" onPress={()=>openAccount()} style={styles.accountButton}><Text style={styles.accountLabel}>ログイン</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="新規ユーザー登録" onPress={()=>openAccount(true)} style={[styles.accountButton,styles.accountPrimary]}><Text style={styles.accountPrimaryLabel}>無料ユーザー登録</Text></Pressable>
+        </View>
+      </View>}
+      {signedIn && <View style={styles.accountBar} testID="title-player-entry">
+        <Text style={[styles.accountCaption,styles.playerCaption]}>{playerName ? playerName+' の ぼうけん' : 'ぼうけん'}</Text>
+        <View style={styles.accountActions}>
+          <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー切り替え" onPress={selectPlayers} style={styles.accountButton}><Text style={styles.accountLabel}>プレイヤー</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" onPress={signOut} style={styles.accountButton}><Text style={styles.accountLabel}>ログアウト</Text></Pressable>
         </View>
       </View>}
       <View style={styles.illustrationFrame} onLayout={event=>setArtWidth(event.nativeEvent.layout.width)}>
@@ -288,6 +311,7 @@ const styles = StyleSheet.create({
   },
   accountBar:{width:'100%',padding:10,backgroundColor:'#0c2140',borderBottomWidth:1,borderBottomColor:'#ad9156',flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},
   accountCaption:{fontFamily:titleFont,color:'#e7d5ad',fontSize:12,fontWeight:'700'},
+  playerCaption:{flexShrink:1,minWidth:0,maxWidth:'100%',fontSize:14},
   accountActions:{flexDirection:'row',flexWrap:'wrap',gap:8,flexGrow:1,justifyContent:'flex-end'},
   accountButton:{minHeight:44,paddingHorizontal:14,justifyContent:'center',alignItems:'center',borderWidth:1,borderColor:'#e7c77e',borderRadius:6,backgroundColor:'#172f4d'},
   accountPrimary:{backgroundColor:'#f3d184'},
