@@ -17,7 +17,7 @@ function environment(){
    const next=queue.shift();if(next instanceof Error)throw next;
    return new Response(JSON.stringify(next.body??{}),{status:next.status??200});
  }};
- const open=()=>runInNewContext(code+';({loginLearner,restoreLearner,keepLearnerLoginAlive,logoutLearner,learnerSignedIn,hasSavedLearnerLogin,loadLearnerProgress,learnerSessionWasReplaced,discardReplacedLearnerLogin,changeLearnerPassword})',globals);
+ const open=()=>runInNewContext(code+';({loginLearner,restoreLearner,keepLearnerLoginAlive,logoutLearner,learnerSignedIn,hasSavedLearnerLogin,loadLearnerProgress,learnerSessionWasReplaced,discardReplacedLearnerLogin,changeLearnerPassword})',{...globals});
  return {open,data,calls,queue,advance:ms=>clock+=ms,enqueue:(...bodies)=>queue.push(...bodies.map(body=>({body})))};
 }
 const tokens=(n,expires_in=3600)=>({access_token:'access.test.'+n,refresh_token:'refresh-'+n,expires_in,user:{id:'test'}});
