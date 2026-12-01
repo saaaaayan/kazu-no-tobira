@@ -12,14 +12,15 @@ type SavedLogin={generation:string;refreshToken:string};
 type LiveLogin=SavedLogin&{expiresAt:number;persistent:boolean};
 type TokenResponse={access_token?:string;refresh_token?:string;expires_in?:number;user?:{id?:string}};
 const storageKey='kazu.learner.login.v1';
+const lastPlayerKey='kazu.learner.last-player.v1';
 let loginSession:LiveLogin|undefined;
 let refreshPending:Promise<void>|undefined;
 function clear(){token=undefined;kind=undefined;loginSession=undefined;}
 export class LearnerSessionEnded extends Error{
   constructor(){super('ログインの有効期限が切れました。保護者の方がログインしてください。');}
 }
-// This static site retains only the rotating refresh credential, never the
-// password, email, access token, player IDs or learning records.
+// Store the rotating refresh credential separately from the last-player preference.
+// Never store passwords, emails, access tokens, player names or learning records.
 function storage():Storage|undefined{
   try{return typeof window!=='undefined'&&typeof navigator!=='undefined'&&navigator.locks?window.localStorage:undefined;}catch{return undefined;}
 }
@@ -35,7 +36,41 @@ function storeLogin(value:SavedLogin):boolean{
   try{const st=storage();if(!st)return false;st.setItem(storageKey,JSON.stringify({generation:value.generation,refreshToken:value.refreshToken}));return true;}catch{return false;}
 }
 function forgetLogin(generation?:string){
-  try{if(generation&&savedLogin()?.generation===generation)storage()?.removeItem(storageKey);}catch{}
+  try{
+    if(generation&&savedLogin()?.generation===generation){
+      const st=storage();
+      st?.removeItem(storageKey);
+      st?.removeItem(lastPlayerKey);
+    }
+  }catch{}
+}
+// A player preference is not an authorization credential. Bind it to the current
+// persistent login and resolve it only against the server-owned player list.
+function currentPersistentGeneration():string|undefined{
+  const session=loginSession;
+  return session?.persistent&&learnerSignedIn()&&savedLogin()?.generation===session.generation?session.generation:undefined;
+}
+export function rememberLearnerPlayer(account:LearnerAccount,id:string){
+  const generation=currentPersistentGeneration();
+  if(!generation||!account.account||!account.players.some(p=>p.id===id))return;
+  try{storage()?.setItem(lastPlayerKey,JSON.stringify({generation,playerId:id}));}catch{}
+}
+export function resumeLearnerPlayer(account:LearnerAccount):LearnerPlayer|undefined{
+  if(!learnerSignedIn()||!account.account)return;
+  const generation=currentPersistentGeneration();
+  if(generation){
+    try{
+      const raw=storage()?.getItem(lastPlayerKey);
+      if(raw){
+        const saved=JSON.parse(raw);
+        if(saved?.generation===generation&&typeof saved.playerId==='string'){
+          const player=account.players.find(p=>p.id===saved.playerId);
+          if(player)return player;
+        }
+      }
+    }catch{}
+  }
+  return account.players.length===1?account.players[0]:undefined;
 }
 function locked<T>(fn:()=>Promise<T>):Promise<T>{
   return typeof navigator!=='undefined'&&navigator.locks?navigator.locks.request(storageKey,fn):fn();
