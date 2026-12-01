@@ -106,14 +106,6 @@ function show(id,message=''){
   notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind});
   if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
 }
-// Measure only the selector content; the parent clamps the card to its viewport.
-if(embeddedDialog&&typeof ResizeObserver==='function'){
-  const panel=document.querySelector('main');
-  new ResizeObserver(()=>{
-    if(document.body.classList.contains('title-behind'))
-      notifyDialog({action:'panel-size',height:panel.getBoundingClientRect().height});
-  }).observe(panel);
-}
 function setBusy(value){
   busy=value;
   document.body.classList.toggle('account-busy',value);
@@ -272,6 +264,14 @@ bind('player-form',async fields=>{
   if(!nickname)throw new Error('ニックネームを入力してください。');
   await showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
 });
+// Measure only the selector content; the parent clamps the card to its viewport.
+if(embeddedDialog&&typeof ResizeObserver==='function'){
+  const panel=document.querySelector('main');
+  new ResizeObserver(()=>{
+    if(document.body.classList.contains('title-behind'))
+      notifyDialog({action:'panel-size',height:panel.getBoundingClientRect().height});
+  }).observe(panel);
+}
 const registrationEntry=new URLSearchParams(location.search).get('register')==='1';
 const callback=parseLearnerCallback(location.hash,location.search);
 // Remove callback credentials from the URL before any network operation.
