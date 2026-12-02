@@ -56,7 +56,45 @@ async function authenticate(req){
   if(claims.sub!==user.id||!uuid.test(claims.session_id??''))return null;
   const now=Math.floor(Date.now()/1000);
   const recent=Array.isArray(claims.amr)&&claims.amr.some(a=>['password','otp','oauth','sso'].includes(a.method)&&Number.isFinite(a.timestamp)&&a.timestamp<=now+10&&a.timestamp>=now-300);
-  return {id:user.id,session:claims.session_id,recent};
+  return {id:user.id,session:claims.session_id,recent,email:user.email};
+}
+// Parent grants are short-lived, scoped to the exact signed-in session, and
+// never stored by the browser. Use a distinct derivation context, not an API key as a token.
+async function parentKey(){
+  const secret=Deno.env.get('KAZU_GUARDIAN_SIGNING_SECRET')??JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')??'{}').default??Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if(!secret)throw new Error('Guardian signing unavailable');
+  const enc=new TextEncoder();
+  const material=await crypto.subtle.importKey('raw',enc.encode(secret),'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('kazu-guardian-v1'),info:enc.encode('parent-management-grant')},material,{name:'HMAC',hash:'SHA-256',length:256},false,['sign','verify']);
+}
+function hex(bytes){return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');}
+function grantMessage(identity,expires){return new TextEncoder().encode('guardian-v1:'+identity.id+':'+identity.session+':'+expires);}
+async function issueParentGrant(identity){
+  const expires=Math.floor(Date.now()/1000)+300;
+  return expires+'.'+hex(await crypto.subtle.sign('HMAC',await parentKey(),grantMessage(identity,expires)));
+}
+async function validParentGrant(identity,grant){
+  if(typeof grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(grant))return false;
+  const [expires,signature]=grant.split('.');
+  const now=Math.floor(Date.now()/1000);
+  if(Number(expires)<=now||Number(expires)>now+300)return false;
+  return crypto.subtle.verify('HMAC',await parentKey(),Uint8Array.from(signature.match(/../g),x=>parseInt(x,16)),grantMessage(identity,expires));
+}
+async function verifyParentPassword(identity,password){
+  if(typeof identity.email!=='string'||typeof password!=='string'||!password||new TextEncoder().encode(password).length>72)return 403;
+  // Auth applies its password verification and rate limits. Do not log credentials.
+  const response=await fetch(backend+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email:identity.email,password}),signal:AbortSignal.timeout(5000)});
+  if(!response.ok)return response.status===429?429:response.status>=500?503:403;
+  const verified=await response.json();
+  if(typeof verified.access_token!=='string')return 403;
+  try{
+    if(verified.user?.id!==identity.id)return 403;
+    return 200;
+  }finally{
+    // Dispose only of this temporary session, never the ongoing learner session.
+    const ended=await fetch(backend+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+verified.access_token},signal:AbortSignal.timeout(5000)});
+    if(!ended.ok)throw new Error('Temporary guardian session not revoked');
+  }
 }
 async function transaction(identity,work){
   const c=await pool.connect();let broken=false;
@@ -85,7 +123,21 @@ Deno.serve(async req=>{
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
     const data=req.method==='POST'?await body(req):null;
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(data?.action==='parent-unlock'){
+      // Reject revoked original sessions before password verification, then
+      // recheck after temporary login/logout before granting management access.
+      const eligible=await transaction(identity,async c=>{
+        const account=await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id]);
+        return {status:['test','free'].includes(account.rows[0]?.membership)?200:403,body:{}};
+      });
+      if(eligible.status!==200)return json(eligible.status,{error:'再ログインしてください。'});
+      const status=await verifyParentPassword(identity,data.password);
+      if(status!==200)return json(status,{error:'保護者の認証ができませんでした。'});
+      const grant=await transaction(identity,async()=>({status:200,body:{grant:await issueParentGrant(identity)}}));
+      return json(grant.status,grant.body);
+    }
+    if(data?.action==='add-player'&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
     if(['first-player','add-player'].includes(data?.action)){
       if(!identity.recent&&data.action==='first-player')return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))return json(400,{error:'名前と学年を確認してください。'});
@@ -126,7 +178,7 @@ Deno.serve(async req=>{
         await c.query('insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade) values($1,1,$2,$3,$4)',[identity.id,data.nickname,data.grade,data.start_grade]);
       }
       if(data?.action==='add-player'){
-        // Existing authenticated families may add a profile without signing out.
+        // A valid parent grant and active account session are required.
         // The advisory lock above and the database's unique bounded slots
         // prevent two devices from claiming the same slot or exceeding three.
         const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;

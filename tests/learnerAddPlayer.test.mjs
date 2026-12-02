@@ -27,14 +27,26 @@ function harness(initial=[1],options={}){
    if(sql.startsWith('select id,slot,nickname'))return {rows:rows.filter(r=>r.user_id===args[0]).sort((a,b)=>a.slot-b.slot)};
    return {rows:[],rowCount:0};
  };
- const context={Deno:{env:{get:key=>key==='SUPABASE_URL'?'https://auth.test':key==='SUPABASE_ANON_KEY'?'public-test':undefined},serve:fn=>{handler=fn;}},pg:{Pool:class{on(){}async connect(){return {query,release(){}}}}},fetch:async()=>new Response(JSON.stringify({id:owner,email_confirmed_at:'confirmed',is_anonymous:false})),Response,TextDecoder,AbortSignal,atob,console};
+ const context={Deno:{env:{get:key=>key==='SUPABASE_URL'?'https://auth.test':key==='SUPABASE_ANON_KEY'?'public-test':key==='KAZU_GUARDIAN_SIGNING_SECRET'?'mock-signing-secret-not-for-production':undefined},serve:fn=>{handler=fn;}},pg:{Pool:class{on(){}async connect(){return {query,release(){}}}}},fetch:async(url,opts)=>{
+   if(url.includes('/auth/v1/token')){
+     const data=JSON.parse(opts.body);
+     return data.password==='guardian-password'?new Response(JSON.stringify({user:{id:owner},access_token:'temporary-token'})):new Response('{}',{status:400});
+   }
+   if(url.includes('/auth/v1/logout'))return new Response('{}');
+   return new Response(JSON.stringify({id:owner,email:'guardian@example.test',email_confirmed_at:'confirmed',is_anonymous:false}));
+ },Response,TextDecoder,TextEncoder,crypto:globalThis.crypto,AbortSignal,atob,console};
  runInNewContext(server.replace(/^import pg[^\n]*\n/,''),context);
  const bearer='header.'+Buffer.from(JSON.stringify({sub:owner,session_id:session,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)-3600}]})).toString('base64url')+'.signature';
- const send=(data,authenticated=true)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer}:{})},body:JSON.stringify(data)}));
- return {send,rows,calls};
+ const sendRaw=(data,authenticated=true)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer}:{})},body:JSON.stringify(data)}));
+ const unlock=async()=>{const r=await sendRaw({action:'parent-unlock',password:'guardian-password'});return (await r.json()).grant;};
+ const send=async(data,authenticated=true)=>{
+   if(data.action==='add-player'&&authenticated&&!options.revoked&&!options.noAccount&&!Object.hasOwn(data,'parent_grant'))data={...data,parent_grant:await unlock()};
+   return sendRaw(data,authenticated);
+ };
+ return {send,sendRaw,unlock,rows,calls};
 }
 const input={action:'add-player',nickname:'二人目',grade:'e2',start_grade:'e1'};
-test('existing signed-in family may add two players without a fresh login; fourth is rejected',async()=>{
+test('parent-verified family may add two players; fourth is rejected',async()=>{
  const h=harness();
  const response=await h.send({...input,user_id:other,slot:99});
  assert.equal(response.status,200);
@@ -50,7 +62,7 @@ test('first available slot reused; invalid data, missing account and revoked ses
  assert.equal(h.rows.find(r=>r.nickname==='二人目').slot,2);
  for(const patch of [{nickname:''},{nickname:'a'.repeat(25)},{grade:'bad'},{start_grade:'adult'}])assert.equal((await harness().send({...input,...patch})).status,400);
  assert.equal((await harness().send(input,false)).status,401);
- assert.equal((await harness([1],{revoked:true}).send(input)).status,401);
+ assert.equal((await harness([1],{revoked:true}).sendRaw({action:'parent-unlock',password:'guardian-password'})).status,401);
  assert.equal((await harness([1],{noAccount:true}).send(input)).status,403);
  assert.equal((await harness([]).send(input)).status,409);
 });
@@ -59,8 +71,18 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  assert.match(html,/id="add-player-form"/);
  assert.match(html,/id="cancel-add-player"/);
  assert.match(screen,/byId\('open-add-player'\).hidden=result.players.length>=3/);
- assert.match(screen,/\['players','change-password','add-player'\].includes\(id\)/);
+ assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player'\].includes\(id\)/);
  assert.match(screen,/await showAccount\(await initializeLearner\(\),false\)/);
  assert.match(client,/action:'add-player',\.\.\.player/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
+});
+
+test('parent grant requires correct password and cannot be forged',async()=>{
+ const h=harness();
+ assert.equal((await h.sendRaw(input)).status,403);
+ assert.equal((await h.sendRaw({action:'parent-unlock',password:'wrong'})).status,403);
+ const grant=await h.unlock();assert.match(grant,/^\d{10}\.[0-9a-f]{64}$/);
+ assert.equal((await h.sendRaw({...input,parent_grant:grant.slice(0,-1)+(grant.endsWith('0')?'1':'0')})).status,403);
+ assert.equal((await h.sendRaw({...input,parent_grant:'1000000000.'+grant.split('.')[1]})).status,403);
+ assert.equal((await h.sendRaw({...input,parent_grant:grant})).status,200);
 });

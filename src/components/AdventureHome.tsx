@@ -162,6 +162,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
       {signedIn && <View style={styles.accountBar} testID="title-player-entry">
         <Text style={[styles.accountCaption,styles.playerCaption]}>{playerName ? playerName+' の ぼうけん' : 'ぼうけん'}</Text>
         <View style={styles.accountActions}>
+          <Pressable accessibilityRole="button" accessibilityLabel="保護者メニュー" onPress={()=>{playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={styles.accountButton}><Text style={styles.accountLabel}>保護者メニュー</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" onPress={signOut} style={styles.accountButton}><Text style={styles.accountLabel}>ログアウト</Text></Pressable>
         </View>
       </View>}
@@ -181,10 +182,10 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
           style={({ pressed }) => [styles.artHit, styles.artIntroHit, pressed && styles.artPressed]}>
           <Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:mainFontSize,lineHeight:mainFontSize*1.2}]}>▶ はじめて あそぶ</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ・ついか"
+        <Pressable accessibilityRole="button" accessibilityLabel={signedIn?'プレイヤー きりかえ':'プレイヤー きりかえ・ついか'}
           accessibilityState={{ expanded: activePanel === 'players' }} onPress={selectPlayers}
           style={({ pressed }) => [styles.artHit, styles.artPlayersHit, pressed && styles.artPressed]}>
-          <View style={[styles.artPairLabel,{width:titleMenuLabel.textColumn*menuScale,left:(titleMenuLayout.players.w-(titleMenuLabel.iconColumn+titleMenuLabel.gap+titleMenuLabel.textColumn))/2*menuScale+(titleMenuLabel.iconColumn+titleMenuLabel.gap)*menuScale}]}><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:pairFontSize,lineHeight:pairFontSize*1.15}]}>プレイヤー</Text><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:subFontSize,lineHeight:subFontSize*1.2}]}>きりかえ・ついか</Text></View>
+          <View style={[styles.artPairLabel,{width:titleMenuLabel.textColumn*menuScale,left:(titleMenuLayout.players.w-(titleMenuLabel.iconColumn+titleMenuLabel.gap+titleMenuLabel.textColumn))/2*menuScale+(titleMenuLabel.iconColumn+titleMenuLabel.gap)*menuScale}]}><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:pairFontSize,lineHeight:pairFontSize*1.15}]}>プレイヤー</Text><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:subFontSize,lineHeight:subFontSize*1.2}]}>{signedIn?'きりかえ':'きりかえ・ついか'}</Text></View>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの"
           onPress={onTitles ?? onStart}
@@ -249,9 +250,6 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             </>}
             {activePanel === 'settings' && <>
               <Text style={styles.noteTitle}>せってい</Text>
-              {signedIn && <Pressable accessibilityRole="button" accessibilityLabel="パスワード変更（保護者）" onPress={()=>{playSound('tap');closePanel();window.parent.postMessage({channel:'kazu-learner-account-v1',action:'change-password'},window.location.origin);}} style={styles.panelButton}>
-                <Text style={styles.panelButtonText}>パスワード変更（保護者）</Text>
-              </Pressable>}
               <ModeControls mode={mode} onChange={onMode} />
               {onMusicChange && <Pressable testID="home-music-toggle" accessibilityRole="switch" accessibilityLabel="BGM" accessibilityState={{checked:musicOn}} onPress={()=>onMusicChange(!musicOn)} style={styles.panelButton}>
                 <Text style={styles.panelButtonText}>BGM：{musicOn ? 'ON（あり）' : 'OFF（なし）'}</Text>

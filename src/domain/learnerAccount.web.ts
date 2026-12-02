@@ -272,9 +272,15 @@ export async function firstLearnerPlayer(player:NewLearnerPlayer):Promise<Learne
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'first-player',...player},true)).json();
 }
-export async function addLearnerPlayer(player:NewLearnerPlayer):Promise<LearnerAccount>{
+export async function unlockLearnerParent(password:string):Promise<string>{
   requireLogin();
-  return (await request('/functions/v1/learner-account',{action:'add-player',...player},true)).json();
+  const result:{grant?:string}=await(await request('/functions/v1/learner-account',{action:'parent-unlock',password},true)).json();
+  if(typeof result.grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(result.grant))throw new Error('保護者の認証ができませんでした。');
+  return result.grant;
+}
+export async function addLearnerPlayer(player:NewLearnerPlayer,parentGrant:string):Promise<LearnerAccount>{
+  requireLogin();
+  return (await request('/functions/v1/learner-account',{action:'add-player',...player,parent_grant:parentGrant},true)).json();
 }
 // Re-read the server-owned list; the caller cannot choose a foreign player ID.
 export async function selectLearnerPlayer(id:string):Promise<LearnerPlayer>{

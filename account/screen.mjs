@@ -1,5 +1,5 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
-const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','add-player','adventure'];
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
+const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
@@ -7,6 +7,8 @@ let currentAccount=null;
 let activePlayer=null;
 let adventureReady=false;
 let lastPlayerId=null;
+let parentGrant=null;
+let parentExpiryTimer;
 let progressPending=false;
 let launchTimer;
 const gameChannel='kazu-learner-launch-v1';
@@ -86,18 +88,20 @@ document.addEventListener('visibilitychange',()=>{
 
 function show(id,message=''){
   resetPasswords();
-  if(['change-password','add-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
+  if(['parent-auth','parent-menu','change-password','add-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
+  if(['parent-menu','add-player','change-password'].includes(id)&&!hasParentGrant())id='parent-auth';
+  if(!['parent-menu','add-player','change-password'].includes(id))lockParent();
   const authenticated=Boolean(currentAccount&&learnerSignedIn());
-  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&['players','change-password','add-player'].includes(id);
+  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&['players','parent-auth','parent-menu','change-password','add-player'].includes(id);
   // Before a player is chosen, use the actual outer title as the modal background.
   // Never launch a player or load learning records merely to obtain a background.
-  const titleBehind=authenticated&&!overlay&&['players','add-player','player'].includes(id);
+  const titleBehind=authenticated&&!overlay&&['players','parent-auth','parent-menu','add-player','change-password','player'].includes(id);
   if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();}
   if(id==='login'){lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
   byId('resume-player').hidden=!overlay;
-  for(const name of ['players','change-password','add-player']){
+  for(const name of ['players','parent-auth','parent-menu','change-password','add-player']){
     const panel=byId(name);
     if((overlay||titleBehind)&&name===id){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
     else{panel.removeAttribute('role');panel.removeAttribute('aria-modal');}
@@ -182,9 +186,7 @@ async function showAccount(result,autoLaunch=true){
   currentAccount=result;
   if(result.players.length===0){show('player');return;}
   const list=byId('player-list');list.replaceChildren();
-  byId('player-count').textContent='とうろく：'+result.players.length+' / 3人';
-  byId('open-add-player').hidden=result.players.length>=3;
-  byId('player-limit').hidden=result.players.length<3;
+  renderParent(result);
   for(const player of result.players){
     const li=document.createElement('li');
     const button=document.createElement('button');
@@ -205,39 +207,74 @@ async function showAccount(result,autoLaunch=true){
   }
   show('players');
 }
+function lockParent(){clearTimeout(parentExpiryTimer);parentGrant=null;}
+function hasParentGrant(){return Boolean(parentGrant&&learnerSignedIn()&&Number(parentGrant.split('.')[0])*1000>Date.now());}
+function renderParent(result){
+  byId('parent-membership').textContent=result.account.membership==='test'?'テスト会員':'無料会員';
+  const list=byId('parent-player-list');list.replaceChildren();
+  for(const player of result.players){
+    const li=document.createElement('li');
+    li.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.grade)?.[1]??(player.grade==='adult'?'成人':'その他'))+'）';
+    list.append(li);
+  }
+  byId('player-count').textContent='登録：'+result.players.length+' / 3人';
+  byId('open-add-player').hidden=result.players.length>=3;
+  byId('player-limit').hidden=result.players.length<3;
+}
+function leaveParent(){
+  if(busy||progressPending)return;
+  lockParent();
+  if(currentAccount&&learnerSignedIn()&&adventureReady&&activePlayer)show('adventure');
+  else if(currentAccount&&learnerSignedIn())void run(()=>showAccount(currentAccount,false));
+  else show('login');
+}
+function openParent(){
+  if(!busy&&!progressPending&&currentAccount&&learnerSignedIn())show('parent-auth');
+}
+byId('open-parent-from-players').addEventListener('click',openParent);
+byId('cancel-parent-auth').addEventListener('click',leaveParent);
+byId('close-parent-menu').addEventListener('click',leaveParent);
+bind('parent-auth-form',async fields=>{
+  const grant=await unlockLearnerParent(String(fields.get('password')??''));
+  const latest=await initializeLearner();
+  currentAccount=latest;renderParent(latest);
+  parentGrant=grant;
+  clearTimeout(parentExpiryTimer);
+  parentExpiryTimer=setTimeout(()=>{
+    lockParent();
+    if(['parent-menu','add-player','change-password'].some(id=>!byId(id).hidden))show('parent-auth','もう一度パスワードを入力してください。');
+  },Math.max(0,Number(grant.split('.')[0])*1000-Date.now()));
+  show('parent-menu');
+});
+byId('parent-change-password').addEventListener('click',()=>{if(!busy&&!progressPending)show('change-password');});
 byId('open-add-player').addEventListener('click',()=>{
   if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
-  void run(async()=>{
-    const latest=await initializeLearner();
-    await showAccount(latest,false);
-    if(latest.players.length>=3){notice.textContent='プレイヤーは3人まで登録できます。';return;}
-    if(!latest.players.length)return;
-    byId('add-player-form').reset();
-    show('add-player');
-  });
+  if(!hasParentGrant()){show('parent-auth');return;}
+  if(currentAccount.players.length>=3){notice.textContent='プレイヤーは3人まで登録できます。';return;}
+  byId('add-player-form').reset();
+  show('add-player');
 });
 byId('cancel-add-player').addEventListener('click',()=>{
   if(busy||progressPending)return;
   byId('add-player-form').reset();
-  if(currentAccount&&learnerSignedIn())void run(()=>showAccount(currentAccount,false));
-  else show('login');
+  show('parent-menu');
 });
 bind('add-player-form',async fields=>{
   if(progressPending||!currentAccount||!learnerSignedIn())return;
+  if(!hasParentGrant()){show('parent-auth');return;}
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
   if(currentAccount.players.length>=3)throw new Error('プレイヤーは3人まで登録できます。');
   try{
-    const result=await addLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))});
+    const result=await addLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))},parentGrant);
     byId('add-player-form').reset();
-    await showAccount(result,false);
-    notice.textContent='プレイヤーを とうろくしました。';
+    currentAccount=result;renderParent(result);
+    show('parent-menu','プレイヤーを登録しました。');
   }catch(error){
-    // A connection may have failed after the server committed the new player.
-    // Refresh the authoritative list rather than automatically retrying a write.
     if(!learnerSignedIn()){show('login');throw error;}
+    // Never retry a write: it might already have succeeded on the server.
     try{await showAccount(await initializeLearner(),false);}catch{show('players');}
-    throw new Error('登録結果を確認してください。追加されていない場合は、もう一度お試しください。');
+    throw new Error('登録結果を確認してください。追加されていない場合は、もう一度保護者メニューからお試しください。');
   }
 });
 byId('resume-player').addEventListener('click',()=>{
@@ -259,8 +296,7 @@ bind('resend-form',async fields=>{await resendLearnerConfirmation(String(fields.
 bind('password-form',async fields=>{await finishLearnerPassword(password(fields));show('login','パスワードを設定しました。新しいパスワードでログインしてください。');});
 byId('cancel-password-change').addEventListener('click',()=>{
   if(busy||progressPending)return;
-  if(currentAccount&&learnerSignedIn()&&adventureReady&&activePlayer)show('adventure');
-  else if(currentAccount&&learnerSignedIn())void run(()=>showAccount(currentAccount,false));
+  if(currentAccount&&learnerSignedIn())show('parent-menu');
   else show('login');
 });
 bind('change-password-form',async fields=>{
@@ -361,8 +397,8 @@ window.addEventListener('message',async event=>{
     if(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});
     return;
   }
-  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='change-password'){
-    if(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())show('change-password');
+  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&['parent-menu','change-password'].includes(message.action)){
+    if(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())openParent();
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='players'){

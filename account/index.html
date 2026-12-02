@@ -82,11 +82,23 @@
 <button class="text" data-logout>ログアウト</button>
 </section>
 <section id="players" hidden>
-<div class="player-selector-heading"><h2>だれが あそぶ？</h2><button id="resume-player" type="button" class="secondary" aria-label="プレイヤー選択を閉じる" hidden>× とじる</button></div><ul id="player-list"></ul><p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤーを ついかする</button><p id="player-limit" hidden>プレイヤーは 3人まで とうろくできます。</p><button data-logout>ログアウト</button>
+<div class="player-selector-heading"><h2>だれが あそぶ？</h2><button id="resume-player" type="button" class="secondary" aria-label="プレイヤー選択を閉じる" hidden>× とじる</button></div><ul id="player-list"></ul><button type="button" class="secondary" id="open-parent-from-players">保護者メニュー</button><button data-logout>ログアウト</button>
+</section>
+<section id="parent-auth" hidden>
+<div class="player-selector-heading"><h2>保護者の確認</h2><button type="button" class="secondary" id="cancel-parent-auth">× とじる</button></div>
+<p>アカウントのパスワードを入力してください。</p>
+<form id="parent-auth-form"><label>パスワード<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">保護者メニューを開く</button></form>
+</section>
+<section id="parent-menu" hidden>
+<div class="player-selector-heading"><h2>保護者メニュー</h2><button type="button" class="secondary" id="close-parent-menu">× とじる</button></div>
+<p id="parent-membership"></p><h3>プレイヤー管理</h3><ul id="parent-player-list"></ul>
+<p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>プレイヤーは3人まで登録できます。</p>
+<h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
+<p>保護者の操作は5分間で再認証が必要になります。</p>
 </section>
 <section id="add-player" hidden>
 <div class="player-selector-heading"><h2>プレイヤー追加</h2><button type="button" class="secondary" id="cancel-add-player" aria-label="プレイヤー追加を閉じる">× とじる</button></div>
-<p>保護者の方と一緒に登録してください。本名ではなく、好きなニックネームを使ってください。</p>
+<p>本名ではなく、好きなニックネームを使ってください。</p>
 <form id="add-player-form">
 <label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
 <label>今の学年<select name="grade" required></select></label>

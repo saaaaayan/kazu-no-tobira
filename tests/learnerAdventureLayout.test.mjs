@@ -39,7 +39,7 @@ test('signed-in title keeps player name and logout with one main player switch b
  assert.match(home,/\{signedIn && <View style=\{styles.accountBar\} testID="title-player-entry">/);
  assert.match(home,/playerName\+' の ぼうけん'/);
  assert.doesNotMatch(home,/accessibilityLabel="プレイヤー切り替え" onPress=\{selectPlayers\}/);
- assert.equal([...home.matchAll(/accessibilityLabel="プレイヤー きりかえ・ついか"\s+accessibilityState=\{\{ expanded: activePanel === 'players' \}\} onPress=\{selectPlayers\}/g)].length,1);
+ assert.equal([...home.matchAll(/accessibilityLabel=\{signedIn\?'プレイヤー きりかえ':'プレイヤー きりかえ・ついか'\}\s+accessibilityState=\{\{ expanded: activePanel === 'players' \}\} onPress=\{selectPlayers\}/g)].length,1);
  assert.match(home,/accessibilityLabel="ログアウト" onPress=\{signOut\}/);
  assert.match(home,/event.origin!==window.location.origin\|\|event.source!==window.parent/);
  assert.match(home,/window.parent.postMessage\(\{channel:'kazu-learner-account-v1',action:'player-info'\},window.location.origin\)/);
