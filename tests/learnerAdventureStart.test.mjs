@@ -51,13 +51,13 @@ test('signed-in sample opens on title and unlocks only after a clear',async()=>{
   assert.match(app,/learnerStart && last && !round.checkpoint/);
 });
 
-test('new player cannot open earlier or later islands or jump over uncleared stages',async()=>{
+test('new player can open earlier islands but cannot open later islands or jump over uncleared stages',async()=>{
   const {emptyProgress}=await import('../src/domain/progress.ts');
   const {finishWorldStage}=await import('../src/domain/worldProgress.ts');
   const {worldIslands}=await import('../src/domain/worldCatalog.ts');
   const {learnerIslandAvailable}=await import('../src/domain/trialEntry.ts');
   const firstGrade=worldIslands.find(g=>g.id==='e1'),[first,second,third]=firstGrade.stages;
-  for(const island of worldIslands)assert.equal(learnerIslandAvailable(emptyProgress,'e1',island.id),island.id==='e1');
+  for(const island of worldIslands)assert.equal(learnerIslandAvailable(emptyProgress,'e1',island.id),['preschool','e1'].includes(island.id));
   assert.deepEqual(firstGrade.stages.filter(s=>learnerStageAvailable(emptyProgress,'e1',s)).map(s=>s.id),[first.id]);
   const at='2026-12-01T00:00:00Z';
   const failed=finishWorldStage(emptyProgress,first,7,false,at);
@@ -90,4 +90,22 @@ test('account launch checks actual release and does not fall back to unrestricte
  assert.match(modal,/fetch\('\/version\.json\?account_refresh='/);
  assert.match(modal,/loadTimer=setTimeout\(failure,25000\)/);
  assert.match(read('account/index.html'),/connect-src 'self' https:/);
+});
+
+test('e2 enrollment initially opens preschool, e1, e2; only e2 clears are required for e3',async()=>{
+ const {emptyProgress}=await import('../src/domain/progress.ts');
+ const {finishWorldStage}=await import('../src/domain/worldProgress.ts');
+ const {worldIslands}=await import('../src/domain/worldCatalog.ts');
+ const {learnerIslandAvailable}=await import('../src/domain/trialEntry.ts');
+ const by=id=>worldIslands.find(g=>g.id===id);
+ assert.deepEqual(worldIslands.filter(g=>learnerIslandAvailable(emptyProgress,'e2',g.id)).map(g=>g.id),['preschool','e1','e2']);
+ for(const id of ['preschool','e1','e2']){
+   const [first,second]=by(id).stages;
+   assert.equal(learnerStageAvailable(emptyProgress,'e2',first),Boolean((await import('../src/domain/uiPreviewRound.ts')).uiPreviewSampleKind(first)));
+   assert.equal(learnerStageAvailable(emptyProgress,'e2',second),false);
+ }
+ const clear=id=>by(id).stages.slice(0,50).reduce((p,s)=>finishWorldStage(p,s,8,false,'2026-12-01T00:00:00Z'),emptyProgress);
+ assert.equal(learnerIslandAvailable(clear('e1'),'e2','e3'),false);
+ assert.equal(learnerIslandAvailable(clear('e2'),'e2','e3'),true);
+ assert.equal(learnerIslandAvailable(clear('e2'),'e2','e4'),false);
 });

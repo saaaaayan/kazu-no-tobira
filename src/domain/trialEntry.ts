@@ -24,11 +24,12 @@ export function learnerTrialStart(search:string,enabled:boolean){
   return {grade:option.grade,stage:problems.length===10?option.stage:undefined,problems:problems.length===10?problems:[]};
 }
 
-/** Signed-in sample progression is anchored at the selected starting grade. */
+/** School islands through the registered start grade are initially accessible; each island's stages still require sequential clears. */
 export function learnerIslandAvailable(progress: import('./progress.ts').Progress, startGrade:string, gradeId:string):boolean{
   const start=worldIslands.findIndex(g=>g.id===startGrade);
   const index=worldIslands.findIndex(g=>g.id===gradeId);
-  if(start<0||index<start||index<0||! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(gradeId))return false;
+  if(start<0||index<0||! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(startGrade)||! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(gradeId))return false;
+  if(index<=start)return true;
   return worldIslands.slice(start,index).every(island=>island.stages.slice(0,50).every(stage=>Boolean(progress.stages[stage.id]?.clearedAt)));
 }
 export function learnerStageAvailable(progress: import('./progress.ts').Progress, startGrade: string, stage: import('./worldCatalog.ts').WorldStage): boolean {

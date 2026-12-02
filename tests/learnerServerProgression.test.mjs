@@ -12,14 +12,15 @@ const row=(stage_id,best_correct=8,perfect=false)=>({stage_id,best_correct,perfe
 test('server route matches canonical client order including relocated first grade landmarks',()=>{
  for(const island of worldIslands.slice(0,13))assert.deepEqual(Array.from(learnerStageIds(island.id)),island.stages.map(s=>s.id));
 });
-test('server rejects skipped stages, earlier grades, future grades and premature checkpoints',()=>{
+test('server accepts earlier islands but rejects skipped stages, locked future grades and premature checkpoints',()=>{
  const [first,second,third]=learnerStageIds('e1');
  assert.equal(learnerResultAllowed('e1',first,[]),true);
  assert.equal(learnerResultAllowed('e1',second,[]),false);
  assert.equal(learnerResultAllowed('e1',second,[row(first,7)]),false);
  assert.equal(learnerResultAllowed('e1',second,[row(first,8)]),true);
  assert.equal(learnerResultAllowed('e1',third,[row(second,10)]),false);
- assert.equal(learnerResultAllowed('e1','preschool.n01',[]),false);
+ assert.equal(learnerResultAllowed('e1','preschool.n01',[]),true);
+ assert.equal(learnerResultAllowed('e1','preschool.n02',[]),false);
  assert.equal(learnerResultAllowed('e1','e2.n01',[]),false);
  assert.equal(learnerResultAllowed('e1','e1.checkpoint1',[]),false);
  assert.equal(learnerResultAllowed('e1','e1.checkpoint1',learnerStageIds('e1').slice(0,5).map(id=>row(id))),true);
@@ -29,4 +30,25 @@ test('server rejects skipped stages, earlier grades, future grades and premature
  const rows=[row(first)];
  for(const stage of worldIslands.find(g=>g.id==='e1').stages)assert.equal(learnerResultAllowed('e1',stage.id,rows),learnerStageAvailable(decodeLearnerProgress(rows),'e1',stage));
  assert.match(source,/learnerResultAllowed\(own.rows\[0\].start_grade,data.stage_id,existing\)/);
+});
+
+test('school-level starting range and sequential clears agree on client and server',()=>{
+ const initial=decodeLearnerProgress([]);
+ for(const [i,start] of worldIslands.slice(0,13).entries()){
+  for(const [j,island] of worldIslands.slice(0,13).entries()){
+   const [first,second]=island.stages;
+   assert.equal(learnerResultAllowed(start.id,first.id,[]),j<=i);
+   assert.equal(learnerResultAllowed(start.id,second.id,[]),false);
+   if(learnerStageAvailable(initial,start.id,first))assert.ok(j<=i);
+   assert.equal(learnerStageAvailable(initial,start.id,second),false);
+  }
+ }
+ const rows=Array.from(learnerStageIds('e2')).slice(0,50).map(id=>row(id));
+ assert.equal(learnerResultAllowed('e2','e3.n01',rows),true);
+ assert.equal(learnerResultAllowed('e2','e4.n01',rows),false);
+ assert.equal(learnerResultAllowed('e2','e3.n01',Array.from(learnerStageIds('e1')).slice(0,50).map(id=>row(id))),false);
+ assert.equal(learnerResultAllowed('e2','e1.n02',[]),false);
+ assert.equal(learnerResultAllowed('e2','e1.n02',[row('e1.n01')]),false); // e1's canonical first stage is n04
+ const first=learnerStageIds('e1')[0],second=learnerStageIds('e1')[1];
+ assert.equal(learnerResultAllowed('e2',second,[row(first)]),true);
 });

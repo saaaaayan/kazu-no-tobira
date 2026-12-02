@@ -19,7 +19,7 @@ test('discovery geometry matches original art and preserves the sixteen destinat
  }
  for(const [x,y,w,h] of cloudSamples)assert.ok(x>=0&&y>=0&&x+w<=mapArtworkSize.width&&y+h<=mapArtworkSize.height);
 });
-test('only the registered starting island is revealed; route appears after all fifty normal stages clear',()=>{
+test('all school islands through the starting grade are revealed; further routes appear after fifty normal stages clear',()=>{
  const options=(p,start)=>worldIslands.map(g=>learnerIslandAvailable(p,start,g.id));
  let p=emptyProgress;
  const initial=mapDiscovery(options(p,'preschool'));
@@ -34,8 +34,10 @@ test('only the registered starting island is revealed; route appears after all f
  const next=mapDiscovery(options(p,'preschool'));
  assert.deepEqual(next.plaques,[true,true,...Array(14).fill(false)]);
  assert.deepEqual(next.paths,[true,...Array(14).fill(false)]);
- assert.deepEqual(mapDiscovery(options(emptyProgress,'e1')).plaques,[false,true,...Array(14).fill(false)]);
- assert.ok(mapDiscovery(options(emptyProgress,'e1')).paths.every(v=>!v));
+ assert.deepEqual(mapDiscovery(options(emptyProgress,'e1')).plaques,[true,true,...Array(14).fill(false)]);
+ assert.deepEqual(mapDiscovery(options(emptyProgress,'e1')).paths,[true,...Array(14).fill(false)]);
+ assert.deepEqual(mapDiscovery(options(emptyProgress,'e2')).plaques,[true,true,true,...Array(13).fill(false)]);
+ assert.deepEqual(mapDiscovery(options(emptyProgress,'e2')).paths,[true,true,...Array(13).fill(false)]);
  assert.ok(mapDiscovery(Array(16).fill(true)).paths.every(Boolean));
 });
 test('guest art is unchanged; no hidden plaque has a hotspot or mobile list entry',()=>{

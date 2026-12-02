@@ -38,10 +38,10 @@ function currentLearnerGrade(grade,createdAt,now=new Date()){
 function learnerResultAllowed(startGrade,stageId,rows){
   const [grade,part]=stageId.split('.');
   const start=learnerGradeOrder.indexOf(startGrade),target=learnerGradeOrder.indexOf(grade);
-  if(start<0||target<start)return false;
+  if(start<0||target<0)return false;
   const scores=new Map(rows.map(row=>[row.stage_id,row]));
   const cleared=id=>(scores.get(id)?.best_correct??0)>=8;
-  if(!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)))return false;
+  if(target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)))return false;
   const route=learnerStageIds(grade);
   if(/^checkpoint(?:[1-9]|10)$/.test(part)){
     if(!['preschool','e1'].includes(grade))return false;
