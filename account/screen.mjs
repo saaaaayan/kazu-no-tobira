@@ -13,6 +13,7 @@ let parentGrant=null;
 let editPlayerId=null;
 let deletePlayerId=null;
 let launchedProfile=null;
+let resumeEnrollmentAfterParent=false;
 let parentExpiryTimer;
 let progressPending=false;
 let launchTimer;
@@ -122,7 +123,7 @@ function show(id,message=''){
   // Never launch a player or load learning records merely to obtain a background.
   const titleBehind=authenticated&&!overlay&&['players','parent-auth','parent-menu','add-player','change-password','edit-player','delete-player','player','pin-entry'].includes(id);
   if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();activeGrant=undefined;}
-  if(id==='login'){lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
+  if(id==='login'){resumeEnrollmentAfterParent=false;resetEnrollment(byId('player-form'));resetEnrollment(byId('add-player-form'));lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
   byId('resume-player').hidden=!overlay;
@@ -185,7 +186,7 @@ function bind(id,fn){
   const form=byId(id);
   form.addEventListener('submit',event=>{
     event.preventDefault();
-    if(busy||!form.reportValidity())return;
+    if(busy||(form.dataset.enrollmentStep&&form.dataset.enrollmentStep!=='confirm')||!form.reportValidity())return;
     const fields=new FormData(form);
     // Never keep passwords in hidden forms after submission.
     resetPasswords(form);
@@ -193,13 +194,71 @@ function bind(id,fn){
   });
 }
 const grades=[['preschool','幼児'],...Array.from({length:6},(_,i)=>['e'+(i+1),'小学'+(i+1)+'年生']),...Array.from({length:3},(_,i)=>['j'+(i+1),'中学'+(i+1)+'年生']),...Array.from({length:3},(_,i)=>['h'+(i+1),'高校'+(i+1)+'年生'])];
-for(const form of [byId('player-form'),byId('add-player-form'),byId('edit-player-form')]){
-const gradeField=form.querySelector('[name=grade]');
-const startField=form.querySelector('[name=start_grade]');
-for(const [key,label] of grades){gradeField.add(new Option(label,key));if(startField)startField.add(new Option(label,key));}
-if(form.id==='edit-player-form')gradeField.add(new Option('高校卒業','graduated'));
-gradeField.add(new Option('成人','adult'));gradeField.add(new Option('その他','other'));
-if(startField)gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
+// Match the approved world-map area names, in school-grade order.
+const enrollmentIslandNames=['ぬいぐるみの町','おもちゃの島','どうぶつの森','おかしの国','恐竜の島','機械都市','古代遺跡','地底の迷宮','鏡の国','光と影の谷','星座の高原','大自然の秘境','数学アカデミー'];
+const enrollmentForms=[byId('player-form'),byId('add-player-form')];
+for(const form of [...enrollmentForms,byId('edit-player-form')]){
+  const gradeField=form.querySelector('[name=grade]');
+  for(const [key,label] of grades)gradeField.add(new Option(label,key));
+  if(form.id==='edit-player-form')gradeField.add(new Option('高校卒業','graduated'));
+  gradeField.add(new Option('成人','adult'));gradeField.add(new Option('その他','other'));
+}
+function enrollmentStep(form,step){
+  const profile=form.elements.namedItem('nickname');
+  const grade=form.elements.namedItem('grade');
+  if(step!=='profile'&&(!profile.value.trim()||!profile.checkValidity()||!grade.checkValidity())){
+    step='profile';
+  }
+  const selected=form.querySelector('input[name=start_grade]:checked');
+  if(step==='confirm'&&!selected){
+    form.querySelector('[data-enrollment-error]').textContent='はじめる島を ひとつ えらんでね。';
+    return;
+  }
+  form.dataset.enrollmentStep=step;
+  for(const panel of form.querySelectorAll('[data-step]'))panel.hidden=panel.dataset.step!==step;
+  const titles={profile:'1 / 3　プレイヤー情報',method:'2 / 3　冒険の入り口',island:'2 / 3　冒険の入り口',confirm:'3 / 3　最終確認'};
+  form.querySelector('[data-enrollment-progress]').textContent=titles[step];
+  if(step==='confirm'){
+    const index=grades.findIndex(([id])=>id===selected.value);
+    if(index<0)return;
+    form.querySelector('[data-summary=nickname]').textContent=profile.value.trim();
+    form.querySelector('[data-summary=grade]').textContent=currentGradeLabel(grade.value);
+    form.querySelector('[data-summary=island]').textContent=enrollmentIslandNames[index]+'（'+grades[index][1]+'）';
+  }
+  if(step==='profile')profile.focus();
+  else form.querySelector('[data-step="'+step+'"] button')?.focus();
+}
+function resetEnrollment(form){
+  form.reset();
+  form.querySelector('[data-enrollment-error]').textContent='';
+  enrollmentStep(form,'profile');
+}
+for(const form of enrollmentForms){
+  const list=form.querySelector('[data-enrollment-islands]');
+  grades.forEach(([id,label],index)=>{
+    const tile=document.createElement('label');tile.className='enrollment-island';
+    const radio=document.createElement('input');radio.type='radio';radio.name='start_grade';radio.value=id;radio.required=true;
+    const caption=document.createElement('span');
+    const title=document.createElement('strong');title.textContent=label;
+    const name=document.createElement('span');name.textContent=enrollmentIslandNames[index];
+    caption.append(title,name);tile.append(radio,caption);list.append(tile);
+    radio.addEventListener('change',()=>{form.querySelector('[data-enrollment-error]').textContent='';});
+  });
+  for(const button of form.querySelectorAll('[data-enrollment-action]'))button.addEventListener('click',()=>{
+    if(busy)return;
+    const step=button.dataset.enrollmentAction;
+    if(form.dataset.enrollmentStep==='profile'&&step==='method'){
+      const name=form.elements.namedItem('nickname');name.value=name.value.trim();
+      if(!name.reportValidity()||!form.elements.namedItem('grade').reportValidity())return;
+    }
+    enrollmentStep(form,step);
+  });
+  // Enter in the profile fields advances explicitly; it cannot create a player.
+  form.addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&event.target.matches('input[name=nickname],select[name=grade]')){
+      event.preventDefault();form.querySelector('[data-enrollment-action=method]').click();
+    }
+  });
 }
 function currentGradeLabel(grade){
   return grades.find(([key])=>key===grade)?.[1]??(grade==='graduated'?'高校卒業':grade==='adult'?'成人':'その他');
@@ -252,7 +311,7 @@ async function showAccount(result,autoLaunch=true){
   if(!result.account||!Array.isArray(result.players))throw new Error('アカウント情報を確認できませんでした。');
   currentAccount=result;
   const list=byId('player-list');list.replaceChildren();
-  if(result.players.length===0){show('player');return;}
+  if(result.players.length===0){resetEnrollment(byId('player-form'));show('player');return;}
   renderParent(result);
   for(const player of result.players){
     const li=document.createElement('li');
@@ -314,7 +373,7 @@ function openParent(){
   if(!busy&&!progressPending&&currentAccount&&learnerSignedIn())show('parent-auth');
 }
 byId('open-parent-from-players').addEventListener('click',openParent);
-byId('cancel-parent-auth').addEventListener('click',leaveParent);
+byId('cancel-parent-auth').addEventListener('click',()=>{resumeEnrollmentAfterParent=false;leaveParent();});
 byId('close-parent-menu').addEventListener('click',leaveParent);
 byId('parent-auth-form').querySelector('[name=password]').addEventListener('input',()=>{byId('parent-auth-error').textContent='';});
 bind('parent-auth-form',async fields=>{
@@ -324,22 +383,24 @@ bind('parent-auth-form',async fields=>{
   parentGrant=grant;
   clearTimeout(parentExpiryTimer);
   parentExpiryTimer=setTimeout(()=>{
+    resumeEnrollmentAfterParent=!byId('add-player').hidden&&!busy;
     lockParent();
     if(['parent-menu','add-player','change-password','edit-player','delete-player'].some(id=>!byId(id).hidden))show('parent-auth','もう一度パスワードを入力してください。');
   },Math.max(0,Number(grant.split('.')[0])*1000-Date.now()));
-  show('parent-menu');
+  if(resumeEnrollmentAfterParent&&latest.players.length<3){resumeEnrollmentAfterParent=false;show('add-player');}
+  else{resumeEnrollmentAfterParent=false;show('parent-menu');}
 });
 byId('parent-change-password').addEventListener('click',()=>{if(!busy&&!progressPending)show('change-password');});
 byId('open-add-player').addEventListener('click',()=>{
   if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
   if(!hasParentGrant()){show('parent-auth');return;}
   if(currentAccount.players.length>=3){notice.textContent='プレイヤーは3人まで登録できます。';return;}
-  byId('add-player-form').reset();
+  resetEnrollment(byId('add-player-form'));
   show('add-player');
 });
 byId('cancel-add-player').addEventListener('click',()=>{
   if(busy||progressPending)return;
-  byId('add-player-form').reset();
+  resetEnrollment(byId('add-player-form'));
   show('parent-menu');
 });
 bind('add-player-form',async fields=>{
@@ -350,7 +411,7 @@ bind('add-player-form',async fields=>{
   if(currentAccount.players.length>=3)throw new Error('プレイヤーは3人まで登録できます。');
   try{
     const result=await addLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))},parentGrant);
-    byId('add-player-form').reset();
+    resetEnrollment(byId('add-player-form'));
     currentAccount=result;renderParent(result);
     show('parent-menu','プレイヤーを登録しました。');
   }catch(error){
@@ -549,7 +610,15 @@ bind('change-password-form',async fields=>{
 bind('player-form',async fields=>{
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
-  await showAccount(await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))}));
+  try{
+    const result=await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))});
+    resetEnrollment(byId('player-form'));await showAccount(result);
+  }catch(error){
+    if(!learnerSignedIn()){show('login');throw error;}
+    // A lost response can already have created a player. Re-read, do not retry.
+    try{await showAccount(await initializeLearner(),false);}catch{show('restore-login');}
+    throw new Error('登録結果を確認してください。登録されていない場合は、もう一度お試しください。');
+  }
 });
 // Measure only the selector content; the parent clamps the card to its viewport.
 if(embeddedDialog&&typeof ResizeObserver==='function'){

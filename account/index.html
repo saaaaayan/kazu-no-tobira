@@ -76,9 +76,40 @@
 </form>
 </section>
 <section id="player" hidden>
-<h2>最初のプレイヤーを登録</h2><p>本名ではなく、好きなニックネームを使ってください。学年と、冒険をはじめたい学年を選べます。</p>
-<form id="player-form"><label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label><label>今の学年<select name="grade" required></select></label><label>はじめたい学年<select name="start_grade" required aria-describedby="first-start-note"></select></label><p id="first-start-note" class="player-edit-help">開始学年までの島を選べます。どの島も最初のステージから順番に進みます。開始学年は登録後に変更できません。現在の学年は毎年4月1日に自動で進級します。</p><button type="submit">プレイヤーを登録する</button></form>
-
+<h2>最初のプレイヤーを登録</h2>
+<form id="player-form" data-enrollment-step="profile" novalidate>
+<p class="enrollment-progress" data-enrollment-progress aria-live="polite">1 / 3　プレイヤー情報</p>
+<div data-step="profile">
+<p>本名ではなく、好きなニックネームを使ってください。</p>
+<label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
+<label>今の学年<select name="grade" required></select></label>
+<p class="player-edit-help">現在の学年は毎年4月1日に自動で進級します。</p>
+<button type="button" data-enrollment-action="method">つぎへ</button>
+</div>
+<div data-step="method" hidden>
+<h3 class="enrollment-heading">ぼうけんの いりぐち</h3>
+<p>どの島から ぼうけんを はじめようか？</p>
+<div class="enrollment-preparing"><strong>おすすめの島を探す（準備クエスト）</strong><p>ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。</p></div>
+<button type="button" data-enrollment-action="island">じぶんで 島を えらぶ</button>
+<button type="button" class="secondary" data-enrollment-action="profile">もどる</button>
+</div>
+<div data-step="island" hidden>
+<h3 class="enrollment-heading">どの島から はじめる？</h3>
+<p>好きな島を えらんでね。</p>
+<div class="enrollment-islands" role="group" aria-label="冒険を始める島" data-enrollment-islands></div>
+<p data-enrollment-error role="alert" class="enrollment-error"></p>
+<button type="button" data-enrollment-action="confirm">つぎへ</button>
+<button type="button" class="secondary" data-enrollment-action="method">もどる</button>
+</div>
+<div data-step="confirm" hidden>
+<h3 class="enrollment-heading">ここから ぼうけんを はじめよう！</h3>
+<dl class="enrollment-summary"><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる島</dt><dd data-summary="island"></dd></dl>
+<p class="player-edit-help">選んだ島までの島で遊べます。どの島も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
+<button type="submit">ここから ぼうけんを はじめる</button>
+<button type="button" class="secondary" data-enrollment-action="island">島を えらびなおす</button>
+<button type="button" class="secondary" data-enrollment-action="profile">プレイヤー情報を なおす</button>
+</div>
+</form>
 <button class="text" data-logout>ログアウト</button>
 </section>
 <section id="players" hidden>
@@ -103,12 +134,38 @@
 </section>
 <section id="add-player" hidden>
 <div class="player-selector-heading"><h2>プレイヤー追加</h2><button type="button" class="secondary" id="cancel-add-player" aria-label="プレイヤー追加を閉じる">× とじる</button></div>
+<form id="add-player-form" data-enrollment-step="profile" novalidate>
+<p class="enrollment-progress" data-enrollment-progress aria-live="polite">1 / 3　プレイヤー情報</p>
+<div data-step="profile">
 <p>本名ではなく、好きなニックネームを使ってください。</p>
-<form id="add-player-form">
 <label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
 <label>今の学年<select name="grade" required></select></label>
-<label>はじめたい学年<select name="start_grade" required aria-describedby="add-start-note"></select></label><p id="add-start-note" class="player-edit-help">開始学年までの島を選べます。どの島も最初のステージから順番に進みます。開始学年は登録後に変更できません。現在の学年は毎年4月1日に自動で進級します。</p>
-<button type="submit">プレイヤーを登録する</button>
+<p class="player-edit-help">現在の学年は毎年4月1日に自動で進級します。</p>
+<button type="button" data-enrollment-action="method">つぎへ</button>
+</div>
+<div data-step="method" hidden>
+<h3 class="enrollment-heading">ぼうけんの いりぐち</h3>
+<p>どの島から ぼうけんを はじめようか？</p>
+<div class="enrollment-preparing"><strong>おすすめの島を探す（準備クエスト）</strong><p>ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。</p></div>
+<button type="button" data-enrollment-action="island">じぶんで 島を えらぶ</button>
+<button type="button" class="secondary" data-enrollment-action="profile">もどる</button>
+</div>
+<div data-step="island" hidden>
+<h3 class="enrollment-heading">どの島から はじめる？</h3>
+<p>好きな島を えらんでね。</p>
+<div class="enrollment-islands" role="group" aria-label="冒険を始める島" data-enrollment-islands></div>
+<p data-enrollment-error role="alert" class="enrollment-error"></p>
+<button type="button" data-enrollment-action="confirm">つぎへ</button>
+<button type="button" class="secondary" data-enrollment-action="method">もどる</button>
+</div>
+<div data-step="confirm" hidden>
+<h3 class="enrollment-heading">ここから ぼうけんを はじめよう！</h3>
+<dl class="enrollment-summary"><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる島</dt><dd data-summary="island"></dd></dl>
+<p class="player-edit-help">選んだ島までの島で遊べます。どの島も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
+<button type="submit">ここから ぼうけんを はじめる</button>
+<button type="button" class="secondary" data-enrollment-action="island">島を えらびなおす</button>
+<button type="button" class="secondary" data-enrollment-action="profile">プレイヤー情報を なおす</button>
+</div>
 </form>
 </section>
 <section id="edit-player" hidden>
