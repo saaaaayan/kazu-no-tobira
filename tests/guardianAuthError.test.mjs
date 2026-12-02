@@ -26,7 +26,7 @@ test('guardian errors are displayed inside the form between password and submit,
  assert.match(html,/<form id="parent-auth-form">[\s\S]*?aria-describedby="parent-auth-error"[\s\S]*?<p id="parent-auth-error" role="alert" aria-atomic="true"><\/p><button type="submit">/);
  assert.match(css,/#parent-auth-error:empty\{display:none\}/);
  assert.match(css,/#parent-auth-error:not\(:empty\)\{color:#ffaaaa/);
- const nodes={'parent-auth':{hidden:false},'parent-auth-error':{textContent:''}};
+ const nodes={'parent-auth':{hidden:false},'parent-auth-error':{textContent:''},'edit-player':{hidden:true},'edit-player-error':{textContent:''}};
  const notice={textContent:'old',focused:false,focus(){this.focused=true;}};
  const report=runInNewContext(source.slice(source.indexOf('function report('),source.indexOf('async function run('))+';report',{byId:id=>nodes[id],notice,Error});
  report(new Error('パスワードが正しくありません。'));
@@ -34,6 +34,8 @@ test('guardian errors are displayed inside the form between password and submit,
  assert.equal(notice.textContent,'');assert.equal(notice.focused,false);
  nodes['parent-auth'].hidden=true;report(new Error('通信エラー'));
  assert.equal(notice.textContent,'通信エラー');assert.equal(notice.focused,true);
+ nodes['edit-player'].hidden=false;report(new Error('変更エラー'));
+ assert.equal(nodes['edit-player-error'].textContent,'変更エラー');assert.equal(notice.textContent,'');
  assert.match(source,/byId\('parent-auth-error'\).textContent=id==='parent-auth'\?message:''/);
  assert.match(source,/addEventListener\('input',\(\)=>\{byId\('parent-auth-error'\).textContent='';\}\)/);
 });
