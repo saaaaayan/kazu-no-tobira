@@ -17,7 +17,7 @@ let loginSession:LiveLogin|undefined;
 let refreshPending:Promise<void>|undefined;
 function clear(){token=undefined;kind=undefined;loginSession=undefined;}
 export class LearnerPinRequired extends Error{
-  constructor(){super('あんしょうばんごうを いれてね。');}
+  constructor(){super('ひみつのパスワードを いれてね。');}
 }
 export class LearnerSessionEnded extends Error{
   constructor(){super('ログインの有効期限が切れました。保護者の方がログインしてください。');}
@@ -179,7 +179,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
   if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body&&['select-player','load-progress','save-progress'].includes(String(body.action))&&[403,429].includes(response.status)){
     const detail=await response.json().catch(()=>null);
     if(detail?.code==='pin_required')throw new LearnerPinRequired();
-    if(detail?.code==='pin_wrong')throw new Error('あんしょうばんごうが ちがうよ。もういちど いれてね。');
+    if(detail?.code==='pin_wrong')throw new Error('ひみつのパスワードが ちがうよ。もういちど いれてね。');
     if(detail?.code==='pin_locked')throw new Error('5分ほど まってから もういちど ためしてね。');
   }
   return checkResponse(response);
@@ -310,7 +310,7 @@ export async function deleteLearnerPlayer(id:string,parentGrant:string):Promise<
 }
 export async function setLearnerPlayerPin(id:string,pin:string|null,parentGrant:string):Promise<LearnerAccount>{
   requireLogin();
-  if(pin!==null&&!/^[0-9]{4}$/.test(pin))throw new Error('暗証番号は数字4桁で入力してください。');
+  if(pin!==null&&!/^[0-9]{4}$/.test(pin))throw new Error('ひみつのパスワードは数字4桁で入力してください。');
   return (await request('/functions/v1/learner-account',{action:'set-player-pin',player_id:id,pin,parent_grant:parentGrant},true)).json();
 }
 // The server verifies ownership, PIN and lockout before issuing a player-bound grant.

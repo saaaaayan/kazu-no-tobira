@@ -181,8 +181,8 @@ Deno.serve(async req=>{
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
     if(['load-progress','save-progress','update-player','delete-player','set-player-pin','select-player'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
-    if(data?.action==='set-player-pin'&&data.pin!==null&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'暗証番号は数字4桁で入力してください。'});
-    if(data?.action==='select-player'&&Object.hasOwn(data,'pin')&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'暗証番号は数字4桁で入力してください。'});
+    if(data?.action==='set-player-pin'&&data.pin!==null&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
+    if(data?.action==='select-player'&&Object.hasOwn(data,'pin')&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
     if(data?.action==='delete-player'&&data.confirm!==true)return json(400,{error:'削除の確認が必要です。'});
     if(data?.action==='save-progress'&&(
       typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|10)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
@@ -203,7 +203,7 @@ Deno.serve(async req=>{
         const p=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash,pin_version,pin_failures,pin_locked_until from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
         if(!p)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         if(!p.pin_hash)return {status:200,body:{player:publicPlayer(p)}};
-        if(!Object.hasOwn(data,'pin'))return {status:403,body:{code:'pin_required',error:'あんしょうばんごうを いれてね。'}};
+        if(!Object.hasOwn(data,'pin'))return {status:403,body:{code:'pin_required',error:'ひみつのパスワードを いれてね。'}};
         const now=Date.now(),lockedUntil=p.pin_locked_until?new Date(p.pin_locked_until).getTime():0;
         if(lockedUntil>now)return {status:429,body:{code:'pin_locked',error:'5分ほど まってから もういちど ためしてね。'}};
         const valid=await crypto.subtle.verify('HMAC',await parentKey('player-pin-verifier-v1'),signatureBytes(p.pin_hash),pinMessage(p.id,p.pin_version,data.pin));
@@ -211,7 +211,7 @@ Deno.serve(async req=>{
           const failures=(lockedUntil?0:p.pin_failures??0)+1;
           const locked=failures>=5;
           await c.query('update learner_accounts.players set pin_failures=$3,pin_locked_until=$4 where user_id=$1 and id=$2',[identity.id,p.id,Math.min(failures,5),locked?new Date(now+300000).toISOString():null]);
-          return {status:locked?429:403,body:{code:locked?'pin_locked':'pin_wrong',error:locked?'5分ほど まってから もういちど ためしてね。':'あんしょうばんごうが ちがうよ。'}};
+          return {status:locked?429:403,body:{code:locked?'pin_locked':'pin_wrong',error:locked?'5分ほど まってから もういちど ためしてね。':'ひみつのパスワードが ちがうよ。'}};
         }
         await c.query('update learner_accounts.players set pin_failures=0,pin_locked_until=null where user_id=$1 and id=$2',[identity.id,p.id]);
         return {status:200,body:{player:publicPlayer(p),player_grant:await issuePlayerGrant(identity,p.id,p.pin_version)}};
@@ -219,7 +219,7 @@ Deno.serve(async req=>{
       if(['load-progress','save-progress'].includes(data?.action)){
         const own=await c.query('select start_grade,pin_hash,pin_version from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
-        if(own.rows[0].pin_hash&&!await validPlayerGrant(identity,data.player_id,own.rows[0].pin_version,data.player_grant))return {status:403,body:{code:'pin_required',error:'あんしょうばんごうを いれてね。'}};
+        if(own.rows[0].pin_hash&&!await validPlayerGrant(identity,data.player_id,own.rows[0].pin_version,data.player_grant))return {status:403,body:{code:'pin_required',error:'ひみつのパスワードを いれてね。'}};
         if(data.action==='save-progress'){
           const existing=(await c.query('select stage_id,best_correct,perfect from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows;
           if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,existing))return {status:403,body:{error:'このステージはまだ解放されていません。'}};

@@ -30,15 +30,24 @@ if(embeddedDialog){
 // Keep track of the original password fields even while their type is "text".
 const passwordFields=[...document.querySelectorAll('input[type=password]')];
 const visibilityControls=new Map();
+const pinDisplays=new Map();
+function pinDigits(value){return value.replace(/[０-９]/g,c=>String(c.charCodeAt(0)-0xff10)).replace(/[^0-9]/g,'').slice(0,4);}
+function renderPinCells(field){
+  const cells=pinDisplays.get(field);
+  if(!cells)return;
+  const digits=pinDigits(field.value);
+  cells.forEach((cell,index)=>{cell.textContent=index<digits.length?(field.type==='password'?'●':digits[index]):'';cell.setAttribute('data-active',String(index===Math.min(digits.length,3)));});
+}
 function setPasswordVisible(field,visible){
   field.type=visible?'text':'password';
   const control=visibilityControls.get(field);
   if(control){
     control.button.setAttribute('aria-pressed',String(visible));
     control.button.setAttribute('aria-label',control.label+(visible?'を隠す':'を表示する'));
-    control.button.title=visible?'パスワードを隠す':'パスワードを表示する';
+    control.button.title=control.label+(visible?'を隠す':'を表示する');
     control.slash.setAttribute('visibility',visible?'visible':'hidden');
   }
+  renderPinCells(field);
 }
 function resetPasswords(scope=document){
   for(const field of passwordFields){
@@ -48,7 +57,6 @@ function resetPasswords(scope=document){
   }
 }
 for(const [index,field] of passwordFields.entries()){
-  if(field.dataset.pin==='true')continue;
   const label=field.closest('label');
   if(!label)continue;
   const fieldLabel=label.textContent.trim();
@@ -81,7 +89,17 @@ for(const [index,field] of passwordFields.entries()){
   svg.append(eye,pupil,slash);
   button.append(svg);
   label.after(wrapper);
-  wrapper.append(field,button);
+  wrapper.append(field);
+  if(field.dataset.pin==='true'){
+    wrapper.className+=' pin-digit-field';
+    const grid=document.createElement('span');
+    grid.className='pin-cells';grid.setAttribute('aria-hidden','true');
+    const cells=Array.from({length:4},()=>{const cell=document.createElement('span');cell.className='pin-cell';grid.append(cell);return cell;});
+    pinDisplays.set(field,cells);
+    wrapper.append(grid);
+    field.addEventListener('input',()=>{field.value=pinDigits(field.value);renderPinCells(field);});
+  }
+  wrapper.append(button);
   label.htmlFor=field.id;
   visibilityControls.set(field,{button,slash,label:fieldLabel});
   setPasswordVisible(field,false);
@@ -129,7 +147,8 @@ function show(id,message=''){
   // from the authenticated account list is presentation only, never a grant.
   const titlePlayerName=titleBehind?(currentAccount?.players.find(p=>p.id===(pendingPinPlayer??lastPlayerId))?.nickname??''):null;
   notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind,gameOwnsAudio:id==='adventure'||overlay,titlePlayerName});
-  if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
+  if(id==='pin-entry'){if(!busy)byId('pin-entry-form').querySelector('input').focus();}
+  else if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
 }
 function setBusy(value){
   busy=value;
@@ -154,7 +173,7 @@ function report(error){
 async function run(fn){
   if(busy)return;
   setBusy(true);notice.textContent='';byId('parent-auth-error').textContent='';byId('edit-player-error').textContent='';byId('delete-player-error').textContent='';byId('pin-entry-error').textContent='';byId('pin-setting-error').textContent='';
-  try{await fn();}catch(error){report(error);}finally{setBusy(false);}
+  try{await fn();}catch(error){report(error);}finally{setBusy(false);if(!byId('pin-entry').hidden)byId('pin-entry-form').querySelector('input').focus();}
 }
 function password(fields){
   const p=String(fields.get('password')??'');
@@ -198,7 +217,8 @@ async function launchPlayer(player,pin){
       catch(error){
         if(error instanceof LearnerPinRequired){
           pendingPinPlayer=player.id;
-          byId('pin-entry-name').textContent=player.nickname+' の ぼうけん';
+          if(!activePlayer)lastPlayerId=player.id;
+          byId('pin-entry-name').textContent=player.nickname+' の ひみつのパスワード';
           show('pin-entry');
           return;
         }
@@ -406,7 +426,7 @@ async function changePlayerPin(pin){
     }
     renderParent(result);editPlayerId=null;
     show('parent-menu');
-    if(!byId('parent-menu').hidden)byId('parent-player-status').textContent=pin===null?'暗証番号を解除しました。':'暗証番号を設定しました。';
+    if(!byId('parent-menu').hidden)byId('parent-player-status').textContent=pin===null?'ひみつのパスワードを解除しました。':'ひみつのパスワードを設定しました。';
   }catch(error){
     // Never automatically retry a write when the response may have been lost.
     if(activePlayer===id){
@@ -421,8 +441,8 @@ async function changePlayerPin(pin){
 }
 bind('player-pin-form',async fields=>{
   const pin=String(fields.get('pin')??'');
-  if(!/^[0-9]{4}$/.test(pin)){byId('pin-setting-error').textContent='暗証番号は数字4桁で入力してください。';return;}
-  if(pin!==fields.get('pin-confirm')){byId('pin-setting-error').textContent='確認用の暗証番号が一致していません。';return;}
+  if(!/^[0-9]{4}$/.test(pin)){byId('pin-setting-error').textContent='ひみつのパスワードは数字4桁で入力してください。';return;}
+  if(pin!==fields.get('pin-confirm')){byId('pin-setting-error').textContent='確認用のひみつのパスワードが一致していません。';return;}
   await changePlayerPin(pin);
 });
 byId('remove-player-pin').addEventListener('click',()=>void run(()=>changePlayerPin(null)));
@@ -431,7 +451,13 @@ bind('pin-entry-form',async fields=>{
   if(!player||!learnerSignedIn())throw new Error('プレイヤーを えらびなおしてね。');
   await launchPlayer(player,String(fields.get('pin')??''));
 });
-byId('pin-entry-form').querySelector('input').addEventListener('input',()=>{byId('pin-entry-error').textContent='';});
+function submitCompletedPin(form){
+  if(!busy&&!byId('pin-entry').hidden&&/^[0-9]{4}$/.test(form.querySelector('input').value))form.requestSubmit();
+}
+byId('pin-entry-form').querySelector('input').addEventListener('input',()=>{
+  byId('pin-entry-error').textContent='';
+  submitCompletedPin(byId('pin-entry-form'));
+});
 byId('cancel-pin-entry').addEventListener('click',()=>{
   if(!busy&&currentAccount)void run(()=>showAccount(currentAccount,false));
 });
@@ -634,7 +660,7 @@ window.addEventListener('message',async event=>{
   }catch(error){reply({ok:false});if(error instanceof LearnerPinRequired&&currentAccount){
       activeGrant=undefined;adventureReady=false;
       const p=currentAccount.players.find(row=>row.id===player);
-      if(p){pendingPinPlayer=p.id;byId('pin-entry-name').textContent=p.nickname+' の ぼうけん';show('pin-entry','あんしょうばんごうを いれなおしてね。');}
+      if(p){pendingPinPlayer=p.id;byId('pin-entry-name').textContent=p.nickname+' の ひみつのパスワード';show('pin-entry','ひみつのパスワードを いれなおしてね。');}
     }else if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。保護者の方がログインしてください。');}}
   finally{
     progressPending=false;
