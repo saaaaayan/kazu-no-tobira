@@ -153,21 +153,14 @@ body.account-busy #pin-entry:not([hidden]) #pin-entry-checking{display:block}
 .enrollment-error:empty{display:none}.enrollment-error{color:#ffaaaa}
 @media(max-width:350px){.enrollment-islands{grid-template-columns:1fr}}
 
-/* Preparation quest uses the same calm adventure palette as the account card. */
-[data-preparation-status][hidden],[data-prep-start][hidden]{display:none}
-.prep-island{color:#dfc584;font-size:.9rem;margin-bottom:8px}
-.prep-card{border:1px solid #ad9156;border-radius:12px;background:#132944;padding:12px;margin:0 0 12px}
-.prep-prompt{font-size:.94rem;color:#dfc584;margin:0 0 10px}
-.prep-question{font-size:clamp(1.2rem,4.5vw,1.65rem);font-weight:700;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:#fff0d1;margin-bottom:18px}
-.prep-counting-board{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:16px}
-.prep-token{flex:0 1 48px;min-width:38px;width:auto;height:48px;min-height:48px;font-size:1.7rem;line-height:1;padding:4px;margin:0;background:#203751;color:#fff0d1;border:1px solid #8192a5}
-.prep-token[aria-pressed=true]{border-color:#f3d184;background:#345047;box-shadow:inset 0 0 0 2px #f3d184}
-.prep-choices,.prep-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
-.prep-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
-.prep-choices button,.prep-keypad button{min-height:48px;margin:0;font-size:1.3rem;white-space:normal;overflow-wrap:anywhere}
-.prep-keypad .prep-backspace{grid-column:1/-1;font-size:.95rem}
-.prep-answer{font-size:1.8rem;text-align:center;margin:0 0 12px}
-.prep-card>button:last-child{margin-bottom:0}
+/* Preparation questions use the original FullAdventure renderer. */
+[data-preparation-status][hidden],[data-prep-start][hidden],[data-prep-preview][hidden],#preparation-game[hidden],#preparation-game-loading[hidden],#preparation-game iframe[hidden]{display:none}
+body.preparation-active{overflow:hidden}
+body.preparation-active>main,body.preparation-active>header{visibility:hidden;pointer-events:none}
+#preparation-game:not([hidden]){position:fixed;inset:0;width:100%;height:100dvh;z-index:50;background:#f0edf6}
+#preparation-game-frame,#preparation-game-frame iframe{width:100%;height:100%;border:0;display:block}
+#preparation-game-loading{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;background:#0c2140;color:#fff0d1;padding:24px;z-index:1}
+#preparation-game-loading button{width:min(320px,100%)}
 .prep-recommendation{border:1px solid #f3d184;border-radius:12px;padding:18px;text-align:center;margin:12px 0 16px;background:#172f4d}
 .prep-recommendation strong{display:block;font-size:1.5rem;color:#f4d99c}
 .prep-recommendation span{display:block;font-size:1rem;color:#fff0d1}

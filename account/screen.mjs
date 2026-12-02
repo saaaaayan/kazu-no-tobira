@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,countingTokenArt} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades} from './client.mjs';
 const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','pin-entry','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
@@ -15,6 +15,9 @@ let deletePlayerId=null;
 let launchedProfile=null;
 let resumeEnrollmentAfterParent=false;
 let resumeFirstEnrollmentAfterParent=false;
+let preparationGame=null;
+const preparationGameChannel='kazu-preparation-game-v1';
+const preparationAudioChannel='kazu-preparation-audio-v1';
 let parentExpiryTimer;
 let progressPending=false;
 let launchTimer;
@@ -113,6 +116,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 function show(id,message=''){
+  if(preparationGame)closePreparationGame(false);
   resetPasswords();
   if(['parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
   if(['parent-menu','add-player','change-password','edit-player','delete-player'].includes(id)&&!hasParentGrant())id='parent-auth';
@@ -216,6 +220,7 @@ function enrollmentStep(form,step){
     form.querySelector('[data-enrollment-error]').textContent='はじめる島を ひとつ えらんでね。';
     return;
   }
+  if(step!=='quest'&&preparationGame?.form===form)closePreparationGame();
   form.dataset.enrollmentStep=step;
   for(const panel of form.querySelectorAll('[data-step]'))panel.hidden=panel.dataset.step!==step;
   const titles={profile:'1 / 3　プレイヤー情報',method:'2 / 3　冒険の入り口',island:'2 / 3　冒険の入り口',quest:'2 / 3　じゅんびクエスト',recommend:'2 / 3　おすすめの島',confirm:'3 / 3　最終確認'};
@@ -232,13 +237,11 @@ function enrollmentStep(form,step){
 }
 function resetEnrollment(form){
   preparationRuns.delete(form);
-  form.querySelector('[data-prep-card]').replaceChildren();
-  form.querySelector('[data-prep-error]').textContent='';
+  if(preparationGame?.form===form)closePreparationGame();
   form.querySelector('[data-prep-recommended]').textContent='';
   form.querySelector('[data-prep-recommended-grade]').textContent='';
   form.querySelector('[data-prep-start]').hidden=true;
   form.querySelector('[data-prep-preview]').hidden=true;
-  form.querySelector('[data-prep-preview-playing]').hidden=true;
   form.querySelector('[data-preparation-status]').hidden=false;
   form.querySelector('[data-preparation-message]').textContent='ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。';
   form.reset();
@@ -247,16 +250,74 @@ function resetEnrollment(form){
 }
 async function checkPreparation(form){
   const start=form.querySelector('[data-prep-start]'),status=form.querySelector('[data-preparation-status]'),message=form.querySelector('[data-preparation-message]');
-  const previewLabel=form.querySelector('[data-prep-preview]'),playingLabel=form.querySelector('[data-prep-preview-playing]');
-  start.hidden=true;status.hidden=false;previewLabel.hidden=true;playingLabel.hidden=true;message.textContent='もんだいを たしかめています…';
+  const previewLabel=form.querySelector('[data-prep-preview]');
+  start.hidden=true;status.hidden=false;previewLabel.hidden=true;message.textContent='もんだいを たしかめています…';
   try{
     const {available,preview}=await preparationReady();
     start.hidden=!available;status.hidden=available;
-    previewLabel.hidden=!(available&&preview);playingLabel.hidden=!(available&&preview);
+    previewLabel.hidden=!(available&&preview);
     message.textContent='ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。';
   }catch{
     message.textContent='いまは クエストを はじめられないよ。じぶんで 島を えらべるよ。';
   }
+}
+function preparationMessage(game,payload){
+  if(preparationGame===game)game.frame.contentWindow?.postMessage({channel:preparationGameChannel,launch:game.launch,...payload},location.origin);
+}
+function setExistingGameAudio(suppressed){
+  byId('adventure-frame').querySelector('iframe')?.contentWindow?.postMessage({channel:preparationAudioChannel,suppressed},location.origin);
+}
+function closePreparationGame(restoreLayout=true){
+  const game=preparationGame;
+  if(!game)return;
+  preparationGame=null;
+  clearTimeout(game.timer);
+  byId('preparation-game-frame').replaceChildren();
+  byId('preparation-game').hidden=true;
+  document.body.classList.remove('preparation-active');
+  document.querySelector('main').inert=false;
+  setExistingGameAudio(false);
+  if(restoreLayout){
+    const titleBehind=document.body.classList.contains('title-behind');
+    const titlePlayerName=titleBehind?(currentAccount?.players.find(p=>p.id===lastPlayerId)?.nickname??''):null;
+    notifyDialog({action:'screen',screen:game.form.id==='player-form'?'player':'add-player',full:true,titleBehind,gameOwnsAudio:document.body.classList.contains('in-adventure'),titlePlayerName});
+  }
+}
+async function openPreparationGame(form){
+  const response=await fetch('/version.json?preparation_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'omit',redirect:'error'});
+  if(!response.ok)throw new Error('ゲームの最新版を確認できませんでした。');
+  const manifest=await response.json();
+  if(typeof manifest.version!=='string'||!/^[0-9a-f]{40}$/.test(manifest.version))throw new Error('ゲームの最新版を確認できませんでした。');
+  const frame=document.createElement('iframe'),launch=crypto.randomUUID();
+  frame.title='数のトビラ じゅんびクエスト';frame.referrerPolicy='no-referrer';
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+  frame.hidden=true;
+  frame.src='/?preparation_game='+launch+'&learner_release='+manifest.version;
+  const game={form,frame,launch,ready:false,turn:0,preview:!form.querySelector('[data-prep-preview]').hidden,timer:undefined,current:null};
+  preparationGame=game;
+  document.body.classList.add('preparation-active');
+  document.querySelector('main').inert=true;
+  setExistingGameAudio(true);
+  notifyDialog({action:'screen',screen:'preparation',full:true,titleBehind:false,gameOwnsAudio:true,titlePlayerName:null});
+  byId('preparation-game').hidden=false;
+  byId('preparation-game-loading').hidden=false;
+  byId('preparation-game-frame').replaceChildren(frame);
+  game.timer=setTimeout(()=>{
+    if(preparationGame!==game||game.ready)return;
+    preparationRuns.delete(form);
+    enrollmentStep(form,'method');
+    form.querySelector('[data-preparation-status]').hidden=false;
+    form.querySelector('[data-preparation-message]').textContent='ゲームを ひらけなかったよ。もういちど ためしてね。';
+  },25000);
+}
+function renderPreparation(form,previousCorrect){
+  const game=preparationGame,state=preparationRuns.get(form),card=state?.deck[state.answers.length];
+  if(!card||game?.form!==form)throw new PreparationUnavailable();
+  // Whitelist just what the shared renderer needs, never the grading token.
+  game.current={action:'question',turn:++game.turn,grade:state.grade,preview:game.preview,
+    card:{id:card.id,type:card.type,prompt:card.prompt,question:card.question,choices:card.choices,tokens:card.tokens},
+    ...(typeof previousCorrect==='boolean'?{previousCorrect}:{})};
+  if(game.ready)preparationMessage(game,game.current);
 }
 function prepError(form,error){
   if(error instanceof PreparationUnavailable){
@@ -264,62 +325,47 @@ function prepError(form,error){
     enrollmentStep(form,'method');
     form.querySelector('[data-prep-start]').hidden=true;
     form.querySelector('[data-prep-preview]').hidden=true;
-    form.querySelector('[data-prep-preview-playing]').hidden=true;
     form.querySelector('[data-preparation-status]').hidden=false;
     form.querySelector('[data-preparation-message]').textContent='もんだいを じゅんびちゅうだよ。じぶんで 島を えらんでね。';
-  }else if(form.dataset.enrollmentStep==='method'){
+  }else if(preparationGame?.form===form){
+    preparationMessage(preparationGame,{action:'error',turn:preparationGame.turn,message:'こたえを かくにんできなかったよ。もういちど ためしてね。'});
+  }else{
+    preparationRuns.delete(form);
+    enrollmentStep(form,'method');
     form.querySelector('[data-preparation-status]').hidden=false;
     form.querySelector('[data-preparation-message]').textContent='つながらなかったよ。もういちど ためすか、島を えらんでね。';
-  }else form.querySelector('[data-prep-error]').textContent=error instanceof Error?error.message:'もういちど ためしてね。';
-}
-function prepButton(text,fn,secondary=false){
-  const b=document.createElement('button');b.type='button';b.textContent=text;
-  if(secondary)b.className='secondary';
-  b.addEventListener('click',()=>{if(!busy)fn();});
-  return b;
-}
-function renderPreparation(form){
-  const state=preparationRuns.get(form),card=state?.deck[state.answers.length];
-  if(!card)throw new PreparationUnavailable();
-  const panel=form.querySelector('[data-prep-card]');
-  panel.replaceChildren();
-  form.querySelector('[data-prep-error]').textContent='';
-  form.querySelector('[data-prep-island]').textContent=enrollmentIslandNames[preparationGrades.indexOf(state.grade)];
-  const prompt=document.createElement('p');prompt.className='prep-prompt';prompt.textContent=card.prompt;
-  const question=document.createElement('p');question.className='prep-question';question.textContent=card.question;
-  panel.append(prompt,question);
-  if(card.tokens){
-    const board=document.createElement('div');board.className='prep-counting-board';
-    for(const token of card.tokens){
-      const art=countingTokenArt[token];
-      if(!art)throw new PreparationUnavailable();
-      const b=prepButton(art[0],()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')),true);
-      b.className='prep-token';b.setAttribute('aria-label',art[1]);b.setAttribute('aria-pressed','false');board.append(b);
-    }
-    panel.append(board);
-  }
-  if(card.type==='choice'){
-    const choices=document.createElement('div');choices.className='prep-choices';
-    for(const answer of card.choices)choices.append(prepButton(answer,()=>void answerPreparation(form,answer),true));
-    panel.append(choices);
-  }else{
-    const input=document.createElement('input');input.type='text';input.inputMode='none';input.autocomplete='off';input.maxLength=32;input.className='prep-answer';input.setAttribute('aria-label','こたえ');
-    const keypad=document.createElement('div');keypad.className='prep-keypad';
-    for(const key of ['7','8','9','4','5','6','1','2','3','−','0','.', 'けす']){
-      const b=prepButton(key,()=>{if(key==='けす')input.value=input.value.slice(0,-1);else if(input.value.length<32)input.value+=key==='−'?'-':key;},true);
-      if(key==='けす')b.classList.add('prep-backspace');keypad.append(b);
-    }
-    const submit=()=>{const a=input.value.normalize('NFKC').trim().replaceAll('−','-');if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(a)||!Number.isFinite(Number(a))){form.querySelector('[data-prep-error]').textContent='こたえを 数字で いれてね。';input.focus();return;}void answerPreparation(form,a);};
-    input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();submit();}});
-    panel.append(input,keypad,prepButton('こたえる',submit));
   }
 }
+function stopPreparation(form){
+  preparationRuns.delete(form);enrollmentStep(form,'island');
+}
+function receivePreparationGame(event){
+  const game=preparationGame,data=event.data;
+  if(!game||event.origin!==location.origin||event.source!==game.frame.contentWindow||data?.channel!==preparationGameChannel||data.launch!==game.launch)return false;
+  if(data.action==='ready'){
+    if(!game.ready){
+      game.ready=true;clearTimeout(game.timer);
+      game.frame.hidden=false;byId('preparation-game-loading').hidden=true;
+      if(game.current)preparationMessage(game,game.current);
+    }
+  }else if(game.ready&&!busy&&learnerSignedIn()&&game.form.dataset.enrollmentStep==='quest'&&data.turn===game.turn){
+    if(data.action==='stop')stopPreparation(game.form);
+    else if(data.action==='answer'){
+      if(data.answer===null||(typeof data.answer==='string'&&data.answer.length<=250))void answerPreparation(game.form,data.answer);
+      else preparationMessage(game,{action:'error',turn:game.turn,message:'こたえを たしかめてね。'});
+    }
+  }
+  return true;
+}
+byId('cancel-preparation-load').addEventListener('click',()=>{
+  if(!busy&&preparationGame)stopPreparation(preparationGame.form);
+});
 async function startPreparation(form){
   await run(async()=>{
     try{
       const deck=await loadPreparationDeck(preparationGrades[0]);
       preparationRuns.set(form,{grade:preparationGrades[0],deck,answers:[]});
-      enrollmentStep(form,'quest');renderPreparation(form);
+      enrollmentStep(form,'quest');await openPreparationGame(form);renderPreparation(form);
     }catch(error){prepError(form,error);}
   });
 }
@@ -340,14 +386,13 @@ async function answerPreparation(form,answer){
         const index=preparationGrades.indexOf(next.grade);
         form.querySelector('[data-prep-recommended]').textContent=enrollmentIslandNames[index];
         form.querySelector('[data-prep-recommended-grade]').textContent=grades[index][1];
-        form.querySelector('[data-prep-card]').replaceChildren();
         enrollmentStep(form,'recommend');return;
       }
       if(next.kind==='next-grade'){
         const deck=await loadPreparationDeck(next.grade);
         preparationRuns.set(form,{grade:next.grade,deck,answers:[]});
       }else preparationRuns.set(form,{...state,answers});
-      renderPreparation(form);
+      renderPreparation(form,answer===null?undefined:correct);
     }catch(error){prepError(form,error);}
   });
 }
@@ -370,16 +415,11 @@ for(const form of enrollmentForms){
       const name=form.elements.namedItem('nickname');name.value=name.value.trim();
       if(!name.reportValidity()||!form.elements.namedItem('grade').reportValidity())return;
     }
-    if(step!=='confirm'&&step!=='quest'){preparationRuns.delete(form);form.querySelector('[data-prep-card]').replaceChildren();}
+    if(step!=='confirm'&&step!=='quest')preparationRuns.delete(form);
     enrollmentStep(form,step);
     if(form.dataset.enrollmentStep==='method')void run(()=>checkPreparation(form));
   });
   form.querySelector('[data-prep-start]').addEventListener('click',()=>{if(!busy&&form.dataset.enrollmentStep==='method')void startPreparation(form);});
-  form.querySelector('[data-prep-pass]').addEventListener('click',()=>void answerPreparation(form,null));
-  form.querySelector('[data-prep-stop]').addEventListener('click',()=>{
-    if(busy)return;
-    preparationRuns.delete(form);form.querySelector('[data-prep-card]').replaceChildren();enrollmentStep(form,'island');
-  });
   form.querySelector('[data-prep-use]').addEventListener('click',()=>{
     if(busy||form.dataset.enrollmentStep!=='recommend')return;
     const recommended=preparationRuns.get(form)?.recommended;
@@ -826,6 +866,7 @@ if(embeddedDialog){
   }
 }
 window.addEventListener('message',async event=>{
+  if(receivePreparationGame(event))return;
   if(embeddedDialog&&event.origin===location.origin&&event.source===window.parent&&event.data?.channel===dialogChannel&&event.data.action==='close'){
     closeEmbeddedDialog();return;
   }

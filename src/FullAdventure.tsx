@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { worldGrades, worldIslands, type WorldGrade, type WorldStage } from './domain/worldCatalog';
@@ -37,7 +37,8 @@ import VersionNotice from './components/VersionNotice';
 import { CompanionMoment } from './components/AdventureCompanion';
 import { MagicMeter, ComboBadge, SparkleBurst } from './components/AdventureJuice';
 import { playSound, unlockSound, soundEnabled, setSoundEnabled, soundVolume, setSoundVolume } from './domain/gameSound';
-import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume, setMusicScene, unlockMusic, refreshMusicVisibility } from './domain/gameMusic';
+import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume, setMusicScene, unlockMusic, refreshMusicVisibility, setAccountAudioSuppressed } from './domain/gameMusic';
+import { preparationGameChannel,preparationAudioChannel,preparationLaunch,readPreparationPresentation,type PreparationPresentation } from './domain/preparationGameBridge';
 import { CorrectSpark } from './components/AdventureEffects';
 import CalculationMemo from './components/CalculationMemo';
 import HandwritingAnswer from './components/HandwritingAnswer';
@@ -89,20 +90,23 @@ type Round = {
 
 type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: boolean; detailed: boolean; onClose: () => void };
 
-function AdventureWorld({ review }: { review?: ReviewPreview }) {
-  const [learnerStart] = useState(()=>!review && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.location.pathname==='/' ? learnerTrialStart(window.location.search,process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1') : undefined);
+type PreparationPlay = PreparationPresentation & {
+  round:Round;pending:boolean;error:string;onAnswer:(answer:string|null)=>void;onStop:()=>void;
+};
+function AdventureWorld({ review,preparation }: { review?: ReviewPreview;preparation?:PreparationPlay }) {
+  const [learnerStart] = useState(()=>!review && !preparation && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.location.pathname==='/' ? learnerTrialStart(window.location.search,process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1') : undefined);
   const accountProgress=Boolean(learnerStart && typeof window!=='undefined' && window.parent!==window);
-  const invalidLearnerFrame=!review && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
+  const invalidLearnerFrame=!review && !preparation && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
     (!learnerStart || (new URLSearchParams(window.location.search).has('learner_release') && new URLSearchParams(window.location.search).get('learner_release')!==process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA));
   const uiPreview = publicPreview || Boolean(learnerStart);
-  const isolated = uiPreview || Boolean(review);
+  const isolated = uiPreview || Boolean(review) || Boolean(preparation);
   const [progress, setProgress] = useState<Progress | undefined>(isolated && !accountProgress && !invalidLearnerFrame ? emptyProgress : undefined);
   const [loadError, setLoadError] = useState(invalidLearnerFrame);
   const [soundOn, setSoundOn] = useState(soundEnabled);
   const [soundLevel, setSoundLevel] = useState(soundVolume);
   const [musicOn, setMusicOn] = useState(musicEnabled);
   const [musicLevel, setMusicLevel] = useState(musicVolume);
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>(preparation?'island':'home');
   const [trialRound, setTrialRound] = useState(false);
   const [playMode, setPlayMode] = useState<PlayMode>(isolated ? 'test' : 'normal');
   const [access, setAccess] = useState<Entitlement>(freeAccess);
@@ -115,18 +119,21 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   const testing = playMode === 'test';
   const gameOrigin=isolated ? undefined : liveOrigin();
   const [grade, setGrade] = useState<WorldGrade>(learnerStart?.grade??worldGrades[0]);
-  const [round, setRound] = useState<Round | undefined>(() => review ? {
+  const [normalRound, setRound] = useState<Round | undefined>(() => review ? {
     stage:review.stage, problems:review.questions, index:0, correct:0,
     results:[], dialogueOffset:0, usedHint:false, hintLevel:0,
   } : undefined);
+  const round=preparation?.round??normalRound;
   const [learning, setLearning] = useState<Learning>();
   const [lessonError, setLessonError] = useState('');
   const lessonWrite = useRef(false);
   const [studyError,setStudyError] = useState('');
   const [answer, setAnswer] = useState('');
   const [mode, setMode] = useState<AnswerMode>('keyboard');
-  const [message, setMessage] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [localMessage, setMessage] = useState('');
+  const [normalSaving, setSaving] = useState(false);
+  const message=preparation?.error||localMessage;
+  const saving=normalSaving||Boolean(preparation?.pending);
   const [drawing, setDrawing] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const blockRef = useRef(false);
@@ -140,10 +147,10 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
   const viewport = useWindowDimensions().width;
   const wide = !review?.phone && viewport > 800;
-  const activity=useGuestActivity(!review && !learnerStart && !__DEV__);
+  const activity=useGuestActivity(!review && !preparation && !learnerStart && !__DEV__);
   const activityRound=useRef<{id:string;complete:boolean}|undefined>(undefined);
   useEffect(()=>{
-    if(!round){activityRound.current=undefined;return;}
+    if(preparation||!round){activityRound.current=undefined;return;}
     const id=round.checkpoint?.id??round.stage.id;
     if(activityRound.current?.id!==id){
       activityRound.current={id,complete:false};
@@ -172,6 +179,17 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
     };
   }, [review]);
 
+  // Only the actual account parent can suspend the mounted, regular game
+  // while the preparation frame temporarily owns the viewport and music.
+  useEffect(()=>{
+    if(!accountProgress||typeof window==='undefined')return;
+    const receive=(event:MessageEvent)=>{
+      if(event.origin!==window.location.origin||event.source!==window.parent||event.data?.channel!==preparationAudioChannel||typeof event.data.suppressed!=='boolean')return;
+      setAccountAudioSuppressed(event.data.suppressed);
+    };
+    window.addEventListener('message',receive);
+    return ()=>{window.removeEventListener('message',receive);};
+  },[accountProgress]);
   const musicScene = round || screen === 'lesson' ? 'study' : screen === 'home' ? 'title' : screen === 'admin' ? undefined : 'world';
   useEffect(() => {
     if (!review) setMusicScene(musicScene);
@@ -232,6 +250,9 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
     blockHandwriting(false);
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
+  useLayoutEffect(()=>{
+    if(preparation)resetAnswer();
+  },[preparation?.turn]);
   function openLesson(lesson: UnitLesson, target?: WorldStage) {
     if (!progress || lessonWrite.current || starting.current || submitting.current) return;
     const saved = progress.lessons?.[lesson.id];
@@ -428,7 +449,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   const bankQuestion = question && isBankQuestion(question) ? question : undefined;
   const canReadWorkedSolution = review ? review.detailed : uiPreview || canAccessFeature(access, 'workedSolutions');
   const liveCard=round?.live?.round.questions[round.index];
-  const diagram=bankQuestion?.diagram ?? liveCard?.diagram;
+  const diagram=preparation?.diagram ?? bankQuestion?.diagram ?? liveCard?.diagram;
   const preschoolStage=Boolean(round?.stage.gradeId==='preschool' && (preschoolGuideTitles[round.stage.id] || uiPreview));
   const countingGuide=Boolean(preschoolStage && diagram?.kind==='countingBoard' && diagram.guide);
   const numeralGuide=Boolean(preschoolStage && bankQuestion?.preschoolNumberActivity);
@@ -454,12 +475,12 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
   // whether it is laid out vertically or left-to-right.
   const spatialPictureChoices=Boolean(diagram?.kind==='countingBoard' &&
     (diagram.arrangement==='vertical-position' || diagram.arrangement==='position-row'));
-  const hints = liveCard ? round?.liveHints ?? [] : bankQuestion?.hints ?? question?.guidedHints ?? (question ? [question.hint] : []);
-  const handwritingAllowed = question?.type === 'number' && (Boolean(liveCard) || Number.isInteger(Number(question.answer)) && Number(question.answer) >= 0);
+  const hints = preparation ? [] : liveCard ? round?.liveHints ?? [] : bankQuestion?.hints ?? question?.guidedHints ?? (question ? [question.hint] : []);
+  const handwritingAllowed = question?.type === 'number' && (Boolean(preparation) || Boolean(liveCard) || Number.isInteger(Number(question.answer)) && Number(question.answer) >= 0);
   const shownMode: AnswerMode = mode === 'handwriting' && !handwritingAllowed ? 'panel' : mode;
 
   async function showHint() {
-    if (!round || !question || round.feedback || submitting.current) return;
+    if (preparation || !round || !question || round.feedback || submitting.current) return;
     if (!review) playSound('tap');
     if (!round.live) {
       setRound({...round,hintLevel:round.hintLevel+1,usedHint:true});
@@ -490,6 +511,8 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
       return;
     }
 
+    // Preparation never enters local grading, normal progress or rewards.
+    if(preparation){preparation.onAnswer(submittedAnswer);return;}
     const now = new Date().toISOString();
     submitting.current = true;
     setSaving(true);
@@ -583,6 +606,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
 
   function goToIsland() {
     if (starting.current || submitting.current || lessonWrite.current) return;
+    if(preparation){if(!saving)preparation.onStop();return;}
     if (review) { review.onClose(); return; }
     if (trialRound) {
       resetAnswer();setRound(undefined);setTrialRound(false);setStartError('');setScreen(learnerStart?'island':'home');return;
@@ -711,7 +735,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel]}>
               <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack]}>
-                <Text style={styles.backText}>{review ? '‹ 審査に戻る' : trialRound ? (learnerStart?'‹ 島のマップへ':'‹ タイトルへ') : '‹ '+grade.island+'のマップへ'}</Text>
+                <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review ? '‹ 審査に戻る' : trialRound ? (learnerStart?'‹ 島のマップへ':'‹ タイトルへ') : '‹ '+grade.island+'のマップへ'}</Text>
               </Pressable>
               {round.complete ? (
                 <View style={styles.finish}>
@@ -740,18 +764,19 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                 <View style={[styles.questionFlow,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
                   <View style={[styles.questionPanel,styles.compactQuestionPanel,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
-                      <Text style={styles.stageTitle}>{round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)}</Text>
-                      <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>
+                      <Text style={styles.stageTitle}>{preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)}</Text>
+                      {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
+                      {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                     </View>
-                    <Text style={styles.stageCategory}>{round.checkpoint
+                    <Text style={styles.stageCategory}>{preparation?preparation.island:round.checkpoint
                       ? '学習範囲：直前の冒険5ステージ'
                       : '単元・カテゴリ：'+(uiPreview && gradeOnePreviewStageInfo(round.stage)?.unit ||
                           stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))}</Text>
-                    <MagicMeter results={round.results} total={round.problems.length} dense/>
+                    {!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
                     <CompanionMoment compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>
-                    {!countingGuide && <Text style={styles.difficulty}>{round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][bankQuestion.difficulty - 1]
+                    {!preparation && !countingGuide && <Text style={styles.difficulty}>{round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][bankQuestion.difficulty - 1]
                       : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう'}</Text>}
                     {preschoolStage && bankQuestion?.preschoolTwoRules && !round.feedback && (
                       <View testID="preschool-two-rule-conditions" style={styles.preschoolRulesPanel}>
@@ -787,7 +812,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                     {question.figure && <StudyFigureView figure={question.figure}/>}
                     {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                     {diagram && !round.feedback && (
-                      <QuestionDiagram diagram={diagram} phase={round.hintLevel ? 'hint' : 'question'} />
+                      <QuestionDiagram key={question.id} diagram={diagram} phase={round.hintLevel ? 'hint' : 'question'} />
                     )}
                     <MathText style={styles.prompt} value={question.prompt}/>
                     {traceActivity && bankQuestion?.preschoolTrace && <PreschoolTracePad key={question.id}
@@ -1098,6 +1123,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                   </View>}
                 </View>
               )}
+              {preparation&&<GameButton label="このもんだいを パスする" secondary disabled={saving||drawing} onPress={()=>preparation.onAnswer(null)}/>}
             </View>
           )}
         </View>
@@ -1114,7 +1140,7 @@ function AdventureWorld({ review }: { review?: ReviewPreview }) {
                 <GameButton gold label={round.index+1===round.problems.length?'けっかを みる':'つぎの もんだいへ'} onPress={advance}/>
               </View>
             </> : <View style={styles.dockButton}>
-              {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton label={saving?'きろくしているよ…':'こたえあわせ'} onPress={()=>void submit()}
+              {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton label={saving?(preparation?'かくにんしているよ…':'きろくしているよ…'):'こたえあわせ'} onPress={()=>void submit()}
                 disabled={saving||(traceActivity&&answer!=='できた')||(shownMode==='handwriting'&&(blocked||drawing))}/>}
             </View>}
           </View>
@@ -1132,8 +1158,50 @@ function GameButton({label,onPress,disabled=false,secondary=false,gold=false}: {
     <Text style={[styles.buttonText,(gold||secondary)&&styles.buttonTextDark]}>{label}</Text>
   </Pressable>;
 }
+// The preparation frame is a presentation-only adapter of the actual game.
+// No Auth session, answers, tokens or progress are passed into it.
+function preparationFrameLaunch(){
+  try{
+    if(typeof window==='undefined'||window.parent===window||window.location.origin!=='https://game.kazu-no-tobira.com'||window.location.pathname!=='/'||process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH!=='1')return;
+    const p=window.parent.location;
+    const accountParent=p.origin===window.location.origin&&/^\/account\/(?:[0-9a-f]{40}\/)?(?:index\.html)?$/.test(p.pathname);
+    return preparationLaunch(window.location.search,process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA,accountParent);
+  }catch{return undefined;}
+}
+function PreparationGame({launch}:{launch:string}){
+  const [presentation,setPresentation]=useState<(PreparationPresentation&{round:Round})>();
+  const [pending,setPending]=useState(false);
+  const [error,setError]=useState('');
+  const currentTurn=useRef(0),waiting=useRef(false);
+  useEffect(()=>{
+    const receive=(event:MessageEvent)=>{
+      const data=event.data;
+      if(event.origin!==window.location.origin||event.source!==window.parent||data?.channel!==preparationGameChannel||data.launch!==launch)return;
+      if(data.action==='question'){
+        const next=readPreparationPresentation(data);
+        if(!next||next.turn<=currentTurn.current)return;
+        currentTurn.current=next.turn;waiting.current=false;setPending(false);setError('');
+        if(typeof next.previousCorrect==='boolean')playSound(next.previousCorrect?'correct':'incorrect');
+        setPresentation({...next,round:{stage:next.stage,problems:[next.question],index:0,correct:0,results:[],dialogueOffset:next.turn,usedHint:false,hintLevel:0}});
+      }else if(data.action==='error'&&data.turn===currentTurn.current&&typeof data.message==='string'){
+        waiting.current=false;setPending(false);setError(data.message);
+      }
+    };
+    window.addEventListener('message',receive);
+    window.parent.postMessage({channel:preparationGameChannel,launch,action:'ready'},window.location.origin);
+    return ()=>window.removeEventListener('message',receive);
+  },[launch]);
+  function send(action:'answer'|'stop',answer?:string|null){
+    if(!presentation||waiting.current)return;
+    waiting.current=true;setPending(true);setError('');
+    window.parent.postMessage({channel:preparationGameChannel,launch,turn:currentTurn.current,action,...(action==='answer'?{answer}:{})},window.location.origin);
+  }
+  return presentation?<AdventureWorld preparation={{...presentation,pending,error,onAnswer:answer=>send('answer',answer),onStop:()=>send('stop')}}/>:
+    <SafeAreaView style={styles.safe}><Text style={styles.loading}>もんだいを よみこんでいるよ…</Text></SafeAreaView>;
+}
 export default function FullAdventure() {
-  return <SafeAreaProvider><AdventureWorld/></SafeAreaProvider>;
+  const [launch]=useState(preparationFrameLaunch);
+  return <SafeAreaProvider>{launch?<PreparationGame launch={launch}/>:<AdventureWorld/>}</SafeAreaProvider>;
 }
 
 export function ReviewQuestionPreview(props: ReviewPreview) {
