@@ -110,3 +110,5 @@ body.in-dialog.in-adventure .adventure-toolbar,body.in-dialog.in-adventure .adve
 #edit-player-error:empty,#parent-player-status:empty{display:none}
 #edit-player-error:not(:empty){color:#ffaaaa;font-weight:600}
 #parent-player-status:not(:empty){color:#cce9be;font-weight:600}
+
+.fixed-start-grade{margin:0 0 16px}.fixed-start-grade #edit-start-grade{margin:6px 0;color:#fff0d1}.fixed-start-grade #edit-start-note{margin-bottom:0}

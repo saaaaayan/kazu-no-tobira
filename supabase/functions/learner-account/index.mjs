@@ -140,7 +140,7 @@ Deno.serve(async req=>{
     if(['add-player','update-player'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
     if(['first-player','add-player','update-player'].includes(data?.action)){
       if(!identity.recent&&data.action==='first-player')return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
-      if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))return json(400,{error:'名前と学年を確認してください。'});
+      if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||(data.action!=='update-player'&&(typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
     if(['load-progress','save-progress','update-player'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
     if(data?.action==='save-progress'&&(
@@ -191,7 +191,13 @@ Deno.serve(async req=>{
         // Recheck the grant after acquiring the account lock. Never replace the
         // player or touch stage_progress; the existing UUID and slot stay fixed.
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
-        const updated=await c.query('update learner_accounts.players set nickname=$3,grade=$4,start_grade=$5 where user_id=$1 and id=$2 returning id',[identity.id,data.player_id,data.nickname,data.grade,data.start_grade]);
+        // Old clients may still send start_grade; accept it only if unchanged.
+        if(Object.hasOwn(data,'start_grade')){
+          const own=await c.query('select start_grade from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+          if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
+          if(data.start_grade!==own.rows[0].start_grade)return {status:400,body:{error:'開始学年は変更できません。'}};
+        }
+        const updated=await c.query('update learner_accounts.players set nickname=$3,grade=$4 where user_id=$1 and id=$2 returning id',[identity.id,data.player_id,data.nickname,data.grade]);
         if(!updated.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
       }
       const players=(await c.query('select id,slot,nickname,grade,start_grade,created_at from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;

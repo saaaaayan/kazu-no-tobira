@@ -165,9 +165,9 @@ const grades=[['preschool','幼児'],...Array.from({length:6},(_,i)=>['e'+(i+1),
 for(const form of [byId('player-form'),byId('add-player-form'),byId('edit-player-form')]){
 const gradeField=form.querySelector('[name=grade]');
 const startField=form.querySelector('[name=start_grade]');
-for(const [key,label] of grades){gradeField.add(new Option(label,key));startField.add(new Option(label,key));}
+for(const [key,label] of grades){gradeField.add(new Option(label,key));if(startField)startField.add(new Option(label,key));}
 gradeField.add(new Option('成人','adult'));gradeField.add(new Option('その他','other'));
-if(form.id!=='edit-player-form')gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
+if(startField)gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
 }
 function profileNeedsReload(player){
   return Boolean(player&&launchedProfile&&player.id===launchedProfile.id&&(player.nickname!==launchedProfile.nickname||player.start_grade!==launchedProfile.start_grade));
@@ -316,7 +316,7 @@ function openEditPlayer(id){
   const form=byId('edit-player-form');
   form.elements.namedItem('nickname').value=player.nickname;
   form.elements.namedItem('grade').value=player.grade;
-  form.elements.namedItem('start_grade').value=player.start_grade;
+  byId('edit-start-grade').textContent=grades.find(([key])=>key===player.start_grade)?.[1]??'未設定';
   editPlayerId=id;
   show('edit-player');
 }
@@ -331,7 +331,7 @@ bind('edit-player-form',async fields=>{
   if(!id||!currentAccount.players.some(p=>p.id===id))throw new Error('プレイヤーを確認できません。');
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
-  const values={nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))};
+  const values={nickname,grade:String(fields.get('grade'))};
   try{
     const result=await updateLearnerPlayer(id,values,parentGrant);
     currentAccount=result;renderParent(result);editPlayerId=null;
@@ -341,11 +341,11 @@ bind('edit-player-form',async fields=>{
   }catch(error){
     if(!learnerSignedIn()){show('login');throw error;}
     // A response can be lost after a committed write. Read back before another
-    // attempt, including when the active player's starting grade changed.
+    // attempt, without changing the adventure starting grade.
     try{currentAccount=await initializeLearner();renderParent(currentAccount);}
     catch{throw new Error('変更結果を確認できませんでした。通信を確認して保護者メニューを開き直してください。');}
     const saved=currentAccount.players.find(p=>p.id===id);
-    if(saved&&saved.nickname===values.nickname&&saved.grade===values.grade&&saved.start_grade===values.start_grade){
+    if(saved&&saved.nickname===values.nickname&&saved.grade===values.grade){
       editPlayerId=null;show('parent-menu');
       if(!byId('parent-menu').hidden)byId('parent-player-status').textContent='プレイヤー情報を変更しました。';
       return;
