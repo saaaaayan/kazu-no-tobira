@@ -304,10 +304,10 @@ export async function firstLearnerPlayer(player:NewLearnerPlayer,parentGrant?:st
   return (await request('/functions/v1/learner-account',{action:'first-player',...player,...(parentGrant?{parent_grant:parentGrant}:{})},true)).json();
 }
 export type PreparationCard={id:string;type:'number'|'choice';prompt:string;question:string;choices?:string[];tokens?:string[];question_token:string};
-export async function preparationReady():Promise<boolean>{
+export async function preparationReady():Promise<{available:boolean;preview:boolean}>{
   requireLogin();
   const result=await(await request('/functions/v1/learner-account',{action:'preparation-ready'},true)).json();
-  return result.available===true;
+  return {available:result.available===true,preview:result.preview===true};
 }
 export async function loadPreparationDeck(grade:string):Promise<PreparationCard[]>{
   requireLogin();

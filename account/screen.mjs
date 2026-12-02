@@ -237,6 +237,8 @@ function resetEnrollment(form){
   form.querySelector('[data-prep-recommended]').textContent='';
   form.querySelector('[data-prep-recommended-grade]').textContent='';
   form.querySelector('[data-prep-start]').hidden=true;
+  form.querySelector('[data-prep-preview]').hidden=true;
+  form.querySelector('[data-prep-preview-playing]').hidden=true;
   form.querySelector('[data-preparation-status]').hidden=false;
   form.querySelector('[data-preparation-message]').textContent='ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。';
   form.reset();
@@ -245,10 +247,12 @@ function resetEnrollment(form){
 }
 async function checkPreparation(form){
   const start=form.querySelector('[data-prep-start]'),status=form.querySelector('[data-preparation-status]'),message=form.querySelector('[data-preparation-message]');
-  start.hidden=true;status.hidden=false;message.textContent='もんだいを たしかめています…';
+  const previewLabel=form.querySelector('[data-prep-preview]'),playingLabel=form.querySelector('[data-prep-preview-playing]');
+  start.hidden=true;status.hidden=false;previewLabel.hidden=true;playingLabel.hidden=true;message.textContent='もんだいを たしかめています…';
   try{
-    const available=await preparationReady();
+    const {available,preview}=await preparationReady();
     start.hidden=!available;status.hidden=available;
+    previewLabel.hidden=!(available&&preview);playingLabel.hidden=!(available&&preview);
     message.textContent='ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。';
   }catch{
     message.textContent='いまは クエストを はじめられないよ。じぶんで 島を えらべるよ。';
@@ -259,6 +263,8 @@ function prepError(form,error){
     preparationRuns.delete(form);
     enrollmentStep(form,'method');
     form.querySelector('[data-prep-start]').hidden=true;
+    form.querySelector('[data-prep-preview]').hidden=true;
+    form.querySelector('[data-prep-preview-playing]').hidden=true;
     form.querySelector('[data-preparation-status]').hidden=false;
     form.querySelector('[data-preparation-message]').textContent='もんだいを じゅんびちゅうだよ。じぶんで 島を えらんでね。';
   }else if(form.dataset.enrollmentStep==='method'){
