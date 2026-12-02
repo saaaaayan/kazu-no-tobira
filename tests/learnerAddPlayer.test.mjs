@@ -151,7 +151,7 @@ test('profile editor is guardian-only and keeps the start grade independent of t
  const edit=html.split('<form id="edit-player-form">')[1].split('</form>')[0];
  assert.doesNotMatch(edit,/name="start_grade"/);assert.match(edit,/id="edit-start-grade"/);assert.match(edit,/select name="grade"/);
  assert.match(screen,/function openEditPlayer\(id\)[\s\S]*?if\(!hasParentGrant\(\)\)/);
- assert.match(screen,/if\(startField\)gradeField.addEventListener/);
+ assert.match(screen,/const enrollmentForms=\[byId\('player-form'\),byId\('add-player-form'\)\]/);
  assert.match(screen,/if\(profileNeedsReload\(player\)\)void run\(\(\)=>launchPlayer\(player\)\)/);
  assert.match(client,/action:'update-player',nickname:player.nickname,\.\.\.\(player.grade===undefined\?\{\}:\{grade:player.grade\}\),player_id:id,parent_grant:parentGrant/);
  const migration=read('supabase/migrations/20261202082010_learner_player_profile_update.sql');

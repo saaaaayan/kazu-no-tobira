@@ -132,3 +132,23 @@ body.in-dialog.in-adventure .adventure-toolbar,body.in-dialog.in-adventure .adve
 .pin-digit-field:has(input:disabled){opacity:.65}
 #pin-entry-checking{display:none;color:#dfc584;text-align:center;font-weight:600}
 body.account-busy #pin-entry:not([hidden]) #pin-entry-checking{display:block}
+
+/* First adventure: the same three-step enrollment UI for first and added players. */
+[data-enrollment-step] [data-step][hidden]{display:none}
+.enrollment-progress{color:#dfc584;font-size:.88rem;border-bottom:1px solid #ad915655;padding-bottom:10px;margin-bottom:16px}
+.enrollment-heading{color:#f4d99c;font-size:1.25rem;line-height:1.4;margin:0 0 12px}
+.enrollment-preparing{border:1px solid #7c8b99;border-radius:10px;padding:14px;margin:0 0 12px;color:#c1cbd6;background:#14283e}
+.enrollment-preparing p{font-size:.88rem;margin:8px 0 0}
+.enrollment-islands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.enrollment-island{display:flex;align-items:center;gap:8px;min-height:68px;padding:10px;margin:0!important;border:1px solid #ad9156;border-radius:9px;background:#172f4d;cursor:pointer;overflow-wrap:anywhere}
+.enrollment-island input{width:18px;height:18px;margin:0;flex-shrink:0;accent-color:#f3d184}
+.enrollment-island span{min-width:0;display:block;font-size:.87rem;font-weight:500}
+.enrollment-island strong{display:block;font-size:.95rem;color:#f4d99c}
+.enrollment-island:has(input:checked){border:2px solid #f3d184;background:#30435b;padding:9px}
+.enrollment-island:focus-within{outline:2px solid #f3d184;outline-offset:1px}
+.enrollment-summary{margin:0 0 16px;padding:12px;border:1px solid #ad9156;border-radius:10px;background:#172f4d}
+.enrollment-summary dt{color:#dfc584;font-size:.85rem}
+.enrollment-summary dd{margin:0 0 10px;font-weight:700;overflow-wrap:anywhere}
+.enrollment-summary dd:last-child{margin-bottom:0}
+.enrollment-error:empty{display:none}.enrollment-error{color:#ffaaaa}
+@media(max-width:350px){.enrollment-islands{grid-template-columns:1fr}}
