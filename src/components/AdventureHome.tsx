@@ -62,6 +62,8 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
   const [playerName,setPlayerName]=useState('');
+  // Only the authenticated account dialog can supply a title name before PIN entry.
+  const [titleAccountName,setTitleAccountName]=useState<string|null>(null);
   const accountDialog=useRef<(()=>void)|null>(null);
   useEffect(()=>{
     if(!signedIn)return;
@@ -84,7 +86,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
     if(accountEnabled&&!signedIn){
       try{
         if(window.localStorage.getItem('kazu.learner.login.v1')){
-          accountDialog.current=openLearnerAccountDialog(false);
+          accountDialog.current=openLearnerAccountDialog(false,setTitleAccountName);
         }
       }catch{/* Browser storage is unavailable. Normal login remains possible. */}
     }
@@ -94,7 +96,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
     playSound('tap');
     closePanel();
     accountDialog.current?.();
-    accountDialog.current=openLearnerAccountDialog(register);
+    accountDialog.current=openLearnerAccountDialog(register,setTitleAccountName);
   }
   function selectPlayers(){
     if(signedIn){
@@ -152,18 +154,18 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
 
   return (
     <View style={[styles.hero, compact && styles.portraitHero]}>
-      {accountEnabled && !signedIn && <View style={styles.accountBar} testID="title-account-entry">
+      {accountEnabled && !signedIn && titleAccountName===null && <View style={styles.accountBar} testID="title-account-entry">
         <Text style={styles.accountCaption}>ゲストプレイ中</Text>
         <View style={styles.accountActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="ログイン" onPress={()=>openAccount()} style={styles.accountButton}><Text style={styles.accountLabel}>ログイン</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="新規ユーザー登録" onPress={()=>openAccount(true)} style={[styles.accountButton,styles.accountPrimary]}><Text style={styles.accountPrimaryLabel}>無料ユーザー登録</Text></Pressable>
         </View>
       </View>}
-      {signedIn && <View style={styles.accountBar} testID="title-player-entry">
-        <Text style={[styles.accountCaption,styles.playerCaption]}>{playerName ? playerName+' の ぼうけん' : 'ぼうけん'}</Text>
+      {(signedIn || titleAccountName!==null) && <View style={styles.accountBar} testID="title-player-entry">
+        <Text style={[styles.accountCaption,styles.playerCaption]}>{signedIn?(playerName ? playerName+' の ぼうけん' : 'ぼうけん'):(titleAccountName?titleAccountName+' の ぼうけん':'プレイヤーを えらんでね')}</Text>
         <View style={styles.accountActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel="保護者メニュー" onPress={()=>{playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={styles.accountButton}><Text style={styles.accountLabel}>保護者メニュー</Text></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" onPress={signOut} style={styles.accountButton}><Text style={styles.accountLabel}>ログアウト</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="保護者メニュー" disabled={!signedIn} onPress={()=>{if(!signedIn)return;playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={styles.accountButton}><Text style={styles.accountLabel}>保護者メニュー</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" disabled={!signedIn} onPress={signOut} style={styles.accountButton}><Text style={styles.accountLabel}>ログアウト</Text></Pressable>
         </View>
       </View>}
       <View style={styles.illustrationFrame} onLayout={event=>setArtWidth(event.nativeEvent.layout.width)}>
