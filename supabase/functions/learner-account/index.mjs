@@ -122,7 +122,7 @@ function publicPlayer(p){
 // the question tokens can create players, set start_grade or write progress.
 const preparationStages=learnerGradeOrder.map(grade=>learnerStageIds(grade)[0]);
 const preparationTokens=new Set(['bear','dot','triangle','square','star','heart','cat','dog','rabbit','chick','frog','fish','turtle','butterfly','ladybug','bird','flower','clover','apple','strawberry','banana','grape','cherry','orange','cookie','donut','candy','car','train','plane','rocket','balloon','gift','moon']);
-const preparationSelect="select q.id,q.stage_id,q.fingerprint,q.exact,v.payload from question_catalog.questions q join question_catalog.versions v on v.fingerprint=q.fingerprint where q.active and q.status='ready' and q.stage_id=any($1::text[])";
+const preparationSelect="select q.id,q.stage_id,q.fingerprint,q.exact,v.payload from question_catalog.questions q join question_catalog.versions v on v.fingerprint=q.fingerprint where q.active and (q.status='ready' or ($2::boolean and q.status in ('unreviewed','verified'))) and q.stage_id=any($1::text[])";
 const prepText=(v,max=1000)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const normalizePreparationNumber=v=>v.normalize('NFKC').trim().replaceAll('−','-');
 const validPreparationNumber=v=>typeof v==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalizePreparationNumber(v))&&Number.isFinite(Number(normalizePreparationNumber(v)));
@@ -150,10 +150,11 @@ function preparationGradeAnswer(q,answer){
   if(!validPreparationNumber(answer))return null;
   return Math.abs(Number(normalizePreparationNumber(answer))-Number(q.answer))<0.000001;
 }
-async function preparationDecks(c){
-  // RLS independently limits the role to active, ready stage-01 versions.
+async function preparationDecks(c,preview){
+  // RLS independently restricts ordinary accounts to ready stage-01 versions.
+  // Only the server-assigned test membership can see unreviewed/verified drafts.
   // Random ordering followed by exact-content/fingerprint deduplication.
-  const {rows}=await c.query(preparationSelect+' order by random()',[preparationStages]);
+  const {rows}=await c.query(preparationSelect+' order by random()',[preparationStages,preview]);
   const decks=new Map(preparationStages.map(stage=>[stage,[]]));
   for(const row of rows){
     const deck=decks.get(row.stage_id);
@@ -166,25 +167,31 @@ function preparationTokenMessage(identity,row){
   return new TextEncoder().encode(JSON.stringify(['preparation-question-v1',identity.id,identity.session,row.id,row.fingerprint]));
 }
 async function preparationCard(identity,row){
-  return {...preparationPayload(row),question_token:hex(await crypto.subtle.sign('HMAC',await parentKey('preparation-question-v1'),preparationTokenMessage(identity,row)))};
+  const card=preparationPayload(row);
+  // Shuffle only the presentation copy; the answer is still checked by value.
+  if(card.choices){
+    card.choices=[...card.choices];
+    for(let i=card.choices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[card.choices[i],card.choices[j]]=[card.choices[j],card.choices[i]];}
+  }
+  return {...card,question_token:hex(await crypto.subtle.sign('HMAC',await parentKey('preparation-question-v1'),preparationTokenMessage(identity,row)))};
 }
 const preparationUnavailable=()=>({status:409,body:{code:'preparation_unavailable',error:'準備クエストの問題を準備中です。'}});
-async function preparationRequest(c,identity,data){
+async function preparationRequest(c,identity,data,preview){
   if(data.action==='preparation-answer'){
     if(!prepText(data.question_id,250)||typeof data.question_token!=='string'||!/^[0-9a-f]{64}$/.test(data.question_token)||typeof data.answer!=='string'||data.answer.length>250)return {status:400,body:{error:'こたえを たしかめてね。'}};
-    const row=(await c.query(preparationSelect+' and q.id=$2',[preparationStages,data.question_id])).rows[0];
+    const row=(await c.query(preparationSelect+' and q.id=$3',[preparationStages,preview,data.question_id])).rows[0];
     if(!row||!preparationPayload(row)||!await crypto.subtle.verify('HMAC',await parentKey('preparation-question-v1'),signatureBytes(data.question_token),preparationTokenMessage(identity,row)))return preparationUnavailable();
     const correct=preparationGradeAnswer(row.payload,data.answer);
     if(correct===null)return {status:400,body:{code:'preparation_invalid_answer',error:'こたえの かきかたを たしかめてね。'}};
     return {status:200,body:{correct}};
   }
   if(data.action==='preparation-start'&&!learnerGradeOrder.includes(data.grade))return {status:400,body:{error:'島を確認してください。'}};
-  const decks=await preparationDecks(c);
+  const decks=await preparationDecks(c,preview);
   const available=preparationStages.every(stage=>decks.get(stage)?.length===7);
-  if(data.action==='preparation-ready')return {status:200,body:{available}};
+  if(data.action==='preparation-ready')return {status:200,body:{available,preview}};
   if(!available)return preparationUnavailable();
   const deck=decks.get(learnerStageIds(data.grade)[0]);
-  return {status:200,body:{grade:data.grade,questions:await Promise.all(deck.map(row=>preparationCard(identity,row)))}};
+  return {status:200,body:{grade:data.grade,preview,questions:await Promise.all(deck.map(row=>preparationCard(identity,row)))}};
 }
 
 async function verifyParentPassword(identity,password){
@@ -268,7 +275,7 @@ Deno.serve(async req=>{
         account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
       }
       if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
-      if(['preparation-ready','preparation-start','preparation-answer'].includes(data?.action))return preparationRequest(c,identity,data);
+      if(['preparation-ready','preparation-start','preparation-answer'].includes(data?.action))return preparationRequest(c,identity,data,account.membership==='test');
       if(data?.action==='select-player'){
         const p=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash,pin_version,pin_failures,pin_locked_until from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
         if(!p)return {status:404,body:{error:'プレイヤーを確認できません。'}};

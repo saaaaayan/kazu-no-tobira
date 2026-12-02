@@ -63,8 +63,10 @@ test('both enrollment flows use explicit final confirmation; unavailable prepara
 test('preparation UI only enables server-approved decks, supports pass/stop, and requires final confirmation',()=>{
  const html=read('account/index.html'),screen=read('account/screen.mjs'),build=read('scripts/build-learner-account.mjs');
  assert.equal([...html.matchAll(/data-prep-start hidden/g)].length,2);
- assert.match(screen,/const available=await preparationReady\(\)/);
+ assert.match(screen,/const \{available,preview\}=await preparationReady\(\)/);
  assert.match(screen,/start.hidden=!available;status.hidden=available/);
+ assert.match(screen,/previewLabel.hidden=!\(available&&preview\)/);
+ assert.equal([...html.matchAll(/data-prep-preview hidden/g)].length,2);
  assert.match(screen,/const correct=answer===null\?false:await gradePreparationAnswer\(card,answer\)/);
  assert.match(screen,/const next=preparationNext\(state.grade,answers\)/);
  assert.match(screen,/preparationRuns.set\(form,\{recommended:next.grade\}\)/);

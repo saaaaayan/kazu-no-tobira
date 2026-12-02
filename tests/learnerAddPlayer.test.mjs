@@ -15,10 +15,10 @@ function harness(initial=[1],options={}){
    calls.push({sql,args});
    if(sql.startsWith('select 1 from auth.sessions'))return {rowCount:options.revoked?0:1};
    if(sql.startsWith('select q.id,q.stage_id,q.fingerprint,q.exact,v.payload')){
-     const eligible=(options.prepRows??[]).filter(r=>r.active!==false&&r.status==='ready'&&args[0].includes(r.stage_id)&&(args.length===1||r.id===args[1]));
+     const eligible=(options.prepRows??[]).filter(r=>r.active!==false&&(r.status==='ready'||(args[1]===true&&options.membership==='test'&&['unreviewed','verified'].includes(r.status)))&&args[0].includes(r.stage_id)&&(args.length===2||r.id===args[2]));
      return {rows:eligible};
    }
-   if(sql.startsWith('select user_id,membership'))return {rows:options.noAccount?[]:[{user_id:owner,membership:'free'}]};
+   if(sql.startsWith('select user_id,membership'))return {rows:options.noAccount?[]:[{user_id:owner,membership:options.membership??'free'}]};
    if(sql.startsWith('select slot from learner_accounts.players'))return {rows:rows.filter(r=>r.user_id===args[0]).map(r=>({slot:r.slot}))};
    if(sql.startsWith('select 1 from learner_accounts.players'))return {rowCount:rows.filter(r=>r.user_id===args[0]).length};
    if(sql.startsWith('insert into learner_accounts.players')){
@@ -322,4 +322,24 @@ test('long enrollment can obtain a fresh guardian grant without weakening first-
  const denied=await h.sendRaw({action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2'});
  assert.equal(denied.status,403);assert.equal((await denied.json()).code,'enrollment_parent_required');
  assert.equal((await h.sendRaw({action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2',parent_grant:grant})).status,200);
+});
+
+test('only server-assigned test membership can try unreviewed stage-01 questions',async()=>{
+ const drafts=prepRows().map(r=>({...r,status:'unreviewed'}));
+ const ordinary=harness([1],{prepRows:drafts});
+ assert.deepEqual(await(await ordinary.sendRaw({action:'preparation-ready',preview:true,membership:'test'})).json(),{available:false,preview:false});
+ assert.equal((await ordinary.sendRaw({action:'preparation-start',grade:'preschool',preview:true,membership:'test'})).status,409);
+ const tester=harness([1],{membership:'test',prepRows:drafts});
+ assert.deepEqual(await(await tester.sendRaw({action:'preparation-ready'})).json(),{available:true,preview:true});
+ const response=await tester.sendRaw({action:'preparation-start',grade:'preschool'});
+ assert.equal(response.status,200);const result=await response.json();assert.equal(result.preview,true);
+ const card=result.questions[0];assert.deepEqual([...card.choices].sort(),['1','2','3']);assert.equal(Object.hasOwn(card,'answer'),false);
+ const payload={action:'preparation-answer',question_id:card.id,question_token:card.question_token,answer:'2'};
+ assert.equal((await(await tester.sendRaw(payload)).json()).correct,true);
+ assert.equal((await ordinary.sendRaw({...payload,preview:true,membership:'test'})).status,409);
+ for(const status of ['needs_work','rejected']){
+  const h=harness([1],{membership:'test',prepRows:drafts.map((r,i)=>i===0?{...r,status}:r)});
+  assert.equal((await(await h.sendRaw({action:'preparation-ready'})).json()).available,false);
+ }
+ assert.ok(!tester.calls.some(x=>/^(insert|update|delete) /i.test(x.sql)));
 });
