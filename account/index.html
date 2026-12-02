@@ -85,9 +85,9 @@
 <div class="player-selector-heading"><h2>だれが あそぶ？</h2><button id="resume-player" type="button" class="secondary" aria-label="プレイヤー選択を閉じる" hidden>× とじる</button></div><ul id="player-list"></ul><button type="button" class="secondary" id="open-parent-from-players">保護者メニュー</button><button data-logout>ログアウト</button>
 </section>
 <section id="pin-entry" hidden>
-<div class="player-selector-heading"><h2>あんしょうばんごう</h2><button type="button" class="secondary" id="cancel-pin-entry">× もどる</button></div>
-<p id="pin-entry-name"></p><p>4つの すうじを いれてね。わからないときは おうちのひとに きいてね。</p>
-<form id="pin-entry-form"><label>あんしょうばんごう<input name="pin" type="password" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="off" aria-describedby="pin-entry-error"></label><p id="pin-entry-error" role="alert" aria-atomic="true"></p><button type="submit">ぼうけんを はじめる</button></form>
+<div class="player-selector-heading"><h2 id="pin-entry-name">ひみつのパスワード</h2><button type="button" class="secondary" id="cancel-pin-entry">× もどる</button></div>
+<p>4つの すうじを いれてね。わからないときは おうちのひとに きいてね。</p>
+<form id="pin-entry-form"><label>ひみつのパスワード<input name="pin" type="password" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="off" aria-describedby="pin-entry-error"></label><p id="pin-entry-error" role="alert" aria-atomic="true"></p><button type="submit">ぼうけんを はじめる</button></form>
 </section>
 <section id="parent-auth" hidden>
 <div class="player-selector-heading"><h2>保護者の確認</h2><button type="button" class="secondary" id="cancel-parent-auth">× とじる</button></div>
@@ -121,12 +121,12 @@
 <p id="edit-player-error" role="alert"></p>
 <button type="submit">変更を保存する</button>
 </form>
-<div class="pin-settings"><h3>プレイヤーの暗証番号（任意）</h3><p>設定状態：<strong id="pin-setting-status"></strong></p><p class="player-edit-help">設定するとプレイヤーを選ぶ際に数字4桁の入力が必要になります。忘れた場合は保護者が再設定できます。</p>
+<div class="pin-settings"><h3>プレイヤーのひみつのパスワード（任意）</h3><p>設定状態：<strong id="pin-setting-status"></strong></p><p class="player-edit-help">設定するとプレイヤーを選ぶ際に数字4桁の入力が必要になります。忘れた場合は保護者が再設定できます。</p>
 <form id="player-pin-form">
-<label>新しい暗証番号<input name="pin" type="password" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
-<label>確認用の暗証番号<input name="pin-confirm" type="password" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
-<p id="pin-setting-error" role="alert" aria-atomic="true"></p><button type="submit" class="secondary">暗証番号を設定・変更する</button>
-</form><button type="button" class="secondary" id="remove-player-pin" hidden>暗証番号を解除する</button>
+<label>新しいひみつのパスワード<input name="pin" type="password" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
+<label>確認用のひみつのパスワード<input name="pin-confirm" type="password" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
+<p id="pin-setting-error" role="alert" aria-atomic="true"></p><button type="submit" class="secondary">ひみつのパスワードを設定・変更する</button>
+</form><button type="button" class="secondary" id="remove-player-pin" hidden>ひみつのパスワードを解除する</button>
 </div>
 </section>
 <section id="delete-player" hidden>

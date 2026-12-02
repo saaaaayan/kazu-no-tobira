@@ -65,3 +65,11 @@ test('authenticated PIN prompt retains the same top player bar without loading t
  assert.match(home,/accessibilityLabel="保護者メニュー" disabled=\{!signedIn\}/);
  assert.ok(screen.indexOf("show('pin-entry');")<screen.indexOf('const frame=document.createElement'));
 });
+
+test('secret password wording identifies the player in the prompt and is consistent across UI',()=>{
+ const html=read('account/index.html'),screen=read('account/screen.mjs'),client=read('src/domain/learnerAccount.web.ts'),server=read('supabase/functions/learner-account/index.mjs');
+ assert.match(html,/<h2 id="pin-entry-name">ひみつのパスワード<\/h2>/);
+ assert.match(screen,/player.nickname\+' の ひみつのパスワード'/);
+ assert.match(screen,/if\(!activePlayer\)lastPlayerId=player.id/);
+ for(const s of [screen,html,client,server])assert.doesNotMatch(s,/暗証番号|あんしょうばんごう/);
+});

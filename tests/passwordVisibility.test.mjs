@@ -19,8 +19,12 @@ test('all password fields have independent accessible visibility controls and cl
  };
  const result=runInNewContext('let busy=false;'+code+';({visibilityControls,resetPasswords,setBusy:v=>busy=v})',{document});
  const first=result.visibilityControls.get(fields[0]),second=result.visibilityControls.get(fields[1]);
- assert.equal(result.visibilityControls.size,9);
- assert.ok(fields.slice(9).every(f=>!result.visibilityControls.has(f)&&f.type==='password'));
+ assert.equal(result.visibilityControls.size,12);
+ const secret=result.visibilityControls.get(fields[9]);
+ assert.equal(secret.button.attributes['aria-pressed'],'false');
+ secret.button.listeners.click();assert.equal(fields[9].type,'text');
+ assert.equal(fields[10].type,'password');assert.equal(fields[9].value,'example9');
+ secret.button.listeners.click();assert.equal(fields[9].type,'password');
  assert.equal(first.button.type,'button');
  assert.equal(first.button.attributes['aria-controls'],fields[0].id);
  assert.equal(first.button.attributes['aria-pressed'],'false');

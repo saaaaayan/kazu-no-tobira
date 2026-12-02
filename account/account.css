@@ -120,4 +120,5 @@ body.in-dialog.in-adventure .adventure-toolbar,body.in-dialog.in-adventure .adve
 #pin-entry-error:empty,#pin-setting-error:empty{display:none}#pin-entry-error:not(:empty),#pin-setting-error:not(:empty){color:#ffaaaa;font-weight:600}
 
 /* The player name remains prominent even when the outer title is dimmed. */
-#pin-entry-name{font-size:clamp(1.2rem,4vw,1.5rem);line-height:1.35;overflow-wrap:anywhere}
+#pin-entry-name,body.in-dialog:not(.in-adventure) #pin-entry-name{font-size:clamp(1.2rem,4.5vw,1.5rem);line-height:1.45;overflow-wrap:anywhere}
+.password-field input[data-pin]{padding-left:12px;padding-right:12px}

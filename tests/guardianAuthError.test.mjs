@@ -38,8 +38,8 @@ test('guardian errors are displayed inside the form between password and submit,
  assert.equal(nodes['edit-player-error'].textContent,'変更エラー');assert.equal(notice.textContent,'');
  nodes['edit-player'].hidden=true;nodes['delete-player'].hidden=false;report(new Error('削除エラー'));
  assert.equal(nodes['delete-player-error'].textContent,'削除エラー');assert.equal(notice.textContent,'');
- nodes['delete-player'].hidden=true;nodes['pin-entry'].hidden=false;report(new Error('暗証番号エラー'));
- assert.equal(nodes['pin-entry-error'].textContent,'暗証番号エラー');assert.equal(notice.textContent,'');
+ nodes['delete-player'].hidden=true;nodes['pin-entry'].hidden=false;report(new Error('ひみつのパスワードエラー'));
+ assert.equal(nodes['pin-entry-error'].textContent,'ひみつのパスワードエラー');assert.equal(notice.textContent,'');
  assert.match(source,/byId\('parent-auth-error'\).textContent=id==='parent-auth'\?message:''/);
  assert.match(source,/addEventListener\('input',\(\)=>\{byId\('parent-auth-error'\).textContent='';\}\)/);
 });
