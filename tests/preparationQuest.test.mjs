@@ -19,7 +19,7 @@ test('preparation uses three correct and a two-question rescue without skipped g
  assert.throws(()=>preparationOutcome([true,true,true,false]));
  for(let i=0;i<preparationGrades.length;i++){
    const g=preparationGrades[i];
-   assert.deepEqual(preparationNext(g,[false,false,false,false]),{kind:'recommendation',grade:g});
+   assert.deepEqual(preparationNext(g,[false,false,false,false]),{kind:'recommendation',grade:preparationGrades[Math.max(0,i-1)]});
    assert.deepEqual(preparationNext(g,[true,true,true]),i===12?{kind:'recommendation',grade:g}:{kind:'next-grade',grade:preparationGrades[i+1]});
  }
 });
@@ -104,4 +104,30 @@ test('question controller treats pass as no independent correct answer and does 
  assert.equal(gradesCalled,0);
  assert.equal(form.dataset.enrollmentStep,'recommend');
  assert.equal(preparationRuns.get(form).recommended,'preschool');
+});
+
+test('recommend the last passed grade, including failed rescue and school boundaries',()=>{
+ assert.deepEqual(preparationNext('e2',[false,false,false,false]),{kind:'recommendation',grade:'e1'});
+ assert.deepEqual(preparationNext('e2',[true,false,true,false,false,false]),{kind:'recommendation',grade:'e1'});
+ assert.deepEqual(preparationNext('e2',[true,false,true,false,false,true,false]),{kind:'recommendation',grade:'e1'});
+ assert.deepEqual(preparationNext('e1',[false,false,false,false]),{kind:'recommendation',grade:'preschool'});
+ assert.deepEqual(preparationNext('j1',[false,false,false,false]),{kind:'recommendation',grade:'e6'});
+ assert.deepEqual(preparationNext('h1',[false,false,false,false]),{kind:'recommendation',grade:'j3'});
+ assert.deepEqual(preparationNext('h3',[false,false,false,false]),{kind:'recommendation',grade:'h2'});
+ assert.deepEqual(preparationNext('h3',[true,true,true]),{kind:'recommendation',grade:'h3'});
+ assert.deepEqual(preparationNext('e2',[true,false,true,false,false,true,true]),{kind:'next-grade',grade:'e3'});
+});
+test('controller recommends e1 after passing preschool and e1, then retiring at e2',async()=>{
+ const s=read('account/screen.mjs');
+ const code=s.slice(s.indexOf('async function answerPreparation('),s.indexOf('for(const form of enrollmentForms){\n  const list='));
+ const nodes=new Map(),form={dataset:{enrollmentStep:'quest'},querySelector(key){if(!nodes.has(key))nodes.set(key,{textContent:'',replaceChildren(){}});return nodes.get(key);}};
+ const preparationRuns=new WeakMap(),loaded=[];
+ const deck=grade=>Array.from({length:7},(_,i)=>({id:grade+i}));
+ preparationRuns.set(form,{grade:'preschool',deck:deck('preschool'),answers:[]});
+ const answer=runInNewContext(code+';answerPreparation',{busy:false,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async card=>!card.id.startsWith('e2'),loadPreparationDeck:async grade=>{loaded.push(grade);return deck(grade);},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError:(f,e)=>{throw e;}});
+ for(let i=0;i<10;i++)await answer(form,'1');
+ assert.deepEqual(loaded,['e1','e2']);
+ assert.equal(form.dataset.enrollmentStep,'recommend');
+ assert.equal(preparationRuns.get(form).recommended,'e1');
+ assert.equal(nodes.get('[data-prep-recommended]').textContent,approvedWorldMapAreaNames[1]);
 });
