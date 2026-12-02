@@ -288,6 +288,10 @@ export async function addLearnerPlayer(player:NewLearnerPlayer,parentGrant:strin
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'add-player',...player,parent_grant:parentGrant},true)).json();
 }
+export async function updateLearnerPlayer(id:string,player:NewLearnerPlayer,parentGrant:string):Promise<LearnerAccount>{
+  requireLogin();
+  return (await request('/functions/v1/learner-account',{action:'update-player',...player,player_id:id,parent_grant:parentGrant},true)).json();
+}
 // Re-read the server-owned list; the caller cannot choose a foreign player ID.
 export async function selectLearnerPlayer(id:string):Promise<LearnerPlayer>{
   requireLogin();

@@ -8,8 +8,8 @@ const owner='11111111-1111-4111-8111-111111111111';
 const other='22222222-2222-4222-8222-222222222222';
 const session='33333333-3333-4333-8333-333333333333';
 function harness(initial=[1],options={}){
- const rows=initial.map(slot=>({user_id:owner,slot,id:'own-'+slot,nickname:'既存',grade:'e1',start_grade:'e1'}));
- rows.push({user_id:other,slot:1,id:'foreign-1',nickname:'他人',grade:'e2',start_grade:'e2'});
+ const rows=initial.map(slot=>({user_id:owner,slot,id:'44444444-4444-4444-8444-00000000000'+slot,nickname:'既存',grade:'e1',start_grade:'e1'}));
+ rows.push({user_id:other,slot:1,id:'55555555-5555-4555-8555-000000000001',nickname:'他人',grade:'e2',start_grade:'e2'});
  const calls=[];let handler;
  const query=async(sql,args=[])=>{
    calls.push({sql,args});
@@ -23,6 +23,13 @@ function harness(initial=[1],options={}){
       assert.ok(slot>=1&&slot<=3&&!rows.some(r=>r.user_id===user_id&&r.slot===slot));
       rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade});
       return {rowCount:1};
+   }
+   if(sql.startsWith('update learner_accounts.players set nickname=')){
+     const [user_id,id,nickname,grade,start_grade]=args;
+     const player=rows.find(r=>r.user_id===user_id&&r.id===id);
+     if(!player)return {rowCount:0,rows:[]};
+     Object.assign(player,{nickname,grade,start_grade});
+     return {rowCount:1,rows:[{id}]};
    }
    if(sql.startsWith('select id,slot,nickname'))return {rows:rows.filter(r=>r.user_id===args[0]).sort((a,b)=>a.slot-b.slot)};
    return {rows:[],rowCount:0};
@@ -71,7 +78,7 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  assert.match(html,/id="add-player-form"/);
  assert.match(html,/id="cancel-add-player"/);
  assert.match(screen,/byId\('open-add-player'\).hidden=result.players.length>=3/);
- assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player'\].includes\(id\)/);
+ assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player','edit-player'\].includes\(id\)/);
  assert.match(screen,/await showAccount\(await initializeLearner\(\),false\)/);
  assert.match(client,/action:'add-player',\.\.\.player/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
@@ -85,4 +92,31 @@ test('parent grant requires correct password and cannot be forged',async()=>{
  assert.equal((await h.sendRaw({...input,parent_grant:grant.slice(0,-1)+(grant.endsWith('0')?'1':'0')})).status,403);
  assert.equal((await h.sendRaw({...input,parent_grant:'1000000000.'+grant.split('.')[1]})).status,403);
  assert.equal((await h.sendRaw({...input,parent_grant:grant})).status,200);
+});
+
+test('guardian can update only own profile fields, preserving IDs, slots and progress',async()=>{
+ const h=harness([1,2,3]),grant=await h.unlock();
+ const player=h.rows[0],id=player.id;
+ const input={action:'update-player',player_id:id,nickname:'変更後',grade:'e2',start_grade:'e1'};
+ assert.equal((await h.sendRaw(input)).status,403);
+ assert.equal((await h.sendRaw({...input,parent_grant:grant,player_id:h.rows.at(-1).id})).status,404);
+ for(const patch of [{nickname:''},{grade:'bad'},{start_grade:'adult'},{player_id:'invalid'}])assert.equal((await h.sendRaw({...input,parent_grant:grant,...patch})).status,400);
+ const response=await h.sendRaw({...input,parent_grant:grant,user_id:other,slot:99});
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).players.length,3);
+ assert.equal(player.id,id);assert.equal(player.slot,1);assert.equal(player.user_id,owner);
+ assert.equal(player.nickname,'変更後');assert.equal(player.grade,'e2');assert.equal(player.start_grade,'e1');
+ assert.equal(h.rows.at(-1).nickname,'他人');
+ assert.ok(!h.calls.some(c=>/stage_progress|delete from/i.test(c.sql)));
+});
+test('profile editor is guardian-only and keeps the start grade independent of the school grade',()=>{
+ const screen=read('account/screen.mjs'),html=read('account/index.html'),client=read('src/domain/learnerAccount.web.ts');
+ assert.match(html,/id="edit-player-form"/);assert.match(html,/以前の記録は削除されません/);
+ assert.match(screen,/function openEditPlayer\(id\)[\s\S]*?if\(!hasParentGrant\(\)\)/);
+ assert.match(screen,/if\(form.id!=='edit-player-form'\)gradeField.addEventListener/);
+ assert.match(screen,/if\(profileNeedsReload\(player\)\)void run\(\(\)=>launchPlayer\(player\)\)/);
+ assert.match(client,/action:'update-player',\.\.\.player,player_id:id,parent_grant:parentGrant/);
+ const migration=read('supabase/migrations/20261202082010_learner_player_profile_update.sql');
+ assert.match(migration,/grant update\(nickname,grade,start_grade\)/);
+ assert.match(migration,/using \(user_id::text = current_setting[\s\S]*with check \(user_id::text = current_setting/);
 });
