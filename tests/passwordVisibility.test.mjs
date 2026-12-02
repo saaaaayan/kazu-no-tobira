@@ -9,7 +9,7 @@ test('all password fields have independent accessible visibility controls and cl
  function element(tag){
   return {tag,attributes:{},children:[],listeners:{},namespaceURI:'http://www.w3.org/2000/svg',setAttribute(k,v){this.attributes[k]=v;},append(...nodes){this.children.push(...nodes);},addEventListener(k,fn){this.listeners[k]=fn;}};
  }
- const fields=Array.from({length:8},(_,i)=>{
+ const fields=Array.from({length:9},(_,i)=>{
   const label={textContent:'パスワード'+i,after(wrapper){this.wrapper=wrapper;}};
   return {...element('input'),type:'password',value:'example'+i,closest:()=>label};
  });
@@ -19,7 +19,7 @@ test('all password fields have independent accessible visibility controls and cl
  };
  const result=runInNewContext('let busy=false;'+code+';({visibilityControls,resetPasswords,setBusy:v=>busy=v})',{document});
  const first=result.visibilityControls.get(fields[0]),second=result.visibilityControls.get(fields[1]);
- assert.equal(result.visibilityControls.size,8);
+ assert.equal(result.visibilityControls.size,9);
  assert.equal(first.button.type,'button');
  assert.equal(first.button.attributes['aria-controls'],fields[0].id);
  assert.equal(first.button.attributes['aria-pressed'],'false');
@@ -45,7 +45,7 @@ test('all password fields have independent accessible visibility controls and cl
  assert.ok(fields.every(f=>f.type==='password'&&f.value===''));
  assert.match(source,/const fields=new FormData\(form\);[\s\S]*?resetPasswords\(form\);/);
  assert.match(source,/function show\(id,message=''\)\{\s*resetPasswords\(\)/);
- assert.equal((read('account/index.html').match(/type="password"/g)||[]).length,8);
+ assert.equal((read('account/index.html').match(/type="password"/g)||[]).length,9);
  const css=read('account/account.css');
  assert.match(css,/\.password-field\{position:relative;display:block;min-height:48px/);
  assert.match(css,/\.password-field input\{display:block;width:calc\(100% - 48px\)/);

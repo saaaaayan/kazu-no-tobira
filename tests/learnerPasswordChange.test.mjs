@@ -90,6 +90,6 @@ test('password change has a non-submit top-right close button using the existing
  assert.match(html,/<div class="player-selector-heading"><h2>パスワード変更<\/h2><button type="button" class="secondary" id="cancel-password-change" aria-label="パスワード変更を閉じる">× とじる<\/button><\/div>/);
  assert.equal((html.match(/id="cancel-password-change"/g)||[]).length,1);
  assert.match(css,/\.player-selector-heading #cancel-password-change,\.player-selector-heading #cancel-add-player\{flex-shrink:0;width:auto/);
- assert.match(screen,/byId\('cancel-password-change'\).addEventListener\('click',\(\)=>\{\s*if\(busy\|\|progressPending\)return;\s*if\(currentAccount&&learnerSignedIn\(\)&&adventureReady&&activePlayer\)show\('adventure'\)/);
+ assert.match(screen,/byId\('cancel-password-change'\).addEventListener\('click',\(\)=>\{\s*if\(busy\|\|progressPending\)return;\s*if\(currentAccount&&learnerSignedIn\(\)\)show\('parent-menu'\)/);
  assert.match(screen,/function show\(id,message=''\)\{\s*resetPasswords\(\)/);
 });
