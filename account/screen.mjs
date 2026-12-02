@@ -30,6 +30,14 @@ if(embeddedDialog){
 // Keep track of the original password fields even while their type is "text".
 const passwordFields=[...document.querySelectorAll('input[type=password]')];
 const visibilityControls=new Map();
+const pinDisplays=new Map();
+function pinDigits(value){return value.replace(/[０-９]/g,c=>String(c.charCodeAt(0)-0xff10)).replace(/[^0-9]/g,'').slice(0,4);}
+function renderPinCells(field){
+  const cells=pinDisplays.get(field);
+  if(!cells)return;
+  const digits=pinDigits(field.value);
+  cells.forEach((cell,index)=>{cell.textContent=index<digits.length?(field.type==='password'?'●':digits[index]):'';cell.setAttribute('data-active',String(index===Math.min(digits.length,3)));});
+}
 function setPasswordVisible(field,visible){
   field.type=visible?'text':'password';
   const control=visibilityControls.get(field);
@@ -39,6 +47,7 @@ function setPasswordVisible(field,visible){
     control.button.title=control.label+(visible?'を隠す':'を表示する');
     control.slash.setAttribute('visibility',visible?'visible':'hidden');
   }
+  renderPinCells(field);
 }
 function resetPasswords(scope=document){
   for(const field of passwordFields){
@@ -80,7 +89,17 @@ for(const [index,field] of passwordFields.entries()){
   svg.append(eye,pupil,slash);
   button.append(svg);
   label.after(wrapper);
-  wrapper.append(field,button);
+  wrapper.append(field);
+  if(field.dataset.pin==='true'){
+    wrapper.className+=' pin-digit-field';
+    const grid=document.createElement('span');
+    grid.className='pin-cells';grid.setAttribute('aria-hidden','true');
+    const cells=Array.from({length:4},()=>{const cell=document.createElement('span');cell.className='pin-cell';grid.append(cell);return cell;});
+    pinDisplays.set(field,cells);
+    wrapper.append(grid);
+    field.addEventListener('input',()=>{field.value=pinDigits(field.value);renderPinCells(field);});
+  }
+  wrapper.append(button);
   label.htmlFor=field.id;
   visibilityControls.set(field,{button,slash,label:fieldLabel});
   setPasswordVisible(field,false);
@@ -128,7 +147,8 @@ function show(id,message=''){
   // from the authenticated account list is presentation only, never a grant.
   const titlePlayerName=titleBehind?(currentAccount?.players.find(p=>p.id===(pendingPinPlayer??lastPlayerId))?.nickname??''):null;
   notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind,gameOwnsAudio:id==='adventure'||overlay,titlePlayerName});
-  if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
+  if(id==='pin-entry'){if(!busy)byId('pin-entry-form').querySelector('input').focus();}
+  else if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
 }
 function setBusy(value){
   busy=value;
@@ -153,7 +173,7 @@ function report(error){
 async function run(fn){
   if(busy)return;
   setBusy(true);notice.textContent='';byId('parent-auth-error').textContent='';byId('edit-player-error').textContent='';byId('delete-player-error').textContent='';byId('pin-entry-error').textContent='';byId('pin-setting-error').textContent='';
-  try{await fn();}catch(error){report(error);}finally{setBusy(false);}
+  try{await fn();}catch(error){report(error);}finally{setBusy(false);if(!byId('pin-entry').hidden)byId('pin-entry-form').querySelector('input').focus();}
 }
 function password(fields){
   const p=String(fields.get('password')??'');
@@ -431,7 +451,13 @@ bind('pin-entry-form',async fields=>{
   if(!player||!learnerSignedIn())throw new Error('プレイヤーを えらびなおしてね。');
   await launchPlayer(player,String(fields.get('pin')??''));
 });
-byId('pin-entry-form').querySelector('input').addEventListener('input',()=>{byId('pin-entry-error').textContent='';});
+function submitCompletedPin(form){
+  if(!busy&&!byId('pin-entry').hidden&&/^[0-9]{4}$/.test(form.querySelector('input').value))form.requestSubmit();
+}
+byId('pin-entry-form').querySelector('input').addEventListener('input',()=>{
+  byId('pin-entry-error').textContent='';
+  submitCompletedPin(byId('pin-entry-form'));
+});
 byId('cancel-pin-entry').addEventListener('click',()=>{
   if(!busy&&currentAccount)void run(()=>showAccount(currentAccount,false));
 });

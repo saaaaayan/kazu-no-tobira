@@ -122,3 +122,13 @@ body.in-dialog.in-adventure .adventure-toolbar,body.in-dialog.in-adventure .adve
 /* The player name remains prominent even when the outer title is dimmed. */
 #pin-entry-name,body.in-dialog:not(.in-adventure) #pin-entry-name{font-size:clamp(1.2rem,4.5vw,1.5rem);line-height:1.45;overflow-wrap:anywhere}
 .password-field input[data-pin]{padding-left:12px;padding-right:12px}
+
+/* One native input covers four equal cells; keep the eye separate and accessible. */
+.password-field.pin-digit-field{display:flex;align-items:center;min-height:58px;gap:8px;border:0;background:transparent;padding-right:48px}
+.password-field.pin-digit-field input[data-pin]{position:absolute;inset:0 48px 0 0;width:calc(100% - 48px);height:100%;z-index:1;opacity:0;cursor:text;padding:0}
+.pin-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,2vw,12px);width:100%;pointer-events:none}
+.pin-cell{display:grid;place-items:center;min-width:0;height:clamp(48px,12vw,64px);border:1px solid #8b9aae;border-radius:8px;background:#0b2038;color:#fff0d1;font-size:clamp(1.25rem,5vw,1.85rem);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.pin-digit-field:focus-within .pin-cell[data-active=true]{outline:2px solid #f3d184;outline-offset:1px}
+.pin-digit-field:has(input:disabled){opacity:.65}
+#pin-entry-checking{display:none;color:#dfc584;text-align:center;font-weight:600}
+body.account-busy #pin-entry:not([hidden]) #pin-entry-checking{display:block}
