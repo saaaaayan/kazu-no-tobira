@@ -98,3 +98,6 @@ body.in-dialog.in-adventure .adventure-toolbar,body.in-dialog.in-adventure .adve
 #parent-menu h3{font-size:1.05rem;margin:20px 0 8px;color:#f4d99c}
 #parent-player-list{list-style:none;padding:0;margin:0}
 #parent-player-list li{padding:12px 10px;border-bottom:1px solid #ad915655;overflow-wrap:anywhere}
+
+#parent-auth-error:empty{display:none}
+#parent-auth-error:not(:empty){color:#ffaaaa;font-size:.95rem;font-weight:600;line-height:1.5;margin:-6px 0 16px;overflow-wrap:anywhere}
