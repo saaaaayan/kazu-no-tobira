@@ -6,15 +6,17 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('opening settings and returning preserves the same game frame and full viewport',()=>{
  const s=read('account/screen.mjs');
  const code=s.slice(s.indexOf('function show('),s.indexOf('function setBusy('));
- const ids=['login','restore-login','players','change-password','add-player','adventure'];
+ const ids=['login','restore-login','players','parent-auth','parent-menu','change-password','add-player','adventure'];
  const nodes=new Map(),messages=[],classes=new Map();let removals=0;
  const byId=id=>{
    if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,replaceChildren(){removals++;},setAttribute(){},removeAttribute(){},querySelector(){return null;}});
    return nodes.get(id);
  };
- const ctx={ids,byId,resetPasswords(){},currentAccount:{players:[]},learnerSignedIn:()=>true,adventureReady:true,activePlayer:'p1',lastPlayerId:'p1',launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
+ let grant=true;
+ const ctx={ids,byId,resetPasswords(){},hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[]},learnerSignedIn:()=>true,adventureReady:true,activePlayer:'p1',lastPlayerId:'p1',launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
  const show=runInNewContext(code+';show',ctx);
- for(const id of ['players','add-player','players','change-password','players']){
+ for(const id of ['players','parent-auth','parent-menu','add-player','parent-menu','change-password','players']){
+   if(id==='parent-menu')grant=true;
    show(id);
    assert.equal(byId('adventure').hidden,false);
    assert.equal(byId('adventure').inert,true);
@@ -23,6 +25,10 @@ test('opening settings and returning preserves the same game frame and full view
    assert.equal(messages.at(-1).full,true);
    assert.equal(ctx.activePlayer,'p1');
  }
+ show('add-player');
+ assert.equal(byId('parent-auth').hidden,false);
+ assert.equal(byId('add-player').hidden,true);
+ assert.equal(grant,false);
  show('adventure');
  assert.equal(byId('adventure').inert,false);
  assert.equal(byId('players').hidden,true);
@@ -54,15 +60,17 @@ test('player selector has a clearly named top-right close control, hidden withou
 test('restoring multiple players without an active game reveals the title but never launches or selects a player',()=>{
  const s=read('account/screen.mjs');
  const code=s.slice(s.indexOf('function show('),s.indexOf('function setBusy('));
- const ids=['login','restore-login','player','players','change-password','add-player','adventure'];
+ const ids=['login','restore-login','player','players','parent-auth','parent-menu','change-password','add-player','adventure'];
  const nodes=new Map(),messages=[],classes=new Map();
  const byId=id=>{
    if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,replaceChildren(){},setAttribute(){},removeAttribute(){},querySelector(){return null;}});
    return nodes.get(id);
  };
- const ctx={ids,byId,resetPasswords(){},currentAccount:{players:[{id:'p1'},{id:'p2'},{id:'p3'}]},learnerSignedIn:()=>true,adventureReady:false,activePlayer:null,lastPlayerId:null,launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
+ let grant=true;
+ const ctx={ids,byId,resetPasswords(){},hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[{id:'p1'},{id:'p2'},{id:'p3'}]},learnerSignedIn:()=>true,adventureReady:false,activePlayer:null,lastPlayerId:null,launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
  const show=runInNewContext(code+';show',ctx);
- for(const screen of ['players','add-player','players']){
+ for(const screen of ['players','parent-auth','parent-menu','add-player','players']){
+   if(screen==='parent-menu')grant=true;
    show(screen);
    assert.equal(classes.get('title-behind'),true);
    assert.equal(classes.get('in-adventure'),false);
