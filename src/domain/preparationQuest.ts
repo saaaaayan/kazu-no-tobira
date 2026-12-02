@@ -28,7 +28,10 @@ export function preparationNext(grade:PreparationGrade,answers:readonly boolean[
   if(index<0)throw new Error('Invalid grade');
   const result=preparationOutcome(answers);
   if(result==='continue')return {kind:'question' as const,grade,index:answers.length};
-  if(result==='recommend'||index===preparationGrades.length-1)return {kind:'recommendation' as const,grade};
+  // Start on the last island the learner independently passed, not the first
+  // island they could not pass. Preschool is the minimum recommendation.
+  if(result==='recommend')return {kind:'recommendation' as const,grade:preparationGrades[Math.max(0,index-1)]};
+  if(index===preparationGrades.length-1)return {kind:'recommendation' as const,grade};
   return {kind:'next-grade' as const,grade:preparationGrades[index+1]};
 }
 export type PreparationDeck={grade:PreparationGrade;stageId:string;questionIds:readonly string[]};
