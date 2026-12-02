@@ -140,7 +140,7 @@ Deno.serve(async req=>{
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
     const data=req.method==='POST'?await body(req):null;
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player'].includes(data.action)))return json(400,{error:'Invalid request'});
     if(data?.action==='parent-unlock'){
       // Reject revoked original sessions before password verification, then
       // recheck after temporary login/logout before granting management access.
@@ -154,12 +154,13 @@ Deno.serve(async req=>{
       const grant=await transaction(identity,async()=>({status:200,body:{grant:await issueParentGrant(identity)}}));
       return json(grant.status,grant.body);
     }
-    if(['add-player','update-player'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
+    if(['add-player','update-player','delete-player'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
     if(['first-player','add-player','update-player'].includes(data?.action)){
       if(!identity.recent&&data.action==='first-player')return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
-    if(['load-progress','save-progress','update-player'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+    if(['load-progress','save-progress','update-player','delete-player'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+    if(data?.action==='delete-player'&&data.confirm!==true)return json(400,{error:'削除の確認が必要です。'});
     if(data?.action==='save-progress'&&(
       typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|10)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
       !Number.isInteger(data.correct)||data.correct<0||data.correct>10||typeof data.perfect!=='boolean'||(data.perfect&&data.correct!==10)
@@ -199,7 +200,7 @@ Deno.serve(async req=>{
         // The advisory lock above and the database's unique bounded slots
         // prevent two devices from claiming the same slot or exceeding three.
         const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
-        if(!occupied.length)return {status:409,body:{error:'最初のプレイヤーを登録してください。'}};
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
         const slot=[1,2,3].find(n=>!occupied.some(row=>row.slot===n));
         if(slot===undefined)return {status:409,body:{error:'プレイヤーは3人まで登録できます。'}};
         await c.query('insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade) values($1,$2,$3,$4,$5)',[identity.id,slot,data.nickname,data.grade,data.start_grade]);
@@ -223,6 +224,13 @@ Deno.serve(async req=>{
           updated=await c.query('update learner_accounts.players set nickname=$3 where user_id=$1 and id=$2 returning id',[identity.id,data.player_id,data.nickname]);
         }
         if(!updated.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
+      }
+      if(data?.action==='delete-player'){
+        // The account lock serializes this with all progress writes and enrollment.
+        // The composite ownership FK cascades only the deleted player's progress.
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
+        const deleted=await c.query('delete from learner_accounts.players where user_id=$1 and id=$2 returning id',[identity.id,data.player_id]);
+        if(!deleted.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
       }
       const players=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
       return {status:200,body:{account,players:players.map(({grade_updated_at,...p})=>({...p,grade:currentLearnerGrade(p.grade,grade_updated_at??p.created_at)}))}};

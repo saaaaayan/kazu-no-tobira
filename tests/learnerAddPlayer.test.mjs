@@ -37,6 +37,12 @@ function harness(initial=[1],options={}){
      if(sql.includes('grade_updated_at=now()'))Object.assign(player,{grade,grade_updated_at:new Date().toISOString()});
      return {rowCount:1,rows:[{id}]};
    }
+   if(sql.startsWith('delete from learner_accounts.players')){
+     assert.equal(args.length,2);
+     const i=rows.findIndex(r=>r.user_id===args[0]&&r.id===args[1]);
+     if(i<0)return {rowCount:0,rows:[]};
+     const [deleted]=rows.splice(i,1);return {rowCount:1,rows:[{id:deleted.id}]};
+   }
    if(sql.startsWith('select id,slot,nickname'))return {rows:rows.filter(r=>r.user_id===args[0]).sort((a,b)=>a.slot-b.slot)};
    return {rows:[],rowCount:0};
  };
@@ -77,14 +83,14 @@ test('first available slot reused; invalid data, missing account and revoked ses
  assert.equal((await harness().send(input,false)).status,401);
  assert.equal((await harness([1],{revoked:true}).sendRaw({action:'parent-unlock',password:'guardian-password'})).status,401);
  assert.equal((await harness([1],{noAccount:true}).send(input)).status,403);
- assert.equal((await harness([]).send(input)).status,409);
+ assert.equal((await harness([]).send(input)).status,200);
 });
 test('separate popup displays available slots, avoids duplicate writes after failure and never stores learning data',()=>{
  const html=read('account/index.html'),screen=read('account/screen.mjs'),client=read('src/domain/learnerAccount.web.ts');
  assert.match(html,/id="add-player-form"/);
  assert.match(html,/id="cancel-add-player"/);
  assert.match(screen,/byId\('open-add-player'\).hidden=result.players.length>=3/);
- assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player','edit-player'\].includes\(id\)/);
+ assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'\].includes\(id\)/);
  assert.match(screen,/await showAccount\(await initializeLearner\(\),false\)/);
  assert.match(client,/action:'add-player',\.\.\.player/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
@@ -169,4 +175,38 @@ test('manual correction resets only the school-grade baseline',()=>{
  const sql=read('supabase/migrations/20261202095131_learner_grade_promotion_baseline.sql');
  assert.match(sql,/grant update\(grade_updated_at\)/);
  assert.match(server,/grade_updated_at\?\?player.created_at/);
+});
+
+test('guardian deletion checks confirmation, ownership, valid session, and safely reuses the slot',async()=>{
+ const h=harness([1,2,3]),grant=await h.unlock(),id=h.rows[1].id;
+ const input={action:'delete-player',player_id:id,confirm:true};
+ assert.equal((await h.sendRaw(input)).status,403);
+ assert.equal((await h.sendRaw({...input,parent_grant:grant,confirm:false})).status,400);
+ assert.equal((await h.sendRaw({...input,parent_grant:grant,player_id:'invalid'})).status,400);
+ assert.equal((await h.sendRaw({...input,parent_grant:grant,player_id:h.rows.at(-1).id})).status,404);
+ assert.equal(h.rows.length,4);
+ const r=await h.sendRaw({...input,parent_grant:grant,user_id:other});
+ assert.equal(r.status,200);assert.deepEqual((await r.json()).players.map(p=>p.slot),[1,3]);
+ assert.equal(h.rows.some(p=>p.id===id),false);assert.equal(h.rows.at(-1).user_id,other);
+ assert.equal((await h.sendRaw({...input,parent_grant:grant})).status,404);
+ assert.equal((await h.send({action:'add-player',nickname:'新しい人',grade:'e2',start_grade:'e2'})).status,200);
+ assert.equal(h.rows.find(p=>p.nickname==='新しい人').slot,2);assert.notEqual(h.rows.find(p=>p.nickname==='新しい人').id,id);
+ assert.ok(h.calls.some(c=>c.sql==='delete from learner_accounts.players where user_id=$1 and id=$2 returning id'&&c.args[0]===owner));
+ assert.ok(!h.calls.some(c=>/delete from learner_accounts.accounts/.test(c.sql)));
+});
+test('last player can be deleted and replaced under parent authorization',async()=>{
+ const h=harness(),grant=await h.unlock(),id=h.rows[0].id;
+ const r=await h.sendRaw({action:'delete-player',player_id:id,confirm:true,parent_grant:grant});
+ assert.equal(r.status,200);assert.deepEqual((await r.json()).players,[]);
+ assert.equal((await h.send(input)).status,200);assert.equal(h.rows.find(p=>p.user_id===owner).slot,1);
+});
+test('delete UI explicitly confirms irreversible loss and detaches only the deleted active frame',()=>{
+ const html=read('account/index.html'),screen=read('account/screen.mjs'),client=read('src/domain/learnerAccount.web.ts');
+ assert.match(html,/id="delete-player-form"/);assert.match(html,/元に戻せません/);assert.match(html,/type="checkbox" name="confirm" value="yes" required/);
+ assert.match(screen,/function openDeletePlayer\(id\)[\s\S]*?if\(!hasParentGrant\(\)\)/);
+ assert.match(screen,/function detachDeletedPlayer\(id\)[\s\S]*?if\(activePlayer===id\)[\s\S]*?replaceChildren\(\)/);
+ assert.match(client,/action:'delete-player',player_id:id,parent_grant:parentGrant,confirm:true/);
+ const migration=read('supabase/migrations/20261202110536_learner_guardian_player_delete.sql');
+ assert.match(migration,/grant delete on learner_accounts.players to kazu_learner_api/);
+ assert.match(migration,/for delete to kazu_learner_api using \(user_id::text = current_setting/);
 });
