@@ -17,12 +17,12 @@ export function preparationLaunch(search:string,release:string|undefined,account
 }
 const text=(v:unknown,max=1000):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const object=(v:unknown):v is Record<string,unknown>=>Boolean(v&&typeof v==='object'&&!Array.isArray(v));
-export type PreparationPresentation={turn:number;grade:PreparationGrade;stage:WorldStage;question:MathQuestion;diagram?:BankDiagram;island:string;preview:boolean;previousCorrect?:boolean};
+export type PreparationPresentation={turn:number;grade:PreparationGrade;stage:WorldStage;question:MathQuestion;diagram?:BankDiagram;island:string;gradeLabel:string;preview:boolean;previousCorrect?:boolean};
 export function readPreparationPresentation(input:unknown):PreparationPresentation|undefined{
   if(!object(input)||!Number.isSafeInteger(input.turn)||Number(input.turn)<1||typeof input.grade!=='string'||!preparationGrades.some(g=>g===input.grade)||!object(input.card))return;
   const grade=input.grade as PreparationGrade,index=preparationGrades.indexOf(grade);
-  const stage=worldIslands.find(island=>island.id===grade)?.stages[0],c=input.card;
-  if(!stage||stage.kind!=='normal'||stage.order!==0||!text(c.id,250)||!text(c.question)||!text(c.prompt)||!(c.type==='choice'||c.type==='number'))return;
+  const island=worldIslands.find(island=>island.id===grade),stage=island?.stages[0],c=input.card;
+  if(!island||!stage||stage.kind!=='normal'||stage.order!==0||!text(c.id,250)||!text(c.question)||!text(c.prompt)||!(c.type==='choice'||c.type==='number'))return;
   // Reject accidental exposure of any answer-bearing or privileged field.
   if(['answer','hint','explanation','steps','question_token','token','payload'].some(key=>Object.hasOwn(c,key)))return;
   let choices:string[]|undefined;
@@ -36,6 +36,6 @@ export function readPreparationPresentation(input:unknown):PreparationPresentati
     diagram={kind:'countingBoard',guide:true,rows:[{tokens:c.tokens as CountingToken[]}]};
   }else if(c.tokens!==undefined)return;
   const question:MathQuestion={id:c.id,type:c.type,prompt:c.prompt,question:c.question,choices,answer:'',hint:'',explanation:'',skillId:stage.gradeId+'.preparation' as MathQuestion['skillId']};
-  return {turn:Number(input.turn),grade,stage,question,diagram,island:approvedWorldMapAreaNames[index],preview:input.preview===true,
+  return {turn:Number(input.turn),grade,stage,question,diagram,island:approvedWorldMapAreaNames[index],gradeLabel:grade==='preschool'?'幼児':island.title,preview:input.preview===true,
     ...(typeof input.previousCorrect==='boolean'?{previousCorrect:input.previousCorrect}:{})};
 }
