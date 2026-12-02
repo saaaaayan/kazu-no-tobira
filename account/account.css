@@ -118,3 +118,6 @@ body.in-dialog.in-adventure .adventure-toolbar,body.in-dialog.in-adventure .adve
 .pin-settings{border-top:1px solid #ad915655;margin-top:20px;padding-top:12px}.pin-settings h3{font-size:1.05rem;color:#f4d99c}.pin-settings strong{color:#f4d99c}#remove-player-pin[hidden]{display:none}.player-selector-heading #cancel-pin-entry{flex-shrink:0;width:auto;min-height:44px;margin:0;padding:6px 12px;white-space:nowrap;font-size:.9rem}input[data-pin]{font-size:1.3rem;letter-spacing:.35em;max-width:100%;text-align:center}#pin-entry-name{font-weight:bold;color:#f4d99c}
 
 #pin-entry-error:empty,#pin-setting-error:empty{display:none}#pin-entry-error:not(:empty),#pin-setting-error:not(:empty){color:#ffaaaa;font-weight:600}
+
+/* The player name remains prominent even when the outer title is dimmed. */
+#pin-entry-name{font-size:clamp(1.2rem,4vw,1.5rem);line-height:1.35;overflow-wrap:anywhere}

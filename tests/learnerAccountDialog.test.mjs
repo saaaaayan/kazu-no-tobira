@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('title opens an in-page modal and keeps account tokens in the existing account page',()=>{
  const home=read('src/components/AdventureHome.tsx'),dialog=read('src/domain/learnerAccountDialog.ts'),account=read('account/screen.mjs');
- assert.match(home,/accountDialog.current=openLearnerAccountDialog\(register\)/);
+ assert.match(home,/accountDialog.current=openLearnerAccountDialog\(register,setTitleAccountName\)/);
  assert.doesNotMatch(home,/window.location.assign\('\/account\//);
  assert.match(dialog,/document.createElement\('dialog'\)/);
  assert.match(dialog,/dialog.showModal\(\)/);

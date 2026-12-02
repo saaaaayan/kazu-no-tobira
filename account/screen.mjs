@@ -125,7 +125,10 @@ function show(id,message=''){
   byId('pin-setting-error').textContent='';
   notice.textContent=['parent-auth','pin-entry'].includes(id)?'':message;
   if(message&&!['parent-auth','pin-entry'].includes(id))notice.focus();
-  notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind,gameOwnsAudio:id==='adventure'||overlay});
+  // The outer title may remain visible before the PIN is verified. A name
+  // from the authenticated account list is presentation only, never a grant.
+  const titlePlayerName=titleBehind?(currentAccount?.players.find(p=>p.id===(pendingPinPlayer??lastPlayerId))?.nickname??''):null;
+  notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind,gameOwnsAudio:id==='adventure'||overlay,titlePlayerName});
   if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
 }
 function setBusy(value){

@@ -5,7 +5,7 @@ const channel='kazu-account-dialog-v1';
 // The auth page owns all credentials and learner records; only presentation
 // state crosses this same-origin frame boundary. The existing authenticated
 // adventure frame remains mounted when the dialog expands.
-export function openLearnerAccountDialog(register=false):()=>void {
+export function openLearnerAccountDialog(register=false,onTitleAccount?:(nickname:string|null)=>void):()=>void {
   const origin=window.location.origin;
   // Always resolve the current deployment, even when this title tab predates it.
   const freshEntry=async()=>{
@@ -84,6 +84,7 @@ export function openLearnerAccountDialog(register=false):()=>void {
     dialog.remove();
     backdropStyle.remove();
     document.documentElement.removeAttribute('data-kazu-account-authenticated');
+    onTitleAccount?.(null);
     if(gameOwnsAudio&&restoreMusic)setAccountAudioSuppressed(false);
     if(previousFocus instanceof HTMLElement&&previousFocus.isConnected)previousFocus.focus();
   }
@@ -101,6 +102,8 @@ export function openLearnerAccountDialog(register=false):()=>void {
       frame.hidden=false;frame.style.display='block';
       if(event.data.screen==='login')authenticated=false;
       else if(event.data.full===true||['adventure','players','player','change-password','restore-login'].includes(event.data.screen))authenticated=true;
+      onTitleAccount?.(authenticated&&event.data.titleBehind===true
+        ?(typeof event.data.titlePlayerName==='string'?event.data.titlePlayerName:''):null);
       updateLayout(authenticated,event.data.titleBehind===true,authenticated&&(typeof event.data.gameOwnsAudio==='boolean'?event.data.gameOwnsAudio:!event.data.titleBehind));
     }else if(event.data.action==='audio-unlock'&&!gameOwnsAudio){
       unlockMusic();

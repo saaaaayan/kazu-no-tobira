@@ -36,11 +36,11 @@ test('embedded signed-in game has no duplicate account toolbar or footer consumi
 
 test('signed-in title keeps player name and logout with one main player switch button',()=>{
  const home=read('src/components/AdventureHome.tsx'),screen=read('account/screen.mjs');
- assert.match(home,/\{signedIn && <View style=\{styles.accountBar\} testID="title-player-entry">/);
+ assert.match(home,/\{\(signedIn \|\| titleAccountName!==null\) && <View style=\{styles.accountBar\} testID="title-player-entry">/);
  assert.match(home,/playerName\+' の ぼうけん'/);
  assert.doesNotMatch(home,/accessibilityLabel="プレイヤー切り替え" onPress=\{selectPlayers\}/);
  assert.equal([...home.matchAll(/accessibilityLabel=\{signedIn\?'プレイヤー きりかえ':'プレイヤー きりかえ・ついか'\}\s+accessibilityState=\{\{ expanded: activePanel === 'players' \}\} onPress=\{selectPlayers\}/g)].length,1);
- assert.match(home,/accessibilityLabel="ログアウト" onPress=\{signOut\}/);
+ assert.match(home,/accessibilityLabel="ログアウト" disabled=\{!signedIn\} onPress=\{signOut\}/);
  assert.match(home,/event.origin!==window.location.origin\|\|event.source!==window.parent/);
  assert.match(home,/window.parent.postMessage\(\{channel:'kazu-learner-account-v1',action:'player-info'\},window.location.origin\)/);
  assert.match(home,/window.parent.postMessage\(\{channel:'kazu-learner-account-v1',action:'logout'\},window.location.origin\)/);
@@ -50,4 +50,18 @@ test('signed-in title keeps player name and logout with one main player switch b
  assert.match(screen,/event.origin===location.origin&&event.source===frame\?\.contentWindow&&activePlayer&&message\?\.channel==='kazu-learner-account-v1'&&message.action==='logout'/);
  assert.match(screen,/if\(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId\('adventure'\).inert&&learnerSignedIn\(\)\)void run\(async\(\)=>\{try\{await logoutLearner\(\);\}finally\{show\('login'\);notifyDialog\(\{action:'close'\}\);\}\}\)/);
  assert.ok(home.indexOf('testID="title-player-entry"')<home.indexOf('<View style={styles.illustrationFrame}'));
+});
+
+test('authenticated PIN prompt retains the same top player bar without loading the game',()=>{
+ const screen=read('account/screen.mjs'),dialog=read('src/domain/learnerAccountDialog.ts'),home=read('src/components/AdventureHome.tsx');
+ assert.match(screen,/pendingPinPlayer=player.id;[\s\S]*?show\('pin-entry'\);\s*return;/);
+ assert.match(screen,/titlePlayerName=titleBehind\?\(currentAccount\?\.players.find\(p=>p.id===\(pendingPinPlayer\?\?lastPlayerId\)\)\?\.nickname\?\?''\):null/);
+ assert.match(screen,/notifyDialog\(\{action:'screen',[^\n]*titlePlayerName\}\)/);
+ assert.match(dialog,/onTitleAccount\?\.\(authenticated&&event.data.titleBehind===true/);
+ assert.match(dialog,/onTitleAccount\?\.\(null\)/);
+ assert.match(home,/openLearnerAccountDialog\(false,setTitleAccountName\)/);
+ assert.match(home,/!signedIn && titleAccountName===null/);
+ assert.match(home,/titleAccountName\?titleAccountName\+' の ぼうけん'/);
+ assert.match(home,/accessibilityLabel="保護者メニュー" disabled=\{!signedIn\}/);
+ assert.ok(screen.indexOf("show('pin-entry');")<screen.indexOf('const frame=document.createElement'));
 });
