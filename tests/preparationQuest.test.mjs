@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {preparationGrades,preparationOutcome,preparationNext,preparationDecksReady} from '../src/domain/preparationQuest.ts';
 import {worldIslands} from '../src/domain/worldCatalog.ts';
 import {approvedWorldMapAreaNames} from '../src/domain/approvedWorldMap.ts';
@@ -73,4 +74,34 @@ test('preparation UI only enables server-approved decks, supports pass/stop, and
  assert.match(build,/\['preparationQuest.ts','countingTokens.ts'\]/);
  const prep=screen.slice(screen.indexOf('async function checkPreparation'),screen.indexOf('for(const form of enrollmentForms){\n  const list='));
  assert.doesNotMatch(prep,/saveLearnerProgress|firstLearnerPlayer|addLearnerPlayer|localStorage|sessionStorage|innerHTML/);
+});
+
+test('question controller advances all thirteen grades in 39 answers and recommends without registration',async()=>{
+ const s=read('account/screen.mjs');
+ const code=s.slice(s.indexOf('async function answerPreparation('),s.indexOf('for(const form of enrollmentForms){\n  const list='));
+ const nodes=new Map(),form={dataset:{enrollmentStep:'quest'},querySelector(key){if(!nodes.has(key))nodes.set(key,{textContent:'',replaceChildren(){}});return nodes.get(key);}};
+ const preparationRuns=new WeakMap(),loaded=[];
+ const deck=grade=>Array.from({length:7},(_,i)=>({id:grade+i}));
+ preparationRuns.set(form,{grade:'preschool',deck:deck('preschool'),answers:[]});
+ let calls=0,errors=0,failNext=false;
+ const answer=runInNewContext(code+';answerPreparation',{busy:false,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async()=>{calls++;if(failNext){failNext=false;throw Error('offline');}return true;},loadPreparationDeck:async grade=>{loaded.push(grade);return deck(grade);},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError(){errors++;}});
+ failNext=true;await answer(form,'1');assert.equal(errors,1);assert.equal(preparationRuns.get(form).answers.length,0);
+ for(let i=0;i<39;i++)await answer(form,'1');
+ assert.deepEqual(loaded,Array.from(preparationGrades.slice(1)));
+ assert.equal(calls,40);assert.equal(form.dataset.enrollmentStep,'recommend');
+ assert.equal(preparationRuns.get(form).recommended,'h3');
+ assert.equal(nodes.get('[data-prep-recommended]').textContent,approvedWorldMapAreaNames[12]);
+});
+test('question controller treats pass as no independent correct answer and does not count network errors',async()=>{
+ const s=read('account/screen.mjs');
+ const code=s.slice(s.indexOf('async function answerPreparation('),s.indexOf('for(const form of enrollmentForms){\n  const list='));
+ const form={dataset:{enrollmentStep:'quest'},querySelector:()=>({textContent:'',replaceChildren(){}})};
+ const preparationRuns=new WeakMap(),deck=Array.from({length:7},(_,i)=>({id:'p'+i}));
+ preparationRuns.set(form,{grade:'preschool',deck,answers:[]});
+ let gradesCalled=0;
+ const answer=runInNewContext(code+';answerPreparation',{busy:false,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async()=>{gradesCalled++;return true;},loadPreparationDeck:async()=>{throw Error('unexpected advance');},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError:e=>{throw Error(String(e));}});
+ for(let i=0;i<4;i++)await answer(form,null);
+ assert.equal(gradesCalled,0);
+ assert.equal(form.dataset.enrollmentStep,'recommend');
+ assert.equal(preparationRuns.get(form).recommended,'preschool');
 });

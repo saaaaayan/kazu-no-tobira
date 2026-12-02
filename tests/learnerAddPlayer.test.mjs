@@ -22,7 +22,7 @@ function harness(initial=[1],options={}){
    if(sql.startsWith('select slot from learner_accounts.players'))return {rows:rows.filter(r=>r.user_id===args[0]).map(r=>({slot:r.slot}))};
    if(sql.startsWith('select 1 from learner_accounts.players'))return {rowCount:rows.filter(r=>r.user_id===args[0]).length};
    if(sql.startsWith('insert into learner_accounts.players')){
-      const [user_id,slot,nickname,grade,start_grade]=args;
+      const [user_id,slot,nickname,grade,start_grade]=sql.includes('values($1,1,$2,$3,$4)')?[args[0],1,...args.slice(1)]:args;
       assert.equal(user_id,owner);
       assert.ok(slot>=1&&slot<=3&&!rows.some(r=>r.user_id===user_id&&r.slot===slot));
       rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade});
@@ -309,4 +309,17 @@ test('approved preparation decks contain no solutions, grade server-side, and ne
  assert.equal(h.rows.length,2);
  assert.ok(!h.calls.some(x=>/^(insert|update|delete) /i.test(x.sql)));
  assert.equal((await harness([1],{prepRows:prepRows(),revoked:true}).sendRaw({action:'preparation-ready'})).status,401);
+});
+
+test('long enrollment can obtain a fresh guardian grant without weakening first-player or add-player authorization',async()=>{
+ const h=harness([]);
+ const first={action:'first-player',nickname:'初回',grade:'e2',start_grade:'e1'};
+ const stale=await h.sendRaw(first);assert.equal(stale.status,403);assert.equal((await stale.json()).code,'enrollment_parent_required');
+ const grant=await h.unlock();
+ const registered=await h.sendRaw({...first,parent_grant:grant});assert.equal(registered.status,200);
+ assert.equal((await registered.json()).players[0].start_grade,'e1');
+ assert.equal((await h.sendRaw({...first,parent_grant:grant})).status,409);
+ const denied=await h.sendRaw({action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2'});
+ assert.equal(denied.status,403);assert.equal((await denied.json()).code,'enrollment_parent_required');
+ assert.equal((await h.sendRaw({action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2',parent_grant:grant})).status,200);
 });

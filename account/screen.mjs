@@ -233,6 +233,9 @@ function enrollmentStep(form,step){
 function resetEnrollment(form){
   preparationRuns.delete(form);
   form.querySelector('[data-prep-card]').replaceChildren();
+  form.querySelector('[data-prep-error]').textContent='';
+  form.querySelector('[data-prep-recommended]').textContent='';
+  form.querySelector('[data-prep-recommended-grade]').textContent='';
   form.querySelector('[data-prep-start]').hidden=true;
   form.querySelector('[data-preparation-status]').hidden=false;
   form.querySelector('[data-preparation-message]').textContent='ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。';
@@ -258,6 +261,9 @@ function prepError(form,error){
     form.querySelector('[data-prep-start]').hidden=true;
     form.querySelector('[data-preparation-status]').hidden=false;
     form.querySelector('[data-preparation-message]').textContent='もんだいを じゅんびちゅうだよ。じぶんで 島を えらんでね。';
+  }else if(form.dataset.enrollmentStep==='method'){
+    form.querySelector('[data-preparation-status]').hidden=false;
+    form.querySelector('[data-preparation-message]').textContent='つながらなかったよ。もういちど ためすか、島を えらんでね。';
   }else form.querySelector('[data-prep-error]').textContent=error instanceof Error?error.message:'もういちど ためしてね。';
 }
 function prepButton(text,fn,secondary=false){
@@ -308,7 +314,7 @@ async function startPreparation(form){
       const deck=await loadPreparationDeck(preparationGrades[0]);
       preparationRuns.set(form,{grade:preparationGrades[0],deck,answers:[]});
       enrollmentStep(form,'quest');renderPreparation(form);
-    }catch(error){prepError(form,error);if(!(error instanceof PreparationUnavailable))form.querySelector('[data-preparation-message]').textContent='つながらなかったよ。もういちど ためすか、島を えらんでね。';}
+    }catch(error){prepError(form,error);}
   });
 }
 async function answerPreparation(form,answer){
