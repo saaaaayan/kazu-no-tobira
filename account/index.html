@@ -95,15 +95,7 @@
 <button type="button" data-enrollment-action="island">じぶんで 島を えらぶ</button>
 <button type="button" class="secondary" data-enrollment-action="profile">もどる</button>
 </div>
-<div data-step="quest" hidden>
-<h3 class="enrollment-heading">じゅんびクエスト</h3>
-<p data-prep-island class="prep-island"></p>
-<p class="player-edit-help" data-prep-preview-playing hidden>動作確認用</p>
-<div data-prep-card class="prep-card" aria-live="polite"></div>
-<p data-prep-error class="enrollment-error" role="alert"></p>
-<button type="button" class="secondary" data-prep-pass>このもんだいを パスする</button>
-<button type="button" class="text" data-prep-stop>クエストを やめて 島を えらぶ</button>
-</div>
+<div data-step="quest" hidden><p>ゲームを よみこんでいます…</p></div>
 <div data-step="recommend" hidden>
 <h3 class="enrollment-heading">ぼうけんの おすすめ</h3>
 <p>おつかれさま！ こんな島から はじめてみない？</p>
@@ -171,15 +163,7 @@
 <button type="button" data-enrollment-action="island">じぶんで 島を えらぶ</button>
 <button type="button" class="secondary" data-enrollment-action="profile">もどる</button>
 </div>
-<div data-step="quest" hidden>
-<h3 class="enrollment-heading">じゅんびクエスト</h3>
-<p data-prep-island class="prep-island"></p>
-<p class="player-edit-help" data-prep-preview-playing hidden>動作確認用</p>
-<div data-prep-card class="prep-card" aria-live="polite"></div>
-<p data-prep-error class="enrollment-error" role="alert"></p>
-<button type="button" class="secondary" data-prep-pass>このもんだいを パスする</button>
-<button type="button" class="text" data-prep-stop>クエストを やめて 島を えらぶ</button>
-</div>
+<div data-step="quest" hidden><p>ゲームを よみこんでいます…</p></div>
 <div data-step="recommend" hidden>
 <h3 class="enrollment-heading">ぼうけんの おすすめ</h3>
 <p>おつかれさま！ こんな島から はじめてみない？</p>
@@ -247,4 +231,8 @@
 <noscript>アカウント機能を使うにはJavaScriptを有効にしてください。</noscript>
 <footer><a href="https://game.kazu-no-tobira.com/">ゲームのタイトルへ</a><p>お問い合わせ：<a href="mailto:support@kazu-no-tobira.com">support@kazu-no-tobira.com</a></p></footer>
 </main>
+<section id="preparation-game" hidden aria-label="じゅんびクエスト">
+  <div id="preparation-game-loading"><p role="status">ぼうけんの じゅんびを しているよ…</p><button type="button" class="secondary" id="cancel-preparation-load">島を えらぶ</button></div>
+  <div id="preparation-game-frame"></div>
+</section>
 </body></html>
