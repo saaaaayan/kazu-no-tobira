@@ -1,10 +1,12 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
-const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','adventure'];
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
+const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','pin-entry','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
 let currentAccount=null;
 let activePlayer=null;
+let activeGrant;
+let pendingPinPlayer=null;
 let adventureReady=false;
 let lastPlayerId=null;
 let parentGrant=null;
@@ -46,6 +48,7 @@ function resetPasswords(scope=document){
   }
 }
 for(const [index,field] of passwordFields.entries()){
+  if(field.dataset.pin==='true')continue;
   const label=field.closest('label');
   if(!label)continue;
   const fieldLabel=label.textContent.trim();
@@ -94,17 +97,18 @@ function show(id,message=''){
   if(['parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
   if(['parent-menu','add-player','change-password','edit-player','delete-player'].includes(id)&&!hasParentGrant())id='parent-auth';
   if(!['parent-menu','add-player','change-password','edit-player','delete-player'].includes(id))lockParent();
+  if(id!=='pin-entry')pendingPinPlayer=null;
   const authenticated=Boolean(currentAccount&&learnerSignedIn());
-  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'].includes(id);
+  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&(['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'].includes(id)||id==='pin-entry');
   // Before a player is chosen, use the actual outer title as the modal background.
   // Never launch a player or load learning records merely to obtain a background.
-  const titleBehind=authenticated&&!overlay&&['players','parent-auth','parent-menu','add-player','change-password','edit-player','delete-player','player'].includes(id);
-  if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();}
+  const titleBehind=authenticated&&!overlay&&['players','parent-auth','parent-menu','add-player','change-password','edit-player','delete-player','player','pin-entry'].includes(id);
+  if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();activeGrant=undefined;}
   if(id==='login'){lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
   byId('resume-player').hidden=!overlay;
-  for(const name of ['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player']){
+  for(const name of ['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','pin-entry']){
     const panel=byId(name);
     if((overlay||titleBehind)&&name===id){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
     else{panel.removeAttribute('role');panel.removeAttribute('aria-modal');}
@@ -178,12 +182,22 @@ function currentGradeLabel(grade){
 function profileNeedsReload(player){
   return Boolean(player&&launchedProfile&&player.id===launchedProfile.id&&(player.nickname!==launchedProfile.nickname||player.start_grade!==launchedProfile.start_grade));
 }
-async function launchPlayer(player){
+async function launchPlayer(player,pin){
       if(adventureReady&&activePlayer===player.id&&learnerSignedIn()&&!profileNeedsReload(player)){
         show('adventure');
         return;
       }
-      const verified=await selectLearnerPlayer(player.id);
+      let verified;
+      try{verified=await selectLearnerPlayer(player.id,pin);}
+      catch(error){
+        if(error instanceof LearnerPinRequired){
+          pendingPinPlayer=player.id;
+          byId('pin-entry-name').textContent=player.nickname+' の ぼうけん';
+          show('pin-entry');
+          return;
+        }
+        throw error;
+      }
       const frame=document.createElement('iframe');
       frame.title='数のトビラの冒険';
       frame.referrerPolicy='no-referrer';
@@ -199,6 +213,7 @@ async function launchPlayer(player){
       };
       byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
       activePlayer=verified.id;
+      activeGrant=verified.player_grant;
       launchedProfile={id:verified.id,nickname:verified.nickname,start_grade:verified.start_grade};
       adventureReady=false;
       lastPlayerId=verified.id;
@@ -217,7 +232,7 @@ async function showAccount(result,autoLaunch=true){
     const li=document.createElement('li');
     const button=document.createElement('button');
     button.type='button';
-    button.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から） ▶';
+    button.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から）'+(player.pin_required?' 🔒':'')+' ▶';
     button.addEventListener('click',()=>void run(()=>launchPlayer(player)));
     li.append(button);list.append(li);
   }
@@ -243,7 +258,7 @@ function renderParent(result){
     const button=document.createElement('button');
     button.type='button';button.className='secondary parent-player-edit';
     const label=document.createElement('span');
-    label.textContent=player.nickname+'（'+currentGradeLabel(player.grade)+'）';
+    label.textContent=player.nickname+'（'+currentGradeLabel(player.grade)+'）'+(player.pin_required?' 🔒':'');
     const action=document.createElement('span');action.textContent='変更 ›';action.className='parent-player-edit-action';
     button.append(label,action);
     button.addEventListener('click',()=>openEditPlayer(player.id));
@@ -331,6 +346,8 @@ function openEditPlayer(id){
   gradeField.querySelector('[value=graduated]').disabled=player.grade!=='graduated';
   byId('edit-start-grade').textContent=grades.find(([key])=>key===player.start_grade)?.[1]??'未設定';
   editPlayerId=id;
+  byId('pin-setting-status').textContent=player.pin_required?'設定済み':'未設定';
+  byId('remove-player-pin').hidden=!player.pin_required;
   show('edit-player');
 }
 byId('cancel-edit-player').addEventListener('click',()=>{
@@ -369,6 +386,48 @@ bind('edit-player-form',async fields=>{
     throw error;
   }
 });
+async function changePlayerPin(pin){
+  if(progressPending||!currentAccount||!learnerSignedIn())return;
+  if(!hasParentGrant()){show('parent-auth');return;}
+  const id=editPlayerId;
+  if(!id||!currentAccount.players.some(p=>p.id===id))throw new Error('プレイヤーを確認できません。');
+  try{
+    const result=await setLearnerPlayerPin(id,pin,parentGrant);
+    currentAccount=result;
+    if(activePlayer===id){
+      clearTimeout(launchTimer);activePlayer=null;activeGrant=undefined;adventureReady=false;launchedProfile=null;
+      byId('adventure-frame').replaceChildren();
+    }
+    renderParent(result);editPlayerId=null;
+    show('parent-menu');
+    if(!byId('parent-menu').hidden)byId('parent-player-status').textContent=pin===null?'暗証番号を解除しました。':'暗証番号を設定しました。';
+  }catch(error){
+    // Never automatically retry a write when the response may have been lost.
+    if(activePlayer===id){
+      clearTimeout(launchTimer);activePlayer=null;activeGrant=undefined;adventureReady=false;launchedProfile=null;
+      byId('adventure-frame').replaceChildren();
+    }
+    if(!learnerSignedIn()){show('login');throw error;}
+    try{currentAccount=await initializeLearner();renderParent(currentAccount);show('parent-menu');}
+    catch{show('players');}
+    throw new Error('設定結果を確認してください。必要なら保護者メニューから設定し直してください。');
+  }
+}
+bind('player-pin-form',async fields=>{
+  const pin=String(fields.get('pin')??'');
+  if(!/^[0-9]{4}$/.test(pin))throw new Error('暗証番号は数字4桁で入力してください。');
+  if(pin!==fields.get('pin-confirm'))throw new Error('確認用の暗証番号が一致していません。');
+  await changePlayerPin(pin);
+});
+byId('remove-player-pin').addEventListener('click',()=>void run(()=>changePlayerPin(null)));
+bind('pin-entry-form',async fields=>{
+  const player=currentAccount?.players.find(p=>p.id===pendingPinPlayer);
+  if(!player||!learnerSignedIn())throw new Error('プレイヤーを えらびなおしてね。');
+  await launchPlayer(player,String(fields.get('pin')??''));
+});
+byId('cancel-pin-entry').addEventListener('click',()=>{
+  if(!busy&&currentAccount)void run(()=>showAccount(currentAccount,false));
+});
 function openDeletePlayer(id){
   if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
   if(!hasParentGrant()){show('parent-auth');return;}
@@ -389,7 +448,7 @@ function detachDeletedPlayer(id){
   if(lastPlayerId===id)lastPlayerId=null;
   forgetLearnerPlayer(id);
   if(activePlayer===id){
-    clearTimeout(launchTimer);activePlayer=null;adventureReady=false;launchedProfile=null;
+    clearTimeout(launchTimer);activePlayer=null;adventureReady=false;launchedProfile=null;activeGrant=undefined;
     byId('adventure-frame').replaceChildren();
   }
 }
@@ -562,10 +621,14 @@ window.addEventListener('message',async event=>{
   byId('back-to-players').disabled=true;
   for(const button of byId('adventure').querySelectorAll('[data-logout]'))button.disabled=true;
   try{
-    const result=message.action==='load'?await loadLearnerProgress(player):
-      await saveLearnerProgress(player,message.stageId,message.correct,message.perfect);
+    const result=message.action==='load'?await loadLearnerProgress(player,activeGrant):
+      await saveLearnerProgress(player,message.stageId,message.correct,message.perfect,activeGrant);
     reply({ok:true,progress:result.progress});
-  }catch{reply({ok:false});if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。保護者の方がログインしてください。');}}
+  }catch(error){reply({ok:false});if(error instanceof LearnerPinRequired&&currentAccount){
+      activeGrant=undefined;adventureReady=false;
+      const p=currentAccount.players.find(row=>row.id===player);
+      if(p){pendingPinPlayer=p.id;byId('pin-entry-name').textContent=p.nickname+' の ぼうけん';show('pin-entry','あんしょうばんごうを いれなおしてね。');}
+    }else if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。保護者の方がログインしてください。');}}
   finally{
     progressPending=false;
     byId('back-to-players').disabled=false;

@@ -2,7 +2,7 @@
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
 const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
 export const accountURL = 'https://game.kazu-no-tobira.com/account/';
-export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string};
+export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean};
 export type LearnerAccount = {account:{user_id:string;membership:'test'|'free'}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string};
 type SessionKind = 'login'|'recovery'|'invite';
@@ -16,6 +16,9 @@ const lastPlayerKey='kazu.learner.last-player.v1';
 let loginSession:LiveLogin|undefined;
 let refreshPending:Promise<void>|undefined;
 function clear(){token=undefined;kind=undefined;loginSession=undefined;}
+export class LearnerPinRequired extends Error{
+  constructor(){super('あんしょうばんごうを いれてね。');}
+}
 export class LearnerSessionEnded extends Error{
   constructor(){super('ログインの有効期限が切れました。保護者の方がログインしてください。');}
 }
@@ -173,6 +176,12 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
     const detail=await response.json().catch(()=>null);
     if(detail?.error==='保護者の認証ができませんでした。')throw new Error('パスワードが正しくありません。');
   }
+  if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body&&['select-player','load-progress','save-progress'].includes(String(body.action))&&[403,429].includes(response.status)){
+    const detail=await response.json().catch(()=>null);
+    if(detail?.code==='pin_required')throw new LearnerPinRequired();
+    if(detail?.code==='pin_wrong')throw new Error('あんしょうばんごうが ちがうよ。もういちど いれてね。');
+    if(detail?.code==='pin_locked')throw new Error('5分ほど まってから もういちど ためしてね。');
+  }
   return checkResponse(response);
 }
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
@@ -299,13 +308,18 @@ export async function deleteLearnerPlayer(id:string,parentGrant:string):Promise<
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'delete-player',player_id:id,parent_grant:parentGrant,confirm:true},true)).json();
 }
-// Re-read the server-owned list; the caller cannot choose a foreign player ID.
-export async function selectLearnerPlayer(id:string):Promise<LearnerPlayer>{
+export async function setLearnerPlayerPin(id:string,pin:string|null,parentGrant:string):Promise<LearnerAccount>{
   requireLogin();
-  const result:LearnerAccount=await(await request('/functions/v1/learner-account',undefined,true)).json();
-  const player=result.account&&Array.isArray(result.players)?result.players.find(p=>p.id===id):undefined;
-  if(!player||!/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(player.start_grade))throw new Error('プレイヤーを確認できませんでした。もう一度ログインしてください。');
-  return player;
+  if(pin!==null&&!/^[0-9]{4}$/.test(pin))throw new Error('暗証番号は数字4桁で入力してください。');
+  return (await request('/functions/v1/learner-account',{action:'set-player-pin',player_id:id,pin,parent_grant:parentGrant},true)).json();
+}
+// The server verifies ownership, PIN and lockout before issuing a player-bound grant.
+export async function selectLearnerPlayer(id:string,pin?:string):Promise<LearnerPlayer&{player_grant?:string}>{
+  requireLogin();
+  const result:{player?:LearnerPlayer;player_grant?:string}=await(await request('/functions/v1/learner-account',{action:'select-player',player_id:id,...(pin===undefined?{}:{pin})},true)).json();
+  const player=result.player;
+  if(!player||player.id!==id||!/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(player.start_grade)|| (player.pin_required&&(typeof result.player_grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(result.player_grant))))throw new Error('プレイヤーを確認できませんでした。');
+  return {...player,player_grant:result.player_grant};
 }
 export function learnerTrialURL(grade:string){
   if(!/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(grade))throw new Error('開始学年を確認してください。');
@@ -327,11 +341,11 @@ export async function logoutLearner(){
   }finally{forgetLogin(generation);clear();}
 }
 
-export async function loadLearnerProgress(playerId:string){
+export async function loadLearnerProgress(playerId:string,playerGrant?:string){
   requireLogin();
-  return (await request('/functions/v1/learner-account',{action:'load-progress',player_id:playerId},true)).json();
+  return (await request('/functions/v1/learner-account',{action:'load-progress',player_id:playerId,...(playerGrant?{player_grant:playerGrant}:{})},true)).json();
 }
-export async function saveLearnerProgress(playerId:string,stageId:string,correct:number,perfect:boolean){
+export async function saveLearnerProgress(playerId:string,stageId:string,correct:number,perfect:boolean,playerGrant?:string){
   requireLogin();
-  return (await request('/functions/v1/learner-account',{action:'save-progress',player_id:playerId,stage_id:stageId,correct,perfect},true)).json();
+  return (await request('/functions/v1/learner-account',{action:'save-progress',player_id:playerId,stage_id:stageId,correct,perfect,...(playerGrant?{player_grant:playerGrant}:{})},true)).json();
 }

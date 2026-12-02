@@ -21,7 +21,7 @@ test('account launch contains no credentials and the game is recordless',()=>{
   const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
   const screen=read('account/screen.mjs');
   const app=read('src/FullAdventure.tsx');
-  assert.match(screen,/await selectLearnerPlayer\(player\.id\)/);
+  assert.match(screen,/await selectLearnerPlayer\(player\.id,pin\)/);
   assert.match(screen,/frame\.src=learnerTrialURL\(verified\.start_grade\)/);
   assert.match(screen,/if\(id!=='adventure'&&!overlay\)\{clearTimeout\(launchTimer\);activePlayer=null;adventureReady=false;byId\('adventure-frame'\)\.replaceChildren/);
   assert.match(app,/const isolated = uiPreview \|\| Boolean\(review\)/);

@@ -77,12 +77,12 @@ async function authenticate(req){
 }
 // Parent grants are short-lived, scoped to the exact signed-in session, and
 // never stored by the browser. Use a distinct derivation context, not an API key as a token.
-async function parentKey(){
+async function parentKey(purpose='parent-management-grant'){
   const secret=Deno.env.get('KAZU_GUARDIAN_SIGNING_SECRET')??JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')??'{}').default??Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if(!secret)throw new Error('Guardian signing unavailable');
   const enc=new TextEncoder();
   const material=await crypto.subtle.importKey('raw',enc.encode(secret),'HKDF',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('kazu-guardian-v1'),info:enc.encode('parent-management-grant')},material,{name:'HMAC',hash:'SHA-256',length:256},false,['sign','verify']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('kazu-guardian-v1'),info:enc.encode(purpose)},material,{name:'HMAC',hash:'SHA-256',length:256},false,['sign','verify']);
 }
 function hex(bytes){return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');}
 function grantMessage(identity,expires){return new TextEncoder().encode('guardian-v1:'+identity.id+':'+identity.session+':'+expires);}
@@ -96,6 +96,27 @@ async function validParentGrant(identity,grant){
   const now=Math.floor(Date.now()/1000);
   if(Number(expires)<=now||Number(expires)>now+300)return false;
   return crypto.subtle.verify('HMAC',await parentKey(),Uint8Array.from(signature.match(/../g),x=>parseInt(x,16)),grantMessage(identity,expires));
+}
+// A four-digit PIN is a sibling/accidental-access guard, not an account password.
+// Derive independent server-secret keys for the salted verifier and access grant.
+const pinPattern=/^[0-9]{4}$/;
+const pinGrantSeconds=24*60*60;
+function pinMessage(id,version,pin){return new TextEncoder().encode('player-pin-v1:'+id+':'+version+':'+pin);}
+function signatureBytes(value){return Uint8Array.from(value.match(/../g),x=>parseInt(x,16));}
+function playerGrantMessage(identity,id,version,expires){return new TextEncoder().encode('player-access-v1:'+identity.id+':'+identity.session+':'+id+':'+version+':'+expires);}
+async function issuePlayerGrant(identity,id,version){
+  const expires=Math.floor(Date.now()/1000)+pinGrantSeconds;
+  return expires+'.'+hex(await crypto.subtle.sign('HMAC',await parentKey('player-access-grant-v1'),playerGrantMessage(identity,id,version,expires)));
+}
+async function validPlayerGrant(identity,id,version,grant){
+  if(typeof grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(grant))return false;
+  const [expires,signature]=grant.split('.');
+  const now=Math.floor(Date.now()/1000);
+  if(Number(expires)<=now||Number(expires)>now+pinGrantSeconds)return false;
+  return crypto.subtle.verify('HMAC',await parentKey('player-access-grant-v1'),signatureBytes(signature),playerGrantMessage(identity,id,version,expires));
+}
+function publicPlayer(p){
+  return {id:p.id,slot:p.slot,nickname:p.nickname,grade:currentLearnerGrade(p.grade,p.grade_updated_at??p.created_at),start_grade:p.start_grade,created_at:p.created_at,pin_required:Boolean(p.pin_required??p.pin_hash)};
 }
 async function verifyParentPassword(identity,password){
   if(typeof identity.email!=='string'||typeof password!=='string'||!password||new TextEncoder().encode(password).length>72)return 403;
@@ -140,7 +161,7 @@ Deno.serve(async req=>{
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
     const data=req.method==='POST'?await body(req):null;
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player'].includes(data.action)))return json(400,{error:'Invalid request'});
     if(data?.action==='parent-unlock'){
       // Reject revoked original sessions before password verification, then
       // recheck after temporary login/logout before granting management access.
@@ -154,12 +175,14 @@ Deno.serve(async req=>{
       const grant=await transaction(identity,async()=>({status:200,body:{grant:await issueParentGrant(identity)}}));
       return json(grant.status,grant.body);
     }
-    if(['add-player','update-player','delete-player'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
+    if(['add-player','update-player','delete-player','set-player-pin'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
     if(['first-player','add-player','update-player'].includes(data?.action)){
       if(!identity.recent&&data.action==='first-player')return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
-    if(['load-progress','save-progress','update-player','delete-player'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+    if(['load-progress','save-progress','update-player','delete-player','set-player-pin','select-player'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+    if(data?.action==='set-player-pin'&&data.pin!==null&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'暗証番号は数字4桁で入力してください。'});
+    if(data?.action==='select-player'&&Object.hasOwn(data,'pin')&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'暗証番号は数字4桁で入力してください。'});
     if(data?.action==='delete-player'&&data.confirm!==true)return json(400,{error:'削除の確認が必要です。'});
     if(data?.action==='save-progress'&&(
       typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|10)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
@@ -176,9 +199,27 @@ Deno.serve(async req=>{
         account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
       }
       if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
+      if(data?.action==='select-player'){
+        const p=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash,pin_version,pin_failures,pin_locked_until from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
+        if(!p)return {status:404,body:{error:'プレイヤーを確認できません。'}};
+        if(!p.pin_hash)return {status:200,body:{player:publicPlayer(p)}};
+        if(!Object.hasOwn(data,'pin'))return {status:403,body:{code:'pin_required',error:'あんしょうばんごうを いれてね。'}};
+        const now=Date.now(),lockedUntil=p.pin_locked_until?new Date(p.pin_locked_until).getTime():0;
+        if(lockedUntil>now)return {status:429,body:{code:'pin_locked',error:'5分ほど まってから もういちど ためしてね。'}};
+        const valid=await crypto.subtle.verify('HMAC',await parentKey('player-pin-verifier-v1'),signatureBytes(p.pin_hash),pinMessage(p.id,p.pin_version,data.pin));
+        if(!valid){
+          const failures=(lockedUntil?0:p.pin_failures??0)+1;
+          const locked=failures>=5;
+          await c.query('update learner_accounts.players set pin_failures=$3,pin_locked_until=$4 where user_id=$1 and id=$2',[identity.id,p.id,Math.min(failures,5),locked?new Date(now+300000).toISOString():null]);
+          return {status:locked?429:403,body:{code:locked?'pin_locked':'pin_wrong',error:locked?'5分ほど まってから もういちど ためしてね。':'あんしょうばんごうが ちがうよ。'}};
+        }
+        await c.query('update learner_accounts.players set pin_failures=0,pin_locked_until=null where user_id=$1 and id=$2',[identity.id,p.id]);
+        return {status:200,body:{player:publicPlayer(p),player_grant:await issuePlayerGrant(identity,p.id,p.pin_version)}};
+      }
       if(['load-progress','save-progress'].includes(data?.action)){
-        const own=await c.query('select start_grade from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        const own=await c.query('select start_grade,pin_hash,pin_version from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
+        if(own.rows[0].pin_hash&&!await validPlayerGrant(identity,data.player_id,own.rows[0].pin_version,data.player_grant))return {status:403,body:{code:'pin_required',error:'あんしょうばんごうを いれてね。'}};
         if(data.action==='save-progress'){
           const existing=(await c.query('select stage_id,best_correct,perfect from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows;
           if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,existing))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
@@ -225,6 +266,13 @@ Deno.serve(async req=>{
         }
         if(!updated.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
       }
+      if(data?.action==='set-player-pin'){
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
+        const version=data.pin===null?null:crypto.randomUUID();
+        const hash=version?hex(await crypto.subtle.sign('HMAC',await parentKey('player-pin-verifier-v1'),pinMessage(data.player_id,version,data.pin))):null;
+        const updated=await c.query('update learner_accounts.players set pin_hash=$3,pin_version=$4,pin_failures=0,pin_locked_until=null where user_id=$1 and id=$2 returning id',[identity.id,data.player_id,hash,version]);
+        if(!updated.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
+      }
       if(data?.action==='delete-player'){
         // The account lock serializes this with all progress writes and enrollment.
         // The composite ownership FK cascades only the deleted player's progress.
@@ -232,8 +280,8 @@ Deno.serve(async req=>{
         const deleted=await c.query('delete from learner_accounts.players where user_id=$1 and id=$2 returning id',[identity.id,data.player_id]);
         if(!deleted.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
       }
-      const players=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
-      return {status:200,body:{account,players:players.map(({grade_updated_at,...p})=>({...p,grade:currentLearnerGrade(p.grade,grade_updated_at??p.created_at)}))}};
+      const players=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
+      return {status:200,body:{account,players:players.map(publicPlayer)}};
     });
     return json(r.status,r.body);
   }catch(e){console.error('Learner account error',e?.code??e?.name);return json(503,{error:'ただいま接続できません。もう一度お試しください。'});}
