@@ -118,6 +118,75 @@ async function validPlayerGrant(identity,id,version,grant){
 function publicPlayer(p){
   return {id:p.id,slot:p.slot,nickname:p.nickname,grade:currentLearnerGrade(p.grade,p.grade_updated_at??p.created_at),start_grade:p.start_grade,created_at:p.created_at,pin_required:Boolean(p.pin_required??p.pin_hash)};
 }
+// Preparation is a read-only, voluntary recommendation. Neither this API nor
+// the question tokens can create players, set start_grade or write progress.
+const preparationStages=learnerGradeOrder.map(grade=>learnerStageIds(grade)[0]);
+const preparationTokens=new Set(['bear','dot','triangle','square','star','heart','cat','dog','rabbit','chick','frog','fish','turtle','butterfly','ladybug','bird','flower','clover','apple','strawberry','banana','grape','cherry','orange','cookie','donut','candy','car','train','plane','rocket','balloon','gift','moon']);
+const preparationSelect="select q.id,q.stage_id,q.fingerprint,q.exact,v.payload from question_catalog.questions q join question_catalog.versions v on v.fingerprint=q.fingerprint where q.active and q.status='ready' and q.stage_id=any($1::text[])";
+const prepText=(v,max=1000)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
+const normalizePreparationNumber=v=>v.normalize('NFKC').trim().replaceAll('−','-');
+const validPreparationNumber=v=>typeof v==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalizePreparationNumber(v))&&Number.isFinite(Number(normalizePreparationNumber(v)));
+function preparationPayload(row){
+  const q=row.payload;
+  if(!prepText(row.id,250)||!/^[0-9a-f]{64}$/.test(row.fingerprint??'')||!prepText(row.exact,8000)||!q||!prepText(q.question)||!prepText(q.prompt)||!prepText(q.answer,250))return null;
+  if(q.figure||q.clock||q.preschoolTrace||q.preschoolNumberActivity||q.preschoolNumeral||q.preschoolNumberMatch||q.preschoolTwoRules||q.preschoolSequenceFill)return null;
+  if(q.type==='number'){
+    if(!validPreparationNumber(q.answer))return null;
+  }else if(q.type==='choice'){
+    if(!Array.isArray(q.choices)||q.choices.length<2||q.choices.length>8||q.choices.some(x=>!prepText(x,250))||new Set(q.choices).size!==q.choices.length||!q.choices.includes(q.answer))return null;
+  }else return null;
+  const card={id:row.id,type:q.type,prompt:q.prompt,question:q.question,...(q.type==='choice'?{choices:q.choices}:{})};
+  if(row.stage_id==='preschool.n01'){
+    const d=q.diagram;
+    if(!d||d.kind!=='countingBoard'||!Array.isArray(d.rows)||d.rows.length!==1||d.targetToken||d.layoutComparison||d.arrangement)return null;
+    const tokens=d.rows[0]?.tokens;
+    if(!Array.isArray(tokens)||tokens.length<1||tokens.length>10||tokens.some(t=>!preparationTokens.has(t))||d.rows[0].label)return null;
+    card.tokens=tokens;
+  }else if(q.diagram)return null;
+  return card;
+}
+function preparationGradeAnswer(q,answer){
+  if(q.type==='choice')return q.choices.includes(answer)?answer===q.answer:null;
+  if(!validPreparationNumber(answer))return null;
+  return Math.abs(Number(normalizePreparationNumber(answer))-Number(q.answer))<0.000001;
+}
+async function preparationDecks(c){
+  // RLS independently limits the role to active, ready stage-01 versions.
+  // Random ordering followed by exact-content/fingerprint deduplication.
+  const {rows}=await c.query(preparationSelect+' order by random()',[preparationStages]);
+  const decks=new Map(preparationStages.map(stage=>[stage,[]]));
+  for(const row of rows){
+    const deck=decks.get(row.stage_id);
+    if(!deck||deck.length>=7||deck.some(x=>x.id===row.id||x.exact===row.exact||x.fingerprint===row.fingerprint))continue;
+    if(preparationPayload(row))deck.push(row);
+  }
+  return decks;
+}
+function preparationTokenMessage(identity,row){
+  return new TextEncoder().encode(JSON.stringify(['preparation-question-v1',identity.id,identity.session,row.id,row.fingerprint]));
+}
+async function preparationCard(identity,row){
+  return {...preparationPayload(row),question_token:hex(await crypto.subtle.sign('HMAC',await parentKey('preparation-question-v1'),preparationTokenMessage(identity,row)))};
+}
+const preparationUnavailable=()=>({status:409,body:{code:'preparation_unavailable',error:'準備クエストの問題を準備中です。'}});
+async function preparationRequest(c,identity,data){
+  if(data.action==='preparation-answer'){
+    if(!prepText(data.question_id,250)||typeof data.question_token!=='string'||!/^[0-9a-f]{64}$/.test(data.question_token)||typeof data.answer!=='string'||data.answer.length>250)return {status:400,body:{error:'こたえを たしかめてね。'}};
+    const row=(await c.query(preparationSelect+' and q.id=$2',[preparationStages,data.question_id])).rows[0];
+    if(!row||!preparationPayload(row)||!await crypto.subtle.verify('HMAC',await parentKey('preparation-question-v1'),signatureBytes(data.question_token),preparationTokenMessage(identity,row)))return preparationUnavailable();
+    const correct=preparationGradeAnswer(row.payload,data.answer);
+    if(correct===null)return {status:400,body:{code:'preparation_invalid_answer',error:'こたえの かきかたを たしかめてね。'}};
+    return {status:200,body:{correct}};
+  }
+  if(data.action==='preparation-start'&&!learnerGradeOrder.includes(data.grade))return {status:400,body:{error:'島を確認してください。'}};
+  const decks=await preparationDecks(c);
+  const available=preparationStages.every(stage=>decks.get(stage)?.length===7);
+  if(data.action==='preparation-ready')return {status:200,body:{available}};
+  if(!available)return preparationUnavailable();
+  const deck=decks.get(learnerStageIds(data.grade)[0]);
+  return {status:200,body:{grade:data.grade,questions:await Promise.all(deck.map(row=>preparationCard(identity,row)))}};
+}
+
 async function verifyParentPassword(identity,password){
   if(typeof identity.email!=='string'||typeof password!=='string'||!password||new TextEncoder().encode(password).length>72)return 403;
   // Auth applies its password verification and rate limits. Do not log credentials.
@@ -161,7 +230,7 @@ Deno.serve(async req=>{
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
     const data=req.method==='POST'?await body(req):null;
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer'].includes(data.action)))return json(400,{error:'Invalid request'});
     if(data?.action==='parent-unlock'){
       // Reject revoked original sessions before password verification, then
       // recheck after temporary login/logout before granting management access.
@@ -175,9 +244,9 @@ Deno.serve(async req=>{
       const grant=await transaction(identity,async()=>({status:200,body:{grant:await issueParentGrant(identity)}}));
       return json(grant.status,grant.body);
     }
-    if(['add-player','update-player','delete-player','set-player-pin'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
+    if(['add-player','update-player','delete-player','set-player-pin'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。',...(data.action==='add-player'?{code:'enrollment_parent_required'}:{})});
     if(['first-player','add-player','update-player'].includes(data?.action)){
-      if(!identity.recent&&data.action==='first-player')return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
+      if(!identity.recent&&data.action==='first-player'&&!await validParentGrant(identity,data.parent_grant))return json(403,{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'});
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
     if(['load-progress','save-progress','update-player','delete-player','set-player-pin','select-player'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
@@ -199,6 +268,7 @@ Deno.serve(async req=>{
         account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
       }
       if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
+      if(['preparation-ready','preparation-start','preparation-answer'].includes(data?.action))return preparationRequest(c,identity,data);
       if(data?.action==='select-player'){
         const p=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash,pin_version,pin_failures,pin_locked_until from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
         if(!p)return {status:404,body:{error:'プレイヤーを確認できません。'}};
@@ -232,6 +302,7 @@ Deno.serve(async req=>{
         return {status:200,body:{progress:rows}};
       }
       if(data?.action==='first-player'){
+        if(!identity.recent&&!await validParentGrant(identity,data.parent_grant))return {status:403,body:{code:'enrollment_parent_required',error:'保護者の確認が必要です。'}};
         const existing=await c.query('select 1 from learner_accounts.players where user_id=$1 limit 1',[identity.id]);
         if(existing.rowCount)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
         await c.query('insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade) values($1,1,$2,$3,$4)',[identity.id,data.nickname,data.grade,data.start_grade]);
@@ -241,7 +312,7 @@ Deno.serve(async req=>{
         // The advisory lock above and the database's unique bounded slots
         // prevent two devices from claiming the same slot or exceeding three.
         const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
-        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{code:'enrollment_parent_required',error:'保護者の認証が必要です。'}};
         const slot=[1,2,3].find(n=>!occupied.some(row=>row.slot===n));
         if(slot===undefined)return {status:409,body:{error:'プレイヤーは3人まで登録できます。'}};
         await c.query('insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade) values($1,$2,$3,$4,$5)',[identity.id,slot,data.nickname,data.grade,data.start_grade]);

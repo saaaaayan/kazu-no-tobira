@@ -14,11 +14,15 @@ function harness(initial=[1],options={}){
  const query=async(sql,args=[])=>{
    calls.push({sql,args});
    if(sql.startsWith('select 1 from auth.sessions'))return {rowCount:options.revoked?0:1};
+   if(sql.startsWith('select q.id,q.stage_id,q.fingerprint,q.exact,v.payload')){
+     const eligible=(options.prepRows??[]).filter(r=>r.active!==false&&r.status==='ready'&&args[0].includes(r.stage_id)&&(args.length===1||r.id===args[1]));
+     return {rows:eligible};
+   }
    if(sql.startsWith('select user_id,membership'))return {rows:options.noAccount?[]:[{user_id:owner,membership:'free'}]};
    if(sql.startsWith('select slot from learner_accounts.players'))return {rows:rows.filter(r=>r.user_id===args[0]).map(r=>({slot:r.slot}))};
    if(sql.startsWith('select 1 from learner_accounts.players'))return {rowCount:rows.filter(r=>r.user_id===args[0]).length};
    if(sql.startsWith('insert into learner_accounts.players')){
-      const [user_id,slot,nickname,grade,start_grade]=args;
+      const [user_id,slot,nickname,grade,start_grade]=sql.includes('values($1,1,$2,$3,$4)')?[args[0],1,...args.slice(1)]:args;
       assert.equal(user_id,owner);
       assert.ok(slot>=1&&slot<=3&&!rows.some(r=>r.user_id===user_id&&r.slot===slot));
       rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade});
@@ -273,4 +277,49 @@ test('PIN UI keeps credentials out of storage and requires four digits',()=>{
  assert.match(client,/action:'set-player-pin'/);
  assert.match(client,/action:'select-player'/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
+});
+
+const prepGrades=['preschool','e1','e2','e3','e4','e5','e6','j1','j2','j3','h1','h2','h3'];
+const prepRows=()=>prepGrades.flatMap((g,i)=>Array.from({length:7},(_,j)=>({id:g+'-fixture-'+j,stage_id:g==='e1'?'e1.n04':g+'.n01',fingerprint:(i*10+j+1).toString(16).padStart(64,'0'),exact:g+'-fixture-'+j,status:'ready',active:true,payload:g==='preschool'?{type:'choice',prompt:'かぞえてね',question:'まるは いくつ？',choices:['1','2','3'],answer:'2',diagram:{kind:'countingBoard',rows:[{tokens:['dot','dot']}],guide:true}}:{type:'number',prompt:'数字で答えてね',question:'2+3',answer:'5'}})));
+test('preparation readiness fails closed on missing, duplicate, inactive and unsupported questions',async()=>{
+ for(const rows of [[],prepRows().slice(1),prepRows().map((r,i)=>i===0?{...r,status:'verified'}:r),prepRows().map((r,i)=>i===0?{...r,active:false}:r),prepRows().map((r,i,a)=>i===0?{...r,exact:a[1].exact}:r),prepRows().map((r,i)=>i===0?{...r,payload:{...r.payload,diagram:{kind:'unsupported'}}}:r)]){
+   const h=harness([1],{prepRows:rows});
+   const r=await h.sendRaw({action:'preparation-ready'});assert.equal(r.status,200);assert.equal((await r.json()).available,false);
+   assert.equal((await h.sendRaw({action:'preparation-start',grade:'preschool'})).status,409);
+ }
+});
+test('approved preparation decks contain no solutions, grade server-side, and never write learner data',async()=>{
+ const h=harness([1],{prepRows:prepRows()});
+ assert.equal((await h.sendRaw({action:'preparation-ready'},false)).status,401);
+ assert.equal((await(await h.sendRaw({action:'preparation-ready'})).json()).available,true);
+ const response=await h.sendRaw({action:'preparation-start',grade:'preschool'});assert.equal(response.status,200);
+ const deck=await response.json();assert.equal(deck.grade,'preschool');assert.equal(deck.questions.length,7);
+ assert.equal(new Set(deck.questions.map(q=>q.id)).size,7);
+ const card=deck.questions[0];assert.deepEqual(card.tokens,['dot','dot']);
+ assert.equal(Object.hasOwn(card,'answer'),false);assert.equal(Object.hasOwn(card,'payload'),false);
+ assert.equal(Object.hasOwn(card,'fingerprint'),false);
+ const answer={action:'preparation-answer',question_id:card.id,question_token:card.question_token,answer:'2'};
+ assert.equal((await(await h.sendRaw(answer)).json()).correct,true);
+ assert.equal((await(await h.sendRaw({...answer,answer:'1'})).json()).correct,false);
+ assert.equal((await h.sendRaw({...answer,answer:'xyz'})).status,400);
+ assert.equal((await h.sendRaw({...answer,question_id:deck.questions[1].id})).status,409);
+ const n=(await(await h.sendRaw({action:'preparation-start',grade:'h3'})).json()).questions[0];
+ assert.equal((await(await h.sendRaw({action:'preparation-answer',question_id:n.id,question_token:n.question_token,answer:'５'})).json()).correct,true);
+ assert.equal((await h.sendRaw({action:'preparation-start',grade:'sage'})).status,400);
+ assert.equal(h.rows.length,2);
+ assert.ok(!h.calls.some(x=>/^(insert|update|delete) /i.test(x.sql)));
+ assert.equal((await harness([1],{prepRows:prepRows(),revoked:true}).sendRaw({action:'preparation-ready'})).status,401);
+});
+
+test('long enrollment can obtain a fresh guardian grant without weakening first-player or add-player authorization',async()=>{
+ const h=harness([]);
+ const first={action:'first-player',nickname:'初回',grade:'e2',start_grade:'e1'};
+ const stale=await h.sendRaw(first);assert.equal(stale.status,403);assert.equal((await stale.json()).code,'enrollment_parent_required');
+ const grant=await h.unlock();
+ const registered=await h.sendRaw({...first,parent_grant:grant});assert.equal(registered.status,200);
+ assert.equal((await registered.json()).players[0].start_grade,'e1');
+ assert.equal((await h.sendRaw({...first,parent_grant:grant})).status,409);
+ const denied=await h.sendRaw({action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2'});
+ assert.equal(denied.status,403);assert.equal((await denied.json()).code,'enrollment_parent_required');
+ assert.equal((await h.sendRaw({action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2',parent_grant:grant})).status,200);
 });

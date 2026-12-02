@@ -23,7 +23,8 @@ export function buildLearnerAccount(target,{enabled=false,production=false,invit
     writeFileSync(resolve(out,'index.html'),html);
   }
   const source=readFileSync(new URL('../src/domain/learnerAccount.web.ts',import.meta.url),'utf8');
-  writeFileSync(resolve(out,'client.mjs'),stripTypeScriptTypes(source,{mode:'strip'}));
+  const helpers=['preparationQuest.ts','countingTokens.ts'].map(file=>readFileSync(new URL('../src/domain/'+file,import.meta.url),'utf8'));
+  writeFileSync(resolve(out,'client.mjs'),[source,...helpers].map(code=>stripTypeScriptTypes(code,{mode:'strip'})).join('\n'));
   if(version){
     const htmlPath=resolve(out,'index.html');
     const html=readFileSync(htmlPath,'utf8').replace('</footer>','<p class="account-version">ver. '+version.slice(0,8)+'</p></footer>');
