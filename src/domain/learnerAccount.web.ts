@@ -164,6 +164,12 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
       if(response.status===401)throw new Error('認証を確認できませんでした。もう一度お試しください。');
     }else{clear();throw new LearnerSessionEnded();}
   }
+  // The existing learner API distinguishes password rejection from other
+  // forbidden requests. Only that exact response receives a password message.
+  if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body&&body.action==='parent-unlock'&&response.status===403){
+    const detail=await response.json().catch(()=>null);
+    if(detail?.error==='保護者の認証ができませんでした。')throw new Error('パスワードが正しくありません。');
+  }
   return checkResponse(response);
 }
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);

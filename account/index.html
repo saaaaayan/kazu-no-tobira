@@ -87,7 +87,7 @@
 <section id="parent-auth" hidden>
 <div class="player-selector-heading"><h2>保護者の確認</h2><button type="button" class="secondary" id="cancel-parent-auth">× とじる</button></div>
 <p>アカウントのパスワードを入力してください。</p>
-<form id="parent-auth-form"><label>パスワード<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">保護者メニューを開く</button></form>
+<form id="parent-auth-form"><label>パスワード<input name="password" type="password" required autocomplete="current-password" aria-describedby="parent-auth-error"></label><p id="parent-auth-error" role="alert" aria-atomic="true"></p><button type="submit">保護者メニューを開く</button></form>
 </section>
 <section id="parent-menu" hidden>
 <div class="player-selector-heading"><h2>保護者メニュー</h2><button type="button" class="secondary" id="close-parent-menu">× とじる</button></div>

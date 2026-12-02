@@ -111,8 +111,9 @@ function show(id,message=''){
   document.body.classList.toggle('title-behind',titleBehind);
   document.body.classList.toggle('restoring-account',id==='restore-login');
   document.body.classList.toggle('authenticated-account',id!=='login'&&(authenticated||id==='restore-login'));
-  notice.textContent=message;
-  if(message)notice.focus();
+  byId('parent-auth-error').textContent=id==='parent-auth'?message:'';
+  notice.textContent=id==='parent-auth'?'':message;
+  if(message&&id!=='parent-auth')notice.focus();
   notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind,gameOwnsAudio:id==='adventure'||overlay});
   if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
 }
@@ -122,10 +123,18 @@ function setBusy(value){
   for(const el of document.querySelectorAll('button,input,select'))el.disabled=value;
   notifyDialog({action:'busy',busy:value});
 }
-function report(error){notice.textContent=error instanceof Error?error.message:'手続きに失敗しました。もう一度お試しください。';notice.focus();}
+function report(error){
+  const message=error instanceof Error?error.message:'手続きに失敗しました。もう一度お試しください。';
+  if(!byId('parent-auth').hidden){
+    notice.textContent='';
+    byId('parent-auth-error').textContent=message;
+    return;
+  }
+  notice.textContent=message;notice.focus();
+}
 async function run(fn){
   if(busy)return;
-  setBusy(true);notice.textContent='';
+  setBusy(true);notice.textContent='';byId('parent-auth-error').textContent='';
   try{await fn();}catch(error){report(error);}finally{setBusy(false);}
 }
 function password(fields){
@@ -234,6 +243,7 @@ function openParent(){
 byId('open-parent-from-players').addEventListener('click',openParent);
 byId('cancel-parent-auth').addEventListener('click',leaveParent);
 byId('close-parent-menu').addEventListener('click',leaveParent);
+byId('parent-auth-form').querySelector('[name=password]').addEventListener('input',()=>{byId('parent-auth-error').textContent='';});
 bind('parent-auth-form',async fields=>{
   const grant=await unlockLearnerParent(String(fields.get('password')??''));
   const latest=await initializeLearner();
