@@ -116,8 +116,8 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 function show(id,message=''){
-  if(preparationGame)closePreparationGame(false);
   resetPasswords();
+  if(preparationGame)closePreparationGame(false);
   if(['parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
   if(['parent-menu','add-player','change-password','edit-player','delete-player'].includes(id)&&!hasParentGrant())id='parent-auth';
   if(!['parent-menu','add-player','change-password','edit-player','delete-player','player'].includes(id))lockParent();
@@ -293,7 +293,7 @@ async function openPreparationGame(form){
   frame.setAttribute('sandbox','allow-scripts allow-same-origin');
   frame.hidden=true;
   frame.src='/?preparation_game='+launch+'&learner_release='+manifest.version;
-  const game={form,frame,launch,ready:false,turn:0,preview:!form.querySelector('[data-prep-preview]').hidden,timer:undefined,current:null};
+  const game={form,frame,launch,ready:false,presented:false,turn:0,preview:!form.querySelector('[data-prep-preview]').hidden,timer:undefined,current:null};
   preparationGame=game;
   document.body.classList.add('preparation-active');
   document.querySelector('main').inert=true;
@@ -303,7 +303,7 @@ async function openPreparationGame(form){
   byId('preparation-game-loading').hidden=false;
   byId('preparation-game-frame').replaceChildren(frame);
   game.timer=setTimeout(()=>{
-    if(preparationGame!==game||game.ready)return;
+    if(preparationGame!==game||game.presented)return;
     preparationRuns.delete(form);
     enrollmentStep(form,'method');
     form.querySelector('[data-preparation-status]').hidden=false;
@@ -342,13 +342,18 @@ function stopPreparation(form){
 function receivePreparationGame(event){
   const game=preparationGame,data=event.data;
   if(!game||event.origin!==location.origin||event.source!==game.frame.contentWindow||data?.channel!==preparationGameChannel||data.launch!==game.launch)return false;
+  if(!learnerSignedIn()||learnerSessionWasReplaced()){
+    discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。保護者の方がログインしてください。');return true;
+  }
   if(data.action==='ready'){
-    if(!game.ready){
-      game.ready=true;clearTimeout(game.timer);
-      game.frame.hidden=false;byId('preparation-game-loading').hidden=true;
-      if(game.current)preparationMessage(game,game.current);
-    }
-  }else if(game.ready&&!busy&&learnerSignedIn()&&game.form.dataset.enrollmentStep==='quest'&&data.turn===game.turn){
+    game.ready=true;
+    if(game.current)preparationMessage(game,game.current);
+  }else if(data.action==='presented'&&game.ready&&data.turn===game.turn){
+    game.presented=true;clearTimeout(game.timer);
+    game.frame.hidden=false;byId('preparation-game-loading').hidden=true;
+  }else if(data.action==='render-error'){
+    prepError(game.form,new PreparationUnavailable());
+  }else if(game.ready&&game.presented&&!busy&&game.form.dataset.enrollmentStep==='quest'&&data.turn===game.turn){
     if(data.action==='stop')stopPreparation(game.form);
     else if(data.action==='answer'){
       if(data.answer===null||(typeof data.answer==='string'&&data.answer.length<=250))void answerPreparation(game.form,data.answer);

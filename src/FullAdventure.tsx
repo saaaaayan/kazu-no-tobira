@@ -106,7 +106,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const [soundLevel, setSoundLevel] = useState(soundVolume);
   const [musicOn, setMusicOn] = useState(musicEnabled);
   const [musicLevel, setMusicLevel] = useState(musicVolume);
-  const [screen, setScreen] = useState<Screen>(preparation?'island':'home');
+  const [screen, setScreen] = useState<Screen>('home');
   const [trialRound, setTrialRound] = useState(false);
   const [playMode, setPlayMode] = useState<PlayMode>(isolated ? 'test' : 'normal');
   const [access, setAccess] = useState<Entitlement>(freeAccess);
@@ -147,7 +147,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
   const viewport = useWindowDimensions().width;
   const wide = !review?.phone && viewport > 800;
-  const activity=useGuestActivity(!review && !preparation && !learnerStart && !__DEV__);
+  const activity=useGuestActivity(!review && !learnerStart && !__DEV__ && !preparation);
   const activityRound=useRef<{id:string;complete:boolean}|undefined>(undefined);
   useEffect(()=>{
     if(preparation||!round){activityRound.current=undefined;return;}
@@ -812,7 +812,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     {question.figure && <StudyFigureView figure={question.figure}/>}
                     {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                     {diagram && !round.feedback && (
-                      <QuestionDiagram key={question.id} diagram={diagram} phase={round.hintLevel ? 'hint' : 'question'} />
+                      <QuestionDiagram diagram={diagram} phase={round.hintLevel ? 'hint' : 'question'} key={question.id} />
                     )}
                     <MathText style={styles.prompt} value={question.prompt}/>
                     {traceActivity && bankQuestion?.preschoolTrace && <PreschoolTracePad key={question.id}
@@ -1179,10 +1179,12 @@ function PreparationGame({launch}:{launch:string}){
       if(event.origin!==window.location.origin||event.source!==window.parent||data?.channel!==preparationGameChannel||data.launch!==launch)return;
       if(data.action==='question'){
         const next=readPreparationPresentation(data);
-        if(!next||next.turn<=currentTurn.current)return;
+        if(!next){window.parent.postMessage({channel:preparationGameChannel,launch,action:'render-error'},window.location.origin);return;}
+        if(next.turn<=currentTurn.current)return;
         currentTurn.current=next.turn;waiting.current=false;setPending(false);setError('');
         if(typeof next.previousCorrect==='boolean')playSound(next.previousCorrect?'correct':'incorrect');
         setPresentation({...next,round:{stage:next.stage,problems:[next.question],index:0,correct:0,results:[],dialogueOffset:next.turn,usedHint:false,hintLevel:0}});
+        window.parent.postMessage({channel:preparationGameChannel,launch,action:'presented',turn:next.turn},window.location.origin);
       }else if(data.action==='error'&&data.turn===currentTurn.current&&typeof data.message==='string'){
         waiting.current=false;setPending(false);setError(data.message);
       }

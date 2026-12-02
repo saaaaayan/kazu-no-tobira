@@ -63,7 +63,8 @@ test('authenticated PIN prompt retains the same top player bar without loading t
  assert.match(home,/!signedIn && titleAccountName===null/);
  assert.match(home,/titleAccountName\?titleAccountName\+' の ぼうけん'/);
  assert.match(home,/accessibilityLabel="保護者メニュー" disabled=\{!signedIn\}/);
- assert.ok(screen.indexOf("show('pin-entry');")<screen.indexOf('const frame=document.createElement'));
+ const launch=screen.slice(screen.indexOf('async function launchPlayer('));
+ assert.ok(launch.indexOf("show('pin-entry');")<launch.indexOf('const frame=document.createElement'));
 });
 
 test('secret password wording identifies the player in the prompt and is consistent across UI',()=>{

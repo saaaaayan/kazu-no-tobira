@@ -10,7 +10,7 @@ test('new guests are recorded automatically while explicit opt-out and admin iso
   assert.ok(source.includes("allowed.current=active&&consent==='yes'"));
   assert.doesNotMatch(source,/['"]unset['"]/);
   const game=read('../src/FullAdventure.tsx');
-  assert.match(game,/useGuestActivity\(!review && !learnerStart && !__DEV__\)/);
+  assert.match(game,/useGuestActivity\(!review && !learnerStart && !__DEV__ && !preparation\)/);
   assert.doesNotMatch(game,/利用状況の記録を停止する/);
   assert.match(game,/guestActivity=\{activity.available\?activity:undefined\}/);
   const home=read('../src/components/AdventureHome.tsx');
