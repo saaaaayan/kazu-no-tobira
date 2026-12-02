@@ -55,6 +55,9 @@ export function rememberLearnerPlayer(account:LearnerAccount,id:string){
   if(!generation||!account.account||!account.players.some(p=>p.id===id))return;
   try{storage()?.setItem(lastPlayerKey,JSON.stringify({generation,playerId:id}));}catch{}
 }
+export function forgetLearnerPlayer(id:string){
+  try{const st=storage();const saved=JSON.parse(st?.getItem(lastPlayerKey)??'null');if(saved?.generation===currentPersistentGeneration()&&saved?.playerId===id)st?.removeItem(lastPlayerKey);}catch{}
+}
 export function resumeLearnerPlayer(account:LearnerAccount):LearnerPlayer|undefined{
   if(!learnerSignedIn()||!account.account)return;
   const generation=currentPersistentGeneration();
@@ -291,6 +294,10 @@ export async function addLearnerPlayer(player:NewLearnerPlayer,parentGrant:strin
 export async function updateLearnerPlayer(id:string,player:Pick<NewLearnerPlayer,'nickname'>&Partial<Pick<NewLearnerPlayer,'grade'>>,parentGrant:string):Promise<LearnerAccount>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'update-player',nickname:player.nickname,...(player.grade===undefined?{}:{grade:player.grade}),player_id:id,parent_grant:parentGrant},true)).json();
+}
+export async function deleteLearnerPlayer(id:string,parentGrant:string):Promise<LearnerAccount>{
+  requireLogin();
+  return (await request('/functions/v1/learner-account',{action:'delete-player',player_id:id,parent_grant:parentGrant,confirm:true},true)).json();
 }
 // Re-read the server-owned list; the caller cannot choose a foreign player ID.
 export async function selectLearnerPlayer(id:string):Promise<LearnerPlayer>{

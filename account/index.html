@@ -91,7 +91,7 @@
 </section>
 <section id="parent-menu" hidden>
 <div class="player-selector-heading"><h2>保護者メニュー</h2><button type="button" class="secondary" id="close-parent-menu">× とじる</button></div>
-<p id="parent-membership"></p><h3>プレイヤー管理</h3><p class="player-edit-help">変更するプレイヤーを選んでください。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
+<p id="parent-membership"></p><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
 <p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>プレイヤーは3人まで登録できます。</p>
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
 <p>保護者の操作は5分間で再認証が必要になります。</p>
@@ -115,6 +115,17 @@
 <div class="fixed-start-grade"><strong>冒険の開始学年</strong><p id="edit-start-grade"></p><p id="edit-start-note" class="player-edit-help">開始学年はプレイヤー登録時に決まり、あとから変更できません。</p></div>
 <p id="edit-player-error" role="alert"></p>
 <button type="submit">変更を保存する</button>
+</form>
+</section>
+<section id="delete-player" hidden>
+<div class="player-selector-heading"><h2>プレイヤーの削除</h2><button type="button" class="secondary" id="cancel-delete-player">× とじる</button></div>
+<p id="delete-player-name" class="delete-player-name"></p>
+<p>このプレイヤーの学習記録・攻略実績・称号がすべて消えます。元に戻せません。他のプレイヤーやアカウントは削除されません。</p>
+<form id="delete-player-form">
+<label class="delete-confirm-label"><input type="checkbox" name="confirm" value="yes" required>記録が消えることを確認しました。</label>
+<p id="delete-player-error" role="alert"></p>
+<button type="submit" class="danger-button">このプレイヤーを削除する</button>
+<button type="button" class="secondary" id="keep-player">削除せずに戻る</button>
 </form>
 </section>
 <section id="adventure" hidden>
