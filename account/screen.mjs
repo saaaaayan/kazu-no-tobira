@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,countingTokenArt} from './client.mjs';
 const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','pin-entry','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
@@ -14,6 +14,7 @@ let editPlayerId=null;
 let deletePlayerId=null;
 let launchedProfile=null;
 let resumeEnrollmentAfterParent=false;
+let resumeFirstEnrollmentAfterParent=false;
 let parentExpiryTimer;
 let progressPending=false;
 let launchTimer;
@@ -115,7 +116,7 @@ function show(id,message=''){
   resetPasswords();
   if(['parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
   if(['parent-menu','add-player','change-password','edit-player','delete-player'].includes(id)&&!hasParentGrant())id='parent-auth';
-  if(!['parent-menu','add-player','change-password','edit-player','delete-player'].includes(id))lockParent();
+  if(!['parent-menu','add-player','change-password','edit-player','delete-player','player'].includes(id))lockParent();
   if(id!=='pin-entry')pendingPinPlayer=null;
   const authenticated=Boolean(currentAccount&&learnerSignedIn());
   const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&(['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'].includes(id)||id==='pin-entry');
@@ -123,7 +124,7 @@ function show(id,message=''){
   // Never launch a player or load learning records merely to obtain a background.
   const titleBehind=authenticated&&!overlay&&['players','parent-auth','parent-menu','add-player','change-password','edit-player','delete-player','player','pin-entry'].includes(id);
   if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();activeGrant=undefined;}
-  if(id==='login'){resumeEnrollmentAfterParent=false;resetEnrollment(byId('player-form'));resetEnrollment(byId('add-player-form'));lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
+  if(id==='login'){resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;resetEnrollment(byId('player-form'));resetEnrollment(byId('add-player-form'));lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
   byId('resume-player').hidden=!overlay;
@@ -197,6 +198,7 @@ const grades=[['preschool','幼児'],...Array.from({length:6},(_,i)=>['e'+(i+1),
 // Match the approved world-map area names, in school-grade order.
 const enrollmentIslandNames=['ぬいぐるみの町','おもちゃの島','どうぶつの森','おかしの国','恐竜の島','機械都市','古代遺跡','地底の迷宮','鏡の国','光と影の谷','星座の高原','大自然の秘境','数学アカデミー'];
 const enrollmentForms=[byId('player-form'),byId('add-player-form')];
+const preparationRuns=new WeakMap();
 for(const form of [...enrollmentForms,byId('edit-player-form')]){
   const gradeField=form.querySelector('[name=grade]');
   for(const [key,label] of grades)gradeField.add(new Option(label,key));
@@ -216,7 +218,7 @@ function enrollmentStep(form,step){
   }
   form.dataset.enrollmentStep=step;
   for(const panel of form.querySelectorAll('[data-step]'))panel.hidden=panel.dataset.step!==step;
-  const titles={profile:'1 / 3　プレイヤー情報',method:'2 / 3　冒険の入り口',island:'2 / 3　冒険の入り口',confirm:'3 / 3　最終確認'};
+  const titles={profile:'1 / 3　プレイヤー情報',method:'2 / 3　冒険の入り口',island:'2 / 3　冒険の入り口',quest:'2 / 3　じゅんびクエスト',recommend:'2 / 3　おすすめの島',confirm:'3 / 3　最終確認'};
   form.querySelector('[data-enrollment-progress]').textContent=titles[step];
   if(step==='confirm'){
     const index=grades.findIndex(([id])=>id===selected.value);
@@ -229,10 +231,115 @@ function enrollmentStep(form,step){
   else form.querySelector('[data-step="'+step+'"] button')?.focus();
 }
 function resetEnrollment(form){
+  preparationRuns.delete(form);
+  form.querySelector('[data-prep-card]').replaceChildren();
+  form.querySelector('[data-prep-start]').hidden=true;
+  form.querySelector('[data-preparation-status]').hidden=false;
+  form.querySelector('[data-preparation-message]').textContent='ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。';
   form.reset();
   form.querySelector('[data-enrollment-error]').textContent='';
   enrollmentStep(form,'profile');
 }
+async function checkPreparation(form){
+  const start=form.querySelector('[data-prep-start]'),status=form.querySelector('[data-preparation-status]'),message=form.querySelector('[data-preparation-message]');
+  start.hidden=true;status.hidden=false;message.textContent='もんだいを たしかめています…';
+  try{
+    const available=await preparationReady();
+    start.hidden=!available;status.hidden=available;
+    message.textContent='ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。';
+  }catch{
+    message.textContent='いまは クエストを はじめられないよ。じぶんで 島を えらべるよ。';
+  }
+}
+function prepError(form,error){
+  if(error instanceof PreparationUnavailable){
+    preparationRuns.delete(form);
+    enrollmentStep(form,'method');
+    form.querySelector('[data-prep-start]').hidden=true;
+    form.querySelector('[data-preparation-status]').hidden=false;
+    form.querySelector('[data-preparation-message]').textContent='もんだいを じゅんびちゅうだよ。じぶんで 島を えらんでね。';
+  }else form.querySelector('[data-prep-error]').textContent=error instanceof Error?error.message:'もういちど ためしてね。';
+}
+function prepButton(text,fn,secondary=false){
+  const b=document.createElement('button');b.type='button';b.textContent=text;
+  if(secondary)b.className='secondary';
+  b.addEventListener('click',()=>{if(!busy)fn();});
+  return b;
+}
+function renderPreparation(form){
+  const state=preparationRuns.get(form),card=state?.deck[state.answers.length];
+  if(!card)throw new PreparationUnavailable();
+  const panel=form.querySelector('[data-prep-card]');
+  panel.replaceChildren();
+  form.querySelector('[data-prep-error]').textContent='';
+  form.querySelector('[data-prep-island]').textContent=enrollmentIslandNames[preparationGrades.indexOf(state.grade)];
+  const prompt=document.createElement('p');prompt.className='prep-prompt';prompt.textContent=card.prompt;
+  const question=document.createElement('p');question.className='prep-question';question.textContent=card.question;
+  panel.append(prompt,question);
+  if(card.tokens){
+    const board=document.createElement('div');board.className='prep-counting-board';
+    for(const token of card.tokens){
+      const art=countingTokenArt[token];
+      if(!art)throw new PreparationUnavailable();
+      const b=prepButton(art[0],()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')),true);
+      b.className='prep-token';b.setAttribute('aria-label',art[1]);b.setAttribute('aria-pressed','false');board.append(b);
+    }
+    panel.append(board);
+  }
+  if(card.type==='choice'){
+    const choices=document.createElement('div');choices.className='prep-choices';
+    for(const answer of card.choices)choices.append(prepButton(answer,()=>void answerPreparation(form,answer),true));
+    panel.append(choices);
+  }else{
+    const input=document.createElement('input');input.type='text';input.inputMode='none';input.autocomplete='off';input.maxLength=32;input.className='prep-answer';input.setAttribute('aria-label','こたえ');
+    const keypad=document.createElement('div');keypad.className='prep-keypad';
+    for(const key of ['7','8','9','4','5','6','1','2','3','−','0','.', 'けす']){
+      const b=prepButton(key,()=>{if(key==='けす')input.value=input.value.slice(0,-1);else if(input.value.length<32)input.value+=key==='−'?'-':key;},true);
+      if(key==='けす')b.classList.add('prep-backspace');keypad.append(b);
+    }
+    const submit=()=>{const a=input.value.normalize('NFKC').trim().replaceAll('−','-');if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(a)||!Number.isFinite(Number(a))){form.querySelector('[data-prep-error]').textContent='こたえを 数字で いれてね。';input.focus();return;}void answerPreparation(form,a);};
+    input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();submit();}});
+    panel.append(input,keypad,prepButton('こたえる',submit));
+  }
+}
+async function startPreparation(form){
+  await run(async()=>{
+    try{
+      const deck=await loadPreparationDeck(preparationGrades[0]);
+      preparationRuns.set(form,{grade:preparationGrades[0],deck,answers:[]});
+      enrollmentStep(form,'quest');renderPreparation(form);
+    }catch(error){prepError(form,error);if(!(error instanceof PreparationUnavailable))form.querySelector('[data-preparation-message]').textContent='つながらなかったよ。もういちど ためすか、島を えらんでね。';}
+  });
+}
+async function answerPreparation(form,answer){
+  if(busy||form.dataset.enrollmentStep!=='quest')return;
+  const state=preparationRuns.get(form);
+  if(!state)return;
+  await run(async()=>{
+    const card=state.deck[state.answers.length];
+    try{
+      // A pass is not an independently correct response. Transport errors do
+      // not count and the current question stays available for retry.
+      const correct=answer===null?false:await gradePreparationAnswer(card,answer);
+      const answers=[...state.answers,correct];
+      const next=preparationNext(state.grade,answers);
+      if(next.kind==='recommendation'){
+        preparationRuns.set(form,{recommended:next.grade});
+        const index=preparationGrades.indexOf(next.grade);
+        form.querySelector('[data-prep-recommended]').textContent=enrollmentIslandNames[index];
+        form.querySelector('[data-prep-recommended-grade]').textContent=grades[index][1];
+        form.querySelector('[data-prep-card]').replaceChildren();
+        enrollmentStep(form,'recommend');return;
+      }
+      if(next.kind==='next-grade'){
+        const deck=await loadPreparationDeck(next.grade);
+        preparationRuns.set(form,{grade:next.grade,deck,answers:[]});
+      }else preparationRuns.set(form,{...state,answers});
+      renderPreparation(form);
+    }catch(error){prepError(form,error);}
+  });
+}
+
 for(const form of enrollmentForms){
   const list=form.querySelector('[data-enrollment-islands]');
   grades.forEach(([id,label],index)=>{
@@ -251,7 +358,22 @@ for(const form of enrollmentForms){
       const name=form.elements.namedItem('nickname');name.value=name.value.trim();
       if(!name.reportValidity()||!form.elements.namedItem('grade').reportValidity())return;
     }
+    if(step!=='confirm'&&step!=='quest'){preparationRuns.delete(form);form.querySelector('[data-prep-card]').replaceChildren();}
     enrollmentStep(form,step);
+    if(form.dataset.enrollmentStep==='method')void run(()=>checkPreparation(form));
+  });
+  form.querySelector('[data-prep-start]').addEventListener('click',()=>{if(!busy&&form.dataset.enrollmentStep==='method')void startPreparation(form);});
+  form.querySelector('[data-prep-pass]').addEventListener('click',()=>void answerPreparation(form,null));
+  form.querySelector('[data-prep-stop]').addEventListener('click',()=>{
+    if(busy)return;
+    preparationRuns.delete(form);form.querySelector('[data-prep-card]').replaceChildren();enrollmentStep(form,'island');
+  });
+  form.querySelector('[data-prep-use]').addEventListener('click',()=>{
+    if(busy||form.dataset.enrollmentStep!=='recommend')return;
+    const recommended=preparationRuns.get(form)?.recommended;
+    if(!preparationGrades.includes(recommended))return;
+    const radio=[...form.querySelectorAll('input[name=start_grade]')].find(r=>r.value===recommended);
+    if(!radio)return;radio.checked=true;preparationRuns.delete(form);enrollmentStep(form,'confirm');
   });
   // Enter in the profile fields advances explicitly; it cannot create a player.
   form.addEventListener('keydown',event=>{
@@ -373,7 +495,12 @@ function openParent(){
   if(!busy&&!progressPending&&currentAccount&&learnerSignedIn())show('parent-auth');
 }
 byId('open-parent-from-players').addEventListener('click',openParent);
-byId('cancel-parent-auth').addEventListener('click',()=>{resumeEnrollmentAfterParent=false;leaveParent();});
+byId('cancel-parent-auth').addEventListener('click',()=>{
+  if(busy)return;
+  resumeEnrollmentAfterParent=false;
+  if(resumeFirstEnrollmentAfterParent&&currentAccount?.players.length===0&&learnerSignedIn()){resumeFirstEnrollmentAfterParent=false;show('player');return;}
+  resumeFirstEnrollmentAfterParent=false;leaveParent();
+});
 byId('close-parent-menu').addEventListener('click',leaveParent);
 byId('parent-auth-form').querySelector('[name=password]').addEventListener('input',()=>{byId('parent-auth-error').textContent='';});
 bind('parent-auth-form',async fields=>{
@@ -383,12 +510,14 @@ bind('parent-auth-form',async fields=>{
   parentGrant=grant;
   clearTimeout(parentExpiryTimer);
   parentExpiryTimer=setTimeout(()=>{
-    resumeEnrollmentAfterParent=!byId('add-player').hidden&&!busy;
+    // No timer on the child assessment. Only a final write needs a fresh grant.
+    const enrolling=!byId('add-player').hidden||!byId('player').hidden;
     lockParent();
-    if(['parent-menu','add-player','change-password','edit-player','delete-player'].some(id=>!byId(id).hidden))show('parent-auth','もう一度パスワードを入力してください。');
+    if(!enrolling&&['parent-menu','change-password','edit-player','delete-player'].some(id=>!byId(id).hidden))show('parent-auth','もう一度パスワードを入力してください。');
   },Math.max(0,Number(grant.split('.')[0])*1000-Date.now()));
-  if(resumeEnrollmentAfterParent&&latest.players.length<3){resumeEnrollmentAfterParent=false;show('add-player');}
-  else{resumeEnrollmentAfterParent=false;show('parent-menu');}
+  if(resumeFirstEnrollmentAfterParent&&latest.players.length===0){resumeFirstEnrollmentAfterParent=false;show('player');}
+  else if(resumeEnrollmentAfterParent&&latest.players.length<3){resumeEnrollmentAfterParent=false;show('add-player');}
+  else{resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;show('parent-menu');}
 });
 byId('parent-change-password').addEventListener('click',()=>{if(!busy&&!progressPending)show('change-password');});
 byId('open-add-player').addEventListener('click',()=>{
@@ -405,7 +534,7 @@ byId('cancel-add-player').addEventListener('click',()=>{
 });
 bind('add-player-form',async fields=>{
   if(progressPending||!currentAccount||!learnerSignedIn())return;
-  if(!hasParentGrant()){show('parent-auth');return;}
+  if(!hasParentGrant()){resumeEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');return;}
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
   if(currentAccount.players.length>=3)throw new Error('プレイヤーは3人まで登録できます。');
@@ -416,6 +545,7 @@ bind('add-player-form',async fields=>{
     show('parent-menu','プレイヤーを登録しました。');
   }catch(error){
     if(!learnerSignedIn()){show('login');throw error;}
+    if(error instanceof LearnerEnrollmentReauth){resumeEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');return;}
     // Never retry a write: it might already have succeeded on the server.
     try{await showAccount(await initializeLearner(),false);}catch{show('players');}
     throw new Error('登録結果を確認してください。追加されていない場合は、もう一度保護者メニューからお試しください。');
@@ -611,10 +741,11 @@ bind('player-form',async fields=>{
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
   try{
-    const result=await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))});
+    const result=await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))},hasParentGrant()?parentGrant:undefined);
     resetEnrollment(byId('player-form'));await showAccount(result);
   }catch(error){
     if(!learnerSignedIn()){show('login');throw error;}
+    if(error instanceof LearnerEnrollmentReauth){resumeFirstEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');return;}
     // A lost response can already have created a player. Re-read, do not retry.
     try{await showAccount(await initializeLearner(),false);}catch{show('restore-login');}
     throw new Error('登録結果を確認してください。登録されていない場合は、もう一度お試しください。');

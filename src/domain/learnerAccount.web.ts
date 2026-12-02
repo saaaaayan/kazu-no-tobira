@@ -16,6 +16,8 @@ const lastPlayerKey='kazu.learner.last-player.v1';
 let loginSession:LiveLogin|undefined;
 let refreshPending:Promise<void>|undefined;
 function clear(){token=undefined;kind=undefined;loginSession=undefined;}
+export class LearnerEnrollmentReauth extends Error{constructor(){super('登録するには保護者の確認が必要です。');}}
+export class PreparationUnavailable extends Error{constructor(){super('じゅんびクエストの もんだいを じゅんびちゅうだよ。');}}
 export class LearnerPinRequired extends Error{
   constructor(){super('ひみつのパスワードを いれてね。');}
 }
@@ -182,6 +184,17 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
     if(detail?.code==='pin_wrong')throw new Error('ひみつのパスワードが ちがうよ。もういちど いれてね。');
     if(detail?.code==='pin_locked')throw new Error('5分ほど まってから もういちど ためしてね。');
   }
+  if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body){
+    if(['first-player','add-player'].includes(String(body.action))&&response.status===403){
+      const detail=await response.json().catch(()=>null);
+      if(detail?.code==='enrollment_parent_required')throw new LearnerEnrollmentReauth();
+    }
+    if(String(body.action).startsWith('preparation-')&&[400,409].includes(response.status)){
+      const detail=await response.json().catch(()=>null);
+      if(detail?.code==='preparation_unavailable')throw new PreparationUnavailable();
+      if(detail?.code==='preparation_invalid_answer')throw new Error('こたえの かきかたを たしかめてね。');
+    }
+  }
   return checkResponse(response);
 }
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
@@ -286,9 +299,28 @@ export async function initializeLearner():Promise<LearnerAccount>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'initialize'},true)).json();
 }
-export async function firstLearnerPlayer(player:NewLearnerPlayer):Promise<LearnerAccount>{
+export async function firstLearnerPlayer(player:NewLearnerPlayer,parentGrant?:string):Promise<LearnerAccount>{
   requireLogin();
-  return (await request('/functions/v1/learner-account',{action:'first-player',...player},true)).json();
+  return (await request('/functions/v1/learner-account',{action:'first-player',...player,...(parentGrant?{parent_grant:parentGrant}:{})},true)).json();
+}
+export type PreparationCard={id:string;type:'number'|'choice';prompt:string;question:string;choices?:string[];tokens?:string[];question_token:string};
+export async function preparationReady():Promise<boolean>{
+  requireLogin();
+  const result=await(await request('/functions/v1/learner-account',{action:'preparation-ready'},true)).json();
+  return result.available===true;
+}
+export async function loadPreparationDeck(grade:string):Promise<PreparationCard[]>{
+  requireLogin();
+  const result=await(await request('/functions/v1/learner-account',{action:'preparation-start',grade},true)).json();
+  if(result.grade!==grade||!Array.isArray(result.questions)||result.questions.length!==7||new Set(result.questions.map((q:PreparationCard)=>q.id)).size!==7||
+     result.questions.some((q:PreparationCard)=>typeof q.id!=='string'||!['number','choice'].includes(q.type)||typeof q.prompt!=='string'||typeof q.question!=='string'||!/^[0-9a-f]{64}$/.test(q.question_token)|| (q.type==='choice'&&(!Array.isArray(q.choices)||q.choices.length<2))))throw new PreparationUnavailable();
+  return result.questions;
+}
+export async function gradePreparationAnswer(card:PreparationCard,answer:string):Promise<boolean>{
+  requireLogin();
+  const result=await(await request('/functions/v1/learner-account',{action:'preparation-answer',question_id:card.id,question_token:card.question_token,answer},true)).json();
+  if(typeof result.correct!=='boolean')throw new Error('こたえを かくにんできなかったよ。');
+  return result.correct;
 }
 export async function unlockLearnerParent(password:string):Promise<string>{
   requireLogin();
