@@ -18,6 +18,23 @@ function learnerStageIds(grade){
   }
   return [...normals,...Array.from({length:10},(_,i)=>grade+'.x'+String(i+1).padStart(2,'0')),...Array.from({length:5},(_,i)=>grade+'.s'+String(i+1).padStart(2,'0'))];
 }
+// Japan's school year changes at midnight JST on April 1. Compute on read
+// from the enrollment baseline, so skipped years and inactive users catch up
+// without a batch job or changes to adventure progress.
+function schoolYear(value){
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))return null;
+  const tokyo=new Date(date.getTime()+9*60*60*1000);
+  return tokyo.getUTCFullYear()-(tokyo.getUTCMonth()<3?1:0);
+}
+function currentLearnerGrade(grade,createdAt,now=new Date()){
+  const grades=learnerGradeOrder.slice(1);
+  const index=grades.indexOf(grade);
+  if(index<0||!createdAt)return grade;
+  const enrolled=schoolYear(createdAt),current=schoolYear(now);
+  if(enrolled===null||current===null)return grade;
+  return grades[index+Math.max(0,current-enrolled)]??'graduated';
+}
 function learnerResultAllowed(startGrade,stageId,rows){
   const [grade,part]=stageId.split('.');
   const start=learnerGradeOrder.indexOf(startGrade),target=learnerGradeOrder.indexOf(grade);
@@ -140,7 +157,7 @@ Deno.serve(async req=>{
     if(['add-player','update-player'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
     if(['first-player','add-player','update-player'].includes(data?.action)){
       if(!identity.recent&&data.action==='first-player')return json(403,{error:'プレイヤーを作成するには再ログインしてください。'});
-      if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||(data.action!=='update-player'&&(typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
+      if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
     if(['load-progress','save-progress','update-player'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
     if(data?.action==='save-progress'&&(
@@ -191,17 +208,20 @@ Deno.serve(async req=>{
         // Recheck the grant after acquiring the account lock. Never replace the
         // player or touch stage_progress; the existing UUID and slot stay fixed.
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
-        // Old clients may still send start_grade; accept it only if unchanged.
-        if(Object.hasOwn(data,'start_grade')){
-          const own=await c.query('select start_grade from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        // Old clients may send the two grade fields. Accept only unchanged
+        // values, never let a profile edit alter the grade baseline or start.
+        if(Object.hasOwn(data,'start_grade')||Object.hasOwn(data,'grade')){
+          const own=await c.query('select start_grade,grade,created_at from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
           if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
-          if(data.start_grade!==own.rows[0].start_grade)return {status:400,body:{error:'開始学年は変更できません。'}};
+          const player=own.rows[0];
+          if(Object.hasOwn(data,'start_grade')&&data.start_grade!==player.start_grade)return {status:400,body:{error:'開始学年は変更できません。'}};
+          if(Object.hasOwn(data,'grade')&&data.grade!==currentLearnerGrade(player.grade,player.created_at))return {status:400,body:{error:'現在の学年は自動で更新されます。'}};
         }
-        const updated=await c.query('update learner_accounts.players set nickname=$3,grade=$4 where user_id=$1 and id=$2 returning id',[identity.id,data.player_id,data.nickname,data.grade]);
+        const updated=await c.query('update learner_accounts.players set nickname=$3 where user_id=$1 and id=$2 returning id',[identity.id,data.player_id,data.nickname]);
         if(!updated.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
       }
       const players=(await c.query('select id,slot,nickname,grade,start_grade,created_at from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
-      return {status:200,body:{account,players}};
+      return {status:200,body:{account,players:players.map(p=>({...p,grade:currentLearnerGrade(p.grade,p.created_at)}))}};
     });
     return json(r.status,r.body);
   }catch(e){console.error('Learner account error',e?.code??e?.name);return json(503,{error:'ただいま接続できません。もう一度お試しください。'});}
