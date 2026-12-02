@@ -28,6 +28,20 @@ function harness(initial=[1],options={}){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
      return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at}]:[]};
    }
+   if(sql.startsWith('select start_grade,pin_hash,pin_version from learner_accounts.players')){
+     const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};
+   }
+   if(sql.startsWith('update learner_accounts.players set pin_hash=')){
+     const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);if(!p)return {rowCount:0,rows:[]};
+     Object.assign(p,{pin_hash:args[2],pin_version:args[3],pin_failures:0,pin_locked_until:null});return {rowCount:1,rows:[{id:p.id}]};
+   }
+   if(sql.startsWith('update learner_accounts.players set pin_failures=')){
+     const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);if(!p)return {rowCount:0};
+     Object.assign(p,{pin_failures:args[2]??0,pin_locked_until:args[3]??null});return {rowCount:1};
+   }
+   if(sql.startsWith('select id,slot,nickname')&&sql.includes('and id=$2')){
+     const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};
+   }
    if(sql.startsWith('update learner_accounts.players set nickname=')){
      const [user_id,id,nickname,grade]=args;
      assert.equal(args.length,sql.includes('grade_updated_at=now()')?4:3);
@@ -209,4 +223,54 @@ test('delete UI explicitly confirms irreversible loss and detaches only the dele
  const migration=read('supabase/migrations/20261202110536_learner_guardian_player_delete.sql');
  assert.match(migration,/grant delete on learner_accounts.players to kazu_learner_api/);
  assert.match(migration,/for delete to kazu_learner_api using \(user_id::text = current_setting/);
+});
+
+test('optional PIN requires guardian, accepts leading zero, never exposes hash, and gates progress',async()=>{
+ const h=harness([1,2]),id=h.rows[0].id,otherId=h.rows[1].id,grant=await h.unlock();
+ const set={action:'set-player-pin',player_id:id,pin:'0123'};
+ const select={action:'select-player',player_id:id};
+ const progress={action:'load-progress',player_id:id};
+ assert.equal((await h.sendRaw(select)).status,200);
+ assert.equal((await h.sendRaw(set)).status,403);
+ assert.equal((await h.sendRaw({...set,pin:'123',parent_grant:grant})).status,400);
+ assert.equal((await h.sendRaw({...set,player_id:h.rows.at(-1).id,parent_grant:grant})).status,404);
+ const r=await h.sendRaw({...set,parent_grant:grant});assert.equal(r.status,200);
+ const data=await r.json();assert.equal(data.players[0].pin_required,true);assert.equal(data.players[1].pin_required,false);
+ assert.equal(Object.hasOwn(data.players[0],'pin_hash'),false);
+ assert.notEqual(h.rows[0].pin_hash,'0123');assert.match(h.rows[0].pin_hash,/^[a-f0-9]{64}$/);
+ assert.equal((await h.sendRaw(select)).status,403);
+ assert.equal((await h.sendRaw(progress)).status,403);
+ assert.equal((await h.sendRaw({...progress,action:'save-progress',stage_id:'e1.n04',correct:8,perfect:false})).status,403);
+ assert.equal((await h.sendRaw({...select,pin:'9999'})).status,403);
+ const unlocked=await h.sendRaw({...select,pin:'0123'});assert.equal(unlocked.status,200);
+ const access=(await unlocked.json()).player_grant;assert.match(access,/^\d{10}\.[a-f0-9]{64}$/);
+ assert.equal((await h.sendRaw({...progress,player_grant:access})).status,200);
+ assert.equal((await h.sendRaw({...progress,player_grant:access.slice(0,-1)+(access.endsWith('0')?'1':'0')})).status,403);
+ assert.equal((await h.sendRaw({action:'set-player-pin',player_id:otherId,pin:'4567',parent_grant:grant})).status,200);
+ assert.equal((await h.sendRaw({...progress,player_id:otherId,player_grant:access})).status,403);
+ assert.equal((await h.sendRaw({...set,pin:'5678',parent_grant:grant})).status,200);
+ assert.equal((await h.sendRaw({...progress,player_grant:access})).status,403);
+ assert.equal((await h.sendRaw({...select,pin:'5678'})).status,200);
+ assert.equal((await h.sendRaw({...set,pin:null,parent_grant:grant})).status,200);
+ assert.equal((await h.sendRaw(progress)).status,200);
+ assert.equal((await h.sendRaw(select)).status,200);
+});
+test('five bad PINs lock the player across requests and guardian reset clears lock',async()=>{
+ const h=harness(),id=h.rows[0].id,grant=await h.unlock(),set={action:'set-player-pin',player_id:id,pin:'0123',parent_grant:grant};
+ assert.equal((await h.sendRaw(set)).status,200);
+ for(let i=0;i<5;i++)assert.equal((await h.sendRaw({action:'select-player',player_id:id,pin:'1111'})).status,i===4?429:403);
+ assert.equal((await h.sendRaw({action:'select-player',player_id:id,pin:'0123'})).status,429);
+ assert.equal(h.rows[0].pin_failures,5);assert.ok(h.rows[0].pin_locked_until);
+ assert.equal((await h.sendRaw(set)).status,200);
+ assert.equal((await h.sendRaw({action:'select-player',player_id:id,pin:'0123'})).status,200);
+});
+test('PIN UI keeps credentials out of storage and requires four digits',()=>{
+ const html=read('account/index.html'),screen=read('account/screen.mjs'),client=read('src/domain/learnerAccount.web.ts');
+ assert.match(html,/id="pin-entry-form"/);assert.match(html,/id="player-pin-form"/);
+ assert.match(html,/inputmode="numeric" pattern="\[0-9\]\{4\}"/);
+ assert.match(screen,/if\(!hasParentGrant\(\)\)\{show\('parent-auth'\);return;\}/);
+ assert.match(screen,/await loadLearnerProgress\(player,activeGrant\)/);
+ assert.match(client,/action:'set-player-pin'/);
+ assert.match(client,/action:'select-player'/);
+ assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
 });
