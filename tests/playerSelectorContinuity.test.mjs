@@ -13,7 +13,8 @@ test('opening settings and returning preserves the same game frame and full view
    return nodes.get(id);
  };
  let grant=true;
- const ctx={ids,byId,resetPasswords(){},hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[]},learnerSignedIn:()=>true,adventureReady:true,activePlayer:'p1',lastPlayerId:'p1',launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
+ const resets=[];
+ const ctx={ids,byId,resetPasswords(){},resetEnrollment(form){resets.push(form);},resumeEnrollmentAfterParent:false,hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[]},learnerSignedIn:()=>true,adventureReady:true,activePlayer:'p1',lastPlayerId:'p1',launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
  const show=runInNewContext(code+';show',ctx);
  for(const id of ['players','parent-auth','parent-menu','add-player','edit-player','parent-menu','change-password','players']){
    if(id==='parent-menu')grant=true;
@@ -34,7 +35,7 @@ test('opening settings and returning preserves the same game frame and full view
  assert.equal(byId('players').hidden,true);
  assert.equal(removals,0);
  assert.equal(messages.at(-1).full,true);
- show('login');
+ show('login');assert.deepEqual(resets,[byId('player-form'),byId('add-player-form')]);
  assert.equal(ctx.activePlayer,null);
  assert.equal(removals,2);
  assert.equal(messages.at(-1).full,false);
@@ -67,7 +68,8 @@ test('restoring multiple players without an active game reveals the title but ne
    return nodes.get(id);
  };
  let grant=true;
- const ctx={ids,byId,resetPasswords(){},hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[{id:'p1'},{id:'p2'},{id:'p3'}]},learnerSignedIn:()=>true,adventureReady:false,activePlayer:null,lastPlayerId:null,launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
+ const resets=[];
+ const ctx={ids,byId,resetPasswords(){},resetEnrollment(form){resets.push(form);},resumeEnrollmentAfterParent:false,hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[{id:'p1'},{id:'p2'},{id:'p3'}]},learnerSignedIn:()=>true,adventureReady:false,activePlayer:null,lastPlayerId:null,launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
  const show=runInNewContext(code+';show',ctx);
  for(const screen of ['players','parent-auth','parent-menu','add-player','players']){
    if(screen==='parent-menu')grant=true;
@@ -89,7 +91,7 @@ test('restoring multiple players without an active game reveals the title but ne
  assert.equal(messages.at(-1).titleBehind,false);
  assert.equal(byId('adventure').hidden,false);
  assert.equal(byId('adventure').inert,true);
- show('login');assert.equal(messages.at(-1).full,false);
+ show('login');assert.deepEqual(resets,[byId('player-form'),byId('add-player-form')]);assert.equal(messages.at(-1).full,false);
 });
 test('startup modal physically bounds the iframe, dims the real title and preserves full authenticated blocking',()=>{
  const d=read('src/domain/learnerAccountDialog.ts'),css=read('account/account.css'),s=read('account/screen.mjs');
