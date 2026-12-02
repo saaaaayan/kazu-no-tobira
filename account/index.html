@@ -77,7 +77,7 @@
 </section>
 <section id="player" hidden>
 <h2>最初のプレイヤーを登録</h2><p>本名ではなく、好きなニックネームを使ってください。学年と、冒険をはじめたい学年を選べます。</p>
-<form id="player-form"><label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label><label>今の学年<select name="grade" required></select></label><label>はじめたい学年<select name="start_grade" required aria-describedby="first-start-note"></select></label><p id="first-start-note" class="player-edit-help">開始学年は登録後に変更できません。</p><button type="submit">プレイヤーを登録する</button></form>
+<form id="player-form"><label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label><label>今の学年<select name="grade" required></select></label><label>はじめたい学年<select name="start_grade" required aria-describedby="first-start-note"></select></label><p id="first-start-note" class="player-edit-help">開始学年までの島を選べます。どの島も最初のステージから順番に進みます。開始学年は登録後に変更できません。現在の学年は毎年4月1日に自動で進級します。</p><button type="submit">プレイヤーを登録する</button></form>
 
 <button class="text" data-logout>ログアウト</button>
 </section>
@@ -102,7 +102,7 @@
 <form id="add-player-form">
 <label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
 <label>今の学年<select name="grade" required></select></label>
-<label>はじめたい学年<select name="start_grade" required aria-describedby="add-start-note"></select></label><p id="add-start-note" class="player-edit-help">開始学年は登録後に変更できません。</p>
+<label>はじめたい学年<select name="start_grade" required aria-describedby="add-start-note"></select></label><p id="add-start-note" class="player-edit-help">開始学年までの島を選べます。どの島も最初のステージから順番に進みます。開始学年は登録後に変更できません。現在の学年は毎年4月1日に自動で進級します。</p>
 <button type="submit">プレイヤーを登録する</button>
 </form>
 </section>
@@ -111,7 +111,7 @@
 <p>これまでの学習記録はそのまま残ります。</p>
 <form id="edit-player-form">
 <label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
-<label>今の学年<select name="grade" required></select></label>
+<label>現在の学年<select name="grade" required aria-describedby="edit-current-grade-note"></select></label><p id="edit-current-grade-note" class="player-edit-help">毎年4月1日に自動進級します。留年などの場合は変更できます。冒険の進み具合には影響しません。</p>
 <div class="fixed-start-grade"><strong>冒険の開始学年</strong><p id="edit-start-grade"></p><p id="edit-start-note" class="player-edit-help">開始学年はプレイヤー登録時に決まり、あとから変更できません。</p></div>
 <p id="edit-player-error" role="alert"></p>
 <button type="submit">変更を保存する</button>
