@@ -121,8 +121,10 @@ function show(id,message=''){
   byId('edit-player-error').textContent='';byId('delete-player-error').textContent='';
   byId('parent-player-status').textContent='';
   byId('parent-auth-error').textContent=id==='parent-auth'?message:'';
-  notice.textContent=id==='parent-auth'?'':message;
-  if(message&&id!=='parent-auth')notice.focus();
+  byId('pin-entry-error').textContent=id==='pin-entry'?message:'';
+  byId('pin-setting-error').textContent='';
+  notice.textContent=['parent-auth','pin-entry'].includes(id)?'':message;
+  if(message&&!['parent-auth','pin-entry'].includes(id))notice.focus();
   notifyDialog({action:'screen',screen:id,full:id!=='login'&&(authenticated||id==='restore-login'||id==='adventure'),titleBehind,gameOwnsAudio:id==='adventure'||overlay});
   if((overlay||titleBehind)&&!message)byId(id).querySelector('button,input')?.focus();
 }
@@ -143,11 +145,12 @@ function report(error){
     notice.textContent='';byId('edit-player-error').textContent=message;return;
   }
   if(!byId('delete-player').hidden){notice.textContent='';byId('delete-player-error').textContent=message;return;}
+  if(!byId('pin-entry').hidden){notice.textContent='';byId('pin-entry-error').textContent=message;return;}
   notice.textContent=message;notice.focus();
 }
 async function run(fn){
   if(busy)return;
-  setBusy(true);notice.textContent='';byId('parent-auth-error').textContent='';byId('edit-player-error').textContent='';byId('delete-player-error').textContent='';
+  setBusy(true);notice.textContent='';byId('parent-auth-error').textContent='';byId('edit-player-error').textContent='';byId('delete-player-error').textContent='';byId('pin-entry-error').textContent='';byId('pin-setting-error').textContent='';
   try{await fn();}catch(error){report(error);}finally{setBusy(false);}
 }
 function password(fields){
@@ -415,8 +418,8 @@ async function changePlayerPin(pin){
 }
 bind('player-pin-form',async fields=>{
   const pin=String(fields.get('pin')??'');
-  if(!/^[0-9]{4}$/.test(pin))throw new Error('暗証番号は数字4桁で入力してください。');
-  if(pin!==fields.get('pin-confirm'))throw new Error('確認用の暗証番号が一致していません。');
+  if(!/^[0-9]{4}$/.test(pin)){byId('pin-setting-error').textContent='暗証番号は数字4桁で入力してください。';return;}
+  if(pin!==fields.get('pin-confirm')){byId('pin-setting-error').textContent='確認用の暗証番号が一致していません。';return;}
   await changePlayerPin(pin);
 });
 byId('remove-player-pin').addEventListener('click',()=>void run(()=>changePlayerPin(null)));
@@ -425,6 +428,7 @@ bind('pin-entry-form',async fields=>{
   if(!player||!learnerSignedIn())throw new Error('プレイヤーを えらびなおしてね。');
   await launchPlayer(player,String(fields.get('pin')??''));
 });
+byId('pin-entry-form').querySelector('input').addEventListener('input',()=>{byId('pin-entry-error').textContent='';});
 byId('cancel-pin-entry').addEventListener('click',()=>{
   if(!busy&&currentAccount)void run(()=>showAccount(currentAccount,false));
 });

@@ -9,9 +9,9 @@ test('all password fields have independent accessible visibility controls and cl
  function element(tag){
   return {tag,attributes:{},children:[],listeners:{},namespaceURI:'http://www.w3.org/2000/svg',setAttribute(k,v){this.attributes[k]=v;},append(...nodes){this.children.push(...nodes);},addEventListener(k,fn){this.listeners[k]=fn;}};
  }
- const fields=Array.from({length:9},(_,i)=>{
+ const fields=Array.from({length:12},(_,i)=>{
   const label={textContent:'パスワード'+i,after(wrapper){this.wrapper=wrapper;}};
-  return {...element('input'),type:'password',value:'example'+i,closest:()=>label};
+  return {...element('input'),type:'password',dataset:i>=9?{pin:'true'}:{},value:'example'+i,closest:()=>label};
  });
  const document={
   hidden:false,listeners:{},querySelectorAll:()=>fields,createElement:element,createElementNS:(_,tag)=>element(tag),
@@ -20,6 +20,7 @@ test('all password fields have independent accessible visibility controls and cl
  const result=runInNewContext('let busy=false;'+code+';({visibilityControls,resetPasswords,setBusy:v=>busy=v})',{document});
  const first=result.visibilityControls.get(fields[0]),second=result.visibilityControls.get(fields[1]);
  assert.equal(result.visibilityControls.size,9);
+ assert.ok(fields.slice(9).every(f=>!result.visibilityControls.has(f)&&f.type==='password'));
  assert.equal(first.button.type,'button');
  assert.equal(first.button.attributes['aria-controls'],fields[0].id);
  assert.equal(first.button.attributes['aria-pressed'],'false');
@@ -45,7 +46,7 @@ test('all password fields have independent accessible visibility controls and cl
  assert.ok(fields.every(f=>f.type==='password'&&f.value===''));
  assert.match(source,/const fields=new FormData\(form\);[\s\S]*?resetPasswords\(form\);/);
  assert.match(source,/function show\(id,message=''\)\{\s*resetPasswords\(\)/);
- assert.equal((read('account/index.html').match(/type="password"/g)||[]).length,9);
+ assert.equal((read('account/index.html').match(/type="password"/g)||[]).length,12);
  const css=read('account/account.css');
  assert.match(css,/\.password-field\{position:relative;display:block;min-height:48px/);
  assert.match(css,/\.password-field input\{display:block;width:calc\(100% - 48px\)/);
