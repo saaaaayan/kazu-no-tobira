@@ -1,5 +1,5 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
-const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','adventure'];
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,updateLearnerPlayer,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress} from './client.mjs';
+const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','edit-player','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
@@ -8,6 +8,8 @@ let activePlayer=null;
 let adventureReady=false;
 let lastPlayerId=null;
 let parentGrant=null;
+let editPlayerId=null;
+let launchedProfile=null;
 let parentExpiryTimer;
 let progressPending=false;
 let launchTimer;
@@ -88,20 +90,20 @@ document.addEventListener('visibilitychange',()=>{
 
 function show(id,message=''){
   resetPasswords();
-  if(['parent-auth','parent-menu','change-password','add-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
-  if(['parent-menu','add-player','change-password'].includes(id)&&!hasParentGrant())id='parent-auth';
-  if(!['parent-menu','add-player','change-password'].includes(id))lockParent();
+  if(['parent-auth','parent-menu','change-password','add-player','edit-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
+  if(['parent-menu','add-player','change-password','edit-player'].includes(id)&&!hasParentGrant())id='parent-auth';
+  if(!['parent-menu','add-player','change-password','edit-player'].includes(id))lockParent();
   const authenticated=Boolean(currentAccount&&learnerSignedIn());
-  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&['players','parent-auth','parent-menu','change-password','add-player'].includes(id);
+  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&['players','parent-auth','parent-menu','change-password','add-player','edit-player'].includes(id);
   // Before a player is chosen, use the actual outer title as the modal background.
   // Never launch a player or load learning records merely to obtain a background.
-  const titleBehind=authenticated&&!overlay&&['players','parent-auth','parent-menu','add-player','change-password','player'].includes(id);
+  const titleBehind=authenticated&&!overlay&&['players','parent-auth','parent-menu','add-player','change-password','edit-player','player'].includes(id);
   if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();}
   if(id==='login'){lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
   byId('resume-player').hidden=!overlay;
-  for(const name of ['players','parent-auth','parent-menu','change-password','add-player']){
+  for(const name of ['players','parent-auth','parent-menu','change-password','add-player','edit-player']){
     const panel=byId(name);
     if((overlay||titleBehind)&&name===id){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
     else{panel.removeAttribute('role');panel.removeAttribute('aria-modal');}
@@ -111,6 +113,8 @@ function show(id,message=''){
   document.body.classList.toggle('title-behind',titleBehind);
   document.body.classList.toggle('restoring-account',id==='restore-login');
   document.body.classList.toggle('authenticated-account',id!=='login'&&(authenticated||id==='restore-login'));
+  byId('edit-player-error').textContent='';
+  byId('parent-player-status').textContent='';
   byId('parent-auth-error').textContent=id==='parent-auth'?message:'';
   notice.textContent=id==='parent-auth'?'':message;
   if(message&&id!=='parent-auth')notice.focus();
@@ -130,11 +134,14 @@ function report(error){
     byId('parent-auth-error').textContent=message;
     return;
   }
+  if(!byId('edit-player').hidden){
+    notice.textContent='';byId('edit-player-error').textContent=message;return;
+  }
   notice.textContent=message;notice.focus();
 }
 async function run(fn){
   if(busy)return;
-  setBusy(true);notice.textContent='';byId('parent-auth-error').textContent='';
+  setBusy(true);notice.textContent='';byId('parent-auth-error').textContent='';byId('edit-player-error').textContent='';
   try{await fn();}catch(error){report(error);}finally{setBusy(false);}
 }
 function password(fields){
@@ -155,15 +162,18 @@ function bind(id,fn){
   });
 }
 const grades=[['preschool','幼児'],...Array.from({length:6},(_,i)=>['e'+(i+1),'小学'+(i+1)+'年生']),...Array.from({length:3},(_,i)=>['j'+(i+1),'中学'+(i+1)+'年生']),...Array.from({length:3},(_,i)=>['h'+(i+1),'高校'+(i+1)+'年生'])];
-for(const form of [byId('player-form'),byId('add-player-form')]){
+for(const form of [byId('player-form'),byId('add-player-form'),byId('edit-player-form')]){
 const gradeField=form.querySelector('[name=grade]');
 const startField=form.querySelector('[name=start_grade]');
 for(const [key,label] of grades){gradeField.add(new Option(label,key));startField.add(new Option(label,key));}
 gradeField.add(new Option('成人','adult'));gradeField.add(new Option('その他','other'));
-gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
+if(form.id!=='edit-player-form')gradeField.addEventListener('change',()=>{if(grades.some(([key])=>key===gradeField.value))startField.value=gradeField.value;});
+}
+function profileNeedsReload(player){
+  return Boolean(player&&launchedProfile&&player.id===launchedProfile.id&&(player.nickname!==launchedProfile.nickname||player.start_grade!==launchedProfile.start_grade));
 }
 async function launchPlayer(player){
-      if(adventureReady&&activePlayer===player.id&&learnerSignedIn()){
+      if(adventureReady&&activePlayer===player.id&&learnerSignedIn()&&!profileNeedsReload(player)){
         show('adventure');
         return;
       }
@@ -183,6 +193,7 @@ async function launchPlayer(player){
       };
       byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
       activePlayer=verified.id;
+      launchedProfile={id:verified.id,nickname:verified.nickname,start_grade:verified.start_grade};
       adventureReady=false;
       lastPlayerId=verified.id;
       byId('adventure-frame').replaceChildren(frame);
@@ -216,15 +227,21 @@ async function showAccount(result,autoLaunch=true){
   }
   show('players');
 }
-function lockParent(){clearTimeout(parentExpiryTimer);parentGrant=null;}
+function lockParent(){clearTimeout(parentExpiryTimer);parentGrant=null;editPlayerId=null;}
 function hasParentGrant(){return Boolean(parentGrant&&learnerSignedIn()&&Number(parentGrant.split('.')[0])*1000>Date.now());}
 function renderParent(result){
   byId('parent-membership').textContent=result.account.membership==='test'?'テスト会員':'無料会員';
   const list=byId('parent-player-list');list.replaceChildren();
   for(const player of result.players){
     const li=document.createElement('li');
-    li.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.grade)?.[1]??(player.grade==='adult'?'成人':'その他'))+'）';
-    list.append(li);
+    const button=document.createElement('button');
+    button.type='button';button.className='secondary parent-player-edit';
+    const label=document.createElement('span');
+    label.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.grade)?.[1]??(player.grade==='adult'?'成人':'その他'))+'）';
+    const action=document.createElement('span');action.textContent='変更 ›';action.className='parent-player-edit-action';
+    button.append(label,action);
+    button.addEventListener('click',()=>openEditPlayer(player.id));
+    li.append(button);list.append(li);
   }
   byId('player-count').textContent='登録：'+result.players.length+' / 3人';
   byId('open-add-player').hidden=result.players.length>=3;
@@ -233,7 +250,11 @@ function renderParent(result){
 function leaveParent(){
   if(busy||progressPending)return;
   lockParent();
-  if(currentAccount&&learnerSignedIn()&&adventureReady&&activePlayer)show('adventure');
+  if(currentAccount&&learnerSignedIn()&&adventureReady&&activePlayer){
+    const player=currentAccount.players.find(p=>p.id===activePlayer);
+    if(profileNeedsReload(player))void run(()=>launchPlayer(player));
+    else show('adventure');
+  }
   else if(currentAccount&&learnerSignedIn())void run(()=>showAccount(currentAccount,false));
   else show('login');
 }
@@ -252,7 +273,7 @@ bind('parent-auth-form',async fields=>{
   clearTimeout(parentExpiryTimer);
   parentExpiryTimer=setTimeout(()=>{
     lockParent();
-    if(['parent-menu','add-player','change-password'].some(id=>!byId(id).hidden))show('parent-auth','もう一度パスワードを入力してください。');
+    if(['parent-menu','add-player','change-password','edit-player'].some(id=>!byId(id).hidden))show('parent-auth','もう一度パスワードを入力してください。');
   },Math.max(0,Number(grant.split('.')[0])*1000-Date.now()));
   show('parent-menu');
 });
@@ -285,6 +306,52 @@ bind('add-player-form',async fields=>{
     // Never retry a write: it might already have succeeded on the server.
     try{await showAccount(await initializeLearner(),false);}catch{show('players');}
     throw new Error('登録結果を確認してください。追加されていない場合は、もう一度保護者メニューからお試しください。');
+  }
+});
+function openEditPlayer(id){
+  if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
+  if(!hasParentGrant()){show('parent-auth');return;}
+  const player=currentAccount.players.find(p=>p.id===id);
+  if(!player)return;
+  const form=byId('edit-player-form');
+  form.elements.namedItem('nickname').value=player.nickname;
+  form.elements.namedItem('grade').value=player.grade;
+  form.elements.namedItem('start_grade').value=player.start_grade;
+  editPlayerId=id;
+  show('edit-player');
+}
+byId('cancel-edit-player').addEventListener('click',()=>{
+  if(busy||progressPending)return;
+  editPlayerId=null;byId('edit-player-form').reset();show('parent-menu');
+});
+bind('edit-player-form',async fields=>{
+  if(progressPending||!currentAccount||!learnerSignedIn())return;
+  if(!hasParentGrant()){show('parent-auth');return;}
+  const id=editPlayerId;
+  if(!id||!currentAccount.players.some(p=>p.id===id))throw new Error('プレイヤーを確認できません。');
+  const nickname=String(fields.get('nickname')).trim();
+  if(!nickname)throw new Error('ニックネームを入力してください。');
+  const values={nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))};
+  try{
+    const result=await updateLearnerPlayer(id,values,parentGrant);
+    currentAccount=result;renderParent(result);editPlayerId=null;
+    byId('edit-player-form').reset();
+    show('parent-menu');
+    if(!byId('parent-menu').hidden)byId('parent-player-status').textContent='プレイヤー情報を変更しました。';
+  }catch(error){
+    if(!learnerSignedIn()){show('login');throw error;}
+    // A response can be lost after a committed write. Read back before another
+    // attempt, including when the active player's starting grade changed.
+    try{currentAccount=await initializeLearner();renderParent(currentAccount);}
+    catch{throw new Error('変更結果を確認できませんでした。通信を確認して保護者メニューを開き直してください。');}
+    const saved=currentAccount.players.find(p=>p.id===id);
+    if(saved&&saved.nickname===values.nickname&&saved.grade===values.grade&&saved.start_grade===values.start_grade){
+      editPlayerId=null;show('parent-menu');
+      if(!byId('parent-menu').hidden)byId('parent-player-status').textContent='プレイヤー情報を変更しました。';
+      return;
+    }
+    if(!hasParentGrant()){show('parent-auth','もう一度パスワードを入力してください。');return;}
+    throw error;
   }
 });
 byId('resume-player').addEventListener('click',()=>{

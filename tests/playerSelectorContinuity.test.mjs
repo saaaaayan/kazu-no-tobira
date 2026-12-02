@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('opening settings and returning preserves the same game frame and full viewport',()=>{
  const s=read('account/screen.mjs');
  const code=s.slice(s.indexOf('function show('),s.indexOf('function setBusy('));
- const ids=['login','restore-login','players','parent-auth','parent-menu','change-password','add-player','adventure'];
+ const ids=['login','restore-login','players','parent-auth','parent-menu','change-password','add-player','edit-player','adventure'];
  const nodes=new Map(),messages=[],classes=new Map();let removals=0;
  const byId=id=>{
    if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,replaceChildren(){removals++;},setAttribute(){},removeAttribute(){},querySelector(){return null;}});
@@ -15,7 +15,7 @@ test('opening settings and returning preserves the same game frame and full view
  let grant=true;
  const ctx={ids,byId,resetPasswords(){},hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[]},learnerSignedIn:()=>true,adventureReady:true,activePlayer:'p1',lastPlayerId:'p1',launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
  const show=runInNewContext(code+';show',ctx);
- for(const id of ['players','parent-auth','parent-menu','add-player','parent-menu','change-password','players']){
+ for(const id of ['players','parent-auth','parent-menu','add-player','edit-player','parent-menu','change-password','players']){
    if(id==='parent-menu')grant=true;
    show(id);
    assert.equal(byId('adventure').hidden,false);
@@ -41,7 +41,7 @@ test('opening settings and returning preserves the same game frame and full view
 });
 test('reselecting the current player does not launch a second game or interrupt audio',()=>{
  const s=read('account/screen.mjs');
- assert.match(s,/if\(adventureReady&&activePlayer===player.id&&learnerSignedIn\(\)\)\{\s*show\('adventure'\);\s*return;/);
+ assert.match(s,/if\(adventureReady&&activePlayer===player.id&&learnerSignedIn\(\)&&!profileNeedsReload\(player\)\)\{\s*show\('adventure'\);\s*return;/);
  assert.match(s,/byId\('resume-player'\).addEventListener/);
  const dialog=read('src/domain/learnerAccountDialog.ts');
  assert.match(dialog,/updateLayout\(authenticated,event.data.titleBehind===true,authenticated&&/);
@@ -60,7 +60,7 @@ test('player selector has a clearly named top-right close control, hidden withou
 test('restoring multiple players without an active game reveals the title but never launches or selects a player',()=>{
  const s=read('account/screen.mjs');
  const code=s.slice(s.indexOf('function show('),s.indexOf('function setBusy('));
- const ids=['login','restore-login','player','players','parent-auth','parent-menu','change-password','add-player','adventure'];
+ const ids=['login','restore-login','player','players','parent-auth','parent-menu','change-password','add-player','edit-player','adventure'];
  const nodes=new Map(),messages=[],classes=new Map();
  const byId=id=>{
    if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,replaceChildren(){},setAttribute(){},removeAttribute(){},querySelector(){return null;}});

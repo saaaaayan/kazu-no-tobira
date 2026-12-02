@@ -91,7 +91,7 @@
 </section>
 <section id="parent-menu" hidden>
 <div class="player-selector-heading"><h2>保護者メニュー</h2><button type="button" class="secondary" id="close-parent-menu">× とじる</button></div>
-<p id="parent-membership"></p><h3>プレイヤー管理</h3><ul id="parent-player-list"></ul>
+<p id="parent-membership"></p><h3>プレイヤー管理</h3><p class="player-edit-help">変更するプレイヤーを選んでください。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
 <p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>プレイヤーは3人まで登録できます。</p>
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
 <p>保護者の操作は5分間で再認証が必要になります。</p>
@@ -104,6 +104,18 @@
 <label>今の学年<select name="grade" required></select></label>
 <label>はじめたい学年<select name="start_grade" required></select></label>
 <button type="submit">プレイヤーを登録する</button>
+</form>
+</section>
+<section id="edit-player" hidden>
+<div class="player-selector-heading"><h2>プレイヤー情報の変更</h2><button type="button" class="secondary" id="cancel-edit-player" aria-label="変更を中止して戻る">× とじる</button></div>
+<p>これまでの学習記録はそのまま残ります。</p>
+<form id="edit-player-form">
+<label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
+<label>今の学年<select name="grade" required></select></label>
+<label>冒険の開始学年<select name="start_grade" required aria-describedby="edit-start-note"></select></label>
+<p id="edit-start-note" class="player-edit-help">開始学年を変更すると、冒険できる範囲が変わります。以前の記録は削除されません。</p>
+<p id="edit-player-error" role="alert"></p>
+<button type="submit">変更を保存する</button>
 </form>
 </section>
 <section id="adventure" hidden>

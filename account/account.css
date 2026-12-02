@@ -55,7 +55,7 @@ body.in-dialog .password-field{margin-bottom:12px}
 
 /* Keep the signed-in game mounted behind its own player settings. */
 body.in-dialog.authenticated-account:not(.in-adventure) main{max-width:540px;margin:24px auto;padding:clamp(18px,5vw,32px);border:1px solid #ad9156;border-radius:12px;background:#142e49}
-body.account-overlay #parent-auth:not([hidden]),body.account-overlay #parent-menu:not([hidden]),body.account-overlay #players:not([hidden]),body.account-overlay #change-password:not([hidden]),body.account-overlay #add-player:not([hidden]){position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,24px);border:1px solid #ad9156;border-radius:14px;background:#0c2140;color:#fff0d1;box-shadow:0 0 0 100vmax #0008,0 12px 60px #0008}
+body.account-overlay #edit-player:not([hidden]),body.account-overlay #parent-auth:not([hidden]),body.account-overlay #parent-menu:not([hidden]),body.account-overlay #players:not([hidden]),body.account-overlay #change-password:not([hidden]),body.account-overlay #add-player:not([hidden]){position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,24px);border:1px solid #ad9156;border-radius:14px;background:#0c2140;color:#fff0d1;box-shadow:0 0 0 100vmax #0008,0 12px 60px #0008}
 body.account-overlay #notice:not(:empty){position:fixed;z-index:11;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));margin:0}
 #resume-player[hidden]{display:none}
 
@@ -101,3 +101,12 @@ body.in-dialog.in-adventure .adventure-toolbar,body.in-dialog.in-adventure .adve
 
 #parent-auth-error:empty{display:none}
 #parent-auth-error:not(:empty){color:#ffaaaa;font-size:.95rem;font-weight:600;line-height:1.5;margin:-6px 0 16px;overflow-wrap:anywhere}
+
+.player-selector-heading #cancel-edit-player{flex-shrink:0;width:auto;min-height:44px;margin:0;padding:6px 12px;white-space:nowrap;font-size:.9rem}
+#parent-player-list li{padding:5px 0}
+#parent-player-list .parent-player-edit{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;margin:0;min-height:52px}
+.parent-player-edit-action{flex-shrink:0;color:#f4d99c;font-size:.85rem}
+.player-edit-help{font-size:.9rem;color:#dfc584}
+#edit-player-error:empty,#parent-player-status:empty{display:none}
+#edit-player-error:not(:empty){color:#ffaaaa;font-weight:600}
+#parent-player-status:not(:empty){color:#cce9be;font-weight:600}
