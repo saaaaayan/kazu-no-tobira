@@ -24,16 +24,17 @@ function harness(initial=[1],options={}){
       rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade});
       return {rowCount:1};
    }
-   if(sql.startsWith('select start_grade,grade,created_at from learner_accounts.players')){
+   if(sql.startsWith('select start_grade,grade,created_at,grade_updated_at from learner_accounts.players')){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
-     return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at}]:[]};
+     return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at}]:[]};
    }
    if(sql.startsWith('update learner_accounts.players set nickname=')){
-     const [user_id,id,nickname]=args;
-     assert.equal(args.length,3);
+     const [user_id,id,nickname,grade]=args;
+     assert.equal(args.length,sql.includes('grade_updated_at=now()')?4:3);
      const player=rows.find(r=>r.user_id===user_id&&r.id===id);
      if(!player)return {rowCount:0,rows:[]};
      Object.assign(player,{nickname});
+     if(sql.includes('grade_updated_at=now()'))Object.assign(player,{grade,grade_updated_at:new Date().toISOString()});
      return {rowCount:1,rows:[{id}]};
    }
    if(sql.startsWith('select id,slot,nickname'))return {rows:rows.filter(r=>r.user_id===args[0]).sort((a,b)=>a.slot-b.slot)};
@@ -107,7 +108,7 @@ test('guardian can update only own profile fields, preserving IDs, slots and pro
  assert.equal((await h.sendRaw({...input,parent_grant:grant,player_id:h.rows.at(-1).id})).status,404);
  for(const patch of [{nickname:''},{grade:'bad'},{start_grade:'adult'},{player_id:'invalid'}])assert.equal((await h.sendRaw({...input,parent_grant:grant,...patch})).status,400);
  assert.equal((await h.sendRaw({...input,parent_grant:grant,start_grade:'j1'})).status,400);
- assert.equal((await h.sendRaw({...input,parent_grant:grant,grade:'e2'})).status,400);
+ assert.equal((await h.sendRaw({...input,parent_grant:grant,grade:'graduated'})).status,400);
  assert.equal(player.start_grade,'e1');assert.equal(player.nickname,'既存');
  assert.equal((await h.sendRaw({...input,parent_grant:grant,grade:'e1'})).status,200);
  assert.equal((await h.sendRaw({...input,parent_grant:grant,start_grade:'e1'})).status,200);
@@ -116,6 +117,11 @@ test('guardian can update only own profile fields, preserving IDs, slots and pro
  assert.equal((await response.json()).players.length,3);
  assert.equal(player.id,id);assert.equal(player.slot,1);assert.equal(player.user_id,owner);
  assert.equal(player.nickname,'変更後');assert.equal(player.grade,'e1');assert.equal(player.start_grade,'e1');
+ assert.equal((await h.sendRaw({...input,parent_grant:grant,grade:'e2'})).status,200);
+ assert.equal(player.grade,'e2');assert.equal(player.start_grade,'e1');assert.ok(player.grade_updated_at);
+ const adjusted=player.grade_updated_at;
+ assert.equal((await h.sendRaw({...input,nickname:'再変更',parent_grant:grant})).status,200);
+ assert.equal(player.grade_updated_at,adjusted);assert.equal(player.grade,'e2');
  assert.equal(h.rows.at(-1).nickname,'他人');
  assert.ok(!h.calls.some(c=>/stage_progress|delete from/i.test(c.sql)));
 });
@@ -123,11 +129,11 @@ test('profile editor is guardian-only and keeps the start grade independent of t
  const screen=read('account/screen.mjs'),html=read('account/index.html'),client=read('src/domain/learnerAccount.web.ts');
  assert.match(html,/id="edit-player-form"/);assert.match(html,/開始学年はプレイヤー登録時に決まり、あとから変更できません/);
  const edit=html.split('<form id="edit-player-form">')[1].split('</form>')[0];
- assert.doesNotMatch(edit,/name="(?:start_grade|grade)"/);assert.match(edit,/id="edit-start-grade"/);assert.match(edit,/id="edit-current-grade"/);
+ assert.doesNotMatch(edit,/name="start_grade"/);assert.match(edit,/id="edit-start-grade"/);assert.match(edit,/select name="grade"/);
  assert.match(screen,/function openEditPlayer\(id\)[\s\S]*?if\(!hasParentGrant\(\)\)/);
  assert.match(screen,/if\(startField\)gradeField.addEventListener/);
  assert.match(screen,/if\(profileNeedsReload\(player\)\)void run\(\(\)=>launchPlayer\(player\)\)/);
- assert.match(client,/action:'update-player',nickname:player.nickname,player_id:id,parent_grant:parentGrant/);
+ assert.match(client,/action:'update-player',nickname:player.nickname,\.\.\.\(player.grade===undefined\?\{\}:\{grade:player.grade\}\),player_id:id,parent_grant:parentGrant/);
  const migration=read('supabase/migrations/20261202082010_learner_player_profile_update.sql');
  assert.match(migration,/grant update\(nickname,grade,start_grade\)/);
  assert.match(migration,/using \(user_id::text = current_setting[\s\S]*with check \(user_id::text = current_setting/);
@@ -152,4 +158,15 @@ test('school promotion uses April 1 JST, catches missed years and does not alter
  for(const fixed of ['preschool','adult','other'])assert.equal(grade(fixed,enrollment,'2030-04-01T00:00:00Z'),fixed);
  assert.equal(grade('e1','2027-03-31T15:00:00Z','2027-04-01T00:00:00Z'),'e1');
  assert.equal(grade('e1',enrollment,'2025-04-01T00:00:00Z'),'e1');
+});
+
+test('manual correction resets only the school-grade baseline',()=>{
+ const code=server.slice(server.indexOf('const learnerGradeOrder='),server.indexOf('function learnerResultAllowed'));
+ const grade=runInNewContext(code+';currentLearnerGrade',{Date,Number});
+ const correction='2027-04-01T00:00:00Z';
+ assert.equal(grade('h1',correction,'2027-12-02T00:00:00Z'),'h1');
+ assert.equal(grade('h1',correction,'2028-03-31T15:00:00Z'),'h2');
+ const sql=read('supabase/migrations/20261202095131_learner_grade_promotion_baseline.sql');
+ assert.match(sql,/grant update\(grade_updated_at\)/);
+ assert.match(server,/grade_updated_at\?\?player.created_at/);
 });

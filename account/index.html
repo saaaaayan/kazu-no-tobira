@@ -111,7 +111,7 @@
 <p>これまでの学習記録はそのまま残ります。</p>
 <form id="edit-player-form">
 <label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
-<div class="fixed-start-grade"><strong>現在の学年</strong><p id="edit-current-grade"></p><p class="player-edit-help">小学生・中学生・高校生は毎年4月1日に自動で進級します。</p></div>
+<label>現在の学年<select name="grade" required aria-describedby="edit-current-grade-note"></select></label><p id="edit-current-grade-note" class="player-edit-help">毎年4月1日に自動進級します。留年などの場合は変更できます。冒険の進み具合には影響しません。</p>
 <div class="fixed-start-grade"><strong>冒険の開始学年</strong><p id="edit-start-grade"></p><p id="edit-start-note" class="player-edit-help">開始学年はプレイヤー登録時に決まり、あとから変更できません。</p></div>
 <p id="edit-player-error" role="alert"></p>
 <button type="submit">変更を保存する</button>
