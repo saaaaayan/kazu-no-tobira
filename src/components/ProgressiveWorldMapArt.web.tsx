@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {discoveryLayout,mapDiscovery} from '../domain/worldMapDiscovery';
 import type {ProgressiveWorldMapArtProps} from './ProgressiveWorldMapArt';
 import {playSound} from '../domain/gameSound';
+import {restoreMapBackground} from '../domain/worldMapBackground';
 
 type Layout=ReturnType<typeof discoveryLayout>;
 function makeCanvas(width:number,height:number){
@@ -20,49 +21,46 @@ function path(g:CanvasRenderingContext2D,layout:Layout,index:number,pad=0){
  for(const [x,y] of points.slice(1))g.lineTo(x,y);
  g.lineWidth=layout.pathWidth+pad*2;g.lineCap='round';g.lineJoin='round';g.stroke();g.restore();
 }
-type Paint=(g:CanvasRenderingContext2D,pad?:number)=>void;
-// Only original-map cloud samples are used to cover unopened labels and routes.
-// The completely unlocked image is rendered pixel-for-pixel without any mask.
-function cloudTexture(source:HTMLImageElement,layout:Layout){
- const W=layout.width,H=layout.height,{c,g}=makeCanvas(W,H);
- const samples=layout.cloudSamples.map(([x,y,w,h])=>[x*layout.sx,y*layout.sy,w*layout.sx,h*layout.sy]);
- const tiles=samples.map(([x,y,w,h])=>{
-  const {c:tile,g:t}=makeCanvas(72,54);
-  t.drawImage(source,x,y,w,h,0,0,72,54);
-  const {c:mask,g:m}=makeCanvas(72,54);
-  const pixels=m.createImageData(72,54);
-  for(let y=0;y<54;y++)for(let x=0;x<72;x++){
-   const a=Math.min(1,x/14,(71-x)/14,y/12,(53-y)/12);
-   pixels.data[(y*72+x)*4+3]=Math.round(Math.max(0,a)*255);
-  }
-  m.putImageData(pixels,0,0);t.globalCompositeOperation='destination-in';t.drawImage(mask,0,0);
-  return tile;
- });
- let seed=8311;
- for(let y=0;y<H;y+=54)for(let x=0;x<W;x+=72){
-  const [sx,sy,sw,sh]=samples[(x/72+y/54)%samples.length];g.drawImage(source,sx,sy,sw,sh,x,y,72,54);
- }
- for(let y=-18;y<H;y+=33)for(let x=-22;x<W;x+=47){
-  seed=(Math.imul(seed,1664525)+1013904223)>>>0;g.drawImage(tiles[(seed>>>16)%tiles.length],x,y);
- }
- return c;
+// The approved source is immutable. Build a clean terrain layer once, then
+// show original route and plaque artwork as independent transparent overlays.
+// Never paste cloud tiles over unopened destinations.
+function mapLayers(source:HTMLImageElement,layout:Layout){
+ const W=layout.width,H=layout.height;
+ const background=makeCanvas(W,H),mask=makeCanvas(W,H);
+ background.g.drawImage(source,0,0,W,H);
+ mask.g.fillStyle=mask.g.strokeStyle='#000';
+ layout.paths.forEach((_,i)=>path(mask.g,layout,i,3));
+ layout.plaques.forEach((_,i)=>plaque(mask.g,layout,i,3));
+ const image=background.g.getImageData(0,0,W,H);
+ restoreMapBackground(image.data,mask.g.getImageData(0,0,W,H).data,W,H);
+ background.g.putImageData(image,0,0);
+ return background.c;
 }
-function compose(source:HTMLImageElement,available:readonly boolean[],texture:HTMLCanvasElement,layout:Layout){
+let cachedBackground:{uri:string;canvas:HTMLCanvasElement}|undefined;
+function backgroundFor(source:HTMLImageElement,layout:Layout){
+ if(cachedBackground?.uri===source.src)return cachedBackground.canvas;
+ const canvas=mapLayers(source,layout);
+ cachedBackground={uri:source.src,canvas};
+ return canvas;
+}
+function compose(source:HTMLImageElement,available:readonly boolean[],layout:Layout){
  const W=layout.width,H=layout.height,{plaques,paths}=mapDiscovery(available);
- const {c,g}=makeCanvas(W,H);g.drawImage(source,0,0,W,H);
- if(plaques.every(Boolean)&&paths.every(Boolean))return c;
- const {c:mask,g:m}=makeCanvas(W,H);
- const paints:Paint[]=[];
- plaques.forEach((visible,i)=>{if(!visible)paints.push((g,pad)=>plaque(g,layout,i,pad));});
- paths.forEach((visible,i)=>{if(!visible)paints.push((g,pad)=>path(g,layout,i,pad));});
- m.fillStyle=m.strokeStyle='#000';
- m.filter='blur(3px)';for(const paint of paints)paint(m,3);
- m.filter='none';for(const paint of paints)paint(m,0);
- m.globalCompositeOperation='destination-out';
- plaques.forEach((visible,i)=>{if(visible)plaque(m,layout,i,0);});
- const {c:cover,g:v}=makeCanvas(W,H);v.drawImage(texture,0,0);
- v.globalCompositeOperation='destination-in';v.drawImage(mask,0,0);
- g.drawImage(cover,0,0);return c;
+ const {c,g}=makeCanvas(W,H);
+ if(plaques.every(Boolean)&&paths.every(Boolean)){g.drawImage(source,0,0,W,H);return c;}
+ g.drawImage(backgroundFor(source,layout),0,0,W,H);
+ // Both overlay types are independently selected from the original artwork.
+ const overlay=(kind:'route'|'label')=>{
+  const mask=makeCanvas(W,H),layer=makeCanvas(W,H);
+  mask.g.fillStyle=mask.g.strokeStyle='#000';
+  if(kind==='route')paths.forEach((visible,i)=>{if(visible)path(mask.g,layout,i,3);});
+  else plaques.forEach((visible,i)=>{if(visible)plaque(mask.g,layout,i,3);});
+  layer.g.drawImage(source,0,0,W,H);
+  layer.g.globalCompositeOperation='destination-in';
+  layer.g.drawImage(mask.c,0,0);
+  g.drawImage(layer.c,0,0);
+ };
+ overlay('route');overlay('label');
+ return c;
 }
 let lastMap:{uri:string;startGrade:string;available:boolean[]}|undefined;
 export function ProgressiveWorldMapArt({mapKey,uri,width,height,available,startGrade,onReady}:ProgressiveWorldMapArtProps){
@@ -78,8 +76,7 @@ export function ProgressiveWorldMapArt({mapKey,uri,width,height,available,startG
    if(!active||!canvas.current)return;
    try{
     if(source.naturalWidth!==W||source.naturalHeight!==H)throw new Error('Unexpected map size');
-    const texture=cloudTexture(source,layout);
-    const next=compose(source,available,texture,layout);
+    const next=compose(source,available,layout);
     const ctx=canvas.current.getContext('2d');if(!ctx)throw new Error('Map unavailable');
     const previous=lastMap?.uri===uri&&lastMap?.startGrade===startGrade?lastMap.available:undefined;
     const unlocked=previous?.some((v,i)=>!v&&available[i])&&previous.every((v,i)=>!v||available[i]);
@@ -87,7 +84,7 @@ export function ProgressiveWorldMapArt({mapKey,uri,width,height,available,startG
     if(unlocked){
      playSound('clear');
      if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&previous){
-      const old=compose(source,previous,texture,layout),begin=performance.now();
+      const old=compose(source,previous,layout),begin=performance.now();
       const draw=(now:number)=>{
        if(!active)return;
        const t=Math.min(1,(now-begin)/800);
