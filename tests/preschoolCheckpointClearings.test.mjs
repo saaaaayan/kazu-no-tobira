@@ -5,6 +5,7 @@ import {compactIslandStageMap,islandCheckpointLayout,islandStageLayout,preschool
   from '../src/domain/worldMapLayout.ts';
 import {worldIslands} from '../src/domain/worldCatalog.ts';
 import {checkpointsFor} from '../src/domain/stageStructure.ts';
+import {preschoolMapExclusionZones} from '../src/domain/preschoolDecorLayout.ts';
 const code=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
 test('every five-stage preschool group has a dedicated wide vertical clearing',()=>{
@@ -30,24 +31,26 @@ test('every five-stage preschool group has a dedicated wide vertical clearing',(
  }
 });
 
-test('the ten big checkpoint signs are visible and correctly centered in their own gaps',()=>{
+test('the ten square checkpoint signs fit and are exactly centered on the route',()=>{
  const preschool=worldIslands.find(grade=>grade.id==='preschool');
  const checks=checkpointsFor(preschool);
  assert.equal(checks.length,10);
- for(const width of [290,340,390,480,619,620,850,1024]){
+ for(const width of [244,290,340,390,480,619,620,850,1024]){
    const compact=compactIslandStageMap(width);
    const layout=islandStageLayout(width,65,PRESCHOOL_MAP_TITLE_INSET,true);
+   const zones=preschoolMapExclusionZones(width,layout.positions);
    const marker=Math.max(46,Math.min(57,Math.floor(width/5)-9));
    for(const checkpoint of checks){
      const prev=layout.positions[checkpoint.after.order];
      const next=layout.positions[checkpoint.after.order+1];
      const sign=islandCheckpointLayout(width,prev,marker,next,true);
      assert.equal(sign.compact,compact);
-     assert.equal(sign.height,86);
-     assert.ok(sign.width>=116,'clear large touch target');
-     assert.ok(sign.left>=8 && sign.left+sign.width<=width-8,
+     assert.equal(sign.height,sign.width);
+     assert.ok(sign.width>=42&&sign.width<=72,'compact square touch target');
+     assert.ok(sign.left>=0 && sign.left+sign.width<=width,
        JSON.stringify({width,checkpoint:checkpoint.number,sign}));
      assert.equal(sign.top,Math.round((prev.y+next.y-sign.height)/2));
+     assert.ok(zones.some(zone=>zone.left<=sign.left&&zone.top<=sign.top&&zone.right>=sign.left+sign.width&&zone.bottom>=sign.top+sign.height),'square stays inside original protected scenery clearance');
      const stageTitle=preschoolStageLabelLayout(width,prev,marker);
      const labelBottom=stageTitle.top+stageTitle.height;
      assert.ok(sign.top>=labelBottom+10,
@@ -55,7 +58,7 @@ test('the ten big checkpoint signs are visible and correctly centered in their o
      assert.ok(sign.top+sign.height<=next.y-marker/2-20,
        'sign must not overlap the next stage pin');
      const center=sign.left+sign.width/2;
-     assert.ok(Math.abs(center-prev.x)<sign.width/2,
+     assert.ok(Math.abs(center-prev.x)<=0.5,
        'sign stays associated with the actual connecting path');
    }
  }
@@ -98,9 +101,9 @@ test('checkpoint signs show the review range and the ten actual numbered tests',
  assert.match(src,/testID=\{'island-checkpoint-'\+checkpoint\.number\}/);
  assert.match(src,/\(grade.id==='preschool'\|\|grade.id==='e1'\) && checkpoint.number<=10/);
  assert.match(src,/standardPixelMap \? <>/);
- assert.match(src,/✓ かくにん/);
+ assert.match(src,/passed\?'✓ クリア':'かくにん'/);
  assert.match(src,/テスト \{checkpoint\.number\}/);
- assert.match(src,/\{\(checkpoint\.number-1\)\*5\+1\}〜\{checkpoint\.number\*5\} の もんだい/);
+ assert.match(src,/\{\(checkpoint\.number-1\)\*5\+1\}〜\{checkpoint\.number\*5\}/);
  assert.match(src,/styles\.preschoolCheckpointTitle/);
  assert.match(src,/styles\.preschoolCheckpointRange/);
  assert.match(src,/onPress=\{\(\)=>onCheckpoint\(checkpoint\)\}/);
@@ -116,7 +119,7 @@ test('checkpoint clearings use collision-safe organic plush, flowers and blocks'
  assert.match(src,/item.kind==='plush'/);
  assert.match(src,/item.scale/);
  assert.doesNotMatch(src,/const spots=compact/);
- assert.match(planner,/islandCheckpointLayout\(width,end,marker,next,true\)/);
+ assert.match(planner,/checkpointSceneryReserve\(width,end,next\)/);
  assert.match(planner,/preschoolStageLabelLayout\(width,point,marker\)/);
  assert.match(planner,/const initialBlocks=Math.ceil\(targetBlocks\*\.65\)/);
  assert.match(planner,/for\(let n=0;n<targetFlowers;n\+\+\)/);

@@ -5,7 +5,7 @@ import { worldGrades, worldIslands, type WorldGrade, type WorldStage } from './d
 import { isStandardPixelIsland } from './domain/standardPixelIslandMap';
 import type { MathQuestion } from './domain/worldQuestions';
 import { checkMathAnswer, isValidMathAnswer } from './domain/mathAnswer';
-import { stageDisplayTitle,stageLabels, type Checkpoint } from './domain/stageStructure';
+import { stageDisplayTitle,stageLabels,checkpointsFor, type Checkpoint } from './domain/stageStructure';
 import { stageCategoryName } from './domain/islandCurriculumView';
 import { preschoolStageMapInfo } from './domain/preschoolStageMapInfo';
 import { gradeOnePreviewStageInfo } from './domain/gradeOnePreviewCurriculum';
@@ -49,7 +49,7 @@ import NumberPad from './components/NumberPad';
 import AdventureHome, { ModeBadge, ModeControls } from './components/AdventureHome';
 import { requestLearnerProgress } from './domain/learnerProgress';
 import { finishWorldStage } from './domain/worldProgress';
-import { trialStageForGrade, learnerTrialStart, learnerStageAvailable, learnerIslandAvailable } from './domain/trialEntry';
+import { trialStageForGrade, learnerTrialStart, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, checkpointPassed } from './domain/trialEntry';
 import { StudyPlanner } from './components/StudyPlanner';
 import { StudyWorkshop } from './components/StudyWorkshop';
 import { completeLiveStudy } from './domain/studyPlans';
@@ -335,7 +335,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
 
   function startCheckpoint(item:Checkpoint) {
     if(invalidLearnerFrame || (learnerStart && (!progress || !learnerIslandAvailable(progress,learnerStart.grade.id,grade.id)))) return;
-    if (learnerStart && !item.sourceStageIds.every(id=>Boolean(progress?.stages[id]?.clearedAt))) return;
+    if (learnerStart && (!progress||!learnerCheckpointAvailable(progress,learnerStart.grade.id,item))) return;
     if (!review) playSound('walk');
     if (uiPreview) {
       if(!['preschool','e1'].includes(item.after.gradeId)||item.number<1||item.number>10){
@@ -642,6 +642,11 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const canContinue = !trialRound && !review && nextStage && progress && (uiPreview
     ? (learnerStart ? learnerStageAvailable(progress,learnerStart.grade.id,nextStage) : (hasStageBank(nextStage.id)||Boolean(uiPreviewRound(nextStage).length)))
     : ['play', 'learn'].includes(worldStageAction(playMode, progress, nextStage, access)));
+  const roundCheckpoint=round&&checkpointsFor(worldIslands.find(g=>g.id===round.stage.gradeId)??grade).find(c=>c.after.id===round.stage.id);
+  const checkpointCleared=Boolean(round?.checkpoint&&round.correct>=8);
+  const checkpointDue=Boolean(learnerStart&&progress&&roundCheckpoint&&!round?.checkpoint&&learnerCheckpointAvailable(progress,learnerStart.grade.id,roundCheckpoint)&&!checkpointPassed(progress,roundCheckpoint.id));
+  const afterCheckpoint=round?.checkpoint&&checkpointCleared&&worldIslands.find(g=>g.id===round.stage.gradeId)?.stages[round.stage.order+1];
+  const canContinueCheckpoint=learnerStart&&progress&&afterCheckpoint&&learnerStageAvailable(progress,learnerStart.grade.id,afterCheckpoint);
   const lessonStage = learning && (learning.target ?? grade.stages.find(stage => learning.lesson.linkedStageIds.includes(stage.id)));
   const canChallenge = lessonStage && progress && canPlayWorldStage(playMode, progress, lessonStage, access);
   const newlyEarnedTitles = round && progress && !testing ? adventureTitles(progress).filter(t=>t.unlocked).length : 0;
@@ -744,7 +749,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     {!testing && <Text style={styles.finishEmoji}>{perfect?'🌟':cleared?'✨':'🌱'}</Text>}
                     <Text style={styles.finishStage}>{uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)}</Text>
                     <Text accessibilityRole="header" style={styles.finishTitle}>
-                      {(testing && !learnerStart) || specialRound ? 'けっか' : perfect?'パーフェクト！':cleared?'ステージ クリア！':'おつかれさま！'}
+                      {round.checkpoint&&learnerStart?(checkpointCleared?'かくにんテスト クリア！':'もういちど ちょうせんしよう！'):(testing && !learnerStart) || specialRound ? 'けっか' : perfect?'パーフェクト！':cleared?'ステージ クリア！':'おつかれさま！'}
                     </Text>
                     <Text style={styles.finishCount}>{round.problems.length}もんのうち {round.correct}もん せいかい</Text>
                   </View>
@@ -754,11 +759,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     <Text style={styles.hintNote}>ヒントをつかったので、パーフェクトは 次のチャレンジで めざそう！</Text>
                   )}
                   {!testing && cleared && <Text style={styles.rewardMessage}>しょうごう ずかん：{newlyEarnedTitles}こ はっけんずみ</Text>}
+                  {checkpointDue&&roundCheckpoint&&<GameButton label="かくにんテストへ" onPress={()=>startCheckpoint(roundCheckpoint)} gold/>}
+                  {round.checkpoint&&learnerStart&&!checkpointCleared&&roundCheckpoint&&<><Text style={styles.hintNote}>8もん せいかいすると つぎに すすめるよ。</Text><GameButton label="もういちど ちょうせん" onPress={()=>startCheckpoint(roundCheckpoint)} gold/></>}
+                  {canContinueCheckpoint&&afterCheckpoint&&<GameButton label="つぎの ステージへ" onPress={()=>start(afterCheckpoint)} gold/>}
                   {canContinue && <GameButton label="つぎの ステージへ" onPress={()=>start(nextStage)} gold/>}
                   {!review && !specialRound && <GameButton label="この ステージに もういちど ちょうせん" onPress={()=>trialRound?startTrial(grade):start(round.stage)} secondary/>}
                   {!isolated && !specialRound && lessonForStage(round.stage.id) && <GameButton label="がくしゅうを みなおす" secondary
                     onPress={() => { const lesson = lessonForStage(round.stage.id); if (lesson) openLesson(lesson); }}/>}
-                  <GameButton label={review ? '審査に戻る' : trialRound ? (learnerStart?'島のマップへ':'タイトルへ もどる') : specialRound && round.live?.mode!=='checkpoint'?'学習画面へ':'島のマップへ'} onPress={goToIsland}/>
+                  <GameButton label={review ? '審査に戻る' : trialRound ? (learnerStart?'島のマップへ':'タイトルへ もどる') : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?'学習画面へ':'島のマップへ'} onPress={goToIsland}/>
                 </View>
               ) : (
                 <View style={[styles.questionFlow,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>

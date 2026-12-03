@@ -24,7 +24,8 @@ test('server accepts earlier islands but rejects skipped stages, locked future g
  assert.equal(learnerResultAllowed('e1','e2.n01',[]),false);
  assert.equal(learnerResultAllowed('e1','e1.checkpoint1',[]),false);
  assert.equal(learnerResultAllowed('e1','e1.checkpoint1',learnerStageIds('e1').slice(0,5).map(id=>row(id))),true);
- assert.equal(learnerResultAllowed('e1','e2.n01',learnerStageIds('e1').slice(0,50).map(id=>row(id))),true);
+ assert.equal(learnerResultAllowed('e1','e2.n01',learnerStageIds('e1').slice(0,50).map(id=>row(id))),false);
+ assert.equal(learnerResultAllowed('e1','e2.n01',[...learnerStageIds('e1').slice(0,50).map(id=>row(id)),...Array.from({length:10},(_,i)=>row('e1.checkpoint'+(i+1)))]),true);
  assert.equal(learnerResultAllowed('e1','e1.x01',learnerStageIds('e1').slice(0,50).map(id=>row(id))),false);
  assert.equal(learnerResultAllowed('e1','sage.n01',[]),false);
  const rows=[row(first)];
@@ -44,11 +45,32 @@ test('school-level starting range and sequential clears agree on client and serv
   }
  }
  const rows=Array.from(learnerStageIds('e2')).slice(0,50).map(id=>row(id));
- assert.equal(learnerResultAllowed('e2','e3.n01',rows),true);
+ assert.equal(learnerResultAllowed('e2','e3.n01',rows),false);
+ assert.equal(learnerResultAllowed('e2','e3.n01',[...rows,...Array.from({length:10},(_,i)=>row('e2.checkpoint'+(i+1)))]),true);
  assert.equal(learnerResultAllowed('e2','e4.n01',rows),false);
  assert.equal(learnerResultAllowed('e2','e3.n01',Array.from(learnerStageIds('e1')).slice(0,50).map(id=>row(id))),false);
  assert.equal(learnerResultAllowed('e2','e1.n02',[]),false);
  assert.equal(learnerResultAllowed('e2','e1.n02',[row('e1.n01')]),false); // e1's canonical first stage is n04
  const first=learnerStageIds('e1')[0],second=learnerStageIds('e1')[1];
  assert.equal(learnerResultAllowed('e2',second,[row(first)]),true);
+});
+
+test('every five-stage boundary requires all prior checks and eight correct; old out-of-order clears never bypass',()=>{
+ for(const grade of ['preschool','e1']){
+   const island=worldIslands.find(g=>g.id===grade);
+   const route=learnerStageIds(grade);
+   const rows=[];
+   for(let n=1;n<=10;n++){
+     for(const id of route.slice((n-1)*5,n*5))rows.push(row(id));
+     const id=grade+'.checkpoint'+n,next=island.stages[n*5];
+     assert.equal(learnerResultAllowed(grade,id,rows),true);
+     assert.equal(learnerResultAllowed(grade,next.id,rows),false);
+     assert.equal(learnerResultAllowed(grade,next.id,[...rows,row(id,7),row(next.id,10,true)]),false);
+     assert.equal(learnerStageAvailable(decodeLearnerProgress([...rows,row(id,7)]),grade,next),false);
+     rows.push(row(id,8));
+     const available=learnerStageAvailable(decodeLearnerProgress(rows),grade,next);
+     if(n<10)assert.equal(available,true);
+     if(n<10||grade==='preschool')assert.equal(learnerResultAllowed(grade,next.id,rows),true);
+   }
+ }
 });

@@ -1,5 +1,5 @@
 import {
-  PRESCHOOL_MAP_TITLE_INSET, islandCheckpointLayout,
+  PRESCHOOL_MAP_TITLE_INSET, compactIslandStageMap,
   preschoolStageLabelLayout, type MapPoint,
 } from './worldMapLayout.ts';
 
@@ -31,9 +31,24 @@ export function preschoolDecorationBounds(d:PreschoolDecoration):DecorationRect{
   return rect(d.x,d.y,10*d.scale,20*d.scale,4*d.scale);
 }
 
+// Retain the established, larger scenery clearance for each checkpoint.
+// The new centered square fits entirely inside this padded reserve, so
+// moving the sign does not reshuffle the approved island art.
+function checkpointSceneryReserve(width:number,point:MapPoint,nextPoint:MapPoint){
+  const compact=compactIslandStageMap(width);
+  const boxWidth=compact?Math.min(136,Math.max(116,Math.round(width*.42))):154;
+  const boxHeight=86;
+  const side=point.x>width/2?-1:1;
+  const shiftedX=(point.x+nextPoint.x)/2+side*(compact?27:38);
+  return {
+    left:Math.max(8,Math.min(width-boxWidth-8,Math.round(shiftedX-boxWidth/2))),
+    top:Math.round((point.y+nextPoint.y-boxHeight)/2),
+    width:boxWidth,height:boxHeight,
+  };
+}
 /** Exclusion rectangles describe ALL elements which must remain unobscured.
- * These are calculated using the SAME placement functions as the live UI.
- * Masks include the sign's small right-hand support and drawing outlines. */
+ * Preserve the original seeded scenery and protect the smaller centered sign
+ * inside its existing padded clearance. */
 export function preschoolMapExclusionZones(width:number,
     positions:readonly MapPoint[]):DecorationRect[]{
   const compact=width<620;
@@ -49,7 +64,7 @@ export function preschoolMapExclusionZones(width:number,
   for(let n=1;n<=10;n++){
     const end=positions[n*5-1],next=positions[n*5];
     if(!end||!next)continue;
-    const sign=islandCheckpointLayout(width,end,marker,next,true);
+    const sign=checkpointSceneryReserve(width,end,next);
     zones.push(expand({left:sign.left,top:sign.top,
       right:sign.left+sign.width+13,bottom:sign.top+sign.height+10},13));
   }

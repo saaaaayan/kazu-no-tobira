@@ -19,7 +19,7 @@ test('discovery geometry matches original art and preserves the sixteen destinat
  }
  for(const [x,y,w,h] of cloudSamples)assert.ok(x>=0&&y>=0&&x+w<=mapArtworkSize.width&&y+h<=mapArtworkSize.height);
 });
-test('all school islands through the starting grade are revealed; further routes appear after fifty normal stages clear',()=>{
+test('all school islands through the starting grade are revealed; further routes appear after fifty normal stages and ten checkpoints clear',()=>{
  const options=(p,start)=>worldIslands.map(g=>learnerIslandAvailable(p,start,g.id));
  let p=emptyProgress;
  const initial=mapDiscovery(options(p,'preschool'));
@@ -31,6 +31,10 @@ test('all school islands through the starting grade are revealed; further routes
  p=finishWorldStage(p,stages[49],7,false,'2026-12-01T00:00:00Z');
  assert.deepEqual(mapDiscovery(options(p,'preschool')),initial);
  p=finishWorldStage(p,stages[49],8,false,'2026-12-01T00:00:00Z');
+ assert.deepEqual(mapDiscovery(options(p,'preschool')),initial);
+ p={...p,checkpoints:Object.fromEntries(Array.from({length:10},(_,i)=>['preschool.checkpoint'+(i+1),{correct:i===9?7:8,total:10,completedAt:'2026-12-01T00:00:00Z'}]))};
+ assert.deepEqual(mapDiscovery(options(p,'preschool')),initial);
+ p={...p,checkpoints:{...p.checkpoints,'preschool.checkpoint10':{correct:8,total:10,completedAt:'2026-12-01T00:00:00Z'}}};
  const next=mapDiscovery(options(p,'preschool'));
  assert.deepEqual(next.plaques,[true,true,...Array(14).fill(false)]);
  assert.deepEqual(next.paths,[true,...Array(14).fill(false)]);
