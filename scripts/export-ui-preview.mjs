@@ -117,8 +117,8 @@ if(approvedHeroBytes.length!==2627187||
   throw new Error('Unexpected Euler title illustration bytes.');
 allowed.add(approvedHeroFiles[0]);
 // Permit only the exact approved portrait artwork; leave the rest of the allowlist strict.
-const approvedPortraitFiles=files.filter(file=>/^assets\/kazu-title-portrait-20261203\.[a-f0-9]{32}\.webp$/.test(file));
-if(approvedPortraitFiles.length!==1)throw new Error('Expected exactly one approved portrait title illustration.');
+const approvedPortraitFiles=files.filter(file=>/(?:^|\/)kazu-title-portrait-20261203\.[a-f0-9]{32}\.webp$/.test(file));
+if(approvedPortraitFiles.length!==1)throw new Error('Expected exactly one approved portrait title illustration. Found: '+files.filter(file=>file.endsWith('.webp')).join(', '));
 const approvedPortraitBytes=readFileSync(resolve(target,approvedPortraitFiles[0]));
 if(approvedPortraitBytes.length!==319774||
    approvedPortraitBytes.subarray(0,4).toString('ascii')!=='RIFF'||
