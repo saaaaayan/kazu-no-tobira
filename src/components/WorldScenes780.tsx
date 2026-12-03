@@ -226,6 +226,29 @@ function StageAchievementBadge({perfect}:{perfect:boolean}){
   </View>;
 }
 
+/** A folded-corner test sheet with ruled questions, answer boxes and a pencil.
+ * The small vector artwork remains crisp at every map scale. */
+function CheckpointPaper({state}:{state:keyof typeof stageMapPalette}){
+  const ink=state==='locked'?'#65727e':state==='current'?'#9b5b22':state==='cleared'?'#285b96':'#9e681c';
+  const paper=state==='locked'?'#edf0ef':state==='current'?'#fff3d4':state==='cleared'?'#edf6ff':'#fff4cd';
+  const ribbon=state==='locked'?'#66727e':state==='current'?'#b36a2e':state==='cleared'?'#356da9':'#a16a20';
+  return <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
+    <Svg width="100%" height="100%" viewBox="0 0 72 72" accessible={false}>
+      <Path d="M8 6 L58 3 L65 12 L65 65 L8 67 Z" fill={ink} opacity={.28}/>
+      <Path d="M5 3 H53 L64 14 V65 H5 Z" fill={paper} stroke={ink} strokeWidth={2.6} strokeLinejoin="round"/>
+      <Path d="M53 3 V14 H64" fill="none" stroke={ink} strokeWidth={1.8} strokeLinejoin="round"/>
+      <Path d="M9 30 H58" fill="none" stroke="#bd8274" strokeWidth={1.3}/>
+      {[35,43].map(y=><G key={y}><Rect x={11} y={y} width={4.5} height={4.5} fill="none" stroke={ink} strokeWidth={.9}/><Path d={`M19 ${y+1} H47 M19 ${y+4} H37`} stroke={ink} strokeWidth={1} opacity={.65}/></G>)}
+      <Path d="M5 54 H62 L59 65 H8 Z" fill={ribbon} stroke={ink} strokeWidth={.8} strokeLinejoin="round"/>
+      <G transform="translate(58 39) rotate(24)">
+        <Path d="M-3 -9 H3 V10 L0 15 L-3 10 Z" fill={state==='locked'?'#a9b4bb':'#e2a347'} stroke={ink} strokeWidth={1.2}/>
+        <Path d="M-3 10 H3 L0 15 Z" fill="#f4deb1" stroke={ink} strokeWidth={.8}/>
+        <Path d="M-3 -9 H3 V-5 H-3 Z" fill="#d7a6a0" stroke={ink} strokeWidth={.8}/>
+      </G>
+    </Svg>
+  </View>;
+}
+
 export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart,onTitles,onLearn,onCheckpoint,preview=false,learnerStartGrade,focusStageId,onFocusStagePosition,onMapLayout}: {
   grade:WorldGrade;progress:Progress;mode:PlayMode;access:Entitlement;onBack:()=>void;onHome:()=>void;onStart:(stage:WorldStage)=>void;onTitles:()=>void;
   onLearn:(lesson:UnitLesson)=>void;
@@ -509,31 +532,21 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const state=checkpointMapState(enabled,testing&&!learnerStartGrade?undefined:progress.checkpoints?.[checkpoint.id]);
           const passed=state==='cleared'||state==='perfect';
           const perfect=state==='perfect';
-          const color=stageMapPalette[state];
           const nextPoint=geometry.positions[checkpoint.after.order+1];
           const checkpointLayout=islandCheckpointLayout(actual,end,marker,nextPoint,standardPixelMap);
           return <Pressable key={checkpoint.id} accessibilityRole="button"
             testID={'island-checkpoint-'+checkpoint.number}
             accessibilityLabel={'確認テスト '+checkpoint.number+(perfect?' パーフェクトクリア済み':passed?' クリア済み':enabled?' を はじめる':' まだ とじている')} disabled={!enabled} onPress={()=>onCheckpoint(checkpoint)}
-            style={[{position:'absolute',left:checkpointLayout.left,top:checkpointLayout.top,
-              width:checkpointLayout.width,height:checkpointLayout.height,
-              borderRadius:standardPixelMap?7:10,
-              justifyContent:'center',alignItems:'center',
-              backgroundColor:standardPixelMap
-                ? (enabled?'#f4e9c7':'#d9dfdf')
-                : (enabled?'#fff0b5':'#d2d9e9'),
-              borderWidth:standardPixelMap?3:1,
-              borderColor:standardPixelMap?'#344454':'#66769a'},
-              standardPixelMap&&styles.preschoolCheckpointSign,grade.id==='preschool'&&styles.fantasyCheckpoint,
-              learnerStartGrade&&{backgroundColor:color.backgroundColor,borderColor:color.borderColor}]}>
-            {standardPixelMap ? <>
-              <Text style={styles.preschoolCheckpointHeading}>かくにん</Text>
-              <Text style={styles.preschoolCheckpointTitle}>テスト {checkpoint.number}</Text>
-              <Text style={styles.preschoolCheckpointRange}>{(checkpoint.number-1)*5+1}〜{checkpoint.number*5}</Text>
-            </> : <>
-              <Text style={styles.preschoolCheckpointHeading}>かくにん</Text>
-              <Text style={styles.preschoolCheckpointTitle}>テスト {checkpoint.number}</Text>
-            </>}
+            style={[styles.checkpointPaperTarget,{left:checkpointLayout.left,top:checkpointLayout.top,
+              width:checkpointLayout.width,height:checkpointLayout.height}]}>
+            <CheckpointPaper state={state}/>
+            <View pointerEvents="none" style={styles.checkpointPaperTitle}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.75} style={[styles.preschoolCheckpointHeading,{fontSize:Math.min(12,checkpointLayout.width*.19)}]}>かくにん</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.75} style={[styles.preschoolCheckpointTitle,{fontSize:Math.min(13,checkpointLayout.width*.20)}]}>テスト {checkpoint.number}</Text>
+            </View>
+            <View pointerEvents="none" style={styles.checkpointPaperRange}>
+              <Text numberOfLines={1} style={[styles.preschoolCheckpointRange,{fontSize:Math.min(11,checkpointLayout.width*.17)}]}>{(checkpoint.number-1)*5+1}〜{checkpoint.number*5}</Text>
+            </View>
             {passed&&<StageAchievementBadge perfect={perfect}/>}
           </Pressable>;
         })}
@@ -730,13 +743,12 @@ const styles=StyleSheet.create({
   pixelCategoryText:{color:'#344454'},
   // The full tappable target stays transparent. Only each title's actual
   // text has a tightly fitted, softly colored frame below its stage pin.
-  preschoolCheckpointSign:{paddingHorizontal:1,paddingVertical:1,gap:0,shadowOpacity:0},
-  preschoolCheckpointHeading:{fontSize:10,lineHeight:12,color:'#465d5b',
-    fontWeight:'900',textAlign:'center'},
-  preschoolCheckpointTitle:{fontSize:11,lineHeight:14,color:'#283f54',
-    fontWeight:'900',textAlign:'center'},
-  preschoolCheckpointRange:{fontSize:9,lineHeight:11,color:'#344454',
-    fontWeight:'800',textAlign:'center'},
+  checkpointPaperTarget:{position:'absolute',overflow:'visible',zIndex:3},
+  checkpointPaperTitle:{position:'absolute',left:'11%',right:'13%',top:'6%',height:'35%',justifyContent:'center',alignItems:'center'},
+  checkpointPaperRange:{position:'absolute',left:'12%',right:'16%',top:'75%',height:'16%',alignItems:'center',justifyContent:'center'},
+  preschoolCheckpointHeading:{color:'#344454',fontWeight:'900',textAlign:'center',includeFontPadding:false,width:'100%'},
+  preschoolCheckpointTitle:{color:'#283f54',fontWeight:'900',textAlign:'center',includeFontPadding:false,width:'100%'},
+  preschoolCheckpointRange:{color:'#fffaf0',fontWeight:'900',textAlign:'center',includeFontPadding:false},
   preschoolStageTopic:{position:'absolute',paddingHorizontal:0,paddingVertical:0,
     backgroundColor:'transparent',borderWidth:0,
     alignItems:'center',justifyContent:'flex-start'},

@@ -71,3 +71,15 @@ test('checkpoint badges use persisted results and never override the lock',()=>{
  assert.doesNotMatch(checkpoint,/✓ クリア/);
  assert.match(checkpoint,/かくにん/);
 });
+
+test('checkpoint paper keeps a recognisable folded sheet and answer fields in every state',()=>{
+ const s=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
+ const paper=s.slice(s.indexOf('function CheckpointPaper('),s.indexOf('export function IslandStageMap'));
+ assert.match(paper,/state==='locked'/);
+ assert.match(paper,/state==='current'/);
+ assert.match(paper,/state==='cleared'/);
+ assert.match(paper,/M53 3 V14 H64/);
+ assert.match(paper,/<Rect x=\{11\} y=\{y\}/);
+ assert.match(paper,/translate\(58 39\)/);
+ assert.match(s,/<CheckpointPaper state=\{state\}\/>/);
+});
