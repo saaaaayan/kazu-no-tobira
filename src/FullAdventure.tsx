@@ -46,6 +46,7 @@ import { StudyFigureView } from './components/StudyFigureView';
 import { ClockFace } from './components/ClockFace';
 import { MathText } from './components/MathText';
 import NumberPad from './components/NumberPad';
+import {isPortraitTitleLayout} from './domain/titleMenuLayout';
 import AdventureHome, { ModeBadge, ModeControls } from './components/AdventureHome';
 import { requestLearnerProgress } from './domain/learnerProgress';
 import { finishWorldStage } from './domain/worldProgress';
@@ -145,7 +146,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const [mapStageOffset, setMapStageOffset] = useState<number | undefined>();
   const [scrollViewportHeight, setScrollViewportHeight] = useState(0);
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
-  const viewport = useWindowDimensions().width;
+  const {width:viewport,height:viewportHeight}=useWindowDimensions();
   const wide = !review?.phone && viewport > 800;
   const activity=useGuestActivity(!review && !learnerStart && !__DEV__ && !preparation);
   const activityRound=useRef<{id:string;complete:boolean}|undefined>(undefined);
@@ -656,7 +657,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const preschoolMapFirst = !round && screen === 'island' && grade.id === 'preschool';
   const preschoolChildView = preschoolMapFirst || Boolean(!review && round?.stage.gradeId === 'preschool');
   const standardIslandMapFirst = !round && screen === 'island' && isStandardPixelIsland(grade.id);
-  const compactHome = viewport <= 600 && screen === 'home' && !round;
+  const compactHome = isPortraitTitleLayout(viewport,viewportHeight) && screen === 'home' && !round;
   const compactQuestion = Boolean(round && question && !round.complete);
   const standardIslandChildView = worldMapFirst || compactQuestion || preschoolChildView || standardIslandMapFirst ||
     Boolean(!review && round?.stage.gradeId === 'e1');
