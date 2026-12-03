@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BUILD_VERSION } from '../buildVersion';
+import { RELEASE_VERSION } from '../releaseVersion';
 
 type PublishedVersion = { version?: unknown };
 
@@ -59,8 +60,8 @@ export default function VersionNotice() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.version} accessibilityLabel={`アプリのバージョン ${currentVersion.slice(0, 7)}`}>
-        バージョン {BUILD_VERSION.slice(0, 7)}
+      <Text style={styles.version} accessibilityLabel={`アプリのバージョン ${RELEASE_VERSION}`}>
+        バージョン {RELEASE_VERSION}
       </Text>
       {publishedVersion && (
         <Pressable accessibilityRole="button" accessibilityLabel="新しいバージョンに更新"
