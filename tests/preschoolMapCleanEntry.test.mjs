@@ -28,11 +28,13 @@ test('preschool island and questions hide trial/version/navigation chrome, while
 
 test('preschool island displays its back link, one short hint, and the stage map without redundant title cards',()=>{
   assert.match(map,/style=\{\[styles.screen,standardPixelMap&&styles.preschoolScreen\]\}/);
-  assert.match(map,/standardPixelMap\?'‹ せかいちずへ':'‹ 世界地図に もどる'/);
+  assert.match(map,/standardPixelMap\?'‹ せかいちずへ もどる':'‹ 世界地図に もどる'/);
   assert.match(map,/\{!standardPixelMap && <View style=\{styles.islandBanner\}>/);
   assert.match(map,/\{!standardPixelMap && <View style=\{styles.mapHeading\}>/);
   assert.match(map,/testID=\{grade.id==='preschool'\?'preschool-map-quick-hint':'toy-map-quick-hint'\}/);
-  assert.match(map,/すうじを さわってね/);
+  assert.match(map,/ステージを えらんでね/);
+  assert.match(map,/onPress=\{onHome\}[\s\S]*?トップへ もどる/);
+  assert.match(app,/onHome=\{\(\)=>\{resetAnswer\(\);setLearning\(undefined\);setScreen\('home'\);\}\}/);
   const island=map.slice(map.indexOf('export function IslandStageMap('));
   assert.ok(island.indexOf('preschool-map-quick-hint') < island.indexOf('<View style={[styles.ocean,'));
   assert.match(map,/testID="preschool-map-top-title"/);
