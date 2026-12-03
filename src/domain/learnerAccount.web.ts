@@ -185,7 +185,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
     if(detail?.code==='pin_locked')throw new Error('5分ほど まってから もういちど ためしてね。');
   }
   if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body){
-    if(['first-player','add-player'].includes(String(body.action))&&response.status===403){
+    if(['first-player','add-player','enrollment-begin'].includes(String(body.action))&&response.status===403){
       const detail=await response.json().catch(()=>null);
       if(detail?.code==='enrollment_parent_required')throw new LearnerEnrollmentReauth();
     }
@@ -302,6 +302,21 @@ export async function initializeLearner():Promise<LearnerAccount>{
 export async function firstLearnerPlayer(player:NewLearnerPlayer,parentGrant?:string):Promise<LearnerAccount>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'first-player',...player,...(parentGrant?{parent_grant:parentGrant}:{})},true)).json();
+}
+export type EnrollmentMode='first-player'|'add-player';
+export async function beginLearnerEnrollment(mode:EnrollmentMode,parentGrant?:string):Promise<string>{
+  requireLogin();
+  const result=await(await request('/functions/v1/learner-account',{action:'enrollment-begin',mode,...(parentGrant?{parent_grant:parentGrant}:{})},true)).json();
+  if(typeof result.enrollment_grant!=='string'||!/^[0-9a-f]{64}$/.test(result.enrollment_grant))throw new Error('登録の準備ができませんでした。');
+  return result.enrollment_grant;
+}
+export async function cancelLearnerEnrollment(grant:string):Promise<void>{
+  requireLogin();
+  await request('/functions/v1/learner-account',{action:'enrollment-cancel',enrollment_grant:grant},true);
+}
+export async function finishLearnerEnrollment(mode:EnrollmentMode,player:NewLearnerPlayer,grant:string):Promise<LearnerAccount&{created_player_id:string}>{
+  requireLogin();
+  return (await request('/functions/v1/learner-account',{action:mode,...player,enrollment_grant:grant},true)).json();
 }
 export type PreparationCard={id:string;type:'number'|'choice';prompt:string;question:string;choices?:string[];tokens?:string[];question_token:string};
 export async function preparationReady():Promise<{available:boolean;preview:boolean}>{

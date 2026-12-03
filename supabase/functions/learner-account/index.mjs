@@ -97,6 +97,52 @@ async function validParentGrant(identity,grant){
   if(Number(expires)<=now||Number(expires)>now+300)return false;
   return crypto.subtle.verify('HMAC',await parentKey(),Uint8Array.from(signature.match(/../g),x=>parseInt(x,16)),grantMessage(identity,expires));
 }
+// An enrollment permit is a random bearer secret held only by the enrollment
+// screen, with a hashed server record. It is never a general guardian grant.
+const enrollmentModes=['first-player','add-player'];
+const enrollmentTokenPattern=/^[0-9a-f]{64}$/;
+const enrollmentDenied=()=>({status:403,body:{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'}});
+const enrollmentHash=async token=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)));
+async function enrollmentRequest(c,identity,account,data){
+  if(data.action==='enrollment-begin'){
+    if(!enrollmentModes.includes(data.mode))return {status:400,body:{error:'Invalid enrollment mode'}};
+    if(!(data.mode==='first-player'&&identity.recent)&&!await validParentGrant(identity,data.parent_grant))return enrollmentDenied();
+    const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
+    if((data.mode==='first-player'&&occupied.length)||occupied.length>=3)return {status:409,body:{error:'登録できるプレイヤーの枠を確認してください。'}};
+    const token=hex(crypto.getRandomValues(new Uint8Array(32)));
+    await c.query(`insert into learner_accounts.enrollment_permits(user_id,session_id,token_hash,mode,expires_at,consumed_player_id)
+      values($1,$2,$3,$4,now()+interval '24 hours',null)
+      on conflict(user_id) do update set session_id=excluded.session_id,token_hash=excluded.token_hash,mode=excluded.mode,expires_at=excluded.expires_at,consumed_player_id=null`,
+      [identity.id,identity.session,await enrollmentHash(token),data.mode]);
+    return {status:200,body:{enrollment_grant:token}};
+  }
+  if(typeof data.enrollment_grant!=='string'||!enrollmentTokenPattern.test(data.enrollment_grant))return enrollmentDenied();
+  const hash=await enrollmentHash(data.enrollment_grant);
+  if(data.action==='enrollment-cancel'){
+    await c.query('delete from learner_accounts.enrollment_permits where user_id=$1 and session_id=$2 and token_hash=$3',[identity.id,identity.session,hash]);
+    return {status:200,body:{cancelled:true}};
+  }
+  const permit=(await c.query('select mode,consumed_player_id from learner_accounts.enrollment_permits where user_id=$1 and session_id=$2 and token_hash=$3 and expires_at>now()',[identity.id,identity.session,hash])).rows[0];
+  if(!permit||permit.mode!==data.action)return enrollmentDenied();
+  let created=permit.consumed_player_id;
+  if(!created){
+    const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
+    if(data.action==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
+    const slot=[1,2,3].find(n=>!occupied.some(row=>row.slot===n));
+    if(slot===undefined)return {status:409,body:{error:'プレイヤーは3人まで登録できます。'}};
+    const inserted=await c.query('insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade) values($1,$2,$3,$4,$5) returning id',[identity.id,slot,data.nickname,data.grade,data.start_grade]);
+    created=inserted.rows[0]?.id;
+    if(!created)throw new Error('Enrollment insert failed');
+    const consumed=await c.query('update learner_accounts.enrollment_permits set consumed_player_id=$4 where user_id=$1 and session_id=$2 and token_hash=$3 and consumed_player_id is null',[identity.id,identity.session,hash,created]);
+    if(consumed.rowCount!==1)throw new Error('Enrollment consume failed');
+  }
+  // Lost response: the same permit returns the existing player, never inserts
+  // again. The account lock serializes creation, consumption, replacement,
+  // cancellation and deletion; the two writes commit or roll back together.
+  const players=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
+  if(!players.some(p=>p.id===created))return {status:409,body:{error:'登録したプレイヤーを確認できません。'}};
+  return {status:200,body:{account,players:players.map(publicPlayer),created_player_id:created}};
+}
 // A four-digit PIN is a sibling/accidental-access guard, not an account password.
 // Derive independent server-secret keys for the salted verifier and access grant.
 const pinPattern=/^[0-9]{4}$/;
@@ -237,7 +283,7 @@ Deno.serve(async req=>{
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
     const data=req.method==='POST'?await body(req):null;
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel'].includes(data.action)))return json(400,{error:'Invalid request'});
     if(data?.action==='parent-unlock'){
       // Reject revoked original sessions before password verification, then
       // recheck after temporary login/logout before granting management access.
@@ -251,9 +297,10 @@ Deno.serve(async req=>{
       const grant=await transaction(identity,async()=>({status:200,body:{grant:await issueParentGrant(identity)}}));
       return json(grant.status,grant.body);
     }
-    if(['add-player','update-player','delete-player','set-player-pin'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。',...(data.action==='add-player'?{code:'enrollment_parent_required'}:{})});
+    const enrollmentWrite=enrollmentModes.includes(data?.action)&&Object.hasOwn(data,'enrollment_grant');
+    if(!enrollmentWrite&&['add-player','update-player','delete-player','set-player-pin'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。',...(data.action==='add-player'?{code:'enrollment_parent_required'}:{})});
     if(['first-player','add-player','update-player'].includes(data?.action)){
-      if(!identity.recent&&data.action==='first-player'&&!await validParentGrant(identity,data.parent_grant))return json(403,{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'});
+      if(!enrollmentWrite){if(!identity.recent&&data.action==='first-player'&&!await validParentGrant(identity,data.parent_grant))return json(403,{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'});}
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
     if(['load-progress','save-progress','update-player','delete-player','set-player-pin','select-player'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
@@ -275,6 +322,7 @@ Deno.serve(async req=>{
         account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
       }
       if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
+      if(enrollmentWrite||['enrollment-begin','enrollment-cancel'].includes(data?.action))return enrollmentRequest(c,identity,account,data);
       if(['preparation-ready','preparation-start','preparation-answer'].includes(data?.action))return preparationRequest(c,identity,data,account.membership==='test');
       if(data?.action==='select-player'){
         const p=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash,pin_version,pin_failures,pin_locked_until from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];

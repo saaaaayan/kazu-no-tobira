@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,firstLearnerPlayer,addLearnerPlayer,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades} from './client.mjs';
 const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','pin-entry','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
@@ -15,6 +15,7 @@ let deletePlayerId=null;
 let launchedProfile=null;
 let resumeEnrollmentAfterParent=false;
 let resumeFirstEnrollmentAfterParent=false;
+let enrollmentPermit=null;
 let preparationGame=null;
 const preparationGameChannel='kazu-preparation-game-v1';
 const preparationAudioChannel='kazu-preparation-audio-v1';
@@ -119,7 +120,8 @@ function show(id,message=''){
   resetPasswords();
   if(preparationGame)closePreparationGame(false);
   if(['parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
-  if(['parent-menu','add-player','change-password','edit-player','delete-player'].includes(id)&&!hasParentGrant())id='parent-auth';
+  if(['parent-menu','add-player','change-password','edit-player','delete-player'].includes(id)&&!hasParentGrant()&&!(id==='add-player'&&enrollmentPermit?.mode==='add-player'))id='parent-auth';
+  if(enrollmentPermit&&id!==(enrollmentPermit.mode==='first-player'?'player':'add-player'))discardEnrollmentPermit();
   if(!['parent-menu','add-player','change-password','edit-player','delete-player','player'].includes(id))lockParent();
   if(id!=='pin-entry')pendingPinPlayer=null;
   const authenticated=Boolean(currentAccount&&learnerSignedIn());
@@ -490,7 +492,12 @@ async function showAccount(result,autoLaunch=true){
   if(!result.account||!Array.isArray(result.players))throw new Error('アカウント情報を確認できませんでした。');
   currentAccount=result;
   const list=byId('player-list');list.replaceChildren();
-  if(result.players.length===0){resetEnrollment(byId('player-form'));show('player');return;}
+  if(result.players.length===0){
+    resetEnrollment(byId('player-form'));
+    try{await startEnrollment('first-player',hasParentGrant()?parentGrant:undefined);}
+    catch(error){if(error instanceof LearnerEnrollmentReauth){resumeFirstEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');return;}throw error;}
+    show('player');return;
+  }
   renderParent(result);
   for(const player of result.players){
     const li=document.createElement('li');
@@ -511,6 +518,50 @@ async function showAccount(result,autoLaunch=true){
     }
   }
   show('players');
+}
+function discardEnrollmentPermit(){
+  const permit=enrollmentPermit;enrollmentPermit=null;
+  if(permit&&learnerSignedIn())void cancelLearnerEnrollment(permit.grant).catch(()=>{});
+}
+async function startEnrollment(mode,grant){
+  // The child receives only a purpose-limited permit. Do not retain an
+  // unlocked general guardian menu during enrollment.
+  enrollmentPermit={mode,grant:await beginLearnerEnrollment(mode,grant)};
+  lockParent();
+}
+async function completeEnrollment(mode,fields){
+  const form=byId(mode==='first-player'?'player-form':'add-player-form');
+  if(progressPending||!currentAccount||!learnerSignedIn())return;
+  const needsParent=()=>{
+    discardEnrollmentPermit();
+    if(mode==='first-player'){resumeFirstEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');}
+    else{resumeEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');}
+  };
+  if(enrollmentPermit?.mode!==mode){needsParent();return;}
+  const nickname=String(fields.get('nickname')).trim();
+  if(!nickname)throw new Error('ニックネームを入力してください。');
+  let result;
+  try{
+    result=await finishLearnerEnrollment(mode,{nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))},enrollmentPermit.grant);
+  }catch(error){
+    if(!learnerSignedIn()){show('login');throw error;}
+    if(error instanceof LearnerEnrollmentReauth){needsParent();return;}
+    // Preserve the draft and permit. Explicit retry reconciles the exact same
+    // transaction on the server instead of creating a second player.
+    throw new Error('とうろくを かくにんできなかったよ。もういちど おしてね。');
+  }
+  const created=result.players?.find(p=>p.id===result.created_player_id);
+  if(!created)throw new Error('とうろくを かくにんできなかったよ。もういちど おしてね。');
+  enrollmentPermit=null;
+  resetEnrollment(form);lockParent();
+  // Never resume a previously active player or reopen the guardian menu.
+  // Refresh both lists, then select exactly the server-returned new player.
+  await showAccount(result,false);
+  try{await launchPlayer(created);}
+  catch(error){
+    if(!learnerSignedIn()){show('login');throw error;}
+    show('players','登録できたよ。あたらしい プレイヤーを えらんでね。');
+  }
 }
 function lockParent(){clearTimeout(parentExpiryTimer);parentGrant=null;editPlayerId=null;deletePlayerId=null;byId('delete-player-form').reset();}
 function hasParentGrant(){return Boolean(parentGrant&&learnerSignedIn()&&Number(parentGrant.split('.')[0])*1000>Date.now());}
@@ -572,42 +623,28 @@ bind('parent-auth-form',async fields=>{
     lockParent();
     if(!enrolling&&['parent-menu','change-password','edit-player','delete-player'].some(id=>!byId(id).hidden))show('parent-auth','もう一度パスワードを入力してください。');
   },Math.max(0,Number(grant.split('.')[0])*1000-Date.now()));
-  if(resumeFirstEnrollmentAfterParent&&latest.players.length===0){resumeFirstEnrollmentAfterParent=false;show('player');}
-  else if(resumeEnrollmentAfterParent&&latest.players.length<3){resumeEnrollmentAfterParent=false;show('add-player');}
+  if(resumeFirstEnrollmentAfterParent&&latest.players.length===0){await startEnrollment('first-player',grant);resumeFirstEnrollmentAfterParent=false;show('player');}
+  else if(resumeEnrollmentAfterParent&&latest.players.length<3){await startEnrollment('add-player',grant);resumeEnrollmentAfterParent=false;show('add-player');}
   else{resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;show('parent-menu');}
 });
 byId('parent-change-password').addEventListener('click',()=>{if(!busy&&!progressPending)show('change-password');});
 byId('open-add-player').addEventListener('click',()=>{
   if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
-  if(!hasParentGrant()){show('parent-auth');return;}
   if(currentAccount.players.length>=3){notice.textContent='プレイヤーは3人まで登録できます。';return;}
   resetEnrollment(byId('add-player-form'));
-  show('add-player');
+  if(!hasParentGrant()){resumeEnrollmentAfterParent=true;show('parent-auth');return;}
+  void run(async()=>{
+    try{await startEnrollment('add-player',parentGrant);show('add-player');}
+    catch(error){if(error instanceof LearnerEnrollmentReauth){resumeEnrollmentAfterParent=true;show('parent-auth');return;}throw error;}
+  });
 });
 byId('cancel-add-player').addEventListener('click',()=>{
   if(busy||progressPending)return;
+  discardEnrollmentPermit();
   resetEnrollment(byId('add-player-form'));
-  show('parent-menu');
+  leaveParent();
 });
-bind('add-player-form',async fields=>{
-  if(progressPending||!currentAccount||!learnerSignedIn())return;
-  if(!hasParentGrant()){resumeEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');return;}
-  const nickname=String(fields.get('nickname')).trim();
-  if(!nickname)throw new Error('ニックネームを入力してください。');
-  if(currentAccount.players.length>=3)throw new Error('プレイヤーは3人まで登録できます。');
-  try{
-    const result=await addLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))},parentGrant);
-    resetEnrollment(byId('add-player-form'));
-    currentAccount=result;renderParent(result);
-    show('parent-menu','プレイヤーを登録しました。');
-  }catch(error){
-    if(!learnerSignedIn()){show('login');throw error;}
-    if(error instanceof LearnerEnrollmentReauth){resumeEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');return;}
-    // Never retry a write: it might already have succeeded on the server.
-    try{await showAccount(await initializeLearner(),false);}catch{show('players');}
-    throw new Error('登録結果を確認してください。追加されていない場合は、もう一度保護者メニューからお試しください。');
-  }
-});
+bind('add-player-form',fields=>completeEnrollment('add-player',fields));
 function openEditPlayer(id){
   if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
   if(!hasParentGrant()){show('parent-auth');return;}
@@ -794,20 +831,7 @@ bind('change-password-form',async fields=>{
     throw error;
   }
 });
-bind('player-form',async fields=>{
-  const nickname=String(fields.get('nickname')).trim();
-  if(!nickname)throw new Error('ニックネームを入力してください。');
-  try{
-    const result=await firstLearnerPlayer({nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade'))},hasParentGrant()?parentGrant:undefined);
-    resetEnrollment(byId('player-form'));await showAccount(result);
-  }catch(error){
-    if(!learnerSignedIn()){show('login');throw error;}
-    if(error instanceof LearnerEnrollmentReauth){resumeFirstEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');return;}
-    // A lost response can already have created a player. Re-read, do not retry.
-    try{await showAccount(await initializeLearner(),false);}catch{show('restore-login');}
-    throw new Error('登録結果を確認してください。登録されていない場合は、もう一度お試しください。');
-  }
-});
+bind('player-form',fields=>completeEnrollment('first-player',fields));
 // Measure only the selector content; the parent clamps the card to its viewport.
 if(embeddedDialog&&typeof ResizeObserver==='function'){
   const panel=document.querySelector('main');
