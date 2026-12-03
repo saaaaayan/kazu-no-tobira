@@ -438,3 +438,22 @@ test('controller hands off registration without management grant, preserves the 
  assert.deepEqual(calls.filter(c=>c[0]==='finish'),[['finish','add-player','e1','limited-token'],['finish','add-player','e1','limited-token']]);
  assert.equal(calls.some(c=>c[0]==='show'),false);
 });
+
+test('PIN API accepts only exactly four ASCII digits including leading zeros; invalid input does not change stored credentials',async()=>{
+ const h=harness(),id=h.rows[0].id,grant=await h.unlock();
+ const set={action:'set-player-pin',player_id:id,parent_grant:grant};
+ const select={action:'select-player',player_id:id};
+ for(const pin of ['','1','12','123','12345','abcd','12a4','１２３４','١٢٣٤','1234\n',' 1234','1234 ','12 4','1.23','-123',1234,[],{},true]){
+  assert.equal((await h.sendRaw({...set,pin})).status,400,JSON.stringify(pin));
+  assert.equal((await h.sendRaw({...select,pin})).status,400,JSON.stringify(pin));
+ }
+ assert.equal(h.rows[0].pin_hash??null,null);
+ for(const pin of ['0000','0123','9999']){
+  assert.equal((await h.sendRaw({...set,pin})).status,200,pin);
+  assert.equal((await h.sendRaw({...select,pin})).status,200,pin);
+ }
+ const previous=h.rows[0].pin_hash;
+ assert.equal((await h.sendRaw({...set,pin:'99999'})).status,400);
+ assert.equal(h.rows[0].pin_hash,previous);
+ assert.equal((await h.sendRaw({...set,pin:null})).status,200);
+});

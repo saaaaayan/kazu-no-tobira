@@ -33,8 +33,10 @@ if(embeddedDialog){
   const retryTitleAudio=event=>{if(event.isTrusted)notifyDialog({action:'audio-unlock'});};
   for(const name of ['pointerup','click','touchend','keydown'])document.addEventListener(name,retryTitleAudio,true);
 }
-// Keep track of the original password fields even while their type is "text".
-const passwordFields=[...document.querySelectorAll('input[type=password]')];
+// Keep native password semantics only for account credentials. PIN inputs
+// remain text fields at all times: the existing four-cell display masks
+// them independently, without asking browser credential managers to save them.
+const passwordFields=[...document.querySelectorAll('input[type=password],input[data-pin="true"]')];
 const visibilityControls=new Map();
 const pinDisplays=new Map();
 function pinDigits(value){return value.replace(/[０-９]/g,c=>String(c.charCodeAt(0)-0xff10)).replace(/[^0-9]/g,'').slice(0,4);}
@@ -42,10 +44,13 @@ function renderPinCells(field){
   const cells=pinDisplays.get(field);
   if(!cells)return;
   const digits=pinDigits(field.value);
-  cells.forEach((cell,index)=>{cell.textContent=index<digits.length?(field.type==='password'?'●':digits[index]):'';cell.setAttribute('data-active',String(index===Math.min(digits.length,3)));});
+  cells.forEach((cell,index)=>{cell.textContent=index<digits.length?(field.dataset.pinVisible==='true'?digits[index]:'●'):'';cell.setAttribute('data-active',String(index===Math.min(digits.length,3)));});
 }
 function setPasswordVisible(field,visible){
-  field.type=visible?'text':'password';
+  if(field.dataset.pin==='true'){
+    field.type='text';
+    field.dataset.pinVisible=String(visible);
+  }else field.type=visible?'text':'password';
   const control=visibilityControls.get(field);
   if(control){
     control.button.setAttribute('aria-pressed',String(visible));
@@ -109,7 +114,7 @@ for(const [index,field] of passwordFields.entries()){
   label.htmlFor=field.id;
   visibilityControls.set(field,{button,slash,label:fieldLabel});
   setPasswordVisible(field,false);
-  button.addEventListener('click',()=>{if(!busy)setPasswordVisible(field,field.type==='password');});
+  button.addEventListener('click',()=>{if(!busy)setPasswordVisible(field,field.dataset.pin==='true'?field.dataset.pinVisible!=='true':field.type==='password');});
 }
 // Hide visible passwords when leaving the page, including a backgrounded phone.
 document.addEventListener('visibilitychange',()=>{

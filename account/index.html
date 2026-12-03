@@ -129,7 +129,7 @@
 <section id="pin-entry" hidden>
 <div class="player-selector-heading"><h2 id="pin-entry-name">ひみつのパスワード</h2><button type="button" class="secondary" id="cancel-pin-entry">× もどる</button></div>
 <p>4つの すうじを いれてね。<br>4つ そろうと じどうで すすむよ。</p>
-<form id="pin-entry-form"><label>ひみつのパスワード<input name="pin" type="password" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="off" aria-describedby="pin-entry-error"></label><p id="pin-entry-error" role="alert" aria-atomic="true"></p><p id="pin-entry-checking" role="status">かくにんしています…</p></form>
+<form id="pin-entry-form" autocomplete="off"><label>ひみつのパスワード<input name="pin" type="text" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="off" autocorrect="off" aria-describedby="pin-entry-error"></label><p id="pin-entry-error" role="alert" aria-atomic="true"></p><p id="pin-entry-checking" role="status">かくにんしています…</p></form>
 </section>
 <section id="parent-auth" hidden>
 <div class="player-selector-heading"><h2>保護者の確認</h2><button type="button" class="secondary" id="cancel-parent-auth">× とじる</button></div>
@@ -201,9 +201,9 @@
 <button type="submit">変更を保存する</button>
 </form>
 <div class="pin-settings"><h3>プレイヤーのひみつのパスワード（任意）</h3><p>設定状態：<strong id="pin-setting-status"></strong></p><p class="player-edit-help">設定するとプレイヤーを選ぶ際に数字4桁の入力が必要になります。忘れた場合は保護者が再設定できます。</p>
-<form id="player-pin-form">
-<label>新しいひみつのパスワード<input name="pin" type="password" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
-<label>確認用のひみつのパスワード<input name="pin-confirm" type="password" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
+<form id="player-pin-form" autocomplete="off">
+<label>新しいひみつのパスワード<input name="pin" type="text" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="off" autocorrect="off"></label>
+<label>確認用のひみつのパスワード<input name="pin-confirm" type="text" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="off" autocorrect="off"></label>
 <p id="pin-setting-error" role="alert" aria-atomic="true"></p><button type="submit" class="secondary">ひみつのパスワードを設定・変更する</button>
 </form><button type="button" class="secondary" id="remove-player-pin" hidden>ひみつのパスワードを解除する</button>
 </div>
