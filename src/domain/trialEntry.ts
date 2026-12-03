@@ -44,12 +44,19 @@ export function learnerTrialStart(search:string,enabled:boolean){
 export function learnerIslandAvailable(progress: import('./progress.ts').Progress, startGrade:string, gradeId:string):boolean{
   const start=worldIslands.findIndex(g=>g.id===startGrade);
   const index=worldIslands.findIndex(g=>g.id===gradeId);
-  if(start<0||index<0||! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(startGrade)||! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(gradeId))return false;
+  if(start<0||index<0||! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(startGrade) )return false;
+  if(! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(gradeId)){
+    // Only a fully seeded all-perfect record can reveal these QA maps. No new question or save authorization.
+    return worldIslands.every(island=>island.stages.every(stage=>{
+      const record=progress.stages[stage.id] as import('./worldProgress.ts').FullStageProgress|undefined;
+      return Boolean(record?.clearedAt&&record.perfectAt&&record.bestCorrect===10&&record.bestTotal===10);
+    })&&checkpointsFor(island).every(c=>progress.checkpoints?.[c.id]?.total===10&&progress.checkpoints[c.id]?.correct===10));
+  }
   if(index<=start)return true;
   return worldIslands.slice(start,index).every(island=>island.stages.slice(0,50).every(stage=>Boolean(progress.stages[stage.id]?.clearedAt))&&priorCheckpointsPassed(progress,island,50));
 }
 export function learnerStageAvailable(progress: import('./progress.ts').Progress, startGrade: string, stage: import('./worldCatalog.ts').WorldStage): boolean {
-  if(!learnerIslandAvailable(progress,startGrade,stage.gradeId)||!uiPreviewSampleKind(stage))return false;
+  if(! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(stage.gradeId)||!learnerIslandAvailable(progress,startGrade,stage.gradeId)||!uiPreviewSampleKind(stage))return false;
   const island=worldIslands.find(g=>g.id===stage.gradeId);
   if(!island||island.stages[stage.order]?.id!==stage.id)return false;
   if(stage.kind==='secret'&&!island.stages.slice(0,60).every(s=>Boolean((progress.stages[s.id] as import('./worldProgress.ts').FullStageProgress|undefined)?.perfectAt)))return false;
