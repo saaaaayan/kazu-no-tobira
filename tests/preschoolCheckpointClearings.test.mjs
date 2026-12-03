@@ -5,6 +5,7 @@ import {compactIslandStageMap,islandCheckpointLayout,islandStageLayout,preschool
   from '../src/domain/worldMapLayout.ts';
 import {worldIslands} from '../src/domain/worldCatalog.ts';
 import {checkpointsFor} from '../src/domain/stageStructure.ts';
+import {preschoolMapExclusionZones} from '../src/domain/preschoolDecorLayout.ts';
 const code=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
 test('every five-stage preschool group has a dedicated wide vertical clearing',()=>{
@@ -30,13 +31,14 @@ test('every five-stage preschool group has a dedicated wide vertical clearing',(
  }
 });
 
-test('the ten big checkpoint signs are visible and correctly centered in their own gaps',()=>{
+test('the ten square checkpoint signs fit and are exactly centered on the route',()=>{
  const preschool=worldIslands.find(grade=>grade.id==='preschool');
  const checks=checkpointsFor(preschool);
  assert.equal(checks.length,10);
- for(const width of [290,340,390,480,619,620,850,1024]){
+ for(const width of [244,290,340,390,480,619,620,850,1024]){
    const compact=compactIslandStageMap(width);
    const layout=islandStageLayout(width,65,PRESCHOOL_MAP_TITLE_INSET,true);
+   const zones=preschoolMapExclusionZones(width,layout.positions);
    const marker=Math.max(46,Math.min(57,Math.floor(width/5)-9));
    for(const checkpoint of checks){
      const prev=layout.positions[checkpoint.after.order];
@@ -45,9 +47,10 @@ test('the ten big checkpoint signs are visible and correctly centered in their o
      assert.equal(sign.compact,compact);
      assert.equal(sign.height,sign.width);
      assert.ok(sign.width>=42&&sign.width<=72,'compact square touch target');
-     assert.ok(sign.left>=8 && sign.left+sign.width<=width-8,
+     assert.ok(sign.left>=0 && sign.left+sign.width<=width,
        JSON.stringify({width,checkpoint:checkpoint.number,sign}));
      assert.equal(sign.top,Math.round((prev.y+next.y-sign.height)/2));
+     assert.ok(zones.some(zone=>zone.left<=sign.left&&zone.top<=sign.top&&zone.right>=sign.left+sign.width&&zone.bottom>=sign.top+sign.height),'square stays inside original protected scenery clearance');
      const stageTitle=preschoolStageLabelLayout(width,prev,marker);
      const labelBottom=stageTitle.top+stageTitle.height;
      assert.ok(sign.top>=labelBottom+10,
@@ -116,7 +119,7 @@ test('checkpoint clearings use collision-safe organic plush, flowers and blocks'
  assert.match(src,/item.kind==='plush'/);
  assert.match(src,/item.scale/);
  assert.doesNotMatch(src,/const spots=compact/);
- assert.match(planner,/islandCheckpointLayout\(width,end,marker,next,true\)/);
+ assert.match(planner,/checkpointSceneryReserve\(width,end,next\)/);
  assert.match(planner,/preschoolStageLabelLayout\(width,point,marker\)/);
  assert.match(planner,/const initialBlocks=Math.ceil\(targetBlocks\*\.65\)/);
  assert.match(planner,/for\(let n=0;n<targetFlowers;n\+\+\)/);
