@@ -54,11 +54,20 @@ function addEnvironmentBanner(dir){
   if(stat.isDirectory()){addEnvironmentBanner(path);continue;}
   if(!/\.html$/i.test(name))continue;
   let html=readFileSync(path,'utf8');
-  if(!/<\/head>/i.test(html)||!/<body(?:\s[^>]*)?>/i.test(html))throw Error('Missing page shell for staging marker: '+name);
+  // The approved art-review atlas intentionally omits optional HTML head/body tags.
+  // Normalize only this known document, leaving every sprite and its styling intact.
+  if(path.endsWith('/art-review/index.html')&&!/<\/head>/i.test(html)){
+   if(!/<html\b[^>]*>/i.test(html)||!/<main\b/i.test(html)||!/<\/html>/i.test(html))throw Error('Unexpected art-review page shell');
+   html=html.replace(/<html\b[^>]*>/i,tag=>tag+'<head>').replace(/<main\b/i,'</head><body><main').replace(/<\/html>/i,'</body></html>');
+  }
+  if(!/<\/head>/i.test(html)||!/<body(?:\s[^>]*)?>/i.test(html))throw Error('Missing page shell for staging marker: '+path);
   html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/staging-environment.css"></head>');
   const gamePage=path===join(root,'index.html')||path===join(root,'kazu-no-tobira/index.html');
-  html=html.replace(/<body(?:\s[^>]*)?>/i,tag=>(gamePage?tag.replace(/^<body>/i,'<body class="kazu-staging-game">'):tag)+banner);
-  if(gamePage&&!html.includes('class="kazu-staging-game"'))throw Error('Unexpected game body markup');
+  html=html.replace(/<body(?:\s[^>]*)?>/i,tag=>{
+   if(gamePage)tag=/\bclass\s*=\s*["']/i.test(tag)?tag.replace(/\bclass\s*=\s*(["'])/i,(_match,quote)=>'class='+quote+'kazu-staging-game '):tag.replace(/>$/,' class="kazu-staging-game">');
+   return tag+banner;
+  });
+  if(gamePage&&!html.includes('kazu-staging-game'))throw Error('Unexpected game body markup');
   writeFileSync(path,html);
  }
 }
