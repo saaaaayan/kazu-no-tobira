@@ -10,7 +10,9 @@ import {finishWorldStage} from '../src/domain/worldProgress.ts';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('discovery geometry matches original art and preserves the sixteen destinations',()=>{
  assert.equal(mapPlaques.length,16);assert.equal(mapPaths.length,15);
- for(const map of Object.values(responsiveWorldMaps)){assert.equal(map.width,mapArtworkSize.width);assert.equal(map.height,mapArtworkSize.height);}
+ assert.equal(responsiveWorldMaps.pc.width,mapArtworkSize.width);assert.equal(responsiveWorldMaps.pc.height,mapArtworkSize.height);
+ assert.equal(responsiveWorldMaps.mobile.hotspots.length,16);
+ assert.ok(responsiveWorldMaps.mobile.height>responsiveWorldMaps.mobile.width);
  for(const [i,p] of mapPlaques.entries()){
   const [circle,line,grade]=p,spot=responsiveWorldMaps.pc.hotspots[i];
   const mid=(circle[0]+line[2])/2/mapArtworkSize.width;
@@ -48,8 +50,8 @@ test('guest art is unchanged; no hidden plaque has a hotspot or mobile list entr
  const ui=read('src/components/WorldScenes780.tsx'),art=read('src/components/ProgressiveWorldMapArt.web.tsx');
  assert.match(ui,/learnerStartGrade \? <ProgressiveWorldMapArt/);
  assert.match(ui,/: <Image source=\{\{uri:responsiveWorldMapImageUrl\(map\)\}\}/);
- assert.match(ui,/if\(learnerStartGrade&&\(!available\[index\]\|\|!discoveryReady\)\)return null/);
- assert.match(ui,/learnerStartGrade&&\(!available\[index\]\|\|!discoveryReady\)\?null:<Pressable/);
+ assert.match(ui,/if\(learnerStartGrade&&\(!available\[index\]\|\|\(!compact&&!discoveryReady\)\)\)return null/);
+ assert.match(ui,/if\(learnerStartGrade&&\(!available\[index\]\|\|!available\[index\+1\]\)\)return null/);
  assert.doesNotMatch(ui,/lockedWorldTarget/);
  assert.match(art,/plaques.forEach\(\(visible,i\)=>\{if\(!visible\)/);
  assert.match(art,/paths.forEach\(\(visible,i\)=>\{if\(!visible\)/);

@@ -1,4 +1,4 @@
-// User-approved 2026-11-29 parchment map. One image for all screens; mobile can zoom.
+// Desktop uses the exact approved parchment art; portrait has separate artwork and live plaques.
 const artwork = {
   "filename": "world-map-final-20261130.webp",
   "width": 1672,
@@ -104,12 +104,31 @@ const artwork = {
     }
   ]
 } as const;
+// Eight rows follow the illustrated islands in serpentine learning order.
+// Odd rows: left to right; even rows: right to left.
+const portraitRows=[.173,.269,.366,.463,.555,.654,.746,.846] as const;
+const portraitHotspots=portraitRows.flatMap((y,row)=>
+  (row%2===0?[.265,.722]:[.722,.265]).map(x=>({x,y,width:.408,height:.074})));
 export const responsiveWorldMaps = {
   pc: {...artwork,key:'pc'},
-  mobile: {...artwork,key:'mobile'},
+  mobile: {
+    key:'mobile',filename:'world-map-portrait-20261203.webp',
+    width:887,height:1774,bytes:565594,
+    sha256:'9d8cd3c54a37edfd5d129cf661e29a244213b670399747159601569d6b40611e',
+    hotspots:portraitHotspots,
+  },
 } as const;
-export function responsiveWorldMapForWidth(width:number) {
-  return width < 700 ? responsiveWorldMaps.mobile : responsiveWorldMaps.pc;
+export function responsiveWorldMapForWidth(width:number,height?:number) {
+  return (height===undefined?width<700:height>width&&width<=1100) ? responsiveWorldMaps.mobile : responsiveWorldMaps.pc;
+}
+// Paths meet the plaque centers. Vertical connections run round the outside,
+// not across the illustrations in the next row.
+export function portraitWorldMapPath(index:number,w:number,h:number){
+  const a=portraitHotspots[index],b=portraitHotspots[index+1];
+  const ax=a.x*w,ay=a.y*h,bx=b.x*w,by=b.y*h;
+  if(index%2===0)return `M${ax} ${ay} Q${(ax+bx)/2} ${ay+h*.012} ${bx} ${by}`;
+  const edge=(a.x<.5?.025:.97)*w;
+  return `M${ax} ${ay} C${edge} ${ay} ${edge} ${by} ${bx} ${by}`;
 }
 export function responsiveWorldMapImageUrl(map: typeof responsiveWorldMaps.pc | typeof responsiveWorldMaps.mobile) {
   return '/kazu-no-tobira/'+map.filename+'?v='+map.sha256.slice(0,8);

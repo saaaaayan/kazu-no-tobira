@@ -7,7 +7,9 @@ test('fitted portrait map never creates a nested horizontal ScrollView that bloc
   const ui=read('src/components/WorldScenes780.tsx');
   const native=read('src/components/WorldMapViewport.tsx');
   const web=read('src/components/WorldMapViewport.web.tsx');
-  assert.match(ui,/<WorldMapViewport zoomed=\{compact&&zoomed\}/);
+  assert.match(ui,/<WorldMapViewport zoomed=\{false\}/);
+  assert.match(ui,/const imageWidth=measuredWidth/);
+  assert.doesNotMatch(ui,/setZoomed|拡大して見る/);
   assert.doesNotMatch(ui,/<ScrollView horizontal scrollEnabled=\{compact&&zoomed\}/);
   assert.match(native,/if\(!zoomed\)return <View/);
   assert.match(web,/if\(!zoomed\)return <div/);
