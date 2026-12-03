@@ -600,13 +600,19 @@ function leaveParent(){
   else show('login');
 }
 function openParent(){
-  if(!busy&&!progressPending&&currentAccount&&learnerSignedIn())show('parent-auth');
+  if(!busy&&!progressPending&&currentAccount&&learnerSignedIn()){
+    if(currentAccount.players.length===0){resetEnrollment(byId('player-form'));resumeFirstEnrollmentAfterParent=true;}
+    show('parent-auth');
+  }
 }
 byId('open-parent-from-players').addEventListener('click',openParent);
 byId('cancel-parent-auth').addEventListener('click',()=>{
   if(busy)return;
   resumeEnrollmentAfterParent=false;
-  if(resumeFirstEnrollmentAfterParent&&currentAccount?.players.length===0&&learnerSignedIn()){resumeFirstEnrollmentAfterParent=false;show('player');return;}
+  if(resumeFirstEnrollmentAfterParent&&currentAccount?.players.length===0&&learnerSignedIn()){
+    resumeFirstEnrollmentAfterParent=false;resetEnrollment(byId('player-form'));
+    show('players','プレイヤーを 登録するには、おうちの方に 保護者メニューを ひらいてもらってね。');return;
+  }
   resumeFirstEnrollmentAfterParent=false;leaveParent();
 });
 byId('close-parent-menu').addEventListener('click',leaveParent);
@@ -618,7 +624,8 @@ bind('parent-auth-form',async fields=>{
   parentGrant=grant;
   clearTimeout(parentExpiryTimer);
   parentExpiryTimer=setTimeout(()=>{
-    // No timer on the child assessment. Only a final write needs a fresh grant.
+    // This timer protects the ordinary guardian menu only. The child holds
+    // a separate server-issued one-time enrollment permit.
     const enrolling=!byId('add-player').hidden||!byId('player').hidden;
     lockParent();
     if(!enrolling&&['parent-menu','change-password','edit-player','delete-player'].some(id=>!byId(id).hidden))show('parent-auth','もう一度パスワードを入力してください。');

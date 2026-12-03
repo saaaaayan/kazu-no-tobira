@@ -413,3 +413,28 @@ test('child enrollment holds no general parent grant and launches the exact regi
  const complete=s.slice(s.indexOf('async function completeEnrollment('),s.indexOf('function lockParent('));
  assert.doesNotMatch(complete,/hasParentGrant\(\)|parentGrant\)|show\('parent-menu'/);
 });
+
+test('controller hands off registration without management grant, preserves the draft on connection failure, and launches the new ID',async()=>{
+ const s=read('account/screen.mjs');
+ const code=s.slice(s.indexOf('function discardEnrollmentPermit('),s.indexOf('function lockParent('));
+ const calls=[],form={id:'add-player-form'},draft=new Map([['nickname','新規'],['grade','j1'],['start_grade','e1']]);
+ const created={id:'new',nickname:'新規',grade:'j1',start_grade:'e1'};
+ let fail=true;
+ const context={enrollmentPermit:null,progressPending:false,currentAccount:{players:[{id:'old'}]},learnerSignedIn:()=>true,byId:()=>form,
+  beginLearnerEnrollment:async(mode,grant)=>{calls.push(['begin',mode,grant]);return 'limited-token';},
+  cancelLearnerEnrollment:async token=>{calls.push(['cancel',token]);},lockParent:()=>calls.push(['lock']),
+  resetEnrollment:f=>calls.push(['reset',f.id]),show:(...args)=>calls.push(['show',...args]),LearnerEnrollmentReauth:class extends Error{},
+  finishLearnerEnrollment:async(mode,p,token)=>{calls.push(['finish',mode,p.start_grade,token]);if(fail){fail=false;throw Error('offline');}return {players:[{id:'old'},created],created_player_id:'new'};},
+  showAccount:async(result,auto)=>calls.push(['account',auto]),launchPlayer:async p=>calls.push(['launch',p.id])};
+ const api=runInNewContext(code+';({start:startEnrollment,finish:completeEnrollment,discard:discardEnrollmentPermit})',context);
+ await api.start('add-player','guardian-token');
+ assert.deepEqual(calls,[['begin','add-player','guardian-token'],['lock']]);
+ await assert.rejects(api.finish('add-player',draft),/とうろくを/);
+ assert.equal(context.enrollmentPermit.grant,'limited-token');
+ assert.equal(calls.some(c=>c[0]==='reset'||c[0]==='show'),false);
+ await api.finish('add-player',draft);
+ assert.equal(context.enrollmentPermit,null);
+ assert.deepEqual(calls.slice(-4),[['reset','add-player-form'],['lock'],['account',false],['launch','new']]);
+ assert.deepEqual(calls.filter(c=>c[0]==='finish'),[['finish','add-player','e1','limited-token'],['finish','add-player','e1','limited-token']]);
+ assert.equal(calls.some(c=>c[0]==='show'),false);
+});
