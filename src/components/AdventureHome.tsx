@@ -192,7 +192,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
         </View>
       </View>}
       {(signedIn || titleAccountName!==null) && <View style={styles.accountBar} testID="title-player-entry">
-        <Text style={[styles.accountCaption,styles.playerCaption]}>{signedIn?(playerName ? playerName+' の ぼうけん' : 'ぼうけん'):'プレイヤーを えらんでね'}</Text>
+        <Text style={[styles.accountCaption,styles.playerCaption]}>{signedIn?(playerName ? playerName+' の ぼうけん' : 'ぼうけん'):(titleAccountName?titleAccountName+' の ぼうけん':'プレイヤーを えらんでね')}</Text>
         {signedIn && <View style={styles.accountActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="保護者メニュー" disabled={!signedIn} onPress={()=>{if(!signedIn)return;playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={styles.accountButton}><Text style={styles.accountLabel}>保護者メニュー</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" disabled={!signedIn} onPress={signOut} style={styles.accountButton}><Text style={styles.accountLabel}>ログアウト</Text></Pressable>
@@ -212,7 +212,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ {adventureLabel}</Text>
           </Pressable>
           <View style={styles.portraitRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ" onPress={selectPlayers} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,pressed&&styles.portraitPressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ" accessibilityState={{expanded:activePanel==='players'}} onPress={selectPlayers} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,pressed&&styles.portraitPressed]}>
               <TitleButtonFrame/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="players"/><Text style={styles.portraitActionText}>プレイヤー</Text></View><Text style={styles.portraitActionCaption}>きりかえ</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの" onPress={onTitles ?? onStart} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,pressed&&styles.portraitPressed]}>
