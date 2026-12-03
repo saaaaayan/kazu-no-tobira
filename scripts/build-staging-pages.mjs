@@ -43,6 +43,26 @@ function visit(dir){
  }
 }
 visit(root);
+// Add a visible, noninteractive environment strip outside the React root.
+// The separate CSS file also works with the account page's strict CSP.
+const banner='<div id="kazu-staging-banner" role="note">テスト環境 ／ TEST ENVIRONMENT</div>';
+const bannerCss='#kazu-staging-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 32px;min-height:32px;width:100%;background:#9a3412;color:#fff;font:700 14px/32px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}';
+writeFileSync(join(root,'staging-environment.css'),bannerCss);
+function addEnvironmentBanner(dir){
+ for(const name of readdirSync(dir)){
+  const path=join(dir,name),stat=lstatSync(path);
+  if(stat.isDirectory()){addEnvironmentBanner(path);continue;}
+  if(!/\.html$/i.test(name))continue;
+  let html=readFileSync(path,'utf8');
+  if(!/<\/head>/i.test(html)||!/<body(?:\s[^>]*)?>/i.test(html))throw Error('Missing page shell for staging marker: '+name);
+  html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/staging-environment.css"></head>');
+  const gamePage=path===join(root,'index.html')||path===join(root,'kazu-no-tobira/index.html');
+  html=html.replace(/<body(?:\s[^>]*)?>/i,tag=>(gamePage?tag.replace(/^<body>/i,'<body class="kazu-staging-game">'):tag)+banner);
+  if(gamePage&&!html.includes('class="kazu-staging-game"'))throw Error('Unexpected game body markup');
+  writeFileSync(path,html);
+ }
+}
+addEnvironmentBanner(root);
 const digest=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
 function refreshManifest(dir){
  const file=join(dir,'version.json'),manifest=JSON.parse(readFileSync(file,'utf8'));
