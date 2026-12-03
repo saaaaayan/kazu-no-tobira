@@ -2,14 +2,14 @@
 // Usage: node scripts/configure-staging-auth.mjs [--apply]
 // Set SUPABASE_ACCESS_TOKEN in a secure local environment, never in source or chat.
 // Default is read-only. --apply patches only the explicitly listed Auth settings.
-// Real signup remains closed until test access protection and mail delivery are ready.
+// Desired staging settings; read-only by default. Public test signup is required for flow testing.
 const ref = 'tigjrzwwnqzqmwduaubm';
 const endpoint = 'https://api.supabase.com/v1/projects/' + ref + '/config/auth';
 const desired = Object.freeze({
-  site_url: 'http://localhost:8081',
-  uri_allow_list: 'http://localhost:8081',
+  site_url: 'https://test-game.kazu-no-tobira.com',
+  uri_allow_list: 'https://test-game.kazu-no-tobira.com/**,http://localhost:8081/**',
   external_email_enabled: true,
-  disable_signup: true,
+  disable_signup: false,
   mailer_autoconfirm: false,
   mailer_allow_unverified_email_sign_ins: false,
   password_min_length: 8,
