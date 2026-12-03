@@ -113,3 +113,17 @@ test('e2 enrollment initially opens preschool, e1, e2; only e2 clears are requir
  assert.equal(learnerIslandAvailable(passed,'e2','e3'),true);
  assert.equal(learnerIslandAvailable(clear('e2'),'e2','e4'),false);
 });
+
+test('fully seeded perfect progress opens all sixteen island maps without enabling unprepared questions',async()=>{
+ const {worldIslands}=await import('../src/domain/worldCatalog.ts');
+ const {checkpointsFor}=await import('../src/domain/stageStructure.ts');
+ const {decodeLearnerProgress}=await import('../src/domain/learnerProgress.ts');
+ const {learnerIslandAvailable}=await import('../src/domain/trialEntry.ts');
+ const rows=worldIslands.flatMap(g=>[...g.stages.map(s=>s.id),...checkpointsFor(g).map(c=>c.id)]).map(stage_id=>({stage_id,best_correct:10,perfect:true,updated_at:'2026-12-04T00:00:00Z'}));
+ assert.equal(rows.length,1200);
+ const full=decodeLearnerProgress(rows);
+ assert.ok(worldIslands.every(g=>learnerIslandAvailable(full,'e1',g.id)));
+ const incomplete=decodeLearnerProgress(rows.slice(0,-1));
+ for(const g of worldIslands.slice(13))assert.equal(learnerIslandAvailable(incomplete,'e1',g.id),false);
+ assert.equal(learnerStageAvailable(full,'e1',worldIslands[15].stages[0]),false);
+});
