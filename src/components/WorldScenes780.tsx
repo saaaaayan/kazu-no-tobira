@@ -4,9 +4,9 @@ import Svg, {Circle,Defs,G,LinearGradient,Path,Rect,Stop} from 'react-native-svg
 import { CompanionAvatar } from './AdventureCompanion';
 import { WorldMapViewport } from './WorldMapViewport';
 import { ProgressiveWorldMapArt } from './ProgressiveWorldMapArt';
-import { allWorldStages, hasGeneratedWorldQuestions, isPlannedIsland, worldIslands, type WorldGrade, type WorldStage } from '../domain/worldCatalog';
+import { hasGeneratedWorldQuestions, isPlannedIsland, worldIslands, type WorldGrade, type WorldStage } from '../domain/worldCatalog';
 import { hasPremium, type Entitlement } from '../domain/accessPlan';
-import { gradeProgress, isIslandUnlocked, unlockSummary } from '../domain/worldProgress';
+import { gradeProgress, isIslandUnlocked } from '../domain/worldProgress';
 import { worldStageAction, type PlayMode } from '../domain/playMode';
 import { checkpointsFor, stageDisplayTitle, stageLabels, type Checkpoint } from '../domain/stageStructure';
 import { PRESCHOOL_MAP_TITLE_INSET, compactIslandStageMap, islandCheckpointLayout, preschoolStageLabelLayout, islandStageLayout } from '../domain/worldMapLayout';
@@ -65,9 +65,9 @@ function ToyBlockStamp({flipped=false,compact=false}:{flipped?:boolean;compact?:
   </Svg>;
 }
 
-export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview = false, learnerStartGrade }: {
+export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome, preview = false, learnerStartGrade }: {
   progress: Progress; mode: PlayMode; access: Entitlement;
-  onGrade: (grade: WorldGrade) => void; onTitles: () => void; preview?: boolean; learnerStartGrade?:string;
+  onGrade: (grade: WorldGrade) => void; onTitles: () => void; onHome:()=>void; preview?: boolean; learnerStartGrade?:string;
 }) {
   const [width,setWidth]=useState(0);
   const {width:viewportWidth}=useWindowDimensions();
@@ -81,7 +81,6 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
   const imageHeight=Math.round(imageWidth*map.height/map.width);
   // Keep the atlas in the same content column as the other forms.
   const testing=mode==='test';
-  const summary=unlockSummary(progress);
   const stats=worldIslands.map(grade=>gradeProgress(progress,grade.id));
   const available=worldIslands.map(grade=>learnerStartGrade ? learnerIslandAvailable(progress,learnerStartGrade,grade.id) : preview || (!isPlannedIsland(grade.id) &&
     (grade.id!=='sage'||hasPremium(access)) && (testing||isIslandUnlocked(progress,grade.id))));
@@ -96,18 +95,13 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, preview
     return available[index]?'ぼうけんへ':'未解放・地図をみる';
   };
   return <View style={styles.screen}>
-    <View style={styles.worldBanner}>
-      <Text accessibilityRole="header" style={styles.bannerHeading}>数のトビラ 世界地図</Text>
-      <Text style={styles.bannerDescription}>{learnerStartGrade?'ぼうけんを すすむと、あたらしい しまへの みちが あらわれるよ。':'1から16へ、道にそって進もう。地域をタップすると学習マップが開くよ。'}</Text>
-      <View style={styles.stats}>
-        <Text style={styles.stat}>{worldIslands.length}のエリア · {allWorldStages.length.toLocaleString('ja-JP')}地点</Text>
-        {!testing&&<Text style={styles.stat}>{summary.cleared} / 780 クリア</Text>}
-      </View>
-    </View>
-    <View style={styles.worldMapControls}>
-      <Text style={styles.hintText}>{compact
-        ? zoomed?'地図を上下左右にスワイプしてね。':'地図を拡大したり、下の一覧から地域を選べるよ。'
-        : '地図の地域名や学年をクリックして進もう。'}</Text>
+    {/* The approved map already includes its own title. Keep the navigation
+        and action hint in one compact, wrapping row on all screen sizes. */}
+    <View style={styles.worldMapControls} testID="world-map-navigation">
+      <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
+        <Text style={styles.backText}>‹ トップへ もどる</Text>
+      </Pressable>
+      <Text style={styles.worldMapHint}>{compact&&zoomed?'ちずを スライドしてね':'島を えらんでね'}</Text>
       {compact&&<Pressable accessibilityRole="button" accessibilityLabel={zoomed?'地図全体を表示する':'地図を拡大する'}
         onPress={()=>setZoomed(value=>!value)} style={styles.mapZoomToggle}>
         <Text style={styles.mapZoomText}>{zoomed?'全体を見る':'拡大して見る'}</Text>
@@ -627,15 +621,12 @@ const styles=StyleSheet.create({
   screen:{gap:13},
   preschoolScreen:{gap:5},
   preschoolMapHint:{color:'#344454',fontSize:15,fontWeight:'800',paddingHorizontal:6,paddingBottom:1},
-  worldBanner:{borderRadius:20,padding:18,gap:8,backgroundColor:'#263b51'},
   islandBanner:{borderRadius:20,padding:16,flexDirection:'row',alignItems:'center',backgroundColor:'#283d69',gap:8},
   islandBannerText:{flex:1,gap:5},
   eyebrow:{color:'#f7d799',fontWeight:'900',fontSize:13},
   bannerHeading:{color:'#fff8df',fontWeight:'900',fontSize:28},
   bannerDescription:{color:'#dfe7f7',fontSize:14,lineHeight:22},
   islandBannerCount:{color:'#e9d4a9',fontWeight:'800',fontSize:13,marginTop:4},
-  stats:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:4},
-  stat:{color:'#f9edc8',fontWeight:'900',fontSize:14,backgroundColor:'#3e5479',paddingHorizontal:10,paddingVertical:7,borderRadius:11},
   mapHeading:{gap:4,paddingHorizontal:4},
   mapTitle:{color:'#2b395e',fontWeight:'900',fontSize:19},
   hintText:{color:'#5c657d',fontSize:13,lineHeight:20},
@@ -660,7 +651,8 @@ const styles=StyleSheet.create({
   preschoolMapTopNameCompact:{fontSize:17,lineHeight:21},
   // Cancel only the 13px screen gap directly above the map, without scaling art.
   atlas:{borderRadius:22,backgroundColor:'#244e68',overflow:'hidden',position:'relative',borderWidth:0,marginTop:-13},
-  worldMapControls:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,paddingHorizontal:4},
+  worldMapControls:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:4,paddingHorizontal:4},
+  worldMapHint:{color:'#344454',fontSize:15,fontWeight:'800',paddingHorizontal:6},
   mapZoomToggle:{paddingVertical:9,paddingHorizontal:11,minHeight:39,borderRadius:10,backgroundColor:'#e7e6db',
     borderWidth:1,borderColor:'#a3afad'},
   mapZoomText:{color:'#30516a',fontWeight:'900',fontSize:12},

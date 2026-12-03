@@ -5,10 +5,12 @@ import {readFileSync} from 'node:fs';
 const app=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
 const map=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
 
-test('preschool island and questions hide trial/version/navigation chrome, while the world still discloses preview mode',()=>{
+test('both maps and questions hide bulky trial/version/navigation chrome, with compact release disclosure retained',()=>{
   assert.match(app,/const preschoolMapFirst = !round && screen === 'island' && grade.id === 'preschool'/);
   assert.match(app,/const preschoolChildView = preschoolMapFirst \|\| Boolean\(!review && round\?\.stage\.gradeId === 'preschool'\)/);
-  assert.match(app,/!standardIslandMapFirst && <VersionNotice\/>/);
+  assert.match(app,/!worldMapFirst && !standardIslandMapFirst && <VersionNotice\/>/);
+  assert.match(app,/const worldMapFirst = !round && screen === 'world'/);
+  assert.match(app,/const standardIslandChildView = worldMapFirst \|\|/);
   assert.match(app,/uiPreview && !standardIslandChildView && <View style=\{\[styles.playPanel,compactHome && styles.portraitPreview\]\} testID="kazu-sample-only-preview"/);
   assert.match(app,/__DEV__ && !review && !standardIslandChildView && <View style=\{styles.navigation\}/);
   assert.match(app,/\) : !standardIslandChildView \? \(\s*<View style=\{styles.navigation\}>/);
@@ -40,4 +42,21 @@ test('preschool island displays its back link, one short hint, and the stage map
   assert.match(map,/testID="preschool-map-top-title"/);
   assert.match(map,/onPress=\{\(\)=>onStart\(stage\)\}/);
   assert.match(map,/\{standardPixelMap && supplementalPanels\}/);
+});
+
+test('world map has a compact direct home action and no redundant title, counters or development cards above the artwork',()=>{
+ const world=map.slice(map.indexOf('export function WorldMap780('),map.indexOf('function IslandTerrain('));
+ const nav=world.indexOf('testID="world-map-navigation"'),atlas=world.indexOf('<View style={[styles.atlas');
+ assert.ok(nav>=0&&atlas>nav);
+ assert.match(world.slice(nav,atlas),/onPress=\{onHome\}[\s\S]*?トップへ もどる/);
+ assert.match(world.slice(nav,atlas),/島を えらんでね/);
+ assert.doesNotMatch(world,/styles\.worldBanner|styles\.stats|数のトビラ 世界地図|780 クリア/);
+ assert.match(world,/onPress=\{\(\)=>setZoomed\(value=>!value\)\}/);
+ assert.match(world,/ProgressiveWorldMapArt/);
+ assert.match(world,/approved-world-list-toggle/);
+ assert.match(app,/<WorldMap780[^>]*onHome=/);
+ const mapIndex=app.indexOf('<WorldMap780');
+ assert.ok(app.indexOf('label="まなびの広場"')>mapIndex);
+ assert.ok(app.indexOf('testID="world-map-release-footer"')>mapIndex);
+ assert.match(app,/worldMapFirst && uiPreview && <View[^>]*testID="world-map-release-footer"/);
 });

@@ -650,14 +650,15 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const lessonStage = learning && (learning.target ?? grade.stages.find(stage => learning.lesson.linkedStageIds.includes(stage.id)));
   const canChallenge = lessonStage && progress && canPlayWorldStage(playMode, progress, lessonStage, access);
   const newlyEarnedTitles = round && progress && !testing ? adventureTitles(progress).filter(t=>t.unlocked).length : 0;
-  // Child-facing preschool screens show only the controls needed to play.
-  // Prototype details remain accessible from the home and world map.
+  // Both maps and the question screen prioritize the child's next action.
+  // The release notice remains on the title and in a small world-map footer.
+  const worldMapFirst = !round && screen === 'world';
   const preschoolMapFirst = !round && screen === 'island' && grade.id === 'preschool';
   const preschoolChildView = preschoolMapFirst || Boolean(!review && round?.stage.gradeId === 'preschool');
   const standardIslandMapFirst = !round && screen === 'island' && isStandardPixelIsland(grade.id);
   const compactHome = viewport <= 600 && screen === 'home' && !round;
   const compactQuestion = Boolean(round && question && !round.complete);
-  const standardIslandChildView = compactQuestion || preschoolChildView || standardIslandMapFirst ||
+  const standardIslandChildView = worldMapFirst || compactQuestion || preschoolChildView || standardIslandMapFirst ||
     Boolean(!review && round?.stage.gradeId === 'e1');
 
   return (
@@ -667,7 +668,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         contentContainerStyle={[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll,compactQuestion && styles.questionScroll]}>
         <View pointerEvents={loadingRound ? 'none' : 'auto'} accessibilityState={{ busy: loadingRound }}
           style={[styles.shell,standardIslandMapFirst&&styles.preschoolShell,round && !round.complete && styles.playShell,screen==='world' && !round && styles.worldMapSlightlyWider,compactHome && styles.portraitHomeShell]}>
-          {!round && screen !== 'lesson' && screen !== 'study-plan' && screen!=='home' && !standardIslandMapFirst && <VersionNotice/>}
+          {!round && screen !== 'lesson' && screen !== 'study-plan' && screen!=='home' && !worldMapFirst && !standardIslandMapFirst && <VersionNotice/>}
           {screen!=='home' && uiPreview && !standardIslandChildView && <View style={[styles.playPanel,compactHome && styles.portraitPreview]} testID="kazu-sample-only-preview">
             {compactHome ? <Text accessibilityRole="header" style={styles.portraitPreviewText}>{accountProgress?'限定テスト・プレイヤー別記録':'試作版・幼児65／小1 50ステージ・記録なし'}</Text> : <>
             <Text accessibilityRole="header" style={styles.answerHeading}>数のトビラ 試作版</Text>
@@ -718,7 +719,6 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           )}
           {__DEV__ && process.env.EXPO_PUBLIC_KAZU_DB_ONLY !== '1' && !round && screen === 'home' && <GameButton label="開発用・端末内の問題レビュー" onPress={() => setScreen('admin')}/>}
           {__DEV__ && process.env.EXPO_PUBLIC_KAZU_DB_ONLY !== '1' && !round && screen === 'admin' && <QuestionReviewAdmin onBack={() => setScreen('home')}/>}
-          {progress && !round && !testing && screen === 'world' && <GameButton label="まなびの広場" onPress={()=>{ setStudyError(''); setScreen('study'); }}/>}
           {progress && !round && screen === 'study' && <GameButton label="個別学習・復習・成長レポート"
             disabled={saving} onPress={()=>{setStudyError('');setScreen('study-plan');}}/>}
           {progress && !round && screen === 'study-plan' && <StudyPlanner access={access} progress={progress} busy={saving}
@@ -726,7 +726,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {progress && !round && screen === 'study' && <StudyWorkshop access={access} progress={progress} busy={saving}
             error={studyError} onLiveStart={gameOrigin?startLiveStudy:undefined} onAnswer={answerPractice} onBack={()=>setScreen('world')}/>}
           {progress && !round && screen === 'world' &&
-            <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id}/>}
+            <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id}/>}
+          {progress && !round && !testing && screen === 'world' && <GameButton label="まなびの広場" onPress={()=>{ setStudyError(''); setScreen('study'); }}/>}
+          {worldMapFirst && uiPreview && <View style={{alignItems:'center',padding:4}} testID="world-map-release-footer"><Text style={{color:'#596579',fontSize:11,textAlign:'center'}}>{accountProgress?'限定テスト・学習記録を保存':'開発中の体験版・ゲストの学習記録は保存されません'}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA?.slice(0,8)}</Text></View>}
           {progress && !round && screen === 'island' &&
             <IslandStageMap key={grade.id} grade={grade} progress={progress} mode={playMode} access={access} onCheckpoint={startCheckpoint} onBack={()=>setScreen('world')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}}
               onTitles={()=>setScreen('titles')} onStart={start} onLearn={openLesson} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id}
