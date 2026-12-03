@@ -59,6 +59,7 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+      - run: node scripts/verify-approved-baseline.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
@@ -181,6 +182,7 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+      - run: node scripts/verify-approved-baseline.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test

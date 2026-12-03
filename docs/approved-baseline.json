@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "baselineCommit": "69952a9515e1bf8ab1747fab8f53d528554c0cae",
+  "baselineRelease": "0.1.3",
+  "approvedWorldMaps": {
+    "pc": {
+      "width": 1881,
+      "height": 1330,
+      "sha256": "32266ca936a9734176609865f54000cebda490fcb7b8b5119365ddcf7bedd0ac"
+    },
+    "mobile": {
+      "width": 1169,
+      "height": 2618,
+      "sha256": "58efa7a7f048321af98066a416d4e35bee970e1816f64cb76a5f3fa84efd9d70"
+    }
+  },
+  "files": [
+    {
+      "path": "assets/euler-math-title.png",
+      "blob": "cc526956b691f117d8d66ec8388a36ca1e542aa3"
+    },
+    {
+      "path": "assets/kazu-title-portrait-20261203.webp",
+      "blob": "8f8c995abe5a4a653bd9adea2ce0ac2ac2f37d27"
+    },
+    {
+      "path": "assets/title-infinity-v3/part00.bin",
+      "blob": "65d8261d13133721f4673eff662e4b1edcbc3971"
+    },
+    {
+      "path": "assets/title-infinity-v3/part01.bin",
+      "blob": "f0f96840468677366e85390e0abf7d9f263dba14"
+    },
+    {
+      "path": "assets/title-infinity-v3/part02.bin",
+      "blob": "584e3e351b1f00d55222bbbb1f5c77fa9b81ac6e"
+    },
+    {
+      "path": "assets/title-infinity-v3/part03.bin",
+      "blob": "c5f18f762ec3559ba3793dc84c10811c95e4d1f8"
+    },
+    {
+      "path": "assets/title-infinity-v3/part04.bin",
+      "blob": "6252f8d6f532347634f5a58c67194de3d5f737ed"
+    },
+    {
+      "path": "assets/title-infinity-v3/part05.bin",
+      "blob": "90788529627ad166345094ee35d8ca00302db8b3"
+    },
+    {
+      "path": "assets/title-infinity-v3/part06.bin",
+      "blob": "8954313eadb62242df30fae078989450f59cdc38"
+    },
+    {
+      "path": "assets/title-infinity-v3/part07.bin",
+      "blob": "3372b8d3ddd7bf1bf3163dfc4e81daaa978875e5"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part00.bin",
+      "blob": "6259bdb5367f390d0c43bc8cd0c09146ce51bd73"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part01.bin",
+      "blob": "25c40beab0dd092987bff790cebbc2b9166f0d88"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part02.bin",
+      "blob": "c314267ddb8420d96b51f9afda5f5f180f0d5acf"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part03.bin",
+      "blob": "bb0139c615ac6b10bf6c0cdb3a74d95078cfdfd6"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part04.bin",
+      "blob": "fc5f6260df4cc02709b5289684ffc453ace4016b"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part05.bin",
+      "blob": "72da7992e64b8b0bbcaed2dbd0c554416b69eb22"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part06.bin",
+      "blob": "f791a63b1764e476d05395a08adbd0f3d29a319c"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part07.bin",
+      "blob": "fc0363c8295161fea09b1dcb501eeea5056ba778"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part08.bin",
+      "blob": "67b0702a0975ef94d17004efdf5b91d7bf1d9e7b"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/mobile/part09.bin",
+      "blob": "ed0ec3ec8af362588b7aba37f99fb9e8333a4e28"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/pc/part00.bin",
+      "blob": "9258621a5d57001395f6994e25dbb10213b127d9"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/pc/part01.bin",
+      "blob": "4225a256710a2d70ca8db4f851bf396a30477a70"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/pc/part02.bin",
+      "blob": "c76e7374d0b5a67f782d309f72c66ac3358bb07a"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/pc/part03.bin",
+      "blob": "2950f48ef3cc5ac330684fc2fa54fb95bfd0132d"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/pc/part04.bin",
+      "blob": "2ce788bdc2fe7553023b6ac1923e1f01999a8aa1"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/pc/part05.bin",
+      "blob": "e90a3c07673605742e48ef53b37c645fbd6932bc"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/pc/part06.bin",
+      "blob": "1157b543e803b6852dbeb5cab0b6dcd9fe742389"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/pc/part07.bin",
+      "blob": "bc9a67e9776bb50329d4b4b8c85fc522e53820e6"
+    },
+    {
+      "path": "assets/world-map-approved-20261204/pc/part08.bin",
+      "blob": "4ecbb12efaf6c0438d8cb11ce712c3174139f193"
+    },
+    {
+      "path": "docs/EDUCATIONAL_PRINCIPLES_AND_QUALITY.md",
+      "blob": "e080dd4a39be2fe8255761204d8a67db268b79db"
+    },
+    {
+      "path": "docs/ISLAND_WORLD_CONCEPTS.md",
+      "blob": "28c93742303adc0a1db5df67b083c81df10d17b3"
+    },
+    {
+      "path": "docs/MAIN_CHARACTER_EULER.md",
+      "blob": "f618c3577c9784b15ee782edcc2f452cbac35219"
+    },
+    {
+      "path": "docs/STAGE_STRUCTURE_AND_NAMES.md",
+      "blob": "8fc498b7c526f4441184a99b1ce152bf2a650e39"
+    },
+    {
+      "path": "docs/WORLD_MAP_APPROVED_2026-12-04.md",
+      "blob": "4ec3b54fd9a1ad0350e25ee018271d03dca51c14"
+    },
+    {
+      "path": "public/favicon.ico",
+      "blob": "ef3398a34b5df8eaf754f383fc380d68c43a037e"
+    },
+    {
+      "path": "public/icon-180.png",
+      "blob": "9cb7d2e8b15abba512078094f98f5dc9bd07913f"
+    },
+    {
+      "path": "public/icon-192.png",
+      "blob": "41d7db6c13afd990335fa7614683a7f7e31fcdc6"
+    },
+    {
+      "path": "public/icon-512.png",
+      "blob": "2e1931c8a727e837a46a82a02d2345dafe2268e8"
+    },
+    {
+      "path": "src/domain/accessPlan.ts",
+      "blob": "fa7aef63eb3239ee4988da37833978629d101849"
+    },
+    {
+      "path": "src/domain/eulerPortrait.ts",
+      "blob": "f73a668fd5cf004ff73a0dd48e6c7524345c2500"
+    },
+    {
+      "path": "src/domain/heroPixelSprites.ts",
+      "blob": "9c805e9d1c968224bd6627f825c4dc0bfbcf1c68"
+    },
+    {
+      "path": "src/domain/responsiveWorldMap.ts",
+      "blob": "7ea843011e6d4595b6c031e5a41eb456553c8ba5"
+    },
+    {
+      "path": "src/domain/stageStructure.ts",
+      "blob": "9589d8bb54969d3ae0713363424a91dff00fbe66"
+    }
+  ],
+  "characterReferences": {
+    "repository": "saaaaayan/kazu-no-tobira-official",
+    "commit": "df7a2ad75d654b39a72829faff8bf37c9e485ed7",
+    "files": [
+      {
+        "path": "assets/characters-v8/characters-eight.webp",
+        "blob": "17e4301c2b7d5bd0fb3f7d9009b9c8de1f66aa58"
+      },
+      {
+        "path": "assets/characters-v8/euclid.webp",
+        "blob": "c24daa76abb5b0ed3c868f518e9c1423cb7043f1"
+      },
+      {
+        "path": "assets/characters-v8/euler.webp",
+        "blob": "d082ec0781c474cb095a5f9b82dfa2d14a4042b7"
+      },
+      {
+        "path": "assets/characters-v8/fermat.webp",
+        "blob": "0231f366b2cf7fa13117e33a35761ff8b751f2f9"
+      },
+      {
+        "path": "assets/characters-v8/fibonacci.webp",
+        "blob": "85c0717b49fccf914f28382139729be748d737b9"
+      },
+      {
+        "path": "assets/characters-v8/gauss.webp",
+        "blob": "eae6a467b1d63c02414f9b9aa7608196a99ea966"
+      },
+      {
+        "path": "assets/characters-v8/hero-eight-approved.webp",
+        "blob": "6e72907e656fa21048e8f4879f5e2a1f9b4919a2"
+      },
+      {
+        "path": "assets/characters-v8/hero-eight-chalkboard.webp",
+        "blob": "8e5887f5547f3208581d0a07230defb126b7e06e"
+      },
+      {
+        "path": "assets/characters-v8/hero-eight-colors.webp",
+        "blob": "8dfff32cd7f27b64e2b04a36ad7628fe1eb961a9"
+      },
+      {
+        "path": "assets/characters-v8/newton.webp",
+        "blob": "d3f9e5a71bc116293740af9255568f5aaaa8802d"
+      },
+      {
+        "path": "assets/characters-v8/pythagoras.webp",
+        "blob": "cde90fcf47bff8f0faec1f202c38cfdd538ef9c7"
+      },
+      {
+        "path": "assets/characters-v8/riemann.webp",
+        "blob": "8c3ec41fef81a631e25916e4ba55066c09836eb7"
+      },
+      {
+        "path": "character-design-guide.md",
+        "blob": "f95fd69c9f08bb0b6d9372d34e63082ead964c25"
+      }
+    ]
+  },
+  "approvalHistory": []
+}
