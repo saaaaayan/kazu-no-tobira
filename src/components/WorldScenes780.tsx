@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, {Circle,Defs,G,LinearGradient,Path,Rect,Stop,Text as SvgText} from 'react-native-svg';
 import { CompanionAvatar } from './AdventureCompanion';
 import { WorldMapViewport } from './WorldMapViewport';
@@ -108,7 +108,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
     }}>
       <WorldMapViewport zoomed={false} imageWidth={imageWidth} imageHeight={imageHeight}>
         <View style={{width:imageWidth,height:imageHeight}}>
-          {learnerStartGrade ? <ProgressiveWorldMapArt key={map.key} mapKey={map.key} uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={available} startGrade={learnerStartGrade} onReady={ready=>{setDiscoveryReady(ready);setLoadedMap(ready?map.key:'');}}/> : <Image key={map.key} source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="contain"
+          {Platform.OS==='web' ? <ProgressiveWorldMapArt key={map.key} mapKey={map.key} uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={learnerStartGrade?available:worldIslands.map(()=>true)} startGrade={learnerStartGrade??'guest'} onReady={ready=>{setDiscoveryReady(ready);setLoadedMap(ready?map.key:'');}}/> : <Image key={map.key} source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="contain"
             accessibilityLabel="16エリアを描いた、手書き風のファンタジー世界地図"
             onLoad={()=>setLoadedMap(map.key)} onError={()=>setLoadedMap('')} style={{width:imageWidth,height:imageHeight}} />}
           {worldIslands.map((grade,index)=>{
