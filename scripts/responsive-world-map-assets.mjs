@@ -60,6 +60,7 @@ export function verifyResponsiveWorldMap(bytes,spec) {
   return bytes;
 }
 export function materializeResponsiveWorldMaps(root) {
+  materializeLayeredWorldMaps(root);
   for(const spec of responsiveWorldMapAssets) {
     const target=resolve(root,'public',spec.filename);
     if(existsSync(target)){try{verifyResponsiveWorldMap(readFileSync(target),spec);continue;}catch{}}
@@ -72,4 +73,49 @@ export function materializeResponsiveWorldMaps(root) {
     const parts=Array.from({length:spec.chunks},(_,i)=>readFileSync(resolve(root,'assets/world-map-responsive-20261124',spec.key,'part'+String(i).padStart(2,'0')+'.bin')));
     writeFileSync(target,verifyResponsiveWorldMap(Buffer.concat(parts),spec));
   }
+}
+
+// User-approved additive artwork and indexed annotation layers (2026-12-04).
+export const layeredWorldMapAssets=[
+  {
+    "key": "pc",
+    "filename": "world-pc-background-patch-20261204.webp",
+    "width": 1881,
+    "height": 1330,
+    "bytes": 652946,
+    "sha256": "b5978cff7f21ab7e13c83003f7f1febdab869f351e5b56306a5104d2bbbbc488",
+    "chunks": 4
+  },
+  {
+    "key": "pc",
+    "filename": "world-pc-annotation-index-20261204.png",
+    "width": 1881,
+    "height": 1330,
+    "bytes": 24087,
+    "sha256": "f083de048b963ca7e0048a22849908594339109a594f4971e673c67b55779f6e"
+  },
+  {
+    "key": "mobile",
+    "filename": "world-mobile-background-patch-20261204.webp",
+    "width": 1169,
+    "height": 2618,
+    "bytes": 664254,
+    "sha256": "c40349dc8a3e098b0a97407251f4a3106ac1cfed1fbec4a70cfa4f3fb0696102",
+    "chunks": 4
+  },
+  {
+    "key": "mobile",
+    "filename": "world-mobile-annotation-index-20261204.png",
+    "width": 1169,
+    "height": 2618,
+    "bytes": 30103,
+    "sha256": "444cfb1317a9122aa29582e3b7c2d4dc1998d734ff32be15cff128f44754b6ff"
+  }
+];
+export function materializeLayeredWorldMaps(root){
+ for(const spec of layeredWorldMapAssets){
+  const dir=resolve(root,'assets/world-map-layered-20261204',spec.key);
+  const bytes=spec.chunks?Buffer.concat(Array.from({length:spec.chunks},(_,i)=>readFileSync(resolve(dir,'part'+String(i).padStart(2,'0')+'.bin')))):readFileSync(resolve(dir,'annotation-index.png'));
+  writeFileSync(resolve(root,'public',spec.filename),verifyResponsiveWorldMap(bytes,spec));
+ }
 }
