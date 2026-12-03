@@ -61,12 +61,24 @@ test('guest art is unchanged; no hidden plaque has a hotspot or mobile list entr
  assert.match(ui,/: <Image key=\{map.key\} source=\{\{uri:responsiveWorldMapImageUrl\(map\)\}\}/);
  assert.match(ui,/if\(learnerStartGrade&&\(!available\[index\]\|\|!discoveryReady\)\)return null/);
  assert.match(ui,/mapKey=\{map.key\}/);
- assert.match(art,/if\(plaques.every\(Boolean\)&&paths.every\(Boolean\)\)return c/);
+ assert.match(art,/if\(plaques.every\(Boolean\)&&paths.every\(Boolean\)\)/);
  assert.doesNotMatch(ui,/lockedWorldTarget/);
- assert.match(art,/plaques.forEach\(\(visible,i\)=>\{if\(!visible\)/);
- assert.match(art,/paths.forEach\(\(visible,i\)=>\{if\(!visible\)/);
- assert.match(art,/destination-out/);
+ assert.match(art,/plaques.forEach\(\(visible,i\)=>\{if\(visible\)/);
+ assert.match(art,/paths.forEach\(\(visible,i\)=>\{if\(visible\)/);
+ assert.match(art,/destination-in/);
+ assert.match(art,/overlay\('route'\);overlay\('label'\)/);
+ assert.doesNotMatch(art,/cloudTexture/);
  assert.match(art,/prefers-reduced-motion/);
  assert.match(art,/playSound\('clear'\)/);
  assert.match(art,/status==='ready'\?'block':'none'/);
+});
+
+test('clean map background preserves original terrain outside annotations',async()=>{
+ const {restoreMapBackground}=await import('../src/domain/worldMapBackground.ts');
+ const w=7,h=7,data=new Uint8ClampedArray(w*h*4),mask=new Uint8ClampedArray(data.length);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;data.set([100+x*4+y*3,160,190,255],i);}
+ const original=new Uint8ClampedArray(data);
+ for(let y=2;y<=4;y++)for(let x=2;x<=4;x++){const i=(y*w+x)*4;data.set([10,20,30,255],i);mask[i+3]=255;}
+ restoreMapBackground(data,mask,w,h);
+ for(let i=0;i<data.length;i++)assert.ok(Math.abs(data[i]-original[i])<=1);
 });
