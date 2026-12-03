@@ -49,7 +49,7 @@ export function compactIslandStageMap(width:number): boolean {
  * edge columns on narrow screens. Preserve the existing inter-row spacing. */
 export function islandCheckpointLayout(width:number,point:MapPoint,marker:number,nextPoint?:MapPoint,detailedLabels=false) {
   const compact=compactIslandStageMap(width);
-  const size=Math.min(compact?60:72,Math.max(42,Math.floor(width/5)-6));
+  const size=Math.min(compact?56:72,Math.max(42,Math.floor(width/5)-6));
   const x=nextPoint?(point.x+nextPoint.x)/2:point.x;
   const y=nextPoint?(point.y+nextPoint.y)/2:point.y+marker/2+size/2+8;
   return {compact,left:Math.round(x-size/2),top:Math.round(y-size/2),width:size,height:size};

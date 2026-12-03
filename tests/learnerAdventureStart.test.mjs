@@ -70,8 +70,8 @@ test('new player can open earlier islands but cannot open later islands or jump 
   assert.equal(learnerStageAvailable(skipped,'e1',third),false);
   const all=firstGrade.stages.slice(0,50).reduce((p,s)=>finishWorldStage(p,s,8,false,at),emptyProgress);
   assert.equal(learnerIslandAvailable(all,'e1','e2'),false);
-  const passed={...all,checkpoints:Object.fromEntries(Array.from({length:10},(_,i)=>['e1.checkpoint'+(i+1),{correct:8,total:10,completedAt:at}]))};
-  assert.equal(learnerIslandAvailable(passed,'e1','e2'),true);
+  const allPassed={...all,checkpoints:Object.fromEntries(Array.from({length:10},(_,i)=>['e1.checkpoint'+(i+1),{correct:8,total:10,completedAt:at}]))};
+  assert.equal(learnerIslandAvailable(allPassed,'e1','e2'),true);
   assert.equal(learnerIslandAvailable(all,'e1','e3'),false);
   const app=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
   const map=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
