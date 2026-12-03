@@ -104,7 +104,7 @@ test('checkpoint signs show the review range and the ten actual numbered tests',
  assert.match(src,/<CheckpointPaper state=\{state\} number=\{checkpoint.number\}\/>/);
  assert.match(src,/<SvgText x=\{35\} y=\{18\}[^>]*>かくにん<\/SvgText>/);
  assert.match(src,/\{passed&&<StageAchievementBadge perfect=\{perfect\}\/>\}/);
- assert.match(src,/<SvgText x=\{35\} y=\{32\}[^>]*>\{'テスト '\+number\}<\/SvgText>/);
+ assert.match(src,/<SvgText x=\{35\} y=\{32\} fontSize=\{number>=10\?12:13\}[^>]*>\{'テスト '\+number\}<\/SvgText>/);
  assert.match(src,/<SvgText x=\{35\} y=\{66\}[^>]*>\{\(number-1\)\*5\+1\}〜\{number\*5\}<\/SvgText>/);
  assert.match(src,/onPress=\{\(\)=>onCheckpoint\(checkpoint\)\}/);
  assert.match(src,/styles\.checkpointPaperTarget/);
