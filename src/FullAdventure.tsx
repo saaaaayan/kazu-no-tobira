@@ -691,13 +691,13 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {!!startError && <Text accessibilityLiveRegion="polite" style={styles.error}>{startError}</Text>}
           {screen === 'home' && !round ? (
             <>
-              <AdventureHome compact={compactHome} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart ? startTrial : undefined}
+              <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart ? startTrial : undefined}
                 onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
                 onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} guestActivity={activity.available?activity:undefined} />
-              {uiPreview && <View testID="kazu-sample-only-preview" style={{alignItems:'center',padding:4}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#596579',fontSize:11,textAlign:'center'}}>{accountProgress?'限定テスト・学習記録を保存':'開発中の体験版・ゲストの学習記録は保存されません'}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA?.slice(0,8)}</Text></View>}
+              {uiPreview && <View testID="kazu-sample-only-preview" style={{alignItems:'center',padding:4}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:compactHome?'#e7d5ad':'#596579',fontSize:11,textAlign:'center'}}>{accountProgress?'限定テスト・学習記録を保存':'開発中の体験版・ゲストの学習記録は保存されません'}</Text><Text selectable style={{color:compactHome?'#e7d5ad':'#596579',fontSize:10}}>ver. {process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA?.slice(0,8)}</Text></View>}
 
             </>
           ) : !standardIslandChildView ? (
