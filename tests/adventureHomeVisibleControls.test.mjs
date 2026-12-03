@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {titleMenuLayout as g,titleMenuLabel as labels,titleMenuArtTop,titleMenuArtHeight} from '../src/domain/titleMenuLayout.ts';
+import {titleMenuLayout as g,titleMenuLabel as labels,titleMenuArtTop,titleMenuArtHeight,portraitTitleAspectRatio,isPortraitTitleLayout} from '../src/domain/titleMenuLayout.ts';
 import {decodeTitlePng,alignTitleMenu,encodeTitlePng} from '../scripts/materialize-title-menu.mjs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const source=read('src/components/AdventureHome.tsx'),adventure=read('src/FullAdventure.tsx');
@@ -56,7 +56,7 @@ test('one live typeface and matched group placement on every screen size',()=>{
  assert.equal((source.match(/fontSize:subFontSize,lineHeight:subFontSize\*1\.2/g)||[]).length,2);
  assert.match(source,/artPairLabel:\{position:'absolute',top:0,bottom:0,alignItems:'center',justifyContent:'center'\}/);
  assert.match(source,/const menuScale=artWidth\/1448/);
- assert.match(adventure,/compactHome = viewport <= 600 && screen === 'home' && !round/);
+ assert.match(adventure,/compactHome = isPortraitTitleLayout\(viewport,viewportHeight\) && screen === 'home' && !round/);
  assert.match(adventure,/<AdventureHome compact=\{compactHome\}/);
  assert.match(source,/portraitOverlay: \{ top:8, bottom:8/);
  assert.match(adventure,/portraitHomeShell: \{ flexGrow:1/);
@@ -70,8 +70,10 @@ test('portrait title separates the undistorted artwork from touch-sized state-aw
  const mobile=source.slice(start,end);
  assert.match(mobile,/testID="portrait-title-art"/);
  assert.match(mobile,/testID="portrait-title-menu"/);
- assert.match(source,/Math.max\(portraitArt.width\/1448,portraitArt.height\/titleMenuArtTop\)/);
- assert.match(mobile,/width:1448\*portraitScale,height:1086\*portraitScale/);
+ assert.match(mobile,/source=\{EULER_PORTRAIT_ART\} resizeMode="contain"/);
+ assert.match(source,/portraitArtwork:\{width:'100%',aspectRatio:portraitTitleAspectRatio,flexShrink:0/);
+ assert.doesNotMatch(mobile,/portraitScale|resizeMode="stretch"/);
+ assert.match(mobile,/<PortraitButtonFrame gold\/>/);
  assert.match(mobile,/playerPending \? .*だれが あそぶ？[\s\S]*?signedIn \? <>/);
  assert.match(mobile,/testID="portrait-adventure"[\s\S]*?onPress=\{onStart\}/);
  assert.match(mobile,/testID="portrait-first-play"[\s\S]*?onPress=\{beginFirstPlay\}/);
@@ -79,4 +81,14 @@ test('portrait title separates the undistorted artwork from touch-sized state-aw
  assert.match(source,/portraitAction:\{minHeight:56/);
  assert.match(source,/portraitUtility:\{flex:1,minHeight:44/);
  assert.match(adventure,/hasAdventureHistory=\{Boolean\(progress&&/);
+});
+
+test('portrait artwork and orientation adapt without horizontal cropping',()=>{
+ const art=readFileSync(new URL('../assets/kazu-title-portrait-20261203.webp',import.meta.url));
+ assert.equal(art.subarray(0,4).toString(),'RIFF');
+ assert.equal(art.subarray(8,12).toString(),'WEBP');
+ assert.equal(portraitTitleAspectRatio,941/835);
+ for(const [w,h] of [[320,568],[375,667],[390,844],[412,915],[768,1024],[1024,1366]])assert.equal(isPortraitTitleLayout(w,h),true);
+ for(const [w,h] of [[568,320],[844,390],[1024,768],[1366,768],[1920,1080]])assert.equal(isPortraitTitleLayout(w,h),false);
+ assert.match(source,/portraitHero: \{ flexGrow:1, maxWidth:600/);
 });
