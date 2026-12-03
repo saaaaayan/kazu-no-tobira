@@ -70,14 +70,19 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
   onGrade: (grade: WorldGrade) => void; onTitles: () => void; onHome:()=>void; preview?: boolean; learnerStartGrade?:string;
 }) {
   const [width,setWidth]=useState(0);
-  const {width:viewportWidth}=useWindowDimensions();
-  const [zoomed,setZoomed]=useState(false);
+  const {width:viewportWidth,height:viewportHeight}=useWindowDimensions();
+  // Portrait phones need readable plaques immediately; landscape/desktop keep the full atlas.
+  const [zoomed,setZoomed]=useState(()=>viewportWidth<700&&viewportHeight>viewportWidth);
   const [showIslandList,setShowIslandList]=useState(false);
   const [discoveryReady,setDiscoveryReady]=useState(false);
   const compact=viewportWidth<700;
   const map=responsiveWorldMapForWidth(viewportWidth);
   const measuredWidth=width||Math.min(1200,Math.max(1,viewportWidth-40));
-  const imageWidth=compact&&zoomed?Math.max(960,measuredWidth):measuredWidth;
+  // Use the available portrait height without stretching the approved illustration.
+  const zoomWidth=viewportHeight>viewportWidth
+    ?Math.min(960,Math.round(Math.max(measuredWidth*1.8,viewportHeight*0.65*map.width/map.height)))
+    :960;
+  const imageWidth=compact&&zoomed?Math.max(zoomWidth,measuredWidth):measuredWidth;
   const imageHeight=Math.round(imageWidth*map.height/map.width);
   // Keep the atlas in the same content column as the other forms.
   const testing=mode==='test';
@@ -101,7 +106,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
       <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
         <Text style={styles.backText}>‹ トップへ もどる</Text>
       </Pressable>
-      <Text style={styles.worldMapHint}>{compact&&zoomed?'ちずを スライドしてね':'島を えらんでね'}</Text>
+      <Text style={styles.worldMapHint}>{compact&&zoomed?'ちずを 左右に スライドしてね':'島を えらんでね'}</Text>
       {compact&&<Pressable accessibilityRole="button" accessibilityLabel={zoomed?'地図全体を表示する':'地図を拡大する'}
         onPress={()=>setZoomed(value=>!value)} style={styles.mapZoomToggle}>
         <Text style={styles.mapZoomText}>{zoomed?'全体を見る':'拡大して見る'}</Text>
