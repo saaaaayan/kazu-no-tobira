@@ -46,7 +46,8 @@ test('the ten square checkpoint signs fit and are exactly centered on the route'
      const sign=islandCheckpointLayout(width,prev,marker,next,true);
      assert.equal(sign.compact,compact);
      assert.equal(sign.height,sign.width);
-     assert.ok(sign.width>=42&&sign.width<=72,'compact square touch target');
+     assert.ok(sign.width>=46&&sign.width<=84,'larger square test-paper touch target');
+     assert.ok(sign.width>Math.min(compact?56:72,Math.max(42,Math.floor(width/5)-6)),'test paper is larger than the previous sign');
      assert.ok(sign.left>=0 && sign.left+sign.width<=width,
        JSON.stringify({width,checkpoint:checkpoint.number,sign}));
      assert.equal(sign.top,Math.round((prev.y+next.y-sign.height)/2));
