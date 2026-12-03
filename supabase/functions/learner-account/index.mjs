@@ -41,17 +41,18 @@ function learnerResultAllowed(startGrade,stageId,rows){
   if(start<0||target<0)return false;
   const scores=new Map(rows.map(row=>[row.stage_id,row]));
   const cleared=id=>(scores.get(id)?.best_correct??0)>=8;
-  if(target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)))return false;
+  const checksPassed=(id,order)=>Array.from({length:Math.min(10,Math.floor(order/5))},(_,i)=>id+'.checkpoint'+(i+1)).every(cleared);
+  if(target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)&&checksPassed(id,50)))return false;
   const route=learnerStageIds(grade);
   if(/^checkpoint(?:[1-9]|10)$/.test(part)){
     if(!['preschool','e1'].includes(grade))return false;
     const end=Number(part.slice(10))*5;
-    return route.slice(0,end).every(cleared);
+    return route.slice(0,end).every(cleared)&&checksPassed(grade,end-1);
   }
   const index=route.indexOf(stageId);
   if(index<0||(index>=50&&grade!=='preschool'))return false;
   if(index>=60&&!route.slice(0,60).every(id=>scores.get(id)?.perfect===true&&scores.get(id)?.best_correct===10))return false;
-  return route.slice(0,index).every(cleared);
+  return route.slice(0,index).every(cleared)&&checksPassed(grade,index);
 }
 
 async function body(req){

@@ -69,7 +69,9 @@ test('new player can open earlier islands but cannot open later islands or jump 
   assert.equal(learnerStageAvailable(skipped,'e1',second),false);
   assert.equal(learnerStageAvailable(skipped,'e1',third),false);
   const all=firstGrade.stages.slice(0,50).reduce((p,s)=>finishWorldStage(p,s,8,false,at),emptyProgress);
-  assert.equal(learnerIslandAvailable(all,'e1','e2'),true);
+  assert.equal(learnerIslandAvailable(all,'e1','e2'),false);
+  const passed={...all,checkpoints:Object.fromEntries(Array.from({length:10},(_,i)=>['e1.checkpoint'+(i+1),{correct:8,total:10,completedAt:at}]))};
+  assert.equal(learnerIslandAvailable(passed,'e1','e2'),true);
   assert.equal(learnerIslandAvailable(all,'e1','e3'),false);
   const app=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
   const map=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
@@ -106,6 +108,8 @@ test('e2 enrollment initially opens preschool, e1, e2; only e2 clears are requir
  }
  const clear=id=>by(id).stages.slice(0,50).reduce((p,s)=>finishWorldStage(p,s,8,false,'2026-12-01T00:00:00Z'),emptyProgress);
  assert.equal(learnerIslandAvailable(clear('e1'),'e2','e3'),false);
- assert.equal(learnerIslandAvailable(clear('e2'),'e2','e3'),true);
+ assert.equal(learnerIslandAvailable(clear('e2'),'e2','e3'),false);
+ const passed={...clear('e2'),checkpoints:Object.fromEntries(Array.from({length:10},(_,i)=>['e2.checkpoint'+(i+1),{correct:8,total:10,completedAt:'2026-12-01T00:00:00Z'}]))};
+ assert.equal(learnerIslandAvailable(passed,'e2','e3'),true);
  assert.equal(learnerIslandAvailable(clear('e2'),'e2','e4'),false);
 });

@@ -45,40 +45,15 @@ export function compactIslandStageMap(width:number): boolean {
   return Math.max(244,width||360) < 620;
 }
 
-/**
- * Preschool checkpoints are distinct, large signposts in a dedicated
- * clearing between EVERY set of five stages. Put them beside their route's
- * vertical join, inset from the map edge so they are never clipped.
- * Other islands retain their original small checkpoint layout.
- */
+/** Square checkpoint centered on the connecting route, including the
+ * edge columns on narrow screens. Preserve the existing inter-row spacing. */
 export function islandCheckpointLayout(width:number,point:MapPoint,marker:number,nextPoint?:MapPoint,detailedLabels=false) {
   const compact=compactIslandStageMap(width);
-  if(detailedLabels&&nextPoint){
-    const boxWidth=compact?Math.min(136,Math.max(116,Math.round(width*.42))):154;
-    const boxHeight=86;
-    const side=point.x>width/2?-1:1;
-    const shiftedX=(point.x+nextPoint.x)/2+side*(compact?27:38);
-    return {
-      compact,
-      left:Math.max(8,Math.min(width-boxWidth-8,Math.round(shiftedX-boxWidth/2))),
-      top:Math.round((point.y+nextPoint.y-boxHeight)/2),
-      width:boxWidth,
-      height:boxHeight,
-    };
-  }
-  const boxWidth=compact?56:66;
-  const boxHeight=44;
-  return {
-    compact,
-    left:compact
-      ? Math.max(8,Math.min(width-boxWidth-8,point.x-boxWidth/2))
-      : Math.min(width-boxWidth-2,Math.max(2,point.x-boxWidth/2)),
-    top:compact&&nextPoint
-      ? Math.round((point.y+nextPoint.y-boxHeight)/2)
-      : compact?point.y+marker/2+60:point.y+(detailedLabels?82:37),
-    width:boxWidth,
-    height:boxHeight,
-  };
+  const size=Math.min(compact?60:72,Math.max(42,Math.floor(width/5)-6));
+  const x=nextPoint?(point.x+nextPoint.x)/2:point.x;
+  const y=nextPoint?(point.y+nextPoint.y)/2:point.y+marker/2+size/2+8;
+  return {compact,left:Math.round(x-size/2),top:Math.round(y-size/2),width:size,height:size};
+
 }
 
 /** Geometry of the (transparent) tappable stage title target. The visible

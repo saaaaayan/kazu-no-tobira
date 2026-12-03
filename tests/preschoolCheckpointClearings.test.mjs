@@ -43,8 +43,8 @@ test('the ten big checkpoint signs are visible and correctly centered in their o
      const next=layout.positions[checkpoint.after.order+1];
      const sign=islandCheckpointLayout(width,prev,marker,next,true);
      assert.equal(sign.compact,compact);
-     assert.equal(sign.height,86);
-     assert.ok(sign.width>=116,'clear large touch target');
+     assert.equal(sign.height,sign.width);
+     assert.ok(sign.width>=42&&sign.width<=72,'compact square touch target');
      assert.ok(sign.left>=8 && sign.left+sign.width<=width-8,
        JSON.stringify({width,checkpoint:checkpoint.number,sign}));
      assert.equal(sign.top,Math.round((prev.y+next.y-sign.height)/2));
@@ -55,7 +55,7 @@ test('the ten big checkpoint signs are visible and correctly centered in their o
      assert.ok(sign.top+sign.height<=next.y-marker/2-20,
        'sign must not overlap the next stage pin');
      const center=sign.left+sign.width/2;
-     assert.ok(Math.abs(center-prev.x)<sign.width/2,
+     assert.ok(Math.abs(center-prev.x)<=0.5,
        'sign stays associated with the actual connecting path');
    }
  }
@@ -98,9 +98,9 @@ test('checkpoint signs show the review range and the ten actual numbered tests',
  assert.match(src,/testID=\{'island-checkpoint-'\+checkpoint\.number\}/);
  assert.match(src,/\(grade.id==='preschool'\|\|grade.id==='e1'\) && checkpoint.number<=10/);
  assert.match(src,/standardPixelMap \? <>/);
- assert.match(src,/✓ かくにん/);
+ assert.match(src,/passed\?'✓ クリア':'かくにん'/);
  assert.match(src,/テスト \{checkpoint\.number\}/);
- assert.match(src,/\{\(checkpoint\.number-1\)\*5\+1\}〜\{checkpoint\.number\*5\} の もんだい/);
+ assert.match(src,/\{\(checkpoint\.number-1\)\*5\+1\}〜\{checkpoint\.number\*5\}/);
  assert.match(src,/styles\.preschoolCheckpointTitle/);
  assert.match(src,/styles\.preschoolCheckpointRange/);
  assert.match(src,/onPress=\{\(\)=>onCheckpoint\(checkpoint\)\}/);
