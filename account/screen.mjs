@@ -467,7 +467,10 @@ async function launchPlayer(player,pin){
       const frame=document.createElement('iframe');
       frame.title='数のトビラの冒険';
       frame.referrerPolicy='no-referrer';
-      frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+      // Ordinary adventure has a fixed, user-activated official website
+      // link. Allow the new tab to open as a normal independent page.
+      // No top-level navigation, forms, or extra account permissions.
+      frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
       const response=await fetch('/version.json?learner_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'omit',redirect:'error'});
       if(!response.ok)throw new Error('ゲームの最新版を確認できませんでした。');
       const manifest=await response.json();
