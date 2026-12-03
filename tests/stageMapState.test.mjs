@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {stageMapState,stageMapPalette,stageMapStates} from '../src/domain/stageMapState.ts';
+import {stageMapState,stageMapPalette,stageMapStates,checkpointMapState} from '../src/domain/stageMapState.ts';
 import {worldIslands} from '../src/domain/worldCatalog.ts';
 import {emptyProgress} from '../src/domain/progress.ts';
 import {finishWorldStage} from '../src/domain/worldProgress.ts';
@@ -54,4 +54,20 @@ test('existing circular pin shape, dimensions and icon positions remain intact',
  assert.match(s,/pinLock:\{position:'absolute',bottom:1/);
  assert.match(s,/testID="stage-progress-legend"/);
  assert.match(s,/disabled=\{!selectable\}/);
+});
+
+test('checkpoint badges use persisted results and never override the lock',()=>{
+ assert.equal(checkpointMapState(false,{correct:10,total:10}),'locked');
+ assert.equal(checkpointMapState(true,undefined),'current');
+ for(const correct of [0,7])assert.equal(checkpointMapState(true,{correct,total:10}),'current');
+ for(const correct of [8,9])assert.equal(checkpointMapState(true,{correct,total:10}),'cleared');
+ assert.equal(checkpointMapState(true,{correct:10,total:10}),'perfect');
+ assert.equal(checkpointMapState(true,{correct:8,total:9}),'current');
+ const s=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
+ const checkpoint=s.slice(s.indexOf('{checkpointsFor(grade).map(checkpoint=>'),s.indexOf('{grade.stages.map((stage,index)=>',s.indexOf('{checkpointsFor(grade).map(checkpoint=>')));
+ assert.match(checkpoint,/checkpointMapState\(enabled,/);
+ assert.match(checkpoint,/progress.checkpoints\?\.\[checkpoint.id\]/);
+ assert.match(checkpoint,/\{passed&&<StageAchievementBadge perfect=\{perfect\}\/>\}/);
+ assert.doesNotMatch(checkpoint,/✓ クリア/);
+ assert.match(checkpoint,/かくにん/);
 });
