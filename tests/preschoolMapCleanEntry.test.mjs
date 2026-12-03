@@ -54,7 +54,7 @@ test('world map has a compact direct home action and no redundant title, counter
  assert.match(world,/onPress=\{\(\)=>setZoomed\(value=>!value\)\}/);
  assert.match(world,/ProgressiveWorldMapArt/);
  assert.match(world,/approved-world-list-toggle/);
- assert.match(app,/<WorldMap780[^>]*onHome=/);
+ assert.match(app,/<WorldMap780[^\n]*onHome=/);
  const mapIndex=app.indexOf('<WorldMap780');
  assert.ok(app.indexOf('label="まなびの広場"')>mapIndex);
  assert.ok(app.indexOf('testID="world-map-release-footer"')>mapIndex);
