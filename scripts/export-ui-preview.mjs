@@ -116,6 +116,16 @@ if(approvedHeroBytes.length!==2627187||
    contentDigest(approvedHeroBytes)!=='1cc48410896328e54df0af7b3ab857cfa465d3894695c79b05269353d525eeef')
   throw new Error('Unexpected Euler title illustration bytes.');
 allowed.add(approvedHeroFiles[0]);
+// Permit only the exact approved portrait artwork; leave the rest of the allowlist strict.
+const approvedPortraitFiles=files.filter(file=>/^assets\/kazu-title-portrait-20261203\.[a-f0-9]{32}\.webp$/.test(file));
+if(approvedPortraitFiles.length!==1)throw new Error('Expected exactly one approved portrait title illustration.');
+const approvedPortraitBytes=readFileSync(resolve(target,approvedPortraitFiles[0]));
+if(approvedPortraitBytes.length!==319774||
+   approvedPortraitBytes.subarray(0,4).toString('ascii')!=='RIFF'||
+   approvedPortraitBytes.subarray(8,12).toString('ascii')!=='WEBP'||
+   contentDigest(approvedPortraitBytes)!=='98b77117d5091f3f7db90f657452b4a3c41f79c985e81e9d71265901eef64085')
+  throw new Error('Unexpected portrait title illustration bytes.');
+allowed.add(approvedPortraitFiles[0]);
 if (files.some(file=>!allowed.has(file) && !/^_expo\/static\/js\/web\/[A-Za-z0-9._-]+\.js$/.test(file) &&
     !/^question-banks\/(?:e1|sage)\.[a-z0-9]+\.v1\.json$/.test(file))) {
   throw new Error('Unexpected file in the sample-only preview artifact.');
