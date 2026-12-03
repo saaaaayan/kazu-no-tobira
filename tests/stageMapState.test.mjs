@@ -69,7 +69,7 @@ test('checkpoint badges use persisted results and never override the lock',()=>{
  assert.match(checkpoint,/progress.checkpoints\?\.\[checkpoint.id\]/);
  assert.match(checkpoint,/\{passed&&<StageAchievementBadge perfect=\{perfect\}\/>\}/);
  assert.doesNotMatch(checkpoint,/✓ クリア/);
- assert.match(checkpoint,/かくにん/);
+ assert.match(checkpoint,/<CheckpointPaper state=\{state\} number=\{checkpoint.number\}\/>/);
 });
 
 test('checkpoint paper keeps a recognisable folded sheet and answer fields in every state',()=>{
@@ -78,8 +78,15 @@ test('checkpoint paper keeps a recognisable folded sheet and answer fields in ev
  assert.match(paper,/state==='locked'/);
  assert.match(paper,/state==='current'/);
  assert.match(paper,/state==='cleared'/);
- assert.match(paper,/M53 3 V14 H64/);
- assert.match(paper,/<Rect x=\{11\} y=\{y\}/);
- assert.match(paper,/translate\(58 39\)/);
- assert.match(s,/<CheckpointPaper state=\{state\}\/>/);
+ assert.match(paper,/M59 2 V12 H69/);
+ assert.match(paper,/<Rect x=\{8\} y=\{y\}/);
+ assert.match(paper,/translate\(59 44\)/);
+ assert.match(s,/<CheckpointPaper state=\{state\} number=\{checkpoint.number\}\/>/);
+ assert.equal((paper.match(/<SvgText /g)||[]).length,3);
+ assert.doesNotMatch(paper,/numberOfLines|adjustsFontSizeToFit|<Text /);
+ assert.doesNotMatch(s,/styles\.checkpointPaperTitle|styles\.checkpointPaperRange/);
+ assert.match(paper,/viewBox="0 0 72 72"/);
+ assert.match(paper,/y=\{18\} fontSize=\{13\}/);
+ assert.match(paper,/y=\{32\} fontSize=\{number>=10\?12:13\}/);
+ assert.match(paper,/y=\{66\} fontSize=\{11\}/);
 });
