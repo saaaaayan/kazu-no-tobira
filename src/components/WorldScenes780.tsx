@@ -16,8 +16,8 @@ import { hasStageBank } from '../domain/questionBank';
 import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
 import { featureAccess } from '../domain/accessPlan';
-import { learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, checkpointPassed } from '../domain/trialEntry';
-import {stageMapState,stageMapPalette,stageMapStates} from '../domain/stageMapState';
+import { learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable } from '../domain/trialEntry';
+import {stageMapState,stageMapPalette,stageMapStates,checkpointMapState} from '../domain/stageMapState';
 import { uiPreviewSampleKind } from '../domain/uiPreviewRound';
 import { stageCategoryName, stageRowCategoryName } from '../domain/islandCurriculumView';
 import { preschoolStageMapInfo } from '../domain/preschoolStageMapInfo';
@@ -506,14 +506,15 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           // All ten preschool five-stage checks are playable in preview.
           const enabled=preview ? (grade.id==='preschool'||grade.id==='e1') && checkpoint.number<=10 && (!learnerStartGrade || learnerCheckpointAvailable(progress,learnerStartGrade,checkpoint))
             : testing || checkpoint.sourceStageIds.every(id=>Boolean(progress.stages[id]?.clearedAt));
-          const passed=Boolean(learnerStartGrade&&checkpointPassed(progress,checkpoint.id));
-          const state=stageMapState(enabled,passed?{clearedAt:'passed'}:undefined);
+          const state=checkpointMapState(enabled,testing&&!learnerStartGrade?undefined:progress.checkpoints?.[checkpoint.id]);
+          const passed=state==='cleared'||state==='perfect';
+          const perfect=state==='perfect';
           const color=stageMapPalette[state];
           const nextPoint=geometry.positions[checkpoint.after.order+1];
           const checkpointLayout=islandCheckpointLayout(actual,end,marker,nextPoint,standardPixelMap);
           return <Pressable key={checkpoint.id} accessibilityRole="button"
             testID={'island-checkpoint-'+checkpoint.number}
-            accessibilityLabel={'確認テスト '+checkpoint.number+(passed?' クリア済み':enabled?' を はじめる':' まだ とじている')} disabled={!enabled} onPress={()=>onCheckpoint(checkpoint)}
+            accessibilityLabel={'確認テスト '+checkpoint.number+(perfect?' パーフェクトクリア済み':passed?' クリア済み':enabled?' を はじめる':' まだ とじている')} disabled={!enabled} onPress={()=>onCheckpoint(checkpoint)}
             style={[{position:'absolute',left:checkpointLayout.left,top:checkpointLayout.top,
               width:checkpointLayout.width,height:checkpointLayout.height,
               borderRadius:standardPixelMap?7:10,
@@ -526,13 +527,14 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
               standardPixelMap&&styles.preschoolCheckpointSign,grade.id==='preschool'&&styles.fantasyCheckpoint,
               learnerStartGrade&&{backgroundColor:color.backgroundColor,borderColor:color.borderColor}]}>
             {standardPixelMap ? <>
-              <Text style={styles.preschoolCheckpointHeading}>{passed?'✓ クリア':'かくにん'}</Text>
+              <Text style={styles.preschoolCheckpointHeading}>かくにん</Text>
               <Text style={styles.preschoolCheckpointTitle}>テスト {checkpoint.number}</Text>
               <Text style={styles.preschoolCheckpointRange}>{(checkpoint.number-1)*5+1}〜{checkpoint.number*5}</Text>
             </> : <>
-              <Text style={styles.preschoolCheckpointHeading}>{passed?'✓ クリア':'かくにん'}</Text>
+              <Text style={styles.preschoolCheckpointHeading}>かくにん</Text>
               <Text style={styles.preschoolCheckpointTitle}>テスト {checkpoint.number}</Text>
             </>}
+            {passed&&<StageAchievementBadge perfect={perfect}/>}
           </Pressable>;
         })}
         {grade.stages.map((stage,index)=>{

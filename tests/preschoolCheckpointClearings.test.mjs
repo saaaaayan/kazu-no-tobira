@@ -101,7 +101,8 @@ test('checkpoint signs show the review range and the ten actual numbered tests',
  assert.match(src,/testID=\{'island-checkpoint-'\+checkpoint\.number\}/);
  assert.match(src,/\(grade.id==='preschool'\|\|grade.id==='e1'\) && checkpoint.number<=10/);
  assert.match(src,/standardPixelMap \? <>/);
- assert.match(src,/passed\?'✓ クリア':'かくにん'/);
+ assert.match(src,/<Text style=\{styles.preschoolCheckpointHeading\}>かくにん<\/Text>/);
+ assert.match(src,/\{passed&&<StageAchievementBadge perfect=\{perfect\}\/>\}/);
  assert.match(src,/テスト \{checkpoint\.number\}/);
  assert.match(src,/\{\(checkpoint\.number-1\)\*5\+1\}〜\{checkpoint\.number\*5\}/);
  assert.match(src,/styles\.preschoolCheckpointTitle/);

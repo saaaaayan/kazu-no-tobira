@@ -14,3 +14,12 @@ export function stageMapState(unlocked:boolean,record:{clearedAt?:string;perfect
  if(record?.clearedAt)return 'cleared';
  return 'current';
 }
+
+/** Checkpoints store score and total, not hint/perfect history. A full score is
+ * a perfect checkpoint result; 8/10 and 9/10 are cleared, and locked records
+ * never override the existing availability rule. */
+export function checkpointMapState(unlocked:boolean,record:{correct:number;total:number}|undefined):StageMapState{
+ if(!unlocked)return 'locked';
+ if(!record||record.total!==10||record.correct<8)return 'current';
+ return record.correct===10?'perfect':'cleared';
+}
