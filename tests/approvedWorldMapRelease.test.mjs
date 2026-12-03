@@ -102,7 +102,7 @@ test('portrait artwork keeps all sixteen regions accessible in an exact image-ra
   assert.doesNotMatch(ui,/resizeMode="cover"/);
   assert.match(ui,/<WorldMapViewport zoomed=\{false\}/);
   assert.doesNotMatch(ui,/拡大して見る|地図全体を表示する/);
-  assert.match(ui,/portraitMapPlaque/);
+  assert.doesNotMatch(ui,/portraitWorldMapPath\(/);
 });
 
 test('release pipeline publishes and checks the exact original 2026-11-22 map',()=>{
@@ -130,9 +130,9 @@ test('the approved parchment map has sixteen distinct in-bounds hit targets',()=
   for(const map of Object.values(responsiveWorldMaps)){
     const bytes=read('public/'+map.filename);
     assert.equal(bytes.length,map.bytes);
-    assert.equal(map.width,map.key==='pc'?1672:887);
-    assert.equal(map.height,map.key==='pc'?941:1774);
-    assert.equal(map.filename,map.key==='pc'?'world-map-final-20261130.webp':'world-map-portrait-20261203.webp');
+    assert.equal(map.width,map.key==='pc'?1881:1169);
+    assert.equal(map.height,map.key==='pc'?1330:2618);
+    assert.equal(map.filename,map.key==='pc'?'approved-world-pc-20261204.webp':'approved-world-mobile-20261204.webp');
     verifyResponsiveWorldMap(bytes,responsiveWorldMapAssets.find(spec=>spec.filename===map.filename));
     assert.equal(createHash('sha256').update(bytes).digest('hex'),map.sha256);
     assert.ok(responsiveWorldMapImageUrl(map).includes(map.filename));
@@ -155,7 +155,7 @@ test('all sixteen destinations visibly identify their learning grade or course',
   assert.deepEqual(responsiveWorldMapGradeLabels,['幼児','小1','小2','小3','小4','小5','小6','中1','中2','中3','高1','高2','高3','応用編','挑戦編','探求編']);
   assert.equal(responsiveWorldMapGradeLabels.length,worldIslands.length);
   const ui=read('src/components/WorldScenes780.tsx').toString();
-  assert.ok(ui.includes('{responsiveWorldMapGradeLabels[index]}'));
+  assert.ok(ui.includes('responsiveWorldMapGradeLabels[index]'));
   assert.ok(ui.includes('height:imageHeight*plaqueHeight,'));
   assert.ok(!ui.includes('worldMapGradeBadge')); // image already contains all course badges
   assert.ok(ui.includes('const imageWidth=measuredWidth;'));
@@ -175,12 +175,11 @@ test('all sixteen destinations visibly identify their learning grade or course',
   }
 });
 
-// A large invisible target must not become a large opaque card over the art.
-test('portrait map uses small parchment ribbons with a separate grade badge',()=>{
+// All plaques and paths are painted into the original artwork.
+test('portrait and desktop use the approved art with invisible nonduplicating hit targets',()=>{
   const ui=read('src/components/WorldScenes780.tsx').toString();
-  assert.match(ui,/portraitMapPlaque:\{[^}]*backgroundColor:'transparent'/);
-  assert.match(ui,/portraitMapRibbon:\{[^}]*flexDirection:'row'/);
-  assert.match(ui,/portraitMapNumberDisc/);
-  assert.match(ui,/<View pointerEvents="none" style=\{styles.portraitMapSign\}>/);
+  assert.doesNotMatch(ui,/portraitWorldMapPath\(/);
+  assert.doesNotMatch(ui,/<View pointerEvents="none" style=\{styles.portraitMapSign\}>/);
+  assert.match(ui,/mapKey=\{map.key\}/);
   for(const p of responsiveWorldMaps.mobile.hotspots)assert.ok(p.height<=.064);
 });

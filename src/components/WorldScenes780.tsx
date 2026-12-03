@@ -11,7 +11,7 @@ import { worldStageAction, type PlayMode } from '../domain/playMode';
 import { checkpointsFor, stageDisplayTitle, stageLabels, type Checkpoint } from '../domain/stageStructure';
 import { PRESCHOOL_MAP_TITLE_INSET, compactIslandStageMap, islandCheckpointLayout, preschoolStageLabelLayout, islandStageLayout } from '../domain/worldMapLayout';
 import { approvedWorldMapAreaNames } from '../domain/approvedWorldMap';
-import { responsiveWorldMapForWidth, responsiveWorldMapImageUrl, responsiveWorldMapGradeLabels, portraitWorldMapPath } from '../domain/responsiveWorldMap';
+import { responsiveWorldMapForWidth, responsiveWorldMapImageUrl, responsiveWorldMapGradeLabels } from '../domain/responsiveWorldMap';
 import { hasStageBank } from '../domain/questionBank';
 import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
@@ -72,7 +72,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
   const [width,setWidth]=useState(0);
   const {width:viewportWidth,height:viewportHeight}=useWindowDimensions();
   const [discoveryReady,setDiscoveryReady]=useState(false);
-  const [portraitReady,setPortraitReady]=useState(false);
+  const [loadedMap,setLoadedMap]=useState<string>('');
   const map=responsiveWorldMapForWidth(viewportWidth,viewportHeight);
   const compact=map.key==='mobile';
   const measuredWidth=width||Math.min(compact?650:1200,Math.max(1,viewportWidth-16));
@@ -108,25 +108,12 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
     }}>
       <WorldMapViewport zoomed={false} imageWidth={imageWidth} imageHeight={imageHeight}>
         <View style={{width:imageWidth,height:imageHeight}}>
-          {compact ? <>
-            <Image source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="contain"
-              accessibilityLabel="16の島が描かれた縦長の世界地図" onLoad={()=>setPortraitReady(true)}
-              onError={()=>setPortraitReady(false)} style={{width:imageWidth,height:imageHeight}}/>
-            {portraitReady&&<View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <Svg width={imageWidth} height={imageHeight} accessible={false}>
-                {worldIslands.slice(0,-1).map((grade,index)=>{
-                  if(learnerStartGrade&&(!available[index]||!available[index+1]))return null;
-                  const d=portraitWorldMapPath(index,imageWidth,imageHeight);
-                  return <G key={grade.id}><Path d={d} stroke="#967348" strokeWidth={4} fill="none" strokeLinecap="round"/><Path d={d} stroke="#ffe8b4" strokeWidth={2.5} fill="none" strokeLinecap="round"/></G>;
-                })}
-              </Svg>
-            </View>}
-          </> : learnerStartGrade ? <ProgressiveWorldMapArt uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={available} startGrade={learnerStartGrade} onReady={setDiscoveryReady}/> : <Image source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="stretch"
+          {learnerStartGrade ? <ProgressiveWorldMapArt key={map.key} mapKey={map.key} uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={available} startGrade={learnerStartGrade} onReady={ready=>{setDiscoveryReady(ready);setLoadedMap(ready?map.key:'');}}/> : <Image key={map.key} source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="contain"
             accessibilityLabel="16エリアを描いた、手書き風のファンタジー世界地図"
-            style={{width:imageWidth,height:imageHeight}} />}
+            onLoad={()=>setLoadedMap(map.key)} onError={()=>setLoadedMap('')} style={{width:imageWidth,height:imageHeight}} />}
           {worldIslands.map((grade,index)=>{
-            if(compact&&!portraitReady)return null;
-            if(learnerStartGrade&&(!available[index]||(!compact&&!discoveryReady)))return null;
+            if(loadedMap!==map.key)return null;
+            if(learnerStartGrade&&(!available[index]||!discoveryReady))return null;
             const spot=map.hotspots[index];
             const label=islandAction(grade,index);
             // All grade labels are painted into the approved map; hit targets cover both plaques.
@@ -143,17 +130,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
                 top:imageHeight*(spot.y-plaqueHeight/2),
                 width:imageWidth*plaqueWidth,
                 height:imageHeight*plaqueHeight,
-              },compact&&styles.portraitMapPlaque,pressed&&styles.approvedMapTargetPressed]}>
-                {compact&&<View pointerEvents="none" style={styles.portraitMapSign}>
-                  <View style={styles.portraitMapRibbon}>
-                    <View style={styles.portraitMapNumberDisc}>
-                      <Text style={[styles.portraitMapNumber,{fontSize:Math.min(15,Math.max(10,Math.floor(imageWidth/36)))}]}>{index+1}</Text>
-                    </View>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8}
-                      style={[styles.portraitMapName,{fontSize:Math.min(16,Math.max(10,Math.floor(imageWidth/34)))}]}>{approvedWorldMapAreaNames[index]}</Text>
-                  </View>
-                  <Text style={[styles.portraitMapGrade,{fontSize:Math.min(12,Math.max(9,Math.floor(imageWidth/42))),backgroundColor:index===0?'#b6776e':index<7?'#607b43':index<10?'#4e779b':index<13?'#765b87':index===13?'#a96e37':index===14?'#a35157':'#63518c'}]}>{responsiveWorldMapGradeLabels[index]}</Text>
-                </View>}
+              },pressed&&styles.approvedMapTargetPressed]}>
               </Pressable>;
           })}
         </View>

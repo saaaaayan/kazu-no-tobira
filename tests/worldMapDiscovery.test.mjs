@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {mapDiscovery,mapPlaques,mapPaths,mapArtworkSize,cloudSamples} from '../src/domain/worldMapDiscovery.ts';
+import {mapDiscovery,discoveryLayout,mapPlaques,mapPaths,mapArtworkSize,cloudSamples} from '../src/domain/worldMapDiscovery.ts';
 import {responsiveWorldMaps} from '../src/domain/responsiveWorldMap.ts';
 import {learnerIslandAvailable} from '../src/domain/trialEntry.ts';
 import {worldIslands} from '../src/domain/worldCatalog.ts';
@@ -13,13 +13,22 @@ test('discovery geometry matches original art and preserves the sixteen destinat
  assert.equal(responsiveWorldMaps.pc.width,mapArtworkSize.width);assert.equal(responsiveWorldMaps.pc.height,mapArtworkSize.height);
  assert.equal(responsiveWorldMaps.mobile.hotspots.length,16);
  assert.ok(responsiveWorldMaps.mobile.height>responsiveWorldMaps.mobile.width);
- for(const [i,p] of mapPlaques.entries()){
-  const [circle,line,grade]=p,spot=responsiveWorldMaps.pc.hotspots[i];
-  const mid=(circle[0]+line[2])/2/mapArtworkSize.width;
-  assert.ok(Math.abs(mid-spot.x)<.025,'plaque '+i);
-  assert.ok(Math.abs((circle[1]+grade[1])/2/mapArtworkSize.height-spot.y)<.025,'plaque y '+i);
+ for(const key of ['pc','mobile']){
+  const layout=discoveryLayout(key),map=responsiveWorldMaps[key];
+  assert.equal(layout.plaques.length,16);assert.equal(layout.paths.length,15);
+  for(const [i,[x0,y0,x1,y1]] of layout.plaques.entries()){
+   const spot=map.hotspots[i];
+   assert.ok(Math.abs((x0+x1)/2/layout.referenceWidth-spot.x)<.000001);
+   assert.ok(Math.abs((y0+y1)/2/layout.referenceHeight-spot.y)<.000001);
+  }
+  for(const [x,y,w,h] of layout.cloudSamples)assert.ok(x>=0&&y>=0&&x+w<=layout.referenceWidth&&y+h<=layout.referenceHeight);
+  for(const [i,points] of layout.paths.entries()){
+   for(const [x,y] of points)assert.ok(x>=0&&y>=0&&x<=layout.referenceWidth&&y<=layout.referenceHeight);
+   const distance=([x,y],[x0,y0,x1,y1])=>Math.hypot(Math.max(x0-x,0,x-x1),Math.max(y0-y,0,y-y1));
+   assert.ok(distance(points[0],layout.plaques[i])<=15,'route start '+key+' '+i);
+   assert.ok(distance(points.at(-1),layout.plaques[i+1])<=15,'route end '+key+' '+i);
+  }
  }
- for(const [x,y,w,h] of cloudSamples)assert.ok(x>=0&&y>=0&&x+w<=mapArtworkSize.width&&y+h<=mapArtworkSize.height);
 });
 test('all school islands through the starting grade are revealed; further routes appear after fifty normal stages and ten checkpoints clear',()=>{
  const options=(p,start)=>worldIslands.map(g=>learnerIslandAvailable(p,start,g.id));
@@ -49,9 +58,10 @@ test('all school islands through the starting grade are revealed; further routes
 test('guest art is unchanged; no hidden plaque has a hotspot or mobile list entry',()=>{
  const ui=read('src/components/WorldScenes780.tsx'),art=read('src/components/ProgressiveWorldMapArt.web.tsx');
  assert.match(ui,/learnerStartGrade \? <ProgressiveWorldMapArt/);
- assert.match(ui,/: <Image source=\{\{uri:responsiveWorldMapImageUrl\(map\)\}\}/);
- assert.match(ui,/if\(learnerStartGrade&&\(!available\[index\]\|\|\(!compact&&!discoveryReady\)\)\)return null/);
- assert.match(ui,/if\(learnerStartGrade&&\(!available\[index\]\|\|!available\[index\+1\]\)\)return null/);
+ assert.match(ui,/: <Image key=\{map.key\} source=\{\{uri:responsiveWorldMapImageUrl\(map\)\}\}/);
+ assert.match(ui,/if\(learnerStartGrade&&\(!available\[index\]\|\|!discoveryReady\)\)return null/);
+ assert.match(ui,/mapKey=\{map.key\}/);
+ assert.match(art,/if\(plaques.every\(Boolean\)&&paths.every\(Boolean\)\)return c/);
  assert.doesNotMatch(ui,/lockedWorldTarget/);
  assert.match(art,/plaques.forEach\(\(visible,i\)=>\{if\(!visible\)/);
  assert.match(art,/paths.forEach\(\(visible,i\)=>\{if\(!visible\)/);
