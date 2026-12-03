@@ -8,21 +8,17 @@ import type { GuestActivity } from '../domain/guestActivity';
 import { playSound } from '../domain/gameSound';
 import VersionNotice from './VersionNotice';
 import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
-import {titleMenuLayout,titleMenuArtTop,titleMenuArtHeight,titleMenuLabel,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
+import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
 
 const EULER_HOME_ART = require('../../assets/euler-math-title.png');
 const EULER_PORTRAIT_ART = require('../../assets/kazu-title-portrait-20261203.webp');
-const EULER_MENU_ART:string = require('../../assets/title-menu-aligned.generated.js');
 const PUBLIC_HOME_URL = 'https://saaaaayan.github.io/kazu-no-tobira/';
 const OFFICIAL_WEBSITE_URL = 'https://kazu-no-tobira.com/';
 type HomePanel = 'intro' | 'players' | 'settings' | null;
 const titleFont=Platform.select({web:'"Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif',ios:'Hiragino Sans',android:'sans-serif-medium',default:'sans-serif'});
-// Pixel coordinates on the unchanged 1448 × 1086 approved art.
-type ArtRect={x:number;y:number;w:number;h:number};
-const artRect=(r:ArtRect)=>({left:`${r.x/1448*100}%` as const,top:`${r.y/1086*100}%` as const,width:`${r.w/1448*100}%` as const,height:`${r.h/1086*100}%` as const});
 // Live SVG frames keep the stepped gold edges sharp at any button size.
 // Labels and accessibility stay in the real Pressable, never in the artwork.
-function PortraitButtonFrame({gold=false,small=false}:{gold?:boolean;small?:boolean}){
+function TitleButtonFrame({gold=false,small=false}:{gold?:boolean;small?:boolean}){
   const [size,setSize]=useState({width:0,height:0});
   const gradientId='title-frame-'+useId().replace(/[^a-zA-Z0-9_-]/g,'');
   const {width:w,height:h}=size;
@@ -45,10 +41,12 @@ function PortraitButtonFrame({gold=false,small=false}:{gold?:boolean;small?:bool
     </Svg>}
   </View>;
 }
-function PortraitMenuIcon({kind}:{kind:'players'|'titles'}){
-  return <Svg width={24} height={24} viewBox="0 0 16 16" accessible={false}>
+function TitleMenuIcon({kind,small=false}:{kind:'players'|'titles'|'settings'|'share';small?:boolean}){
+  return <Svg width={small?18:24} height={small?18:24} viewBox="0 0 16 16" accessible={false}>
     {kind==='players'?<Path fill="#f3d184" d="M3 1H7V2H8V5H7V6H3V5H2V2H3Z M2 7H8V8H9V10H10V15H0V10H1V8H2Z M11 3H14V4H15V7H14V8H11V7H10V4H11Z M11 9H14V10H15V12H16V15H11Z"/>:
-      <><Path fill="#f3d184" d="M3 1H13V2H15V5H16V14H0V5H1V2H3Z"/><Path fill="#173455" d="M3 3H13V5H3Z M2 7H14V12H2Z"/><Rect x={6} y={6} width={4} height={4} fill="#f3d184"/><Rect x={7} y={7} width={2} height={2} fill="#173455"/></>}
+     kind==='titles'?<Path fill="#f3d184" d="M4 1H12V3H15V7H14V9H11V10H9V13H12V15H4V13H7V10H5V9H2V7H1V3H4Z M3 5V7H4V5Z M12 5V7H13V5Z" fillRule="evenodd"/>:
+     kind==='settings'?<Path fill="#f3d184" fillRule="evenodd" d="M6 0H10V2H12V4H14V6H16V10H14V12H12V14H10V16H6V14H4V12H2V10H0V6H2V4H4V2H6Z M6 6V10H10V6Z"/>:
+     <Path fill="none" stroke="#f3d184" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" d="M8 11V1 M4.5 4.5L8 1 11.5 4.5 M3 8H1.5V14.5H14.5V8H13"/>}
   </Svg>;
 }
 export function ModeControls({ mode, onChange }: { mode: PlayMode; onChange: (mode: PlayMode) => void }) {
@@ -87,12 +85,6 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const [activePanel, setActivePanel] = useState<HomePanel>(null);
   const [shareMessage, setShareMessage] = useState('');
   const [trialPicker, setTrialPicker] = useState(false);
-  const [artWidth,setArtWidth]=useState(0);
-  const menuScale=artWidth/1448;
-  const mainFontSize=titleMenuLabel.main*menuScale;
-  const pairFontSize=titleMenuLabel.secondary*menuScale;
-  const subFontSize=titleMenuLabel.caption*menuScale;
-
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
   const [playerName,setPlayerName]=useState('');
@@ -194,87 +186,56 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   return (
     <View style={[styles.hero, compact && styles.portraitHero]}>
       {accountEnabled && !signedIn && titleAccountName===null && <View style={styles.accountBar} testID="title-account-entry">
-        <Text style={styles.accountCaption}>{compact?'とうろくなしで あそべるよ':'ゲストプレイ中'}</Text>
+        <Text style={styles.accountCaption}>とうろくなしで あそべるよ</Text>
         <View style={styles.accountActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="ログイン" onPress={()=>openAccount()} style={styles.accountButton}><Text style={styles.accountLabel}>ログイン</Text></Pressable>
-          {!compact && <Pressable accessibilityRole="button" accessibilityLabel="新規ユーザー登録" onPress={()=>openAccount(true)} style={[styles.accountButton,styles.accountPrimary]}><Text style={styles.accountPrimaryLabel}>無料ユーザー登録</Text></Pressable>}
         </View>
       </View>}
       {(signedIn || titleAccountName!==null) && <View style={styles.accountBar} testID="title-player-entry">
-        <Text style={[styles.accountCaption,styles.playerCaption]}>{signedIn?(playerName ? playerName+' の ぼうけん' : 'ぼうけん'):(compact?'ログイン中・プレイヤー未選択':(titleAccountName?titleAccountName+' の ぼうけん':'プレイヤーを えらんでね'))}</Text>
-        {(!compact||!playerPending) && <View style={styles.accountActions}>
+        <Text style={[styles.accountCaption,styles.playerCaption]}>{signedIn?(playerName ? playerName+' の ぼうけん' : 'ぼうけん'):'プレイヤーを えらんでね'}</Text>
+        {signedIn && <View style={styles.accountActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="保護者メニュー" disabled={!signedIn} onPress={()=>{if(!signedIn)return;playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={styles.accountButton}><Text style={styles.accountLabel}>保護者メニュー</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" disabled={!signedIn} onPress={signOut} style={styles.accountButton}><Text style={styles.accountLabel}>ログアウト</Text></Pressable>
         </View>}
       </View>}
-      {compact ? <>
-        <View testID="portrait-title-art" style={styles.portraitArtwork}>
-          <Image source={EULER_PORTRAIT_ART} resizeMode="contain" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。"
-            style={styles.illustration}/>
-        </View>
-        <View testID="portrait-title-menu" style={styles.portraitMenu}>
-          {playerPending ? <Text accessibilityRole="header" style={styles.portraitPrompt}>だれが あそぶ？</Text> : signedIn ? <>
-            <Pressable testID="portrait-adventure" accessibilityRole="button" accessibilityLabel={adventureLabel} disabled={loading} accessibilityState={{disabled:loading}}
-              onPress={onStart} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
-              <PortraitButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ {adventureLabel}</Text>
-            </Pressable>
-            <View style={styles.portraitRow}>
-              <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ" onPress={selectPlayers} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,pressed&&styles.portraitPressed]}>
-                <PortraitButtonFrame/><View style={styles.portraitIconLabel}><PortraitMenuIcon kind="players"/><Text style={styles.portraitActionText}>プレイヤー</Text></View><Text style={styles.portraitActionCaption}>きりかえ</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの" onPress={onTitles ?? onStart} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,pressed&&styles.portraitPressed]}>
-                <PortraitButtonFrame/><View style={styles.portraitIconLabel}><PortraitMenuIcon kind="titles"/><Text style={styles.portraitActionText}>しょうごう</Text></View><Text style={styles.portraitActionCaption}>あつめた たからもの</Text>
-              </Pressable>
-            </View>
-          </> : <>
-            <Pressable testID="portrait-first-play" accessibilityRole="button" accessibilityLabel="はじめて あそぶ" disabled={loading} accessibilityState={{disabled:loading,expanded:activePanel==='intro'}}
-              onPress={beginFirstPlay} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
-              <PortraitButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ はじめて あそぶ</Text>
-            </Pressable>
-            {accountEnabled && <Pressable accessibilityRole="button" accessibilityLabel="無料ユーザー登録" onPress={()=>openAccount(true)}
-              style={({pressed})=>[styles.portraitAction,pressed&&styles.portraitPressed]}>
-              <PortraitButtonFrame/><Text style={styles.portraitActionText}>無料ユーザー登録</Text><Text style={styles.portraitActionCaption}>ぼうけんの きろくを のこそう</Text>
-            </Pressable>}
-          </>}
-          {!playerPending && <View style={styles.portraitRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="せってい" accessibilityState={{expanded:activePanel==='settings'}} onPress={()=>togglePanel('settings')}
-              style={({pressed})=>[styles.portraitUtility,pressed&&styles.portraitPressed]}><PortraitButtonFrame small/><Text style={styles.portraitUtilityText}>⚙ せってい</Text></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome}
-              style={({pressed})=>[styles.portraitUtility,pressed&&styles.portraitPressed]}><PortraitButtonFrame small/><Text style={styles.portraitUtilityText}>↗ きょうゆう</Text></Pressable>
-          </View>}
-        </View>
-      </> : <View style={styles.illustrationFrame} onLayout={event=>setArtWidth(event.nativeEvent.layout.width)}>
-        <Image source={EULER_HOME_ART} resizeMode="stretch" style={styles.illustration} accessible
-          accessibilityLabel="数のトビラ。数学記号と、トビラの前に立つオイラー。下部に冒険開始などのメニューがある。" />
-        <View pointerEvents="none" style={styles.alignedMenu}>
-          <Image source={{uri:EULER_MENU_ART}} resizeMode="stretch" accessible={false} style={styles.illustration}/>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="ぼうけんを つづける"
-          accessibilityState={{ disabled: loading }} disabled={loading} onPress={onStart}
-          style={({ pressed }) => [styles.artHit, styles.artResumeHit, pressed && styles.artPressed]}>
-          <Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:mainFontSize,lineHeight:mainFontSize*1.2,color:'#10213b'}]}>▶ ぼうけんを つづける</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="はじめて あそぶ"
-          accessibilityState={{ expanded: activePanel === 'intro' }} onPress={() => togglePanel('intro')}
-          style={({ pressed }) => [styles.artHit, styles.artIntroHit, pressed && styles.artPressed]}>
-          <Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:mainFontSize,lineHeight:mainFontSize*1.2}]}>▶ はじめて あそぶ</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={signedIn?'プレイヤー きりかえ':'プレイヤー きりかえ・ついか'}
-          accessibilityState={{ expanded: activePanel === 'players' }} onPress={selectPlayers}
-          style={({ pressed }) => [styles.artHit, styles.artPlayersHit, pressed && styles.artPressed]}>
-          <View style={[styles.artPairLabel,{width:titleMenuLabel.textColumn*menuScale,left:(titleMenuLayout.players.w-(titleMenuLabel.iconColumn+titleMenuLabel.gap+titleMenuLabel.textColumn))/2*menuScale+(titleMenuLabel.iconColumn+titleMenuLabel.gap)*menuScale}]}><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:pairFontSize,lineHeight:pairFontSize*1.15}]}>プレイヤー</Text><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:subFontSize,lineHeight:subFontSize*1.2}]}>{signedIn?'きりかえ':'きりかえ・ついか'}</Text></View>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの"
-          onPress={onTitles ?? onStart}
-          style={({ pressed }) => [styles.artHit, styles.artTitlesHit, pressed && styles.artPressed]}>
-          <View style={styles.artPairLabel}><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:pairFontSize,lineHeight:pairFontSize*1.15}]}>しょうごう</Text><Text numberOfLines={1} style={[styles.artMainLabel,{fontSize:subFontSize,lineHeight:subFontSize*1.2}]}>あつめた たからもの</Text></View>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="せってい"
-          accessibilityState={{ expanded: activePanel === 'settings' }} onPress={() => togglePanel('settings')}
-          style={({ pressed }) => [styles.artHit, styles.artSettingsHit, pressed && styles.artPressed]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome}
-          style={({ pressed }) => [styles.artHit, styles.artShareHit, pressed && styles.artPressed]} />
+      {compact ? <View testID="portrait-title-art" style={styles.portraitArtwork}>
+        <Image source={EULER_PORTRAIT_ART} resizeMode="contain" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.illustration}/>
+      </View> : <View testID="landscape-title-art" style={styles.landscapeArtwork}>
+        <Image source={EULER_HOME_ART} resizeMode="stretch" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.landscapeIllustration}/>
       </View>}
+      {/* Only the artwork and available width vary by device. The same live
+          controls, account state and callbacks are used in every layout. */}
+      <View testID="common-title-menu" style={[styles.titleMenu,compact&&styles.compactTitleMenu]}>
+        {playerPending ? <Text accessibilityRole="header" style={styles.portraitPrompt}>だれが あそぶ？</Text> : signedIn ? <>
+          <Pressable testID="title-adventure" accessibilityRole="button" accessibilityLabel={adventureLabel} disabled={loading} accessibilityState={{disabled:loading}}
+            onPress={onStart} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
+            <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ {adventureLabel}</Text>
+          </Pressable>
+          <View style={styles.portraitRow}>
+            <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ" onPress={selectPlayers} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,pressed&&styles.portraitPressed]}>
+              <TitleButtonFrame/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="players"/><Text style={styles.portraitActionText}>プレイヤー</Text></View><Text style={styles.portraitActionCaption}>きりかえ</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの" onPress={onTitles ?? onStart} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,pressed&&styles.portraitPressed]}>
+              <TitleButtonFrame/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="titles"/><Text style={styles.portraitActionText}>しょうごう</Text></View><Text style={styles.portraitActionCaption}>あつめた たからもの</Text>
+            </Pressable>
+          </View>
+        </> : <>
+          <Pressable testID="title-first-play" accessibilityRole="button" accessibilityLabel="はじめて あそぶ" disabled={loading} accessibilityState={{disabled:loading,expanded:activePanel==='intro'}}
+            onPress={beginFirstPlay} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
+            <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ はじめて あそぶ</Text>
+          </Pressable>
+          {accountEnabled && <Pressable accessibilityRole="button" accessibilityLabel="無料ユーザー登録" onPress={()=>openAccount(true)}
+            style={({pressed})=>[styles.portraitAction,pressed&&styles.portraitPressed]}>
+            <TitleButtonFrame/><Text style={styles.portraitActionText}>無料ユーザー登録</Text><Text style={styles.portraitActionCaption}>ぼうけんの きろくを のこそう</Text>
+          </Pressable>}
+        </>}
+        {!playerPending && <View style={styles.portraitRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="せってい" accessibilityState={{expanded:activePanel==='settings'}} onPress={()=>togglePanel('settings')}
+            style={({pressed})=>[styles.portraitUtility,pressed&&styles.portraitPressed]}><TitleButtonFrame small/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="settings" small/><Text style={styles.portraitUtilityText}>せってい</Text></View></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome}
+            style={({pressed})=>[styles.portraitUtility,pressed&&styles.portraitPressed]}><TitleButtonFrame small/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="share" small/><Text style={styles.portraitUtilityText}>きょうゆう</Text></View></Pressable>
+        </View>}
+      </View>
       {(activePanel !== null || shareMessage !== '') && (
         <View style={compact ? styles.portraitOverlayHost : styles.desktopOverlayHost} pointerEvents="box-none">
           <View style={[styles.overlayPanel, (activePanel === 'settings' || activePanel === 'intro') && styles.settingsOverlay, compact && styles.portraitOverlay]}>
@@ -403,9 +364,10 @@ const styles = StyleSheet.create({
   officialWebsiteLink: { minHeight:44, justifyContent:'center', alignItems:'center', paddingHorizontal:12, paddingVertical:6, width:'100%' },
   officialWebsiteLabel: { fontFamily:titleFont,color:'#f8e0ab', fontSize:14, fontWeight:'700', textDecorationLine:'underline', textAlign:'center' },
   officialWebsiteUrl: { fontFamily:titleFont,color:'#e7d5ad', fontSize:11, textAlign:'center' },
-  portraitHero: { flexGrow:1, maxWidth:600, borderRadius:14, paddingBottom:8 },
+  portraitHero: { maxWidth:600, borderRadius:14, paddingBottom:4 },
   portraitArtwork:{width:'100%',aspectRatio:portraitTitleAspectRatio,flexShrink:0,backgroundColor:'#0c2140'},
-  portraitMenu:{width:'100%',paddingHorizontal:12,paddingVertical:10,gap:9,flexGrow:1,justifyContent:'center',backgroundColor:'#0c2140'},
+  titleMenu:{width:'100%',maxWidth:680,paddingHorizontal:12,paddingVertical:10,gap:9,backgroundColor:'#0c2140'},
+  compactTitleMenu:{maxWidth:600},
   portraitRow:{flexDirection:'row',gap:9,alignItems:'stretch'},
   portraitAction:{minHeight:56,justifyContent:'center',alignItems:'center',paddingVertical:12,paddingHorizontal:10},
   portraitGold:{minHeight:62},
@@ -422,23 +384,11 @@ const styles = StyleSheet.create({
   portraitOverlayHost: { position:'absolute', top:0, bottom:0, left:0, right:0, zIndex:10 },
   desktopOverlayHost: { position:'absolute', top:0, left:0, right:0, bottom:0, zIndex:10 },
   portraitOverlay: { top:8, bottom:8, left:8, right:8, maxHeight:undefined, maxWidth:undefined },
-  illustrationFrame: {
-    position: 'relative', width: '100%', aspectRatio: 1448 / 1086,
-    overflow: 'hidden',
-  },
-  illustration: { width: '100%', height: '100%' },
-  artHit: { position: 'absolute', backgroundColor: 'transparent', borderRadius: 0,alignItems:'center',justifyContent:'center' },
-  alignedMenu:{position:'absolute',left:0,width:'100%',top:`${titleMenuArtTop/1086*100}%`,height:`${titleMenuArtHeight/1086*100}%`},
-  artMainLabel:{fontFamily:titleFont,fontWeight:'800',color:'#fff0c8',textAlign:'center',includeFontPadding:false},
-  artPairLabel:{position:'absolute',top:0,bottom:0,alignItems:'center',justifyContent:'center'},
-  artPressed: { backgroundColor: 'rgba(255,242,190,0.16)' },
-  // Source-image positions. All rectangles are inset within their illustrated buttons.
-  artResumeHit: artRect(titleMenuLayout.resume),
-  artIntroHit: artRect(titleMenuLayout.intro),
-  artPlayersHit: artRect(titleMenuLayout.players),
-  artTitlesHit: artRect(titleMenuLayout.titles),
-  artSettingsHit: { left: '2.2%', top: '89.0%', width: '5.8%', height: '8%' },
-  artShareHit: { left: '92.0%', top: '89.0%', width: '5.8%', height: '8%' },
+  // Hide only the legacy buttons painted into the approved landscape art.
+  // Preserve its original scale and the entire width above the menu.
+  landscapeArtwork:{position:'relative',width:'100%',aspectRatio:1448/titleMenuArtTop,overflow:'hidden'},
+  landscapeIllustration:{position:'absolute',left:0,top:0,width:'100%',height:`${1086/titleMenuArtTop*100}%`},
+  illustration:{width:'100%',height:'100%'},
   overlayPanel: {
     position: 'absolute', top: '14%', left: '7%', right: '7%',
     maxWidth: 620, alignSelf: 'center', backgroundColor: '#112a47',

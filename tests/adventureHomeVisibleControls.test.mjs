@@ -29,58 +29,45 @@ test('approved artwork is untouched and generated overlay uses exact common grid
   const image=encodeTitlePng(1448,titleMenuArtHeight,result);
   assert.equal(image.readUInt32BE(16),1448);assert.equal(image.readUInt32BE(20),titleMenuArtHeight);
   assert.match(source,/const EULER_HOME_ART = require\('\.\.\/\.\.\/assets\/euler-math-title\.png'\)/);
-  assert.match(source,/title-menu-aligned\.generated\.js/);
-  assert.match(source,/style=\{styles.alignedMenu\}/);
-  assert.match(source,/aspectRatio:\s*1448\s*\/\s*1086/);
-  assert.doesNotMatch(source,/lowerFramePatches|ArtPatch/);
+  assert.match(source,/aspectRatio:1448\/titleMenuArtTop/);
+  assert.match(source,/height:\x60\$\{1086\/titleMenuArtTop\*100\}%\x60/);
+  assert.doesNotMatch(source,/EULER_MENU_ART|alignedMenu|artResumeHit/);
 });
-test('all real controls remain accessible and use the same grid as their artwork',()=>{
- for(const [name,key] of [['Resume','resume'],['Intro','intro'],['Players','players'],['Titles','titles']])assert.match(source,new RegExp('art'+name+'Hit: artRect\\(titleMenuLayout\\.'+key+'\\)'));
- for(const name of ['Settings','Share'])assert.match(source,new RegExp('styles\\.art'+name+'Hit'));
- assert.match(source,/disabled=\{loading\} onPress=\{onStart\}/);
- assert.match(source,/onPress=\{\(\) => togglePanel\('intro'\)\}/);
- assert.match(source,/onPress=\{selectPlayers\}/);
- assert.match(source,/togglePanel\('players'\)/);
- assert.match(source,/onPress=\{onTitles \?\? onStart\}/);
- assert.match(source,/onPress=\{\(\) => togglePanel\('settings'\)\}/);
- assert.match(source,/onPress=\{shareHome\}/);
- assert.match(source,/onPress=\{closePanel\}/);
+test('all devices use the same state-aware live controls',()=>{
+ const menu=source.slice(source.indexOf('<View testID="common-title-menu"'),source.indexOf('{(activePanel !== null'));
+ assert.ok(menu.length>100);
+ assert.match(menu,/playerPending \? .*だれが あそぶ？[\s\S]*?signedIn \? <>/);
+ assert.match(menu,/testID="title-adventure"[\s\S]*?onPress=\{onStart\}/);
+ assert.match(menu,/testID="title-first-play"[\s\S]*?onPress=\{beginFirstPlay\}/);
+ assert.match(menu,/onPress=\{selectPlayers\}/);
+ assert.match(menu,/onPress=\{onTitles \?\? onStart\}/);
+ assert.match(menu,/onPress=\{\(\)=>togglePanel\('settings'\)\}/);
+ assert.match(menu,/onPress=\{shareHome\}/);
+ assert.match(menu,/onPress=\{\(\)=>openAccount\(true\)\}/);
  assert.match(source,/accessibilityLabel="ログイン" onPress=\{\(\)=>openAccount\(\)\}/);
- assert.match(source,/accessibilityLabel="新規ユーザー登録" onPress=\{\(\)=>openAccount\(true\)\}/);
- assert.match(source,/const OFFICIAL_WEBSITE_URL = 'https:\/\/kazu-no-tobira\.com\/'/);
-});
-test('one live typeface and matched group placement on every screen size',()=>{
- assert.match(source,/artMainLabel:\{fontFamily:titleFont/);
- assert.equal((source.match(/fontSize:mainFontSize,lineHeight:mainFontSize\*1\.2/g)||[]).length,2);
- assert.equal((source.match(/fontSize:pairFontSize,lineHeight:pairFontSize\*1\.15/g)||[]).length,2);
- assert.equal((source.match(/fontSize:subFontSize,lineHeight:subFontSize\*1\.2/g)||[]).length,2);
- assert.match(source,/artPairLabel:\{position:'absolute',top:0,bottom:0,alignItems:'center',justifyContent:'center'\}/);
- assert.match(source,/const menuScale=artWidth\/1448/);
- assert.match(adventure,/compactHome = isPortraitTitleLayout\(viewport,viewportHeight\) && screen === 'home' && !round/);
- assert.match(adventure,/<AdventureHome compact=\{compactHome\}/);
- assert.match(source,/portraitOverlay: \{ top:8, bottom:8/);
- assert.match(adventure,/portraitHomeShell: \{ flexGrow:1/);
- assert.match(adventure,/portraitHomeScroll: \{ padding: 6, paddingBottom: 6/);
- assert.match(adventure,/compactHome \? styles.portraitVersion : styles.hintNote/);
-});
-
-test('portrait title separates the undistorted artwork from touch-sized state-aware controls',()=>{
- const start=source.indexOf('{compact ? <>'),end=source.indexOf('</> : <View style={styles.illustrationFrame}',start);
- assert.ok(start>=0&&end>start);
- const mobile=source.slice(start,end);
- assert.match(mobile,/testID="portrait-title-art"/);
- assert.match(mobile,/testID="portrait-title-menu"/);
- assert.match(mobile,/source=\{EULER_PORTRAIT_ART\} resizeMode="contain"/);
- assert.match(source,/portraitArtwork:\{width:'100%',aspectRatio:portraitTitleAspectRatio,flexShrink:0/);
- assert.doesNotMatch(mobile,/portraitScale|resizeMode="stretch"/);
- assert.match(mobile,/<PortraitButtonFrame gold\/>/);
- assert.match(mobile,/playerPending \? .*だれが あそぶ？[\s\S]*?signedIn \? <>/);
- assert.match(mobile,/testID="portrait-adventure"[\s\S]*?onPress=\{onStart\}/);
- assert.match(mobile,/testID="portrait-first-play"[\s\S]*?onPress=\{beginFirstPlay\}/);
  assert.match(source,/setTrialPicker\(Boolean\(onTrialStart\)\)/);
+ assert.equal((source.match(/testID="common-title-menu"/g)||[]).length,1);
+ assert.doesNotMatch(menu,/compact\s*\?/);
+ for(const kind of ['players','titles','settings','share'])assert.ok(menu.includes('kind="'+kind+'"'));
+ assert.match(menu,/<TitleButtonFrame gold\/>/);
+ assert.match(menu,/<TitleButtonFrame small\/>/);
  assert.match(source,/portraitAction:\{minHeight:56/);
  assert.match(source,/portraitUtility:\{flex:1,minHeight:44/);
+ assert.match(source,/const OFFICIAL_WEBSITE_URL = 'https:\/\/kazu-no-tobira\.com\/'/);
+});
+test('portrait and landscape artwork adapt independently from shared menu',()=>{
+ assert.match(source,/source=\{EULER_PORTRAIT_ART\} resizeMode="contain"/);
+ assert.match(source,/portraitArtwork:\{width:'100%',aspectRatio:portraitTitleAspectRatio,flexShrink:0/);
+ assert.match(source,/titleMenu:\{width:'100%',maxWidth:680/);
+ assert.match(source,/portraitActionText:\{fontFamily:titleFont/);
+ assert.match(adventure,/compactHome = isPortraitTitleLayout\(viewport,viewportHeight\) && screen === 'home' && !round/);
+ assert.match(adventure,/<AdventureHome compact=\{compactHome\}/);
  assert.match(adventure,/hasAdventureHistory=\{Boolean\(progress&&/);
+ assert.match(source,/portraitOverlay: \{ top:8, bottom:8/);
+ assert.match(adventure,/portraitHomeShell: \{ gap:6/);
+ assert.match(adventure,/portraitHomeScroll: \{ padding: 6, paddingBottom: 6/);
+ assert.match(adventure,/backgroundColor:'#10253f'/);
+ assert.match(adventure,/compactHome \? styles.portraitVersion : styles.hintNote/);
 });
 
 test('portrait artwork and orientation adapt without horizontal cropping',()=>{
@@ -90,5 +77,5 @@ test('portrait artwork and orientation adapt without horizontal cropping',()=>{
  assert.equal(portraitTitleAspectRatio,941/835);
  for(const [w,h] of [[320,568],[375,667],[390,844],[412,915],[768,1024],[1024,1366]])assert.equal(isPortraitTitleLayout(w,h),true);
  for(const [w,h] of [[568,320],[844,390],[1024,768],[1366,768],[1920,1080]])assert.equal(isPortraitTitleLayout(w,h),false);
- assert.match(source,/portraitHero: \{ flexGrow:1, maxWidth:600/);
+ assert.match(source,/portraitHero: \{ maxWidth:600/);
 });

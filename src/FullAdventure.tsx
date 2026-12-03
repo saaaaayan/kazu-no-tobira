@@ -693,7 +693,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {!!startError && <Text accessibilityLiveRegion="polite" style={styles.error}>{startError}</Text>}
           {screen === 'home' && !round ? (
             <>
-              {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:compactHome?'#10253f':'#eef0f6',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:compactHome?'#e7d5ad':'#596579',fontSize:11,flexShrink:1}}>{accountProgress?'限定テスト・学習記録を保存':'開発中の体験版・ゲストの学習記録は保存されません'}</Text><Text testID="title-release-version" selectable style={{color:compactHome?'#e7d5ad':'#596579',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
+              {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{accountProgress?'限定テスト・学習記録を保存':'開発中の体験版・ゲストの学習記録は保存されません'}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
               <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart ? startTrial : undefined}
                 onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
@@ -1244,7 +1244,7 @@ const styles = StyleSheet.create({
   dockButton: {flex:1,minWidth:0},
   scroll: { flexGrow: 1, padding: 14, paddingBottom: 55 },
   portraitHomeScroll: { padding: 6, paddingBottom: 6, backgroundColor:'#0c2140' },
-  portraitHomeShell: { flexGrow:1, gap:6 },
+  portraitHomeShell: { gap:6 },
   portraitPreview: { padding:5, gap:3, borderRadius:8 },
   portraitPreviewText: { fontSize:12, fontWeight:'700', color:'#27335c' },
   portraitVersion: { fontSize:10, color:'#46516b', flexShrink:1 },
