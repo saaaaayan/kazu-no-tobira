@@ -10,8 +10,8 @@ function makeCanvas(width:number,height:number){
  return {c,g};
 }
 const assets={
- pc:{background:'world-pc-background-patch-20261204.webp',index:'world-pc-annotation-index-20261204.png',backgroundHash:'b5978cff',indexHash:'f083de04'},
- mobile:{background:'world-mobile-background-patch-20261204.webp',index:'world-mobile-annotation-index-20261204.png',backgroundHash:'c40349dc',indexHash:'444cfb13'},
+ pc:{background:'world-pc-background-patch-20261204.webp',annotations:'world-pc-final-annotations-20261204.webp',index:'world-pc-final-index-20261204.png',backgroundHash:'b5978cff',annotationHash:'2e469117',indexHash:'f7a0f0ac'},
+ mobile:{background:'world-mobile-background-patch-20261204.webp',annotations:'world-mobile-final-annotations-20261204.webp',index:'world-mobile-final-index-20261204.png',backgroundHash:'c40349dc',annotationHash:'66b2bfb9',indexHash:'5d2090b7'},
 } as const;
 function loadImage(uri:string,W:number,H:number){
  return new Promise<HTMLImageElement>((resolve,reject)=>{
@@ -23,13 +23,14 @@ function loadImage(uri:string,W:number,H:number){
 type Layers={source:Uint8ClampedArray;base:Uint8ClampedArray;index:Uint8ClampedArray};
 let cache:{key:string;layers:Layers}|undefined;
 async function loadLayers(uri:string,mapKey:keyof typeof assets,W:number,H:number):Promise<Layers>{
- const spec=assets[mapKey],key=uri+spec.backgroundHash+spec.indexHash;
+ const spec=assets[mapKey],key=uri+spec.backgroundHash+spec.annotationHash+spec.indexHash;
  if(cache?.key===key)return cache.layers;
  const url=(name:string,hash:string)=>new URL(name+'?v='+hash,new URL(uri,window.location.href)).href;
- const [original,patch,indexImage]=await Promise.all([loadImage(uri,W,H),loadImage(url(spec.background,spec.backgroundHash),W,H),loadImage(url(spec.index,spec.indexHash),W,H)]);
+ const [original,patch,annotations,indexImage]=await Promise.all([loadImage(uri,W,H),loadImage(url(spec.background,spec.backgroundHash),W,H),loadImage(url(spec.annotations,spec.annotationHash),W,H),loadImage(url(spec.index,spec.indexHash),W,H)]);
  const {g}=makeCanvas(W,H);
- g.drawImage(original,0,0);const source=g.getImageData(0,0,W,H).data;
+ g.drawImage(original,0,0);
  g.drawImage(patch,0,0);const base=g.getImageData(0,0,W,H).data;
+ g.clearRect(0,0,W,H);g.drawImage(annotations,0,0);const source=g.getImageData(0,0,W,H).data;
  g.clearRect(0,0,W,H);g.drawImage(indexImage,0,0);const index=g.getImageData(0,0,W,H).data;
  const layers={source,base,index};cache={key,layers};return layers;
 }

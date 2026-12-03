@@ -87,14 +87,6 @@ export const layeredWorldMapAssets=[
     "chunks": 4
   },
   {
-    "key": "pc",
-    "filename": "world-pc-annotation-index-20261204.png",
-    "width": 1881,
-    "height": 1330,
-    "bytes": 24087,
-    "sha256": "f083de048b963ca7e0048a22849908594339109a594f4971e673c67b55779f6e"
-  },
-  {
     "key": "mobile",
     "filename": "world-mobile-background-patch-20261204.webp",
     "width": 1169,
@@ -104,18 +96,48 @@ export const layeredWorldMapAssets=[
     "chunks": 4
   },
   {
+    "key": "pc",
+    "filename": "world-pc-final-annotations-20261204.webp",
+    "width": 1881,
+    "height": 1330,
+    "bytes": 406240,
+    "sha256": "2e4691171687e951a3058b1dad8077eeec7f66b4efbc89a4ef75dce06178ff32",
+    "chunks": 3,
+    "final": true
+  },
+  {
+    "key": "pc",
+    "filename": "world-pc-final-index-20261204.png",
+    "width": 1881,
+    "height": 1330,
+    "bytes": 27362,
+    "sha256": "f7a0f0acaf6b68431c539cd18ef4fe2c5d6520f8fea86ad28acdee1d902cc683",
+    "final": true
+  },
+  {
     "key": "mobile",
-    "filename": "world-mobile-annotation-index-20261204.png",
+    "filename": "world-mobile-final-annotations-20261204.webp",
     "width": 1169,
     "height": 2618,
-    "bytes": 30103,
-    "sha256": "444cfb1317a9122aa29582e3b7c2d4dc1998d734ff32be15cff128f44754b6ff"
+    "bytes": 487894,
+    "sha256": "66b2bfb9400a16ef1699d1dbe1183382d21321785b78178b00a68adb13a6ebf6",
+    "chunks": 3,
+    "final": true
+  },
+  {
+    "key": "mobile",
+    "filename": "world-mobile-final-index-20261204.png",
+    "width": 1169,
+    "height": 2618,
+    "bytes": 32157,
+    "sha256": "5d2090b74c17e9051b00d7f3968295db2c0266c850390c4bcf746924e5f1314f",
+    "final": true
   }
 ];
 export function materializeLayeredWorldMaps(root){
  for(const spec of layeredWorldMapAssets){
-  const dir=resolve(root,'assets/world-map-layered-20261204',spec.key);
-  const bytes=spec.chunks?Buffer.concat(Array.from({length:spec.chunks},(_,i)=>readFileSync(resolve(dir,'part'+String(i).padStart(2,'0')+'.bin')))):readFileSync(resolve(dir,'annotation-index.png'));
+  const dir=resolve(root,spec.final?'assets/world-map-final-20261204':'assets/world-map-layered-20261204',spec.key);
+  const bytes=spec.chunks?Buffer.concat(Array.from({length:spec.chunks},(_,i)=>readFileSync(resolve(dir,'part'+String(i).padStart(2,'0')+'.bin')))):readFileSync(resolve(dir,'index.png'));
   writeFileSync(resolve(root,'public',spec.filename),verifyResponsiveWorldMap(bytes,spec));
  }
 }
