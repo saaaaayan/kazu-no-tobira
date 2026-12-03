@@ -100,16 +100,18 @@ test('checkpoint signs show the review range and the ten actual numbered tests',
  assert.match(src,/checkpointsFor\(grade\)\.map/);
  assert.match(src,/testID=\{'island-checkpoint-'\+checkpoint\.number\}/);
  assert.match(src,/\(grade.id==='preschool'\|\|grade.id==='e1'\) && checkpoint.number<=10/);
- assert.match(src,/standardPixelMap \? <>/);
- assert.match(src,/<Text style=\{styles.preschoolCheckpointHeading\}>かくにん<\/Text>/);
+ assert.match(src,/<CheckpointPaper state=\{state\}\/>/);
+ assert.match(src,/styles.preschoolCheckpointHeading[^>]*>かくにん<\/Text>/);
  assert.match(src,/\{passed&&<StageAchievementBadge perfect=\{perfect\}\/>\}/);
  assert.match(src,/テスト \{checkpoint\.number\}/);
  assert.match(src,/\{\(checkpoint\.number-1\)\*5\+1\}〜\{checkpoint\.number\*5\}/);
  assert.match(src,/styles\.preschoolCheckpointTitle/);
  assert.match(src,/styles\.preschoolCheckpointRange/);
  assert.match(src,/onPress=\{\(\)=>onCheckpoint\(checkpoint\)\}/);
- assert.match(src,/borderWidth:standardPixelMap\?3:1/);
- assert.match(src,/standardPixelMap&&styles\.preschoolCheckpointSign/);
+ assert.match(src,/styles\.checkpointPaperTarget/);
+ assert.match(src,/width:checkpointLayout.width,height:checkpointLayout.height/);
+ assert.match(src,/M53 3 V14 H64/);
+ assert.match(src,/\[35,43\]\.map/);
 });
 
 test('checkpoint clearings use collision-safe organic plush, flowers and blocks',()=>{
