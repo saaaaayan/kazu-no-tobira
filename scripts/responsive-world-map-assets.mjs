@@ -60,6 +60,7 @@ export function verifyResponsiveWorldMap(bytes,spec) {
   return bytes;
 }
 export function materializeResponsiveWorldMaps(root) {
+  materializeLayeredWorldMaps(root);
   for(const spec of responsiveWorldMapAssets) {
     const target=resolve(root,'public',spec.filename);
     if(existsSync(target)){try{verifyResponsiveWorldMap(readFileSync(target),spec);continue;}catch{}}
@@ -72,4 +73,71 @@ export function materializeResponsiveWorldMaps(root) {
     const parts=Array.from({length:spec.chunks},(_,i)=>readFileSync(resolve(root,'assets/world-map-responsive-20261124',spec.key,'part'+String(i).padStart(2,'0')+'.bin')));
     writeFileSync(target,verifyResponsiveWorldMap(Buffer.concat(parts),spec));
   }
+}
+
+// User-approved additive artwork and indexed annotation layers (2026-12-04).
+export const layeredWorldMapAssets=[
+  {
+    "key": "pc",
+    "filename": "world-pc-background-patch-20261204.webp",
+    "width": 1881,
+    "height": 1330,
+    "bytes": 652946,
+    "sha256": "b5978cff7f21ab7e13c83003f7f1febdab869f351e5b56306a5104d2bbbbc488",
+    "chunks": 4
+  },
+  {
+    "key": "mobile",
+    "filename": "world-mobile-background-patch-20261204.webp",
+    "width": 1169,
+    "height": 2618,
+    "bytes": 664254,
+    "sha256": "c40349dc8a3e098b0a97407251f4a3106ac1cfed1fbec4a70cfa4f3fb0696102",
+    "chunks": 4
+  },
+  {
+    "key": "pc",
+    "filename": "world-pc-final-annotations-20261204.webp",
+    "width": 1881,
+    "height": 1330,
+    "bytes": 406240,
+    "sha256": "2e4691171687e951a3058b1dad8077eeec7f66b4efbc89a4ef75dce06178ff32",
+    "chunks": 3,
+    "final": true
+  },
+  {
+    "key": "pc",
+    "filename": "world-pc-final-index-20261204.png",
+    "width": 1881,
+    "height": 1330,
+    "bytes": 27362,
+    "sha256": "f7a0f0acaf6b68431c539cd18ef4fe2c5d6520f8fea86ad28acdee1d902cc683",
+    "final": true
+  },
+  {
+    "key": "mobile",
+    "filename": "world-mobile-final-annotations-20261204.webp",
+    "width": 1169,
+    "height": 2618,
+    "bytes": 487894,
+    "sha256": "66b2bfb9400a16ef1699d1dbe1183382d21321785b78178b00a68adb13a6ebf6",
+    "chunks": 3,
+    "final": true
+  },
+  {
+    "key": "mobile",
+    "filename": "world-mobile-final-index-20261204.png",
+    "width": 1169,
+    "height": 2618,
+    "bytes": 32157,
+    "sha256": "5d2090b74c17e9051b00d7f3968295db2c0266c850390c4bcf746924e5f1314f",
+    "final": true
+  }
+];
+export function materializeLayeredWorldMaps(root){
+ for(const spec of layeredWorldMapAssets){
+  const dir=resolve(root,spec.final?'assets/world-map-final-20261204':'assets/world-map-layered-20261204',spec.key);
+  const bytes=spec.chunks?Buffer.concat(Array.from({length:spec.chunks},(_,i)=>readFileSync(resolve(dir,'part'+String(i).padStart(2,'0')+'.bin')))):readFileSync(resolve(dir,'index.png'));
+  writeFileSync(resolve(root,'public',spec.filename),verifyResponsiveWorldMap(bytes,spec));
+ }
 }

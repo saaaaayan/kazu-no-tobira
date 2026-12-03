@@ -2,7 +2,7 @@ import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
 import {materializeTitleMenu} from './materialize-title-menu.mjs';
 import { buildLearnerAccount } from './build-learner-account.mjs';
 import { addLegacyPathAlias } from './pages-path-alias.mjs';
-import { responsiveWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
+import { responsiveWorldMapAssets,layeredWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
 import { execFileSync } from 'node:child_process';
 import { readdirSync,readFileSync,writeFileSync,mkdirSync,copyFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -96,14 +96,14 @@ if(titleMusic.length!==6633014 || titleMusic.subarray(0,4).toString('ascii')!=='
   throw new Error('Approved title BGM differs from the source.');
 writeFileSync(resolve(target,titleMusicFile),titleMusic);
 const responsiveWorldMapSha256={};
-for(const spec of responsiveWorldMapAssets){
+for(const spec of [...responsiveWorldMapAssets,...layeredWorldMapAssets]){
   const bytes=verifyResponsiveWorldMap(readFileSync(resolve('public',spec.filename)),spec);
   copyFileSync(resolve('public',spec.filename),resolve(target,spec.filename));
   responsiveWorldMapSha256[spec.filename]=contentDigest(bytes);
 }
 const approvedAppIconSha256=installApprovedAppIcons(target,pages?'/kazu-no-tobira/':'./');
 const allowed=new Set(['index.html','metadata.json','world-map-approved-20261122.png','world-map-rich-20261123.png',titleMusicFile]);
-for(const spec of responsiveWorldMapAssets)allowed.add(spec.filename);
+for(const spec of [...responsiveWorldMapAssets,...layeredWorldMapAssets])allowed.add(spec.filename);
 for(const file of Object.keys(approvedAppIconSha256))allowed.add(file);
 const files=readdirSync(target,{recursive:true,withFileTypes:true}).filter(entry=>!entry.isDirectory())
   .map(entry=>relative(target,resolve(entry.parentPath,entry.name)).replaceAll('\\','/'));
@@ -138,7 +138,7 @@ const [entry]=entries;
 const bundle=readFileSync(resolve(target,entry));
 assertSampleBundle(bundle.toString('utf8'),version,pages,true);
 if(!bundle.toString('utf8').includes(RELEASE_VERSION))throw new Error('Public Semantic Version missing from game bundle.');
-for(const spec of responsiveWorldMapAssets)if(!bundle.toString('utf8').includes(spec.filename))throw new Error('Missing responsive map in game bundle: '+spec.filename);
+for(const spec of [...responsiveWorldMapAssets,...layeredWorldMapAssets])if(!bundle.toString('utf8').includes(spec.filename))throw new Error('Missing responsive map in game bundle: '+spec.filename);
 if(!bundle.toString('utf8').includes('preschool-plush-pixel-v2'))
   throw new Error('The compiled preview does not contain the preschool plush map view.');
 if(!bundle.toString('utf8').includes('toy-island-pixel-v1'))

@@ -19,3 +19,11 @@ dist/
 # Restored byte-for-byte from the approved 2026-12-04 chunks.
 /public/approved-world-pc-20261204.webp
 /public/approved-world-mobile-20261204.webp
+
+# Generated approved layers; byte hashes are checked before release.
+/public/world-pc-background-patch-20261204.webp
+/public/world-mobile-background-patch-20261204.webp
+/public/world-pc-final-annotations-20261204.webp
+/public/world-pc-final-index-20261204.png
+/public/world-mobile-final-annotations-20261204.webp
+/public/world-mobile-final-index-20261204.png

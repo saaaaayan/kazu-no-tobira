@@ -55,17 +55,15 @@ test('all school islands through the starting grade are revealed; further routes
  assert.deepEqual(mapDiscovery(options(emptyProgress,'e2')).paths,[true,true,...Array(13).fill(false)]);
  assert.ok(mapDiscovery(Array(16).fill(true)).paths.every(Boolean));
 });
-test('guest art is unchanged; no hidden plaque has a hotspot or mobile list entry',()=>{
+test('web guests see complete colored art; learners reveal only available annotations and targets',()=>{
  const ui=read('src/components/WorldScenes780.tsx'),art=read('src/components/ProgressiveWorldMapArt.web.tsx');
- assert.match(ui,/learnerStartGrade \? <ProgressiveWorldMapArt/);
- assert.match(ui,/: <Image key=\{map.key\} source=\{\{uri:responsiveWorldMapImageUrl\(map\)\}\}/);
+ assert.match(ui,/Platform.OS==='web' \? <ProgressiveWorldMapArt/);
+ assert.ok(ui.includes("available={learnerStartGrade?available:worldIslands.map(()=>true)}"));
  assert.match(ui,/if\(learnerStartGrade&&\(!available\[index\]\|\|!discoveryReady\)\)return null/);
  assert.match(ui,/mapKey=\{map.key\}/);
- assert.match(art,/if\(plaques.every\(Boolean\)&&paths.every\(Boolean\)\)return c/);
  assert.doesNotMatch(ui,/lockedWorldTarget/);
- assert.match(art,/plaques.forEach\(\(visible,i\)=>\{if\(!visible\)/);
- assert.match(art,/paths.forEach\(\(visible,i\)=>\{if\(!visible\)/);
- assert.match(art,/destination-out/);
+ assert.match(art,/composeWorldMapPixels/);
+ assert.doesNotMatch(art,/cloudTexture/);
  assert.match(art,/prefers-reduced-motion/);
  assert.match(art,/playSound\('clear'\)/);
  assert.match(art,/status==='ready'\?'block':'none'/);

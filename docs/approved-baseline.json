@@ -186,6 +186,78 @@
     {
       "path": "src/domain/stageStructure.ts",
       "blob": "9589d8bb54969d3ae0713363424a91dff00fbe66"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/pc/part00.bin",
+      "blob": "8af72dcef504b735746a09c6a5d1f36f44c2fd1b"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/pc/part01.bin",
+      "blob": "a26b206ab3ef23f0307bcc210f3414ce0db681b3"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/pc/part02.bin",
+      "blob": "3e6e80640005d55474582e2771ae2e66e93ac488"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/pc/part03.bin",
+      "blob": "6b4139e1da905d8d2b77602ee10e5ed55f1bb53f"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/pc/annotation-index.png",
+      "blob": "f7ac2b77f0543fca10c0c8d4149b1d7ba5638207"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/mobile/part00.bin",
+      "blob": "008cd2cc581f03218d6b7da71247b76808602ace"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/mobile/part01.bin",
+      "blob": "d08828f2b0493dcac048087e2215c4bb917dee1d"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/mobile/part02.bin",
+      "blob": "29927f0bdf9f27f2eb5e1f116a59a981287718e3"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/mobile/part03.bin",
+      "blob": "3aa3aa1ddfff89b421ea6ae3692776be6c624a5f"
+    },
+    {
+      "path": "assets/world-map-layered-20261204/mobile/annotation-index.png",
+      "blob": "4ab6ea8b5bb0a6127a9a7fdc24f99638a905ac82"
+    },
+    {
+      "path": "assets/world-map-final-20261204/pc/part00.bin",
+      "blob": "5477f6b5c43818c56c0c96413f3fd5b4920ce6b2"
+    },
+    {
+      "path": "assets/world-map-final-20261204/pc/part01.bin",
+      "blob": "936f5c9b2e3f5f61b7ae82459fcd8187da4cc7ca"
+    },
+    {
+      "path": "assets/world-map-final-20261204/pc/part02.bin",
+      "blob": "05c593a0af6b856e2ccda4197e0dc694bf259719"
+    },
+    {
+      "path": "assets/world-map-final-20261204/pc/index.png",
+      "blob": "930bdadb6cb6a93027716deff8bece074da61778"
+    },
+    {
+      "path": "assets/world-map-final-20261204/mobile/part00.bin",
+      "blob": "e5a714b035a65475184ad267d6eaa10dae72ac2e"
+    },
+    {
+      "path": "assets/world-map-final-20261204/mobile/part01.bin",
+      "blob": "eb695a281aaf3c96a5518f10b8e1c7d11db6e600"
+    },
+    {
+      "path": "assets/world-map-final-20261204/mobile/part02.bin",
+      "blob": "333614e85bd7cdb2f1832a6acbc96937c1f163d6"
+    },
+    {
+      "path": "assets/world-map-final-20261204/mobile/index.png",
+      "blob": "b780c2a26fb783167a876b492232d2706170e614"
     }
   ],
   "characterReferences": {
@@ -246,5 +318,108 @@
       }
     ]
   },
-  "approvalHistory": []
+  "approvalHistory": [
+    {
+      "userInstruction": "いいでしょう。本番に反映しましょう。あと、ラベルを色分けしてほしい",
+      "approvalReference": "2026-12-04 数学アプリ開発チャット、PC・スマホ修正候補の承認およびラベル色分け指示",
+      "changes": [
+        {
+          "path": "assets/world-map-layered-20261204/pc/part00.bin",
+          "from": null,
+          "to": "8af72dcef504b735746a09c6a5d1f36f44c2fd1b"
+        },
+        {
+          "path": "assets/world-map-layered-20261204/pc/part01.bin",
+          "from": null,
+          "to": "a26b206ab3ef23f0307bcc210f3414ce0db681b3"
+        },
+        {
+          "path": "assets/world-map-layered-20261204/pc/part02.bin",
+          "from": null,
+          "to": "3e6e80640005d55474582e2771ae2e66e93ac488"
+        },
+        {
+          "path": "assets/world-map-layered-20261204/pc/part03.bin",
+          "from": null,
+          "to": "6b4139e1da905d8d2b77602ee10e5ed55f1bb53f"
+        },
+        {
+          "path": "assets/world-map-layered-20261204/pc/annotation-index.png",
+          "from": null,
+          "to": "f7ac2b77f0543fca10c0c8d4149b1d7ba5638207"
+        },
+        {
+          "path": "assets/world-map-layered-20261204/mobile/part00.bin",
+          "from": null,
+          "to": "008cd2cc581f03218d6b7da71247b76808602ace"
+        },
+        {
+          "path": "assets/world-map-layered-20261204/mobile/part01.bin",
+          "from": null,
+          "to": "d08828f2b0493dcac048087e2215c4bb917dee1d"
+        },
+        {
+          "path": "assets/world-map-layered-20261204/mobile/part02.bin",
+          "from": null,
+          "to": "29927f0bdf9f27f2eb5e1f116a59a981287718e3"
+        },
+        {
+          "path": "assets/world-map-layered-20261204/mobile/part03.bin",
+          "from": null,
+          "to": "3aa3aa1ddfff89b421ea6ae3692776be6c624a5f"
+        },
+        {
+          "path": "assets/world-map-layered-20261204/mobile/annotation-index.png",
+          "from": null,
+          "to": "4ab6ea8b5bb0a6127a9a7fdc24f99638a905ac82"
+        }
+      ]
+    },
+    {
+      "userInstruction": "じゃあ、本番に反映しましょう。HPにも反映して。",
+      "approvalReference": "2026-12-04 原画復元版 PC・スマホのユーザー承認",
+      "changes": [
+        {
+          "path": "assets/world-map-final-20261204/pc/part00.bin",
+          "from": null,
+          "to": "5477f6b5c43818c56c0c96413f3fd5b4920ce6b2"
+        },
+        {
+          "path": "assets/world-map-final-20261204/pc/part01.bin",
+          "from": null,
+          "to": "936f5c9b2e3f5f61b7ae82459fcd8187da4cc7ca"
+        },
+        {
+          "path": "assets/world-map-final-20261204/pc/part02.bin",
+          "from": null,
+          "to": "05c593a0af6b856e2ccda4197e0dc694bf259719"
+        },
+        {
+          "path": "assets/world-map-final-20261204/pc/index.png",
+          "from": null,
+          "to": "930bdadb6cb6a93027716deff8bece074da61778"
+        },
+        {
+          "path": "assets/world-map-final-20261204/mobile/part00.bin",
+          "from": null,
+          "to": "e5a714b035a65475184ad267d6eaa10dae72ac2e"
+        },
+        {
+          "path": "assets/world-map-final-20261204/mobile/part01.bin",
+          "from": null,
+          "to": "eb695a281aaf3c96a5518f10b8e1c7d11db6e600"
+        },
+        {
+          "path": "assets/world-map-final-20261204/mobile/part02.bin",
+          "from": null,
+          "to": "333614e85bd7cdb2f1832a6acbc96937c1f163d6"
+        },
+        {
+          "path": "assets/world-map-final-20261204/mobile/index.png",
+          "from": null,
+          "to": "b780c2a26fb783167a876b492232d2706170e614"
+        }
+      ]
+    }
+  ]
 }
