@@ -55,8 +55,8 @@ test('world map has a compact direct home action and no redundant title, counter
  assert.match(world,/<WorldMapViewport zoomed=\{false\}/);
  assert.match(world,/const imageWidth=measuredWidth;/);
  assert.match(world,/ProgressiveWorldMapArt/);
- assert.match(world,/portraitMapPlaque/);
- assert.match(world,/portraitWorldMapPath\(index,imageWidth,imageHeight\)/);
+ assert.match(world,/mapKey=\{map.key\}/);
+ assert.doesNotMatch(world,/portraitWorldMapPath\(index,imageWidth,imageHeight\)|portraitMapSign/);
  assert.doesNotMatch(world,/approved-world-list-toggle/);
  assert.match(app,/<WorldMap780[^\n]*onHome=/);
  const mapIndex=app.indexOf('<WorldMap780');
