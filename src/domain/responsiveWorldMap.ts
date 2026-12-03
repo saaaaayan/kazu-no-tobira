@@ -106,9 +106,10 @@ const artwork = {
 } as const;
 // Eight rows follow the illustrated islands in serpentine learning order.
 // Odd rows: left to right; even rows: right to left.
-const portraitRows=[.173,.269,.366,.463,.555,.654,.746,.846] as const;
+// Plaques sit along each island's lower coastline, not over its main artwork.
+const portraitRows=[.180,.275,.375,.472,.566,.665,.755,.855] as const;
 const portraitHotspots=portraitRows.flatMap((y,row)=>
-  (row%2===0?[.265,.722]:[.722,.265]).map(x=>({x,y,width:.408,height:.074})));
+  (row%2===0?[.265,.722]:[.722,.265]).map(x=>({x,y,width:.408,height:.064})));
 export const responsiveWorldMaps = {
   pc: {...artwork,key:'pc'},
   mobile: {
@@ -127,8 +128,10 @@ export function portraitWorldMapPath(index:number,w:number,h:number){
   const a=portraitHotspots[index],b=portraitHotspots[index+1];
   const ax=a.x*w,ay=a.y*h,bx=b.x*w,by=b.y*h;
   if(index%2===0)return `M${ax} ${ay} Q${(ax+bx)/2} ${ay+h*.012} ${bx} ${by}`;
-  const edge=(a.x<.5?.025:.97)*w;
-  return `M${ax} ${ay} C${edge} ${ay} ${edge} ${by} ${bx} ${by}`;
+  const edge=(a.x<.5?.055:.945)*w;
+  const turn=Math.min(w*.035,(by-ay)/4),direction=a.x<.5?-1:1;
+  const near=edge-direction*turn;
+  return `M${ax} ${ay} H${near} Q${edge} ${ay} ${edge} ${ay+turn} V${by-turn} Q${edge} ${by} ${near} ${by} H${bx}`;
 }
 export function responsiveWorldMapImageUrl(map: typeof responsiveWorldMaps.pc | typeof responsiveWorldMaps.mobile) {
   return '/kazu-no-tobira/'+map.filename+'?v='+map.sha256.slice(0,8);
