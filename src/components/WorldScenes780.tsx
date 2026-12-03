@@ -527,11 +527,11 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
               standardPixelMap&&styles.preschoolCheckpointSign,grade.id==='preschool'&&styles.fantasyCheckpoint,
               learnerStartGrade&&{backgroundColor:color.backgroundColor,borderColor:color.borderColor}]}>
             {standardPixelMap ? <>
-              <Text style={styles.preschoolCheckpointHeading}>かくにん</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.75} style={styles.preschoolCheckpointHeading}>☑ かくにん</Text>
               <Text style={styles.preschoolCheckpointTitle}>テスト {checkpoint.number}</Text>
               <Text style={styles.preschoolCheckpointRange}>{(checkpoint.number-1)*5+1}〜{checkpoint.number*5}</Text>
             </> : <>
-              <Text style={styles.preschoolCheckpointHeading}>かくにん</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.75} style={styles.preschoolCheckpointHeading}>☑ かくにん</Text>
               <Text style={styles.preschoolCheckpointTitle}>テスト {checkpoint.number}</Text>
             </>}
             {passed&&<StageAchievementBadge perfect={perfect}/>}
@@ -731,7 +731,7 @@ const styles=StyleSheet.create({
   // The full tappable target stays transparent. Only each title's actual
   // text has a tightly fitted, softly colored frame below its stage pin.
   preschoolCheckpointSign:{paddingHorizontal:1,paddingVertical:1,gap:0,shadowOpacity:0},
-  preschoolCheckpointHeading:{fontSize:10,lineHeight:12,color:'#465d5b',
+  preschoolCheckpointHeading:{width:'100%',fontSize:10,lineHeight:12,color:'#465d5b',
     fontWeight:'900',textAlign:'center'},
   preschoolCheckpointTitle:{fontSize:11,lineHeight:14,color:'#283f54',
     fontWeight:'900',textAlign:'center'},

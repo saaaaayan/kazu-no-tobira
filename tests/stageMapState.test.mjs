@@ -69,5 +69,6 @@ test('checkpoint badges use persisted results and never override the lock',()=>{
  assert.match(checkpoint,/progress.checkpoints\?\.\[checkpoint.id\]/);
  assert.match(checkpoint,/\{passed&&<StageAchievementBadge perfect=\{perfect\}\/>\}/);
  assert.doesNotMatch(checkpoint,/✓ クリア/);
- assert.match(checkpoint,/かくにん/);
+ assert.equal((checkpoint.match(/☑ かくにん/g)||[]).length,2);
+ assert.match(checkpoint,/numberOfLines=\{1\} adjustsFontSizeToFit minimumFontScale=\{\.75\}/);
 });
