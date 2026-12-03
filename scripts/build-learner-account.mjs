@@ -1,8 +1,10 @@
+import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
 import {cpSync,mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {stripTypeScriptTypes} from 'node:module';
-export function buildLearnerAccount(target,{enabled=false,production=false,inviteOnly=false,registrationTest=false,version}={}){
+export function buildLearnerAccount(target,{enabled=false,production=false,inviteOnly=false,registrationTest=false,version,releaseVersion=RELEASE_VERSION}={}){
   if(!enabled)return false;
+  if(!isReleaseVersion(releaseVersion))throw new Error('Invalid account Semantic Version.');
   if(version!==undefined&&!/^[a-f0-9]{40}$/.test(version))throw new Error('Invalid account release version.');
   if(!production&&!inviteOnly&&!registrationTest)throw new Error('Live account pages are forbidden in the recordless prototype.');
   const out=resolve(target,'account');
@@ -25,10 +27,10 @@ export function buildLearnerAccount(target,{enabled=false,production=false,invit
   const source=readFileSync(new URL('../src/domain/learnerAccount.web.ts',import.meta.url),'utf8');
   const helpers=['preparationQuest.ts','countingTokens.ts'].map(file=>readFileSync(new URL('../src/domain/'+file,import.meta.url),'utf8'));
   writeFileSync(resolve(out,'client.mjs'),[source,...helpers].map(code=>stripTypeScriptTypes(code,{mode:'strip'})).join('\n'));
+  const htmlPath=resolve(out,'index.html');
+  const html=readFileSync(htmlPath,'utf8').replace('</footer>','<p class="account-version">ver. '+releaseVersion+'</p></footer>');
+  writeFileSync(htmlPath,html);
   if(version){
-    const htmlPath=resolve(out,'index.html');
-    const html=readFileSync(htmlPath,'utf8').replace('</footer>','<p class="account-version">ver. '+version.slice(0,8)+'</p></footer>');
-    writeFileSync(htmlPath,html);
     const immutable=resolve(out,version);
     mkdirSync(immutable);
     for(const file of ['index.html','account.css','screen.mjs','client.mjs'])cpSync(resolve(out,file),resolve(immutable,file));

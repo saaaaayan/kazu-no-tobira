@@ -1,3 +1,4 @@
+import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
 import { responsiveWorldMapAssets,previousResponsiveWorldMapAssets,previousParchmentWorldMapAssets,previousFinalParchmentWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
 import { approvedAppIconAssets, previousApprovedAppIconAssets } from './approved-app-icons.mjs';
 import { createHash } from 'node:crypto';
@@ -30,10 +31,12 @@ export function releaseClient(address) {
     return response;
   }
   const manifest=async()=>(await get('version.json')).json();
-  return {manifest,async verify(sha,profile) {
+  return {manifest,async verify(sha,profile,expectedReleaseVersion) {
     if (!fullSha.test(sha) || (profile && profile!=='ui-preview')) throw new Error('Invalid expected release.');
     const version=await manifest();
     if (version.version!==sha || (profile && version.profile!==profile)) throw new Error('Version manifest differs from the requested release.');
+    if(version.releaseVersion!==undefined&&!isReleaseVersion(version.releaseVersion))throw new Error('Invalid public Semantic Version.');
+    if(expectedReleaseVersion!==undefined&&version.releaseVersion!==expectedReleaseVersion)throw new Error('Public Semantic Version differs from expected release.');
     const index=Buffer.from(await (await get('')).arrayBuffer());
     const html=index.toString('utf8');
     if (!html.includes('<title>数のトビラ</title>')) throw new Error('The site entry has the wrong title.');
@@ -46,6 +49,7 @@ export function releaseClient(address) {
     const bundle=Buffer.from(await (await get(script)).arrayBuffer());
     const js=bundle.toString('utf8');
     if (!js.includes(sha) || (profile && !js.includes('kazu-sample-only-preview'))) throw new Error('The served app bundle differs from the requested release.');
+    if(version.releaseVersion!==undefined&&!js.includes(version.releaseVersion))throw new Error('Public Semantic Version missing from game bundle.');
     if (version.preschoolPlushPixelV2 === true &&
         !js.includes('preschool-plush-pixel-v2')) {
       throw new Error('The public bundle is missing the preschool pixel map view.');
@@ -188,7 +192,7 @@ export function releaseClient(address) {
           const data=Buffer.from(await (await get(prefix+file,false)).arrayBuffer());
           if(digest(data)!==hashes[file])throw new Error('Versioned account asset differs: '+file);
         }
-        if(!account.includes('ver. '+sha.slice(0,8)))throw new Error('Account version label missing.');
+        if(!account.includes('ver. '+(version.releaseVersion??sha.slice(0,8))+'</p>'))throw new Error('Account version label missing.');
       }else if(version.learnerAccountVersioned!==undefined)throw new Error('Invalid account version route flag.');
     }
     return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles};
@@ -197,6 +201,6 @@ export function releaseClient(address) {
 
 if (import.meta.main) {
   const [address,sha,profile]=process.argv.slice(2);
-  await releaseClient(address).verify(sha,profile);
-  console.log('Verified Web manifest and app bundle at '+sha);
+  const {version}=await releaseClient(address).verify(sha,profile,sha===process.env.GITHUB_SHA?RELEASE_VERSION:undefined);
+  console.log('Verified Web manifest and app bundle at '+(version.releaseVersion??sha)+' ('+sha+')');
 }

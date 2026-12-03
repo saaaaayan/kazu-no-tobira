@@ -208,7 +208,7 @@ jobs:
         run: node scripts/build-learner-account.mjs .expo/pages-release --production
       - name: Publish the version manifest for update checks
         run: |
-          node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import {contentDigest} from "./scripts/ui-preview-isolation.mjs";writeFileSync(".expo/pages-release/version.json",JSON.stringify({version:process.env.GITHUB_SHA,profile:"production",adminSha256:contentDigest(readFileSync(".expo/pages-release/admin/index.html"))})+"\n");'
+          node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import {contentDigest} from "./scripts/ui-preview-isolation.mjs";import {RELEASE_VERSION} from "./src/releaseVersion.ts";writeFileSync(".expo/pages-release/version.json",JSON.stringify({version:process.env.GITHUB_SHA,releaseVersion:RELEASE_VERSION,profile:"production",adminSha256:contentDigest(readFileSync(".expo/pages-release/admin/index.html"))})+"\n");'
       - run: touch .expo/pages-release/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

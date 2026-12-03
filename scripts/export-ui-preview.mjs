@@ -1,3 +1,4 @@
+import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
 import {materializeTitleMenu} from './materialize-title-menu.mjs';
 import { buildLearnerAccount } from './build-learner-account.mjs';
 import { addLegacyPathAlias } from './pages-path-alias.mjs';
@@ -21,6 +22,7 @@ if (!inside || isAbsolute(inside) || inside==='..' || inside.startsWith('..'+sep
 }
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const version=git('rev-parse','HEAD');
+if(!isReleaseVersion(RELEASE_VERSION))throw new Error('Invalid public Semantic Version.');
 if (git('status','--porcelain') || !/^[a-f0-9]{40}$/.test(version)) {
   throw new Error('Build a clean commit so the preview version identifies its source.');
 }
@@ -135,6 +137,7 @@ if (entries.length!==1) throw new Error('The sample-only preview must have one e
 const [entry]=entries;
 const bundle=readFileSync(resolve(target,entry));
 assertSampleBundle(bundle.toString('utf8'),version,pages,true);
+if(!bundle.toString('utf8').includes(RELEASE_VERSION))throw new Error('Public Semantic Version missing from game bundle.');
 for(const spec of responsiveWorldMapAssets)if(!bundle.toString('utf8').includes(spec.filename))throw new Error('Missing responsive map in game bundle: '+spec.filename);
 if(!bundle.toString('utf8').includes('preschool-plush-pixel-v2'))
   throw new Error('The compiled preview does not contain the preschool plush map view.');
@@ -158,7 +161,7 @@ if(pages){
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
 }
 writeFileSync(resolve(target,'version.json'),JSON.stringify({
-  version,profile:'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(bundle),
+  version,releaseVersion:RELEASE_VERSION,profile:'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(bundle),
   publishedBankQuestions:publicBankIds.length*100,bankSha256:bankFiles,
   responsiveWorldMapSha256,approvedEulerHeroSha256:contentDigest(approvedHeroBytes),approvedAppIconSha256,
   wildlifeReviewSha256:contentDigest(readFileSync(resolve(target,'art-review/index.html'))),
@@ -168,4 +171,4 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   ...(pages ? {learnerAccountMode:'free-registration-test',learnerAccountVersioned:true,learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
 if (pages) addLegacyPathAlias(target);
-console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+version);
+console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+RELEASE_VERSION+' ('+version+')');

@@ -1,3 +1,4 @@
+import { RELEASE_VERSION } from '../src/releaseVersion.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
@@ -35,7 +36,8 @@ test('versioned account popup contains matching HTML, styles and modules',()=>{
     }
     const html=readFileSync(join(root,'account',version,'index.html'),'utf8');
     verifyLearnerAccountMode(html,'free-registration-test');
-    assert.match(html,/ver\. aaaaaaaa/);
+    assert.ok(html.includes('ver. '+RELEASE_VERSION+'</p>'));
+    assert.ok(!html.includes('ver. '+version.slice(0,8)));
     assert.match(html,/src="\.\/screen\.mjs"/);
     assert.match(html,/href="\.\/account\.css"/);
     assert.throws(()=>buildLearnerAccount(join(root,'invalid'),{enabled:true,registrationTest:true,version:'../bad'}));
