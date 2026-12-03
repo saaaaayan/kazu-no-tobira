@@ -229,8 +229,8 @@ function StageAchievementBadge({perfect}:{perfect:boolean}){
   </View>;
 }
 
-export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitles,onLearn,onCheckpoint,preview=false,learnerStartGrade,focusStageId,onFocusStagePosition,onMapLayout}: {
-  grade:WorldGrade;progress:Progress;mode:PlayMode;access:Entitlement;onBack:()=>void;onStart:(stage:WorldStage)=>void;onTitles:()=>void;
+export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart,onTitles,onLearn,onCheckpoint,preview=false,learnerStartGrade,focusStageId,onFocusStagePosition,onMapLayout}: {
+  grade:WorldGrade;progress:Progress;mode:PlayMode;access:Entitlement;onBack:()=>void;onHome:()=>void;onStart:(stage:WorldStage)=>void;onTitles:()=>void;
   onLearn:(lesson:UnitLesson)=>void;
   onCheckpoint:(item:Checkpoint)=>void;
   preview?:boolean;
@@ -241,6 +241,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
 }) {
   const [width,setWidth]=useState(0);
   const [oceanTop,setOceanTop]=useState<number | undefined>();
+  const [canvasTop,setCanvasTop]=useState(0);
   const [detailStageId,setDetailStageId]=useState<string|null>(null);
   const actual=measuredWidth(width);
   const compactStageMap=compactIslandStageMap(actual);
@@ -254,8 +255,8 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
   useEffect(() => {
     if (width <= 0 || oceanTop === undefined || !focusStage || !onFocusStagePosition) return;
     const position=geometry.positions[focusStage.order];
-    if (position) onFocusStagePosition(oceanTop + position.y);
-  }, [width, oceanTop, focusStage?.id, geometry.height, onFocusStagePosition]);
+    if (position) onFocusStagePosition(oceanTop + canvasTop + position.y);
+  }, [width, oceanTop, canvasTop, focusStage?.id, geometry.height, onFocusStagePosition]);
   const stageInfo=(stage:WorldStage)=>sharedIslandStageMapInfo(grade,stage);
   const stats=gradeProgress(progress,grade.id);
   const testing = mode === 'test';
@@ -356,9 +357,14 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
   );
   return (
     <View style={[styles.screen,standardPixelMap&&styles.preschoolScreen]} onLayout={event=>onMapLayout?.(event.nativeEvent.layout.y)}>
-      <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
-        <Text style={styles.backText}>{standardPixelMap?'‹ せかいちずへ':'‹ 世界地図に もどる'}</Text>
-      </Pressable>
+      <View style={styles.islandNavigation}>
+        <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
+          <Text style={styles.backText}>{standardPixelMap?'‹ せかいちずへ もどる':'‹ 世界地図に もどる'}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
+          <Text style={styles.backText}>‹ トップへ もどる</Text>
+        </Pressable>
+      </View>
       {!standardPixelMap && <View style={styles.islandBanner}>
         <View style={styles.islandBannerText}>
           <Text style={styles.eyebrow}>{grade.title} の ぼうけんマップ</Text>
@@ -372,18 +378,23 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
         <CompanionAvatar size={88} mood={stats.mainPerfect?'clear':'ready'}/>
       </View>}
       {!standardPixelMap && supplementalPanels}
-      {standardPixelMap && <Text testID={grade.id==='preschool'?'preschool-map-quick-hint':'toy-map-quick-hint'} style={styles.preschoolMapHint}>すうじを さわってね</Text>}
+      {standardPixelMap && <Text testID={grade.id==='preschool'?'preschool-map-quick-hint':'toy-map-quick-hint'} style={styles.preschoolMapHint}>ステージを えらんでね</Text>}
       {!standardPixelMap && <View style={styles.mapHeading}>
         <Text style={styles.mapTitle}>島のぼうけんルート</Text>
         <Text style={styles.hintText}>地図の丸い地点をタッチして ステージへ進もう！</Text>
       </View>}
-      <View style={[styles.ocean,standardPixelMap&&styles.pixelOcean,grade.id==='preschool'&&styles.fantasyOcean,{height:geometry.height}]} onLayout={event=>{
-        const nextWidth=Math.round(event.nativeEvent.layout.width);
-        if(nextWidth>0&&nextWidth!==width)setWidth(nextWidth);
+      <View style={[styles.ocean,standardPixelMap&&styles.pixelOcean,grade.id==='preschool'&&styles.fantasyOcean]} onLayout={event=>{
         setOceanTop(event.nativeEvent.layout.y);
       }}>
+        {/* The borderless inner canvas is the single coordinate system for
+            SVG roads, decorations, stage pins, labels and checkpoints. */}
+        <View testID="island-coordinate-canvas" style={[styles.islandCoordinateCanvas,{height:geometry.height}]} onLayout={event=>{
+          const {width:nextWidth,y}=event.nativeEvent.layout;
+          if(nextWidth>0&&nextWidth!==width)setWidth(nextWidth);
+          setCanvasTop(y);
+        }}>
         <View pointerEvents="none" testID={grade.id==='preschool'?'preschool-plush-pixel-v2':grade.id==='e1'?'toy-island-pixel-v1':'pixel-island-'+grade.id}
-          style={StyleSheet.absoluteFill}>
+          style={{position:'absolute',left:0,top:0,width:actual,height:geometry.height}}>
           <IslandTerrain width={actual} height={geometry.height}
             positions={geometry.positions} grade={grade} next={-1}/>
         </View>
@@ -594,6 +605,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onStart,onTitl
             </View>
           </View>;
         })()}
+        </View>
       </View>
       {standardPixelMap && supplementalPanels}
       {!testing && <View style={styles.footer}>
@@ -628,6 +640,8 @@ const styles=StyleSheet.create({
   mapTitle:{color:'#2b395e',fontWeight:'900',fontSize:19},
   hintText:{color:'#5c657d',fontSize:13,lineHeight:20},
   ocean:{borderRadius:22,backgroundColor:'#548cab',overflow:'hidden',position:'relative',borderWidth:3,borderColor:'#d1dbdd'},
+  islandCoordinateCanvas:{position:'relative',alignSelf:'stretch',minWidth:244},
+  islandNavigation:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6},
   fantasyOcean:{backgroundColor:'#2d4e3f',borderColor:'#b99c61',borderRadius:12},
   fantasyTitle:{backgroundColor:'#f3e3b9',borderColor:'#b89a5d',borderWidth:3,borderRadius:12},
   fantasyZoneName:{backgroundColor:'#173b36',color:'#f4e5bd',borderColor:'#c8ac70',borderRadius:9,borderWidth:2},

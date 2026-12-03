@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import { worldMapLayout, islandStageLayout, routeThrough, islandRouteByKind, compactIslandStageMap, islandCheckpointLayout, PRESCHOOL_MAP_TITLE_INSET } from '../src/domain/worldMapLayout.ts';
 import { worldGrades } from '../src/domain/worldCatalog.ts';
 
@@ -143,4 +144,38 @@ test('ぬいぐるみ島の個別ステージ名用の行間・テスト配置�
         JSON.stringify({width,row,check,next}));
     }
   }
+});
+
+test('island paths and stage targets share the measured inner canvas without frame scaling',()=>{
+ const ui=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
+ const start=ui.indexOf('<View style={[styles.ocean');
+ const end=ui.indexOf('{standardPixelMap && supplementalPanels}',start);
+ const canvas=ui.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.doesNotMatch(canvas.slice(0,canvas.indexOf('testID="island-coordinate-canvas"')),/setWidth\(|height:geometry.height/);
+ assert.match(canvas,/testID="island-coordinate-canvas" style=\{\[styles.islandCoordinateCanvas,\{height:geometry.height\}\]\}/);
+ assert.match(canvas,/const \{width:nextWidth,y\}=event.nativeEvent.layout;\s*if\(nextWidth>0&&nextWidth!==width\)setWidth\(nextWidth\)/);
+ assert.match(canvas,/style=\{\{position:'absolute',left:0,top:0,width:actual,height:geometry.height\}\}/);
+ assert.match(canvas,/<IslandTerrain width=\{actual\} height=\{geometry.height\}\s*positions=\{geometry.positions\}/);
+ assert.match(canvas,/islandCheckpointLayout\(actual,end,marker,nextPoint,standardPixelMap\)/);
+ assert.match(canvas,/left:position.x-marker\/2,top:position.y-marker\/2/);
+ assert.match(ui,/onFocusStagePosition\(oceanTop \+ canvasTop \+ position.y\)/);
+ for(const width of [244,282,360,390.5,620,1000,1300]){
+  const g=islandStageLayout(width,65,PRESCHOOL_MAP_TITLE_INSET,true);
+  for(const grade of worldGrades){
+   const groups=islandRouteByKind(grade.stages,g.positions);
+   for(const points of Object.values(groups)){
+    const road=routeThrough(points);
+    assert.ok(road.startsWith('M'+points[0].x+' '+points[0].y));
+    for(const p of points.slice(1))assert.ok(road.includes(' '+p.x+' '+p.y));
+   }
+   for(let n=1;n<=10;n++){
+    const p=g.positions[n*5-1],q=g.positions[n*5];
+    const box=islandCheckpointLayout(width,p,46,q,true);
+    assert.equal(p.x,q.x);
+    assert.ok(Math.abs(box.left+box.width/2-p.x)<=0.5);
+    assert.ok(Math.abs(box.top+box.height/2-(p.y+q.y)/2)<=0.5);
+   }
+  }
+ }
 });
