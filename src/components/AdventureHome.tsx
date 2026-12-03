@@ -121,11 +121,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
 
   async function openOfficialWebsite() {
     try {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        window.open(OFFICIAL_WEBSITE_URL, '_blank', 'noopener,noreferrer');
-      } else {
-        await Linking.openURL(OFFICIAL_WEBSITE_URL);
-      }
+      await Linking.openURL(OFFICIAL_WEBSITE_URL);
     } catch {
       setShareMessage(OFFICIAL_WEBSITE_URL);
     }
@@ -292,11 +288,20 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
           </View>
         </View>
       )}
-      <Pressable accessibilityRole="link" accessibilityLabel="数のトビラ 公式ホームページ" testID="official-website-link"
-        onPress={openOfficialWebsite} style={({pressed})=>[styles.officialWebsiteLink,pressed&&styles.portraitPressed]}>
-        <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
-        <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
-      </Pressable>
+      {Platform.OS==='web' ? (
+        <a href={OFFICIAL_WEBSITE_URL} target="_blank" rel="noopener noreferrer"
+          aria-label="数のトビラ 公式ホームページ（新しいタブ）" data-testid="official-website-link"
+          style={{display:'flex',flexDirection:'column',minHeight:44,alignItems:'center',justifyContent:'center',boxSizing:'border-box',width:'100%',padding:'6px 12px',textDecoration:'none'}}>
+          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
+          <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
+        </a>
+      ) : (
+        <Pressable accessibilityRole="link" accessibilityLabel="数のトビラ 公式ホームページ" testID="official-website-link"
+          onPress={openOfficialWebsite} style={({pressed})=>[styles.officialWebsiteLink,pressed&&styles.portraitPressed]}>
+          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
+          <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
+        </Pressable>
+      )}
       {!preview && <VersionNotice />}
     </View>
   );
