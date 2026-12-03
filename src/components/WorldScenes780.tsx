@@ -117,7 +117,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
                 {worldIslands.slice(0,-1).map((grade,index)=>{
                   if(learnerStartGrade&&(!available[index]||!available[index+1]))return null;
                   const d=portraitWorldMapPath(index,imageWidth,imageHeight);
-                  return <G key={grade.id}><Path d={d} stroke="#967348" strokeWidth={8} fill="none" strokeLinecap="round"/><Path d={d} stroke="#ffe8b4" strokeWidth={5} fill="none" strokeLinecap="round"/><Path d={d} stroke="#b68c57" strokeWidth={1} strokeDasharray="3 4" fill="none"/></G>;
+                  return <G key={grade.id}><Path d={d} stroke="#967348" strokeWidth={4} fill="none" strokeLinecap="round"/><Path d={d} stroke="#ffe8b4" strokeWidth={2.5} fill="none" strokeLinecap="round"/></G>;
                 })}
               </Svg>
             </View>}
@@ -144,11 +144,16 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
                 width:imageWidth*plaqueWidth,
                 height:imageHeight*plaqueHeight,
               },compact&&styles.portraitMapPlaque,pressed&&styles.approvedMapTargetPressed]}>
-                {compact&&<>
-                  <Text style={[styles.portraitMapGrade,{fontSize:Math.min(16,Math.max(10,Math.floor(imageWidth/32))),backgroundColor:index===0?'#b6776e':index<7?'#607b43':index<10?'#4e779b':index<13?'#765b87':index===13?'#a96e37':index===14?'#a35157':'#63518c'}]}>{index+1}　{responsiveWorldMapGradeLabels[index]}</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8}
-                    style={[styles.portraitMapName,{fontSize:Math.min(20,Math.max(11,Math.floor(imageWidth/28)))}]}>{approvedWorldMapAreaNames[index]}</Text>
-                </>}
+                {compact&&<View pointerEvents="none" style={styles.portraitMapSign}>
+                  <View style={styles.portraitMapRibbon}>
+                    <View style={styles.portraitMapNumberDisc}>
+                      <Text style={[styles.portraitMapNumber,{fontSize:Math.min(15,Math.max(10,Math.floor(imageWidth/36)))}]}>{index+1}</Text>
+                    </View>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8}
+                      style={[styles.portraitMapName,{fontSize:Math.min(16,Math.max(10,Math.floor(imageWidth/34)))}]}>{approvedWorldMapAreaNames[index]}</Text>
+                  </View>
+                  <Text style={[styles.portraitMapGrade,{fontSize:Math.min(12,Math.max(9,Math.floor(imageWidth/42))),backgroundColor:index===0?'#b6776e':index<7?'#607b43':index<10?'#4e779b':index<13?'#765b87':index===13?'#a96e37':index===14?'#a35157':'#63518c'}]}>{responsiveWorldMapGradeLabels[index]}</Text>
+                </View>}
               </Pressable>;
           })}
         </View>
@@ -656,9 +661,13 @@ const styles=StyleSheet.create({
   mapZoomText:{color:'#30516a',fontWeight:'900',fontSize:12},
   approvedMapTarget:{position:'absolute',borderRadius:10},
   portraitAtlas:{maxWidth:650,marginTop:0,borderRadius:8,backgroundColor:'#e7c99c'},
-  portraitMapPlaque:{backgroundColor:'#fff0ca',borderColor:'#8b623d',borderWidth:1.5,borderRadius:8,alignItems:'center',justifyContent:'center',paddingHorizontal:2,gap:2},
-  portraitMapGrade:{color:'#fff8e5',fontWeight:'800',borderRadius:5,paddingHorizontal:5,paddingVertical:1,textAlign:'center'},
-  portraitMapName:{fontWeight:'800',color:'#583721',textAlign:'center',width:'100%'},
+  portraitMapPlaque:{alignItems:'center',justifyContent:'center',backgroundColor:'transparent'},
+  portraitMapSign:{width:'100%',alignItems:'center',justifyContent:'center',gap:0},
+  portraitMapRibbon:{width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'center',backgroundColor:'#f9e5b8',borderColor:'#997043',borderWidth:1,borderRadius:12,paddingRight:3,paddingVertical:1,gap:2},
+  portraitMapNumberDisc:{minWidth:18,aspectRatio:1,borderRadius:12,borderColor:'#997043',borderWidth:1,backgroundColor:'#f7e1b0',alignItems:'center',justifyContent:'center',paddingHorizontal:1},
+  portraitMapNumber:{fontWeight:'800',color:'#583721',textAlign:'center'},
+  portraitMapGrade:{color:'#fff8e5',fontWeight:'800',borderRadius:5,paddingHorizontal:6,paddingVertical:0,textAlign:'center'},
+  portraitMapName:{fontWeight:'800',color:'#583721',textAlign:'center',flexShrink:1,minWidth:0},
   approvedMapTargetPressed:{backgroundColor:'rgba(244,236,206,.25)',borderWidth:2,borderColor:'#eadbbd'},
   mobileWorldList:{gap:8},
   worldListToggle:{padding:12,minHeight:44,backgroundColor:'#e4e9e9',borderRadius:10,alignItems:'center'},

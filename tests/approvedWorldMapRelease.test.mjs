@@ -174,3 +174,13 @@ test('all sixteen destinations visibly identify their learning grade or course',
     }
   }
 });
+
+// A large invisible target must not become a large opaque card over the art.
+test('portrait map uses small parchment ribbons with a separate grade badge',()=>{
+  const ui=read('src/components/WorldScenes780.tsx').toString();
+  assert.match(ui,/portraitMapPlaque:\{[^}]*backgroundColor:'transparent'/);
+  assert.match(ui,/portraitMapRibbon:\{[^}]*flexDirection:'row'/);
+  assert.match(ui,/portraitMapNumberDisc/);
+  assert.match(ui,/<View pointerEvents="none" style=\{styles.portraitMapSign\}>/);
+  for(const p of responsiveWorldMaps.mobile.hotspots)assert.ok(p.height<=.064);
+});
