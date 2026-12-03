@@ -49,7 +49,10 @@ test('guest art is unchanged; no hidden plaque has a hotspot or mobile list entr
  assert.match(ui,/learnerStartGrade \? <ProgressiveWorldMapArt/);
  assert.match(ui,/: <Image source=\{\{uri:responsiveWorldMapImageUrl\(map\)\}\}/);
  assert.match(ui,/if\(learnerStartGrade&&\(!available\[index\]\|\|!discoveryReady\)\)return null/);
- assert.match(ui,/learnerStartGrade&&\(!available\[index\]\|\|!discoveryReady\)\?null:<Pressable/);
+ const mobile=read('src/components/MobileWorldAtlas.tsx');
+ assert.match(ui,/progressive=\{Boolean\(learnerStartGrade\)\}/);
+ assert.match(mobile,/if\(!visible\)return <View/);
+ assert.match(mobile,/mobileAtlasVisibility\(available,progressive\)/);
  assert.doesNotMatch(ui,/lockedWorldTarget/);
  assert.match(art,/plaques.forEach\(\(visible,i\)=>\{if\(!visible\)/);
  assert.match(art,/paths.forEach\(\(visible,i\)=>\{if\(!visible\)/);

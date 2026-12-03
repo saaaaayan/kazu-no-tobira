@@ -3,6 +3,8 @@ import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'r
 import Svg, {Circle,Defs,G,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
 import { CompanionAvatar } from './AdventureCompanion';
 import { WorldMapViewport } from './WorldMapViewport';
+import { MobileWorldAtlas } from './MobileWorldAtlas';
+import { mobileAtlasSize } from '../domain/mobileWorldAtlasLayout';
 import { ProgressiveWorldMapArt } from './ProgressiveWorldMapArt';
 import { hasGeneratedWorldQuestions, isPlannedIsland, worldIslands, type WorldGrade, type WorldStage } from '../domain/worldCatalog';
 import { hasPremium, type Entitlement } from '../domain/accessPlan';
@@ -71,14 +73,13 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
 }) {
   const [width,setWidth]=useState(0);
   const {width:viewportWidth}=useWindowDimensions();
-  const [zoomed,setZoomed]=useState(false);
-  const [showIslandList,setShowIslandList]=useState(false);
   const [discoveryReady,setDiscoveryReady]=useState(false);
   const compact=viewportWidth<700;
   const map=responsiveWorldMapForWidth(viewportWidth);
   const measuredWidth=width||Math.min(1200,Math.max(1,viewportWidth-40));
-  const imageWidth=compact&&zoomed?Math.max(960,measuredWidth):measuredWidth;
+  const imageWidth=measuredWidth;
   const imageHeight=Math.round(imageWidth*map.height/map.width);
+  const portraitHeight=Math.round(imageWidth*mobileAtlasSize.height/mobileAtlasSize.width);
   // Keep the atlas in the same content column as the other forms.
   const testing=mode==='test';
   const stats=worldIslands.map(grade=>gradeProgress(progress,grade.id));
@@ -101,17 +102,14 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
       <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
         <Text style={styles.backText}>‹ トップへ もどる</Text>
       </Pressable>
-      <Text style={styles.worldMapHint}>{compact&&zoomed?'ちずを スライドしてね':'島を えらんでね'}</Text>
-      {compact&&<Pressable accessibilityRole="button" accessibilityLabel={zoomed?'地図全体を表示する':'地図を拡大する'}
-        onPress={()=>setZoomed(value=>!value)} style={styles.mapZoomToggle}>
-        <Text style={styles.mapZoomText}>{zoomed?'全体を見る':'拡大して見る'}</Text>
-      </Pressable>}
+      <Text style={styles.worldMapHint}>島を えらんでね</Text>
     </View>
-    <View style={[styles.atlas,{height:imageHeight},{width:'100%',alignSelf:'center'}]} onLayout={event=>{
+    <View style={[styles.atlas,{height:compact?portraitHeight:imageHeight},{width:'100%',alignSelf:'center'}]} onLayout={event=>{
       const next=Math.round(event.nativeEvent.layout.width);
       if(next>0&&next!==width)setWidth(next);
     }}>
-      <WorldMapViewport zoomed={compact&&zoomed} imageWidth={imageWidth} imageHeight={imageHeight}>
+      {compact ? <MobileWorldAtlas width={imageWidth} available={available} progressive={Boolean(learnerStartGrade)}
+        onGrade={onGrade} islandAction={islandAction}/> : <WorldMapViewport zoomed={false} imageWidth={imageWidth} imageHeight={imageHeight}>
         <View style={{width:imageWidth,height:imageHeight}}>
           {learnerStartGrade ? <ProgressiveWorldMapArt uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={available} startGrade={learnerStartGrade} onReady={setDiscoveryReady}/> : <Image source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="stretch"
             accessibilityLabel="16エリアを描いた、手書き風のファンタジー世界地図"
@@ -137,25 +135,8 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
               },pressed&&styles.approvedMapTargetPressed]} />;
           })}
         </View>
-      </WorldMapViewport>
+      </WorldMapViewport>}
     </View>
-    {compact&&<View style={styles.mobileWorldList}>
-      <Pressable accessibilityRole="button" testID="approved-world-list-toggle"
-        onPress={()=>setShowIslandList(value=>!value)}
-        accessibilityState={{expanded:showIslandList}} style={styles.worldListToggle}>
-        <Text style={styles.worldListToggleText}>{showIslandList?'島の一覧をとじる ▲':learnerStartGrade?'いける しまを えらぶ ▼':'16エリアの一覧から選ぶ ▼'}</Text>
-      </Pressable>
-      {showIslandList&&<View style={styles.worldListGrid}>
-        {worldIslands.map((grade,index)=>learnerStartGrade&&(!available[index]||!discoveryReady)?null:<Pressable key={grade.id} accessibilityRole="button"
-          testID={'world-list-'+grade.id}
-          accessibilityLabel={String(index+1).padStart(2,'0')+' '+responsiveWorldMapGradeLabels[index]+' '+approvedWorldMapAreaNames[index]}
-          disabled={Boolean(learnerStartGrade)&&!available[index]} accessibilityState={{disabled:Boolean(learnerStartGrade)&&!available[index]}}
-          onPress={()=>onGrade(grade)} style={styles.worldListItem}>
-          <Text style={styles.worldListItemText}>{String(index+1).padStart(2,'0')}　{approvedWorldMapAreaNames[index]}</Text>
-          <Text style={styles.worldListGradeText}>{responsiveWorldMapGradeLabels[index]}</Text>
-        </Pressable>)}
-      </View>}
-    </View>}
     {!testing&&<Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
       <Text style={styles.bookText}>しょうごう ずかんを みる</Text>
     </Pressable>}

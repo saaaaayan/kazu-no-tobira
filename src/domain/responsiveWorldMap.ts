@@ -1,4 +1,4 @@
-// User-approved 2026-11-29 parchment map. One image for all screens; mobile can zoom.
+// User-approved parchment map source. Desktop shows it intact; mobile uses its scenes in an independent portrait layout.
 const artwork = {
   "filename": "world-map-final-20261130.webp",
   "width": 1672,
