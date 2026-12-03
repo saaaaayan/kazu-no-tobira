@@ -51,9 +51,13 @@ test('world map has a compact direct home action and no redundant title, counter
  assert.match(world.slice(nav,atlas),/onPress=\{onHome\}[\s\S]*?トップへ もどる/);
  assert.match(world.slice(nav,atlas),/島を えらんでね/);
  assert.doesNotMatch(world,/styles\.worldBanner|styles\.stats|数のトビラ 世界地図|780 クリア/);
- assert.match(world,/onPress=\{\(\)=>setZoomed\(value=>!value\)\}/);
+ assert.doesNotMatch(world,/setZoomed|拡大して見る/);
+ assert.match(world,/<WorldMapViewport zoomed=\{false\}/);
+ assert.match(world,/const imageWidth=measuredWidth;/);
  assert.match(world,/ProgressiveWorldMapArt/);
- assert.match(world,/approved-world-list-toggle/);
+ assert.match(world,/portraitMapPlaque/);
+ assert.match(world,/portraitWorldMapPath\(index,imageWidth,imageHeight\)/);
+ assert.doesNotMatch(world,/approved-world-list-toggle/);
  assert.match(app,/<WorldMap780[^\n]*onHome=/);
  const mapIndex=app.indexOf('<WorldMap780');
  assert.ok(app.indexOf('label="まなびの広場"')>mapIndex);

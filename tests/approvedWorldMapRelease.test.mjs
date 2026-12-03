@@ -75,7 +75,7 @@ test('every newly placed region is uniquely clickable with nonoverlapping precis
   assert.ok(approvedWorldMapHotspots[15].x<approvedWorldMapHotspots[14].x);
 });
 
-test('mobile zoom still keeps all sixteen regions accessible in an exact image-ratio map',()=>{
+test('portrait artwork keeps all sixteen regions accessible in an exact image-ratio map',()=>{
   const mobile=approvedWorldMapDimensions(360,true);
   const fit=approvedWorldMapDimensions(360,false);
   const desktop=approvedWorldMapDimensions(1200,true);
@@ -100,9 +100,9 @@ test('mobile zoom still keeps all sixteen regions accessible in an exact image-r
   assert.doesNotMatch(ui,/atlasBleedWidth/);
   assert.ok(ui.includes("{width:'100%',alignSelf:'center'}"));
   assert.doesNotMatch(ui,/resizeMode="cover"/);
-  assert.match(ui,/<WorldMapViewport zoomed=\{compact&&zoomed\}/);
-  assert.match(ui,/地図全体を表示する/);
-  assert.match(ui,/16エリアの一覧から選ぶ/);
+  assert.match(ui,/<WorldMapViewport zoomed=\{false\}/);
+  assert.doesNotMatch(ui,/拡大して見る|地図全体を表示する/);
+  assert.match(ui,/portraitMapPlaque/);
 });
 
 test('release pipeline publishes and checks the exact original 2026-11-22 map',()=>{
@@ -130,10 +130,10 @@ test('the approved parchment map has sixteen distinct in-bounds hit targets',()=
   for(const map of Object.values(responsiveWorldMaps)){
     const bytes=read('public/'+map.filename);
     assert.equal(bytes.length,map.bytes);
-    assert.equal(map.width,1672);
-    assert.equal(map.height,941);
-    assert.equal(map.filename,'world-map-final-20261130.webp');
-    verifyResponsiveWorldMap(bytes,responsiveWorldMapAssets[0]);
+    assert.equal(map.width,map.key==='pc'?1672:887);
+    assert.equal(map.height,map.key==='pc'?941:1774);
+    assert.equal(map.filename,map.key==='pc'?'world-map-final-20261130.webp':'world-map-portrait-20261203.webp');
+    verifyResponsiveWorldMap(bytes,responsiveWorldMapAssets.find(spec=>spec.filename===map.filename));
     assert.equal(createHash('sha256').update(bytes).digest('hex'),map.sha256);
     assert.ok(responsiveWorldMapImageUrl(map).includes(map.filename));
     assert.equal(map.hotspots.length,16);
@@ -158,7 +158,12 @@ test('all sixteen destinations visibly identify their learning grade or course',
   assert.ok(ui.includes('{responsiveWorldMapGradeLabels[index]}'));
   assert.ok(ui.includes('height:imageHeight*plaqueHeight,'));
   assert.ok(!ui.includes('worldMapGradeBadge')); // image already contains all course badges
-  assert.ok(ui.includes('Math.max(960,measuredWidth)'));
+  assert.ok(ui.includes('const imageWidth=measuredWidth;'));
+  assert.equal(responsiveWorldMapForWidth(768,1024),responsiveWorldMaps.mobile);
+  assert.equal(responsiveWorldMapForWidth(568,320),responsiveWorldMaps.pc);
+  assert.equal(responsiveWorldMapForWidth(390,844),responsiveWorldMaps.mobile);
+  assert.equal(responsiveWorldMaps.mobile.hotspots.length,16);
+  assert.notEqual(responsiveWorldMaps.mobile.filename,responsiveWorldMaps.pc.filename);
   for(const width of [244,320,360,390,600,700,900,1200]){
     const compact=width<700,map=responsiveWorldMapForWidth(width);
     const height=Math.round(width*map.height/map.width);

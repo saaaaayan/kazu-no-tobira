@@ -11,7 +11,7 @@ import { worldStageAction, type PlayMode } from '../domain/playMode';
 import { checkpointsFor, stageDisplayTitle, stageLabels, type Checkpoint } from '../domain/stageStructure';
 import { PRESCHOOL_MAP_TITLE_INSET, compactIslandStageMap, islandCheckpointLayout, preschoolStageLabelLayout, islandStageLayout } from '../domain/worldMapLayout';
 import { approvedWorldMapAreaNames } from '../domain/approvedWorldMap';
-import { responsiveWorldMapForWidth, responsiveWorldMapImageUrl, responsiveWorldMapGradeLabels } from '../domain/responsiveWorldMap';
+import { responsiveWorldMapForWidth, responsiveWorldMapImageUrl, responsiveWorldMapGradeLabels, portraitWorldMapPath } from '../domain/responsiveWorldMap';
 import { hasStageBank } from '../domain/questionBank';
 import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
@@ -70,14 +70,13 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
   onGrade: (grade: WorldGrade) => void; onTitles: () => void; onHome:()=>void; preview?: boolean; learnerStartGrade?:string;
 }) {
   const [width,setWidth]=useState(0);
-  const {width:viewportWidth}=useWindowDimensions();
-  const [zoomed,setZoomed]=useState(false);
-  const [showIslandList,setShowIslandList]=useState(false);
+  const {width:viewportWidth,height:viewportHeight}=useWindowDimensions();
   const [discoveryReady,setDiscoveryReady]=useState(false);
-  const compact=viewportWidth<700;
-  const map=responsiveWorldMapForWidth(viewportWidth);
-  const measuredWidth=width||Math.min(1200,Math.max(1,viewportWidth-40));
-  const imageWidth=compact&&zoomed?Math.max(960,measuredWidth):measuredWidth;
+  const [portraitReady,setPortraitReady]=useState(false);
+  const map=responsiveWorldMapForWidth(viewportWidth,viewportHeight);
+  const compact=map.key==='mobile';
+  const measuredWidth=width||Math.min(compact?650:1200,Math.max(1,viewportWidth-16));
+  const imageWidth=measuredWidth;
   const imageHeight=Math.round(imageWidth*map.height/map.width);
   // Keep the atlas in the same content column as the other forms.
   const testing=mode==='test';
@@ -101,23 +100,33 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
       <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
         <Text style={styles.backText}>‹ トップへ もどる</Text>
       </Pressable>
-      <Text style={styles.worldMapHint}>{compact&&zoomed?'ちずを スライドしてね':'島を えらんでね'}</Text>
-      {compact&&<Pressable accessibilityRole="button" accessibilityLabel={zoomed?'地図全体を表示する':'地図を拡大する'}
-        onPress={()=>setZoomed(value=>!value)} style={styles.mapZoomToggle}>
-        <Text style={styles.mapZoomText}>{zoomed?'全体を見る':'拡大して見る'}</Text>
-      </Pressable>}
+      <Text style={styles.worldMapHint}>島を えらんでね</Text>
     </View>
-    <View style={[styles.atlas,{height:imageHeight},{width:'100%',alignSelf:'center'}]} onLayout={event=>{
+    <View style={[styles.atlas,{height:imageHeight},{width:'100%',alignSelf:'center'},compact&&styles.portraitAtlas]} onLayout={event=>{
       const next=Math.round(event.nativeEvent.layout.width);
       if(next>0&&next!==width)setWidth(next);
     }}>
-      <WorldMapViewport zoomed={compact&&zoomed} imageWidth={imageWidth} imageHeight={imageHeight}>
+      <WorldMapViewport zoomed={false} imageWidth={imageWidth} imageHeight={imageHeight}>
         <View style={{width:imageWidth,height:imageHeight}}>
-          {learnerStartGrade ? <ProgressiveWorldMapArt uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={available} startGrade={learnerStartGrade} onReady={setDiscoveryReady}/> : <Image source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="stretch"
+          {compact ? <>
+            <Image source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="contain"
+              accessibilityLabel="16の島が描かれた縦長の世界地図" onLoad={()=>setPortraitReady(true)}
+              onError={()=>setPortraitReady(false)} style={{width:imageWidth,height:imageHeight}}/>
+            {portraitReady&&<View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              <Svg width={imageWidth} height={imageHeight} accessible={false}>
+                {worldIslands.slice(0,-1).map((grade,index)=>{
+                  if(learnerStartGrade&&(!available[index]||!available[index+1]))return null;
+                  const d=portraitWorldMapPath(index,imageWidth,imageHeight);
+                  return <G key={grade.id}><Path d={d} stroke="#967348" strokeWidth={8} fill="none" strokeLinecap="round"/><Path d={d} stroke="#ffe8b4" strokeWidth={5} fill="none" strokeLinecap="round"/><Path d={d} stroke="#b68c57" strokeWidth={1} strokeDasharray="3 4" fill="none"/></G>;
+                })}
+              </Svg>
+            </View>}
+          </> : learnerStartGrade ? <ProgressiveWorldMapArt uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={available} startGrade={learnerStartGrade} onReady={setDiscoveryReady}/> : <Image source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="stretch"
             accessibilityLabel="16エリアを描いた、手書き風のファンタジー世界地図"
             style={{width:imageWidth,height:imageHeight}} />}
           {worldIslands.map((grade,index)=>{
-            if(learnerStartGrade&&(!available[index]||!discoveryReady))return null;
+            if(compact&&!portraitReady)return null;
+            if(learnerStartGrade&&(!available[index]||(!compact&&!discoveryReady)))return null;
             const spot=map.hotspots[index];
             const label=islandAction(grade,index);
             // All grade labels are painted into the approved map; hit targets cover both plaques.
@@ -134,28 +143,17 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
                 top:imageHeight*(spot.y-plaqueHeight/2),
                 width:imageWidth*plaqueWidth,
                 height:imageHeight*plaqueHeight,
-              },pressed&&styles.approvedMapTargetPressed]} />;
+              },compact&&styles.portraitMapPlaque,pressed&&styles.approvedMapTargetPressed]}>
+                {compact&&<>
+                  <Text style={[styles.portraitMapGrade,{fontSize:Math.min(16,Math.max(10,Math.floor(imageWidth/32))),backgroundColor:index===0?'#b6776e':index<7?'#607b43':index<10?'#4e779b':index<13?'#765b87':index===13?'#a96e37':index===14?'#a35157':'#63518c'}]}>{index+1}　{responsiveWorldMapGradeLabels[index]}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8}
+                    style={[styles.portraitMapName,{fontSize:Math.min(20,Math.max(11,Math.floor(imageWidth/28)))}]}>{approvedWorldMapAreaNames[index]}</Text>
+                </>}
+              </Pressable>;
           })}
         </View>
       </WorldMapViewport>
     </View>
-    {compact&&<View style={styles.mobileWorldList}>
-      <Pressable accessibilityRole="button" testID="approved-world-list-toggle"
-        onPress={()=>setShowIslandList(value=>!value)}
-        accessibilityState={{expanded:showIslandList}} style={styles.worldListToggle}>
-        <Text style={styles.worldListToggleText}>{showIslandList?'島の一覧をとじる ▲':learnerStartGrade?'いける しまを えらぶ ▼':'16エリアの一覧から選ぶ ▼'}</Text>
-      </Pressable>
-      {showIslandList&&<View style={styles.worldListGrid}>
-        {worldIslands.map((grade,index)=>learnerStartGrade&&(!available[index]||!discoveryReady)?null:<Pressable key={grade.id} accessibilityRole="button"
-          testID={'world-list-'+grade.id}
-          accessibilityLabel={String(index+1).padStart(2,'0')+' '+responsiveWorldMapGradeLabels[index]+' '+approvedWorldMapAreaNames[index]}
-          disabled={Boolean(learnerStartGrade)&&!available[index]} accessibilityState={{disabled:Boolean(learnerStartGrade)&&!available[index]}}
-          onPress={()=>onGrade(grade)} style={styles.worldListItem}>
-          <Text style={styles.worldListItemText}>{String(index+1).padStart(2,'0')}　{approvedWorldMapAreaNames[index]}</Text>
-          <Text style={styles.worldListGradeText}>{responsiveWorldMapGradeLabels[index]}</Text>
-        </Pressable>)}
-      </View>}
-    </View>}
     {!testing&&<Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
       <Text style={styles.bookText}>しょうごう ずかんを みる</Text>
     </Pressable>}
@@ -657,6 +655,10 @@ const styles=StyleSheet.create({
     borderWidth:1,borderColor:'#a3afad'},
   mapZoomText:{color:'#30516a',fontWeight:'900',fontSize:12},
   approvedMapTarget:{position:'absolute',borderRadius:10},
+  portraitAtlas:{maxWidth:650,marginTop:0,borderRadius:8,backgroundColor:'#e7c99c'},
+  portraitMapPlaque:{backgroundColor:'#fff0ca',borderColor:'#8b623d',borderWidth:1.5,borderRadius:8,alignItems:'center',justifyContent:'center',paddingHorizontal:2,gap:2},
+  portraitMapGrade:{color:'#fff8e5',fontWeight:'800',borderRadius:5,paddingHorizontal:5,paddingVertical:1,textAlign:'center'},
+  portraitMapName:{fontWeight:'800',color:'#583721',textAlign:'center',width:'100%'},
   approvedMapTargetPressed:{backgroundColor:'rgba(244,236,206,.25)',borderWidth:2,borderColor:'#eadbbd'},
   mobileWorldList:{gap:8},
   worldListToggle:{padding:12,minHeight:44,backgroundColor:'#e4e9e9',borderRadius:10,alignItems:'center'},
