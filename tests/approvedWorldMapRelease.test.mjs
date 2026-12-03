@@ -100,9 +100,9 @@ test('mobile zoom still keeps all sixteen regions accessible in an exact image-r
   assert.doesNotMatch(ui,/atlasBleedWidth/);
   assert.ok(ui.includes("{width:'100%',alignSelf:'center'}"));
   assert.doesNotMatch(ui,/resizeMode="cover"/);
-  assert.match(ui,/<WorldMapViewport zoomed=\{compact&&zoomed\}/);
-  assert.match(ui,/地図全体を表示する/);
-  assert.match(ui,/16エリアの一覧から選ぶ/);
+  assert.match(ui,/<WorldMapViewport zoomed=\{false\}/);
+  assert.match(ui,/<MobileWorldAtlas/);
+  assert.doesNotMatch(ui,/拡大して見る/);
 });
 
 test('release pipeline publishes and checks the exact original 2026-11-22 map',()=>{
@@ -155,10 +155,10 @@ test('all sixteen destinations visibly identify their learning grade or course',
   assert.deepEqual(responsiveWorldMapGradeLabels,['幼児','小1','小2','小3','小4','小5','小6','中1','中2','中3','高1','高2','高3','応用編','挑戦編','探求編']);
   assert.equal(responsiveWorldMapGradeLabels.length,worldIslands.length);
   const ui=read('src/components/WorldScenes780.tsx').toString();
-  assert.ok(ui.includes('{responsiveWorldMapGradeLabels[index]}'));
+  assert.ok(read('src/components/MobileWorldAtlas.tsx').toString().includes('{responsiveWorldMapGradeLabels[index]}'));
   assert.ok(ui.includes('height:imageHeight*plaqueHeight,'));
   assert.ok(!ui.includes('worldMapGradeBadge')); // image already contains all course badges
-  assert.ok(ui.includes('Math.max(960,measuredWidth)'));
+  assert.ok(ui.includes('portraitHeight'));
   for(const width of [244,320,360,390,600,700,900,1200]){
     const compact=width<700,map=responsiveWorldMapForWidth(width);
     const height=Math.round(width*map.height/map.width);
