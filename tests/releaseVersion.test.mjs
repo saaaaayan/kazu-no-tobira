@@ -66,6 +66,8 @@ test('public SemVer has unlimited numeric components and stays aligned with pack
   const ui=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
   assert.equal((ui.match(/ver\. \{RELEASE_VERSION\}/g)||[]).length,2);
   assert.ok(ui.includes('バージョン {RELEASE_VERSION}'));
+  const titleVersion=ui.indexOf('testID="title-release-version"');
+  assert.ok(titleVersion>=0&&titleVersion<ui.indexOf('<AdventureHome compact={compactHome}'),'title version must be above the artwork, not below the viewport');
   const notice=readFileSync(new URL('../src/components/VersionNotice.web.tsx',import.meta.url),'utf8');
   assert.ok(notice.includes('バージョン {RELEASE_VERSION}'));
 });

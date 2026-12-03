@@ -88,9 +88,9 @@ test('the grade-one map has the same child-first structure, all ten signs and 65
   assert.match(app,/styles.scroll,standardIslandMapFirst&&styles.preschoolScroll/u);
   assert.match(app,/!standardIslandMapFirst && <VersionNotice\/>/u);
   const checkpoint=map.slice(map.indexOf('{checkpointsFor(grade).map(checkpoint=>'),map.indexOf('{grade.stages.map((stage,index)=>',map.indexOf('{checkpointsFor(grade).map(checkpoint=>')));
-  assert.match(checkpoint,/<CheckpointPaper state=\{state\}\/>/u);
-  assert.match(checkpoint,/テスト \{checkpoint.number\}/u);
-  assert.match(checkpoint,/\{\(checkpoint.number-1\)\*5\+1\}〜\{checkpoint.number\*5\}/u);
+  assert.match(checkpoint,/<CheckpointPaper state=\{state\} number=\{checkpoint.number\}\/>/u);
+  assert.match(map,/\{'テスト '\+number\}/u);
+  assert.match(map,/\{\(number-1\)\*5\+1\}〜\{number\*5\}/u);
   assert.match(checkpoint,/disabled=\{!enabled\}/u);
   assert.match(checkpoint,/onPress=\{\(\)=>onCheckpoint\(checkpoint\)\}/u);
 });

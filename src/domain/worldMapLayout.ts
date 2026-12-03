@@ -49,8 +49,13 @@ export function compactIslandStageMap(width:number): boolean {
  * edge columns on narrow screens. Preserve the existing inter-row spacing. */
 export function islandCheckpointLayout(width:number,point:MapPoint,marker:number,nextPoint?:MapPoint,detailedLabels=false) {
   const compact=compactIslandStageMap(width);
-  const size=Math.min(compact?56:72,Math.max(42,Math.floor(width/5)-6));
   const x=nextPoint?(point.x+nextPoint.x)/2:point.x;
+  // A test is a more prominent landmark than a normal stage pin. Retain
+  // the route center, including the edge columns on the narrowest phones.
+  const edgeLimit=Math.floor(2*Math.min(x,width-x)-2);
+  const size=detailedLabels
+    ? Math.min(compact?68:84,Math.max(46,Math.floor(width/5)),edgeLimit)
+    : Math.min(compact?56:72,Math.max(42,Math.floor(width/5)-6));
   const y=nextPoint?(point.y+nextPoint.y)/2:point.y+marker/2+size/2+8;
   return {compact,left:Math.round(x-size/2),top:Math.round(y-size/2),width:size,height:size};
 

@@ -46,7 +46,8 @@ test('the ten square checkpoint signs fit and are exactly centered on the route'
      const sign=islandCheckpointLayout(width,prev,marker,next,true);
      assert.equal(sign.compact,compact);
      assert.equal(sign.height,sign.width);
-     assert.ok(sign.width>=42&&sign.width<=72,'compact square touch target');
+     assert.ok(sign.width>=46&&sign.width<=84,'larger square test-paper touch target');
+     assert.ok(sign.width>Math.min(compact?56:72,Math.max(42,Math.floor(width/5)-6)),'test paper is larger than the previous sign');
      assert.ok(sign.left>=0 && sign.left+sign.width<=width,
        JSON.stringify({width,checkpoint:checkpoint.number,sign}));
      assert.equal(sign.top,Math.round((prev.y+next.y-sign.height)/2));
@@ -100,18 +101,16 @@ test('checkpoint signs show the review range and the ten actual numbered tests',
  assert.match(src,/checkpointsFor\(grade\)\.map/);
  assert.match(src,/testID=\{'island-checkpoint-'\+checkpoint\.number\}/);
  assert.match(src,/\(grade.id==='preschool'\|\|grade.id==='e1'\) && checkpoint.number<=10/);
- assert.match(src,/<CheckpointPaper state=\{state\}\/>/);
- assert.match(src,/styles.preschoolCheckpointHeading[^>]*>かくにん<\/Text>/);
+ assert.match(src,/<CheckpointPaper state=\{state\} number=\{checkpoint.number\}\/>/);
+ assert.match(src,/<SvgText x=\{35\} y=\{18\}[^>]*>かくにん<\/SvgText>/);
  assert.match(src,/\{passed&&<StageAchievementBadge perfect=\{perfect\}\/>\}/);
- assert.match(src,/テスト \{checkpoint\.number\}/);
- assert.match(src,/\{\(checkpoint\.number-1\)\*5\+1\}〜\{checkpoint\.number\*5\}/);
- assert.match(src,/styles\.preschoolCheckpointTitle/);
- assert.match(src,/styles\.preschoolCheckpointRange/);
+ assert.match(src,/<SvgText x=\{35\} y=\{32\} fontSize=\{number>=10\?12:13\}[^>]*>\{'テスト '\+number\}<\/SvgText>/);
+ assert.match(src,/<SvgText x=\{35\} y=\{66\}[^>]*>\{\(number-1\)\*5\+1\}〜\{number\*5\}<\/SvgText>/);
  assert.match(src,/onPress=\{\(\)=>onCheckpoint\(checkpoint\)\}/);
  assert.match(src,/styles\.checkpointPaperTarget/);
  assert.match(src,/width:checkpointLayout.width,height:checkpointLayout.height/);
- assert.match(src,/M53 3 V14 H64/);
- assert.match(src,/\[35,43\]\.map/);
+ assert.match(src,/M59 2 V12 H69/);
+ assert.match(src,/\[39,47\]\.map/);
 });
 
 test('checkpoint clearings use collision-safe organic plush, flowers and blocks',()=>{
