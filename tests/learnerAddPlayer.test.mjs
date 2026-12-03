@@ -10,7 +10,7 @@ const session='33333333-3333-4333-8333-333333333333';
 function harness(initial=[1],options={}){
  const rows=initial.map(slot=>({user_id:owner,slot,id:'44444444-4444-4444-8444-00000000000'+slot,nickname:'既存',grade:'e1',start_grade:'e1'}));
  rows.push({user_id:other,slot:1,id:'55555555-5555-4555-8555-000000000001',nickname:'他人',grade:'e2',start_grade:'e2'});
- const calls=[];let handler;
+ const calls=[];let handler;let permit=null;
  const query=async(sql,args=[])=>{
    calls.push({sql,args});
    if(sql.startsWith('select 1 from auth.sessions'))return {rowCount:options.revoked?0:1};
@@ -19,6 +19,20 @@ function harness(initial=[1],options={}){
      return {rows:eligible};
    }
    if(sql.startsWith('select user_id,membership'))return {rows:options.noAccount?[]:[{user_id:owner,membership:options.membership??'free'}]};
+   if(sql.startsWith('insert into learner_accounts.enrollment_permits')){
+     permit={user_id:args[0],session_id:args[1],hash:args[2],mode:args[3],consumed_player_id:null};return {rowCount:1};
+   }
+   if(sql.startsWith('select mode,consumed_player_id from learner_accounts.enrollment_permits')){
+     return {rows:permit&&permit.user_id===args[0]&&permit.session_id===args[1]&&permit.hash===args[2]&&!options.permitExpired?[permit]:[]};
+   }
+   if(sql.startsWith('update learner_accounts.enrollment_permits set consumed_player_id=')){
+     if(!permit||permit.user_id!==args[0]||permit.session_id!==args[1]||permit.hash!==args[2]||permit.consumed_player_id)return {rowCount:0};
+     permit.consumed_player_id=args[3];return {rowCount:1};
+   }
+   if(sql.startsWith('delete from learner_accounts.enrollment_permits')){
+     if(permit&&permit.user_id===args[0]&&permit.session_id===args[1]&&permit.hash===args[2])permit=null;
+     return {rowCount:1};
+   }
    if(sql.startsWith('select slot from learner_accounts.players'))return {rows:rows.filter(r=>r.user_id===args[0]).map(r=>({slot:r.slot}))};
    if(sql.startsWith('select 1 from learner_accounts.players'))return {rowCount:rows.filter(r=>r.user_id===args[0]).length};
    if(sql.startsWith('insert into learner_accounts.players')){
@@ -26,7 +40,7 @@ function harness(initial=[1],options={}){
       assert.equal(user_id,owner);
       assert.ok(slot>=1&&slot<=3&&!rows.some(r=>r.user_id===user_id&&r.slot===slot));
       rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade});
-      return {rowCount:1};
+      return {rowCount:1,rows:[{id:'own-'+slot}]};
    }
    if(sql.startsWith('select start_grade,grade,created_at,grade_updated_at from learner_accounts.players')){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
@@ -73,8 +87,8 @@ function harness(initial=[1],options={}){
    return new Response(JSON.stringify({id:owner,email:'guardian@example.test',email_confirmed_at:'confirmed',is_anonymous:false}));
  },Response,TextDecoder,TextEncoder,crypto:globalThis.crypto,AbortSignal,atob,console};
  runInNewContext(server.replace(/^import pg[^\n]*\n/,''),context);
- const bearer='header.'+Buffer.from(JSON.stringify({sub:owner,session_id:session,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)-3600}]})).toString('base64url')+'.signature';
- const sendRaw=(data,authenticated=true)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer}:{})},body:JSON.stringify(data)}));
+ const bearer=(sid=session)=>'header.'+Buffer.from(JSON.stringify({sub:owner,session_id:sid,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)-(options.recent?0:3600)}]})).toString('base64url')+'.signature';
+ const sendRaw=(data,authenticated=true,sid=session)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer(sid)}:{})},body:JSON.stringify(data)}));
  const unlock=async()=>{const r=await sendRaw({action:'parent-unlock',password:'guardian-password'});return (await r.json()).grant;};
  const send=async(data,authenticated=true)=>{
    if(data.action==='add-player'&&authenticated&&!options.revoked&&!options.noAccount&&!Object.hasOwn(data,'parent_grant'))data={...data,parent_grant:await unlock()};
@@ -109,7 +123,8 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  assert.match(html,/id="cancel-add-player"/);
  assert.match(screen,/byId\('open-add-player'\).hidden=result.players.length>=3/);
  assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'\].includes\(id\)/);
- assert.match(screen,/await showAccount\(await initializeLearner\(\),false\)/);
+ assert.match(screen,/await finishLearnerEnrollment\(mode,/);
+ assert.match(screen,/await showAccount\(result,false\);\s*try\{await launchPlayer\(created\)/);
  assert.match(client,/action:'add-player',\.\.\.player/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
 });
@@ -342,4 +357,84 @@ test('only server-assigned test membership can try unreviewed stage-01 questions
   assert.equal((await(await h.sendRaw({action:'preparation-ready'})).json()).available,false);
  }
  assert.ok(!tester.calls.some(x=>/^(insert|update|delete) /i.test(x.sql)));
+});
+
+test('one-time enrollment permit survives the general guardian grant expiry and is not reusable for another creation',async()=>{
+ const h=harness(),grant=await h.unlock();
+ const started=await h.sendRaw({action:'enrollment-begin',mode:'add-player',parent_grant:grant});
+ assert.equal(started.status,200);
+ const {enrollment_grant}=await started.json();
+ assert.match(enrollment_grant,/^[0-9a-f]{64}$/);
+ const expired='1000000000.'+grant.split('.')[1];
+ const draft={...input,enrollment_grant,parent_grant:expired};
+ const first=await h.sendRaw(draft);assert.equal(first.status,200);
+ const registered=await first.json();assert.equal(registered.created_player_id,'own-2');
+ const repeated=await h.sendRaw({...draft,nickname:'再送'});assert.equal(repeated.status,200);
+ assert.equal((await repeated.json()).created_player_id,registered.created_player_id);
+ assert.equal(h.rows.filter(p=>p.user_id===owner).length,2);
+ assert.equal(h.rows.find(p=>p.id==='own-2').nickname,input.nickname);
+ assert.equal(h.calls.filter(c=>c.sql.startsWith('insert into learner_accounts.players')).length,1);
+ assert.ok(h.calls.findIndex(c=>c.sql.includes('pg_advisory_xact_lock'))<h.calls.findIndex(c=>c.sql.startsWith('insert into learner_accounts.enrollment_permits')));
+ assert.equal((await h.sendRaw({action:'update-player',player_id:h.rows[0].id,nickname:'変更',parent_grant:enrollment_grant})).status,403);
+ assert.equal((await h.sendRaw({action:'delete-player',player_id:h.rows[0].id,confirm:true,parent_grant:enrollment_grant})).status,403);
+ assert.equal((await h.sendRaw({action:'set-player-pin',player_id:h.rows[0].id,pin:'1234',parent_grant:enrollment_grant})).status,403);
+ assert.equal((await h.sendRaw({action:'enrollment-begin',mode:'add-player',parent_grant:enrollment_grant})).status,403);
+ assert.equal((await h.sendRaw({...draft,action:'first-player'})).status,403);
+ assert.equal((await h.sendRaw(draft,true,'66666666-6666-4666-8666-666666666666')).status,403);
+ assert.equal((await h.sendRaw({...draft,enrollment_grant:'0'.repeat(64)})).status,403);
+ const cancelled=await h.sendRaw({action:'enrollment-cancel',enrollment_grant});assert.equal(cancelled.status,200);
+ assert.equal((await h.sendRaw(draft)).status,403);
+});
+test('initial enrollment is authorized at entry, expires safely, and a replacement permit invalidates the old one',async()=>{
+ const fresh=harness([],{recent:true});
+ const begun=await fresh.sendRaw({action:'enrollment-begin',mode:'first-player'});
+ assert.equal(begun.status,200);
+ const {enrollment_grant}=await begun.json();
+ assert.equal((await fresh.sendRaw({...input,action:'first-player',enrollment_grant})).status,200);
+ assert.equal((await fresh.sendRaw({action:'enrollment-begin',mode:'first-player'})).status,409);
+ const h=harness([]),grant=await h.unlock();
+ assert.equal((await h.sendRaw({action:'enrollment-begin',mode:'first-player'})).status,403);
+ const a=await(await h.sendRaw({action:'enrollment-begin',mode:'first-player',parent_grant:grant})).json();
+ const b=await(await h.sendRaw({action:'enrollment-begin',mode:'first-player',parent_grant:grant})).json();
+ assert.notEqual(a.enrollment_grant,b.enrollment_grant);
+ assert.equal((await h.sendRaw({...input,action:'first-player',enrollment_grant:a.enrollment_grant})).status,403);
+ assert.equal((await h.sendRaw({...input,action:'first-player',enrollment_grant:b.enrollment_grant})).status,200);
+ const e=harness([1],{permitExpired:true});const expired=await(await e.sendRaw({action:'enrollment-begin',mode:'add-player',parent_grant:await e.unlock()})).json();
+ assert.equal((await e.sendRaw({...input,enrollment_grant:expired.enrollment_grant})).status,403);
+ const full=harness([1,2,3]);assert.equal((await full.sendRaw({action:'enrollment-begin',mode:'add-player',parent_grant:await full.unlock()})).status,409);
+});
+test('child enrollment holds no general parent grant and launches the exact registered player',()=>{
+ const s=read('account/screen.mjs');
+ assert.match(s,/async function startEnrollment\(mode,grant\)\{[\s\S]*?enrollmentPermit=\{mode,grant:await beginLearnerEnrollment\(mode,grant\)\};\s*lockParent\(\)/);
+ assert.match(s,/if\(enrollmentPermit\?\.mode!==mode\)\{needsParent\(\);return;\}/);
+ assert.match(s,/result.players\?\.find\(p=>p.id===result.created_player_id\)/);
+ assert.match(s,/await showAccount\(result,false\);\s*try\{await launchPlayer\(created\)/);
+ assert.match(s,/discardEnrollmentPermit\(\);[\s\S]*?resetEnrollment\(byId\('add-player-form'\)\);\s*leaveParent\(\)/);
+ const complete=s.slice(s.indexOf('async function completeEnrollment('),s.indexOf('function lockParent('));
+ assert.doesNotMatch(complete,/hasParentGrant\(\)|parentGrant\)|show\('parent-menu'/);
+});
+
+test('controller hands off registration without management grant, preserves the draft on connection failure, and launches the new ID',async()=>{
+ const s=read('account/screen.mjs');
+ const code=s.slice(s.indexOf('function discardEnrollmentPermit('),s.indexOf('function lockParent('));
+ const calls=[],form={id:'add-player-form'},draft=new Map([['nickname','新規'],['grade','j1'],['start_grade','e1']]);
+ const created={id:'new',nickname:'新規',grade:'j1',start_grade:'e1'};
+ let fail=true;
+ const context={enrollmentPermit:null,progressPending:false,currentAccount:{players:[{id:'old'}]},learnerSignedIn:()=>true,byId:()=>form,
+  beginLearnerEnrollment:async(mode,grant)=>{calls.push(['begin',mode,grant]);return 'limited-token';},
+  cancelLearnerEnrollment:async token=>{calls.push(['cancel',token]);},lockParent:()=>calls.push(['lock']),
+  resetEnrollment:f=>calls.push(['reset',f.id]),show:(...args)=>calls.push(['show',...args]),LearnerEnrollmentReauth:class extends Error{},
+  finishLearnerEnrollment:async(mode,p,token)=>{calls.push(['finish',mode,p.start_grade,token]);if(fail){fail=false;throw Error('offline');}return {players:[{id:'old'},created],created_player_id:'new'};},
+  showAccount:async(result,auto)=>calls.push(['account',auto]),launchPlayer:async p=>calls.push(['launch',p.id])};
+ const api=runInNewContext(code+';({start:startEnrollment,finish:completeEnrollment,discard:discardEnrollmentPermit})',context);
+ await api.start('add-player','guardian-token');
+ assert.deepEqual(calls,[['begin','add-player','guardian-token'],['lock']]);
+ await assert.rejects(api.finish('add-player',draft),/とうろくを/);
+ assert.equal(context.enrollmentPermit.grant,'limited-token');
+ assert.equal(calls.some(c=>c[0]==='reset'||c[0]==='show'),false);
+ await api.finish('add-player',draft);
+ assert.equal(context.enrollmentPermit,null);
+ assert.deepEqual(calls.slice(-4),[['reset','add-player-form'],['lock'],['account',false],['launch','new']]);
+ assert.deepEqual(calls.filter(c=>c[0]==='finish'),[['finish','add-player','e1','limited-token'],['finish','add-player','e1','limited-token']]);
+ assert.equal(calls.some(c=>c[0]==='show'),false);
 });

@@ -14,7 +14,7 @@ test('opening settings and returning preserves the same game frame and full view
  };
  let grant=true;
  const resets=[];
- const ctx={ids,byId,preparationGame:null,resetPasswords(){},resetEnrollment(form){resets.push(form);},resumeEnrollmentAfterParent:false,resumeFirstEnrollmentAfterParent:false,hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[]},learnerSignedIn:()=>true,adventureReady:true,activePlayer:'p1',lastPlayerId:'p1',launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
+ const ctx={ids,byId,preparationGame:null,enrollmentPermit:null,resetPasswords(){},resetEnrollment(form){resets.push(form);},resumeEnrollmentAfterParent:false,resumeFirstEnrollmentAfterParent:false,hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[]},learnerSignedIn:()=>true,adventureReady:true,activePlayer:'p1',lastPlayerId:'p1',launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
  const show=runInNewContext(code+';show',ctx);
  for(const id of ['players','parent-auth','parent-menu','add-player','edit-player','parent-menu','change-password','players']){
    if(id==='parent-menu')grant=true;
@@ -69,7 +69,7 @@ test('restoring multiple players without an active game reveals the title but ne
  };
  let grant=true;
  const resets=[];
- const ctx={ids,byId,preparationGame:null,resetPasswords(){},resetEnrollment(form){resets.push(form);},resumeEnrollmentAfterParent:false,resumeFirstEnrollmentAfterParent:false,hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[{id:'p1'},{id:'p2'},{id:'p3'}]},learnerSignedIn:()=>true,adventureReady:false,activePlayer:null,lastPlayerId:null,launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
+ const ctx={ids,byId,preparationGame:null,enrollmentPermit:null,resetPasswords(){},resetEnrollment(form){resets.push(form);},resumeEnrollmentAfterParent:false,resumeFirstEnrollmentAfterParent:false,hasParentGrant:()=>grant,lockParent(){grant=false;},currentAccount:{players:[{id:'p1'},{id:'p2'},{id:'p3'}]},learnerSignedIn:()=>true,adventureReady:false,activePlayer:null,lastPlayerId:null,launchTimer:undefined,clearTimeout(){},document:{body:{classList:{toggle(k,v){classes.set(k,v);}}}},notice:{focus(){}},notifyDialog:m=>messages.push(m)};
  const show=runInNewContext(code+';show',ctx);
  for(const screen of ['players','parent-auth','parent-menu','add-player','players']){
    if(screen==='parent-menu')grant=true;
