@@ -32,7 +32,7 @@ test('approved artwork is untouched and generated overlay uses exact common grid
   assert.match(source,/title-menu-aligned\.generated\.js/);
   assert.match(source,/style=\{styles.alignedMenu\}/);
   assert.match(source,/aspectRatio:\s*1448\s*\/\s*1086/);
-  assert.doesNotMatch(source,/styles\.portraitMenu|lowerFramePatches|ArtPatch/);
+  assert.doesNotMatch(source,/lowerFramePatches|ArtPatch/);
 });
 test('all real controls remain accessible and use the same grid as their artwork',()=>{
  for(const [name,key] of [['Resume','resume'],['Intro','intro'],['Players','players'],['Titles','titles']])assert.match(source,new RegExp('art'+name+'Hit: artRect\\(titleMenuLayout\\.'+key+'\\)'));
@@ -62,4 +62,21 @@ test('one live typeface and matched group placement on every screen size',()=>{
  assert.match(adventure,/portraitHomeShell: \{ flexGrow:1/);
  assert.match(adventure,/portraitHomeScroll: \{ padding: 6, paddingBottom: 6/);
  assert.match(adventure,/compactHome \? styles.portraitVersion : styles.hintNote/);
+});
+
+test('portrait title separates the undistorted artwork from touch-sized state-aware controls',()=>{
+ const start=source.indexOf('{compact ? <>'),end=source.indexOf('</> : <View style={styles.illustrationFrame}',start);
+ assert.ok(start>=0&&end>start);
+ const mobile=source.slice(start,end);
+ assert.match(mobile,/testID="portrait-title-art"/);
+ assert.match(mobile,/testID="portrait-title-menu"/);
+ assert.match(source,/Math.max\(portraitArt.width\/1448,portraitArt.height\/titleMenuArtTop\)/);
+ assert.match(mobile,/width:1448\*portraitScale,height:1086\*portraitScale/);
+ assert.match(mobile,/playerPending \? .*だれが あそぶ？[\s\S]*?signedIn \? <>/);
+ assert.match(mobile,/testID="portrait-adventure"[\s\S]*?onPress=\{onStart\}/);
+ assert.match(mobile,/testID="portrait-first-play"[\s\S]*?onPress=\{beginFirstPlay\}/);
+ assert.match(source,/setTrialPicker\(Boolean\(onTrialStart\)\)/);
+ assert.match(source,/portraitAction:\{minHeight:56/);
+ assert.match(source,/portraitUtility:\{flex:1,minHeight:44/);
+ assert.match(adventure,/hasAdventureHistory=\{Boolean\(progress&&/);
 });
