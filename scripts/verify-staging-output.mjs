@@ -1,5 +1,5 @@
 // Run after a staging build and BEFORE Cloudflare publishes its output.
-import { readdirSync, readFileSync, lstatSync, realpathSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, lstatSync, realpathSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, join, relative } from 'node:path';
 const target=process.argv[2];
 if(!target || process.argv.length!==3) throw new Error('Usage: node scripts/verify-staging-output.mjs <output-directory>');
@@ -31,5 +31,7 @@ if(issues.length)throw new Error('Blocked production references:\n'+issues.slice
 if(!hasBackend||!hasOrigin)throw new Error('Staging backend or game origin missing; refusing release.');
 if(!lstatSync(join(root,'index.html')).isFile())throw new Error('Missing game entry.');
 // HTTP policy supplements the source scan; it cannot be loosened by a meta CSP.
-writeFileSync(join(root,'_headers'),"/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Content-Security-Policy: connect-src 'self' "+allowed+"; form-action 'self'; object-src 'none'; base-uri 'self'\n");
+const headers=join(root,'_headers');
+if(existsSync(headers))throw new Error('Existing _headers requires review before enabling staging policy.');
+writeFileSync(headers,"/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Content-Security-Policy: connect-src 'self' "+allowed+"; form-action 'self'; object-src 'none'; base-uri 'self'\n");
 console.log('Staging game output isolation checks passed.');
