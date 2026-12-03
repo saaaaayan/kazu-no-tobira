@@ -19,6 +19,8 @@ test('convert only the current presentation into the canonical normal stage with
    const c={turn:1,grade,preview:true,card:{id:grade+'-fixture',type:grade==='preschool'?'choice':'number',prompt:'こたえてね',question:'いくつ？',...(grade==='preschool'?{choices:['1','2','3'],tokens:['bear','bear']}: {})}};
    const p=readPreparationPresentation(c);
    assert.ok(p,grade);assert.equal(p.stage.order,0);assert.equal(p.stage.gradeId,grade);
+   const expected=grade==='preschool'?'幼児':({e:'小学',j:'中学',h:'高校'}[grade[0]]+grade.slice(1)+'年生');
+   assert.equal(p.gradeLabel,expected);
    if(grade==='e1')assert.equal(p.stage.id,'e1.n04');
    assert.equal(p.question.answer,'');assert.equal(p.question.hint,'');assert.equal(p.question.explanation,'');
    assert.equal(Object.hasOwn(p.question,'question_token'),false);
@@ -44,6 +46,7 @@ test('the account embeds the original game and uses an isolated nonce-bound brid
  assert.match(game,/if\(preparation\)\{preparation.onAnswer\(submittedAnswer\);return;\}/);
  assert.ok(game.indexOf('if(preparation){preparation.onAnswer(submittedAnswer);return;}')<game.indexOf('await requestLiveGrade'));
  assert.match(game,/const hints = preparation \? \[\]/);
+ assert.ok(game.includes("preparation.island+'（'+preparation.gradeLabel+'）'"));
  assert.match(game,/if \(preparation \|\| !round \|\| !question \|\| round.feedback/);
  assert.match(game,/!\s*preparation&&<MagicMeter/);
  assert.match(game,/const activity=useGuestActivity\(!review && !learnerStart && !__DEV__ && !preparation\)/);

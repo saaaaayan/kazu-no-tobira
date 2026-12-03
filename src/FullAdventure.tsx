@@ -768,7 +768,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                     </View>
-                    <Text style={styles.stageCategory}>{preparation?preparation.island:round.checkpoint
+                    <Text style={styles.stageCategory}>{preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
                       ? '学習範囲：直前の冒険5ステージ'
                       : '単元・カテゴリ：'+(uiPreview && gradeOnePreviewStageInfo(round.stage)?.unit ||
                           stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))}</Text>
