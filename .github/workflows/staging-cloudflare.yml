@@ -130,3 +130,18 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/kazu-staging-deploy"
           ./node_modules/.bin/wrangler pages deploy "$GITHUB_WORKSPACE/.expo/pages-staging" --project-name=kazu-no-tobira-game-test --branch=staging --commit-hash="$GITHUB_SHA"
+
+  r2-test-connection:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: staging
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify encrypted synthetic R2 upload, download and lock
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_TEST_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_TEST_SECRET_ACCESS_KEY }}
+        run: bash scripts/rehearse-r2-test-connection.sh
