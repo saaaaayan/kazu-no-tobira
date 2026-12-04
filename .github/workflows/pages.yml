@@ -130,6 +130,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+          package-manager-cache: false
       - uses: actions/deploy-pages@v5
         id: publish
         with:
@@ -245,6 +246,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+          package-manager-cache: false
       - name: Confirm the public site is serving the deployed commit
         env:
           SITE: https://saaaaayan.github.io/kazu-no-tobira/
