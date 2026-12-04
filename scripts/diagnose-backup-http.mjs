@@ -1,12 +1,19 @@
 import {createHash} from 'node:crypto';
+import {readFileSync,mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {buildLearnerAccount} from './build-learner-account.mjs';
 const site='https://game.kazu-no-tobira.com/';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const v=await (await fetch(site+'version.json',{redirect:'error'})).json();
-console.log('manifest '+JSON.stringify({version:v.version,learnerAccountSha256:v.learnerAccountSha256,learnerAccountVersioned:v.learnerAccountVersioned,indexSha256:v.indexSha256}));
-for(const base of ['', 'kazu-no-tobira/']){
- for(const path of ['account/','account/index.html','account/'+v.version+'/','account/'+v.version+'/index.html','account/account.css','account/screen.mjs','account/client.mjs']){
- for(const q of ['', '?release=diagnostic', '?modal=1']){
- try{const r=await fetch(site+base+path+q,{redirect:'manual',signal:AbortSignal.timeout(12000)});const bytes=Buffer.from(await r.arrayBuffer());const s=bytes.toString('utf8');console.log(JSON.stringify({path:base+path+q,status:r.status,type:r.headers.get('content-type'),location:r.headers.get('location'),length:bytes.length,sha256:digest(bytes),title:s.match(/<title>([^<]*)<\/title>/)?.[1],login:s.includes('id="login-form"'),game:s.includes('/_expo/static/js/web/')}));}catch(e){console.log(path+': '+e.message);}
- }
- }
-}
+const a=await (await fetch(site+'account/?release=a',{redirect:'error'})).text();
+const b=await (await fetch(site+'account/?release=b',{redirect:'error'})).text();
+const show=(x,y)=>{const l=x.split('\n'),r=y.split('\n');console.log('line counts '+l.length+' '+r.length);for(let i=0;i<Math.max(l.length,r.length);i++){if(l[i]!==r[i]){console.log('line '+(i+1)+' A '+(l[i]??'').slice(0,600));console.log('line '+(i+1)+' B '+(r[i]??'').slice(0,600));}}};
+console.log('different responses '+digest(a)+' '+digest(b));
+show(a,b);
+const out=mkdtempSync(join(tmpdir(),'account-source-'));
+buildLearnerAccount(out,{enabled:true,registrationTest:true,version:v.version,releaseVersion:v.releaseVersion});
+const source=readFileSync(join(out,'account/index.html'),'utf8');
+console.log('source length '+source.length+' hash '+digest(source)+' expected '+v.learnerAccountSha256['index.html']);
+console.log('source vs delivered markers');
+for(const [name,s] of [['source',source],['delivered',a]]){console.log(name+' '+JSON.stringify(s.match(/.{0,100}(?:__cf_email__|email-decode|cdn-cgi|nonce=|challenge-platform|data-cfemail|beacon\.min\.js).{0,200}/gi)||[]));}
