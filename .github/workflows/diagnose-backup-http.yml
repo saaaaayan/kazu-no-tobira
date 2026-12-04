@@ -4,6 +4,8 @@ on:
     branches: [diagnostics/backup-http-20261204]
 permissions:
   contents: read
+  actions: read
+  deployments: read
 jobs:
   diagnose:
     runs-on: ubuntu-latest
@@ -16,5 +18,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Compare GitHub Pages origin using its public IP and verified custom-domain TLS
+      - name: Read existing production environment metadata only
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/diagnose-backup-http.mjs
