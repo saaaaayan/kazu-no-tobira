@@ -78,19 +78,33 @@ export function releaseClient(address) {
     // approved portrait and the legacy world maps as well in recovery snapshots.
     const extraAssets=[];
     if(version.approvedEulerHeroSha256!==undefined){
-      const known=[
-        ['assets/euler-math-title.4bf5b77b1ad424a39b890b41ef750674.png','1cc48410896328e54df0af7b3ab857cfa465d3894695c79b05269353d525eeef'],
-        ...(js.includes('kazu-title-portrait-20261203')?[['assets/kazu-title-portrait-20261203.1e524b9627c3568a787b567c04d2f364.webp','98b77117d5091f3f7db90f657452b4a3c41f79c985e81e9d71265901eef64085']]:[]),
-        ...(version.responsiveWorldMapSha256!==undefined?[
-          ['world-map-approved-20261122.png','5e91554bc4de79192d5a1b04994149e866c7c8e1b0f17963dc21f9cc88cddc2c'],
-          ['world-map-rich-20261123.png','7f2573fe2850e626012d6d36c65d665e1e9a820d9f8ed2762663418abdfe564c']
-        ]:[])
+      const approvedDesktop='1cc48410896328e54df0af7b3ab857cfa465d3894695c79b05269353d525eeef';
+      if(version.approvedEulerHeroSha256!==approvedDesktop)throw Error('Unapproved title illustration manifest');
+      const titleAssets=[
+        [/uri:"([^"]*\/euler-math-title\.[a-f0-9]{32}\.png)"/g,approvedDesktop],
+        ...(js.includes('kazu-title-portrait-20261203')?[[/uri:"([^"]*\/kazu-title-portrait-20261203\.[a-f0-9]{32}\.webp)"/g,'98b77117d5091f3f7db90f657452b4a3c41f79c985e81e9d71265901eef64085']]:[])
       ];
-      if(version.approvedEulerHeroSha256!==known[0][1])throw Error('Unapproved title illustration manifest');
-      for(const [file,hash] of known){
-        const data=Buffer.from(await (await get(file)).arrayBuffer());
+      for(const [pattern,hash] of titleAssets){
+        const uris=[...new Set([...js.matchAll(pattern)].map(m=>m[1]))];
+        if(uris.length!==1)throw Error('Missing or ambiguous approved title asset URI');
+        const uri=new URL(uris[0],base);
+        if(uri.origin!==base.origin||!uri.pathname.startsWith(base.pathname)||uri.search||uri.hash)throw Error('Title asset escaped the site base');
+        const raw=uri.pathname.slice(base.pathname.length);
+        const file=base.pathname==='/'?raw.replace(/^kazu-no-tobira\//,''):raw;
+        if(!/^assets\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9._-]+\.(?:png|webp)$/.test(file))throw Error('Unexpected title asset path');
+        const data=Buffer.from(await (await get(uris[0])).arrayBuffer());
         if(digest(data)!==hash)throw Error('Approved recovery asset differs: '+file);
         extraAssets.push({file,data});
+      }
+      if(version.responsiveWorldMapSha256!==undefined){
+        for(const [file,hash] of [
+          ['world-map-approved-20261122.png','5e91554bc4de79192d5a1b04994149e866c7c8e1b0f17963dc21f9cc88cddc2c'],
+          ['world-map-rich-20261123.png','7f2573fe2850e626012d6d36c65d665e1e9a820d9f8ed2762663418abdfe564c']
+        ]){
+          const data=Buffer.from(await (await get(file)).arrayBuffer());
+          if(digest(data)!==hash)throw Error('Approved recovery asset differs: '+file);
+          extraAssets.push({file,data});
+        }
       }
     }
     // Validate the original AVIF on previous releases, and the new exact PNG
