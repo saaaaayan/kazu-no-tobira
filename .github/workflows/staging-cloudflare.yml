@@ -9,7 +9,24 @@ concurrency:
   group: staging-cloudflare-pages
   cancel-in-progress: false
 jobs:
+  verify-deploy-runtime:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Validate deployment-only Node setup without pnpm installation
+        run: |
+          node --version
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const y=readFileSync(".github/workflows/pages.yml","utf8"); for(const name of ["deploy-prototype","verify-production"]){const job=y.split("  "+name+":\n")[1]?.split(/\n  [a-z][a-z-]+:\n/)[0];if(!job?.includes("package-manager-cache: false"))throw Error("Missing cache opt-out in "+name);}'
   staging:
+    needs: verify-deploy-runtime
     if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     timeout-minutes: 20
