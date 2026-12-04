@@ -40,3 +40,5 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
           accountId: '0d4d021296f42f2365405c4713f5de5c'
           command: pages deploy .expo/pages-staging --project-name=kazu-no-tobira-game-test --branch=staging --commit-hash=${{ github.sha }}
+
+# Initial authenticated staging deployment verification.
