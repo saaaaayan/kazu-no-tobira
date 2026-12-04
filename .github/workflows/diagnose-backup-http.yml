@@ -4,16 +4,27 @@ on:
     branches: [diagnostics/backup-http-20261204]
 permissions:
   contents: read
+  actions: read
 jobs:
   diagnose:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
-      - name: Trace the exact backup requests without redirect or credentials
+          package-manager-cache: false
+      - name: Inspect actual uploaded release artifacts without deploying
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for name in prototype-pages previous-prototype-pages; do
+            gh run download 47273940632 --repo saaaaayan/kazu-no-tobira --name "$name" --dir "$RUNNER_TEMP/$name"
+            echo "Artifact: $name"
+            tar -xOf "$RUNNER_TEMP/$name/artifact.tar" ./version.json | node --input-type=module -e 'let x="";for await(const s of process.stdin)x+=s;const v=JSON.parse(x);console.log(JSON.stringify({version:v.version,releaseVersion:v.releaseVersion,profile:v.profile}));'
+          done
+      - name: Inspect current public HTTP routing and cache headers
         run: node scripts/diagnose-backup-http.mjs

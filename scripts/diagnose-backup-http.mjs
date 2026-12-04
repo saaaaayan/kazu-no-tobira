@@ -1,19 +1,13 @@
-import {createHash} from 'node:crypto';
-import {readFileSync,mkdtempSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-import {buildLearnerAccount} from './build-learner-account.mjs';
-const site='https://game.kazu-no-tobira.com/';
-const digest=b=>createHash('sha256').update(b).digest('hex');
-const v=await (await fetch(site+'version.json',{redirect:'error'})).json();
-const a=await (await fetch(site+'account/?release=a',{redirect:'error'})).text();
-const b=await (await fetch(site+'account/?release=b',{redirect:'error'})).text();
-const show=(x,y)=>{const l=x.split('\n'),r=y.split('\n');console.log('line counts '+l.length+' '+r.length);for(let i=0;i<Math.max(l.length,r.length);i++){if(l[i]!==r[i]){console.log('line '+(i+1)+' A '+(l[i]??'').slice(0,600));console.log('line '+(i+1)+' B '+(r[i]??'').slice(0,600));}}};
-console.log('different responses '+digest(a)+' '+digest(b));
-show(a,b);
-const out=mkdtempSync(join(tmpdir(),'account-source-'));
-buildLearnerAccount(out,{enabled:true,registrationTest:true,version:v.version,releaseVersion:v.releaseVersion});
-const source=readFileSync(join(out,'account/index.html'),'utf8');
-console.log('source length '+source.length+' hash '+digest(source)+' expected '+v.learnerAccountSha256['index.html']);
-console.log('source vs delivered markers');
-for(const [name,s] of [['source',source],['delivered',a]]){console.log(name+' '+JSON.stringify(s.match(/.{0,100}(?:__cf_email__|email-decode|cdn-cgi|nonce=|challenge-platform|data-cfemail|beacon\.min\.js).{0,200}/gi)||[]));}
+import {resolveCname,resolve4} from 'node:dns/promises';
+const hosts=['game.kazu-no-tobira.com','saaaaayan.github.io'];
+for(const host of hosts)for(const [type,fn] of [['CNAME',resolveCname],['A',resolve4]])try{console.log(host+' '+type+' '+JSON.stringify(await fn(host)));}catch(e){console.log(host+' '+type+' '+e.code);}
+for(const site of ['https://game.kazu-no-tobira.com/','https://game.kazu-no-tobira.com/kazu-no-tobira/','https://saaaaayan.github.io/kazu-no-tobira/']){
+ for(const suffix of ['version.json','version.json?release='+crypto.randomUUID()]){
+  try{
+   const r=await fetch(site+suffix,{redirect:'manual',cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'},signal:AbortSignal.timeout(12000)});
+   const headers=Object.fromEntries(['server','location','age','cf-cache-status','cache-control','etag','last-modified','x-cache','via','content-type'].map(k=>[k,r.headers.get(k)]));
+   let version;try{const v=await r.json();version={sha:v.version,releaseVersion:v.releaseVersion,profile:v.profile};}catch{}
+   console.log(JSON.stringify({url:site+suffix.split('?')[0],cacheBust:suffix.includes('?'),status:r.status,headers,version}));
+  }catch(e){console.log(site+': '+e.message);}
+ }
+}
