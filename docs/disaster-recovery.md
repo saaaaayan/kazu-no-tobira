@@ -116,3 +116,5 @@ R2準備: Cloudflare管理画面でR2の利用状況と課金設定を確認し�
 ユーザー報告により staging environment に SUPABASE_TEST_DB_PASSWORD 登録。実値未取得。画面で確認したテスト専用Session pooler（aws-1-ap-northeast-1.pooler.supabase.com:5432、postgres.tigjrzwwnqzqmwduaubm、postgres）に固定した読み取り専用SQLの認証試験を追加。パスワード・SQLエラー詳細・個人情報は出力しない。TLS必須（本試験の require は暗号化を要求するがサーバー証明書の完全検証ではない。実バックアップ前に verify-full と信頼済みCAを検証する）。DB変更・実データ取得なし。接続試験結果は未確認。
 
 2026-12-05: 初回接続試験はパスワード認証失敗。ユーザーがテストDBのみパスワード再設定・Secrets更新。再試験 run 47428083189 job 145378262486 はSQL実行に成功したが複合検証条件が不成立。接続時のPGOPTIONSだけに依存せず、明示的なBEGIN READ ONLY / ROLLBACKで検証し、DB名・ロール・読取専用・authテーブル存在を個別の真偽値で報告するよう修正。原因の確定と修正後の合格は未確認。秘密値・データ行は出力せず、本番変更なし。
+
+2026-12-05: 修正版 staging run 47429738317 / job 145379559852 にてパスワード認証・DB名・ロール・明示的読み取り専用トランザクション・authテーブル存在がすべて合格。R2試験も合格。次の前提として、Supabase管理画面から公式CA証明書を取得し、staging環境Secret SUPABASE_TEST_DB_CA_CERT にPEM形式を登録する。verify-full（証明書とホスト名検証）で読み取り試験する。未設定は明示的にNOT CONFIGUREDと記録し、実データバックアップの稼働を許可しない。証明書検証と復号鍵の独立管理が完了するまでは実DB取得なし。CLI v3のリモート指定変更も考慮し、実装時に固定バージョンのヘルプと対象確認を行う。

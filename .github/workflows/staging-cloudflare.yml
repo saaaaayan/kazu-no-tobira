@@ -183,3 +183,34 @@ jobs:
           fi
           echo 'PASS: staging DB credentials and read-only query'
           echo '### Test DB read-only connection: PASS' >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify certificate and hostname before real backup
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_TEST_DB_PASSWORD }}
+          BACKUP_CA_CERT: ${{ secrets.SUPABASE_TEST_DB_CA_CERT }}
+          PGHOST: aws-1-ap-northeast-1.pooler.supabase.com
+          PGPORT: '5432'
+          PGDATABASE: postgres
+          PGUSER: postgres.tigjrzwwnqzqmwduaubm
+          PGSSLMODE: verify-full
+          PGCONNECT_TIMEOUT: '10'
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$BACKUP_CA_CERT" ]]; then
+            echo 'NOT VERIFIED: CA certificate not configured; real backup must remain disabled.'
+            echo '### DB certificate verification: NOT CONFIGURED' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          w="$(mktemp -d)"
+          trap 'rm -rf -- "$w"' EXIT
+          printf '%s\n' "$BACKUP_CA_CERT" > "$w/ca.pem"
+          unset BACKUP_CA_CERT
+          openssl x509 -in "$w/ca.pem" -noout >/dev/null 2>&1 || { echo 'Invalid CA certificate format'; exit 1; }
+          export PGSSLROOTCERT="$w/ca.pem"
+          if ! result="$(psql -X -w -v ON_ERROR_STOP=1 -Atq -c "BEGIN READ ONLY; SET LOCAL statement_timeout = '10s'; SELECT current_database() = 'postgres', current_user = 'postgres', current_setting('transaction_read_only') = 'on', to_regclass('auth.users') IS NOT NULL; ROLLBACK;" 2>"$w/error")"; then
+            echo 'Certificate-verified DB connection failed (details suppressed)'
+            exit 1
+          fi
+          [[ "$result" == 't|t|t|t' ]] || { echo 'Verified connection invariants failed'; exit 1; }
+          echo 'PASS: verified server certificate, hostname and read-only query'
+          echo '### DB certificate verification: PASS' >> "$GITHUB_STEP_SUMMARY"
