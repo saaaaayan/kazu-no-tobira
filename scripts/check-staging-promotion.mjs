@@ -11,10 +11,24 @@ if(process.env.CANDIDATE_BRANCH&&process.env.CANDIDATE_BRANCH!=='staging')throw 
 if(process.env.CANDIDATE_SHA&&process.env.CANDIDATE_SHA!==sha)throw Error('Staging candidate changed');
 const staged=await api('git/commits/'+sha);
 if(git('rev-parse','HEAD^{tree}')!==staged.tree.sha)throw Error('Production or PR merge tree differs from current staging tree. Sync and retest staging.');
-const runs=await api('actions/workflows/staging-cloudflare.yml/runs?head_sha='+sha+'&branch=staging&per_page=20');
+// PR verification can start alongside staging publication. Wait only in PR CI,
+// and only for this exact candidate; production remains strictly fail-closed.
+const deadline=Date.now()+(process.env.CANDIDATE_BRANCH==='staging'?12*60*1000:0);
 let verified=false;
-for(const run of runs.workflow_runs){if(run.head_sha!==sha||run.conclusion!=='success')continue;
- const jobs=await api('actions/runs/'+run.id+'/jobs');
- if(jobs.jobs.some(j=>j.conclusion==='success'&&j.steps.some(s=>s.name==='Publish verified output to the fixed staging Pages project'&&s.conclusion==='success'))){verified=true;break;}}
+do {
+ const current=await api('branches/staging');
+ if(current.commit.sha!==sha)throw Error('Staging candidate changed during promotion verification');
+ const runs=await api('actions/workflows/staging-cloudflare.yml/runs?head_sha='+sha+'&branch=staging&per_page=20');
+ for(const run of runs.workflow_runs){
+  if(run.head_sha!==sha||run.conclusion!=='success')continue;
+  const jobs=await api('actions/runs/'+run.id+'/jobs');
+  if(jobs.jobs.some(j=>j.conclusion==='success'&&j.steps.some(s=>s.name==='Publish verified output to the fixed staging Pages project'&&s.conclusion==='success'))){verified=true;break;}
+ }
+ if(verified)break;
+ if(Date.now()>=deadline)break;
+ console.log('Waiting for successful staging publication of '+sha);
+ await new Promise(resolve=>setTimeout(resolve,15000));
+} while(Date.now()<deadline);
 if(!verified)throw Error('Exact staging candidate has no successful staging publication');
+if((await api('branches/staging')).commit.sha!==sha)throw Error('Staging candidate changed before verification completed');
 console.log('Staging promotion tree and deployment verified: '+sha);
