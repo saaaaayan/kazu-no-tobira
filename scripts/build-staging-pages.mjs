@@ -45,7 +45,13 @@ function visit(dir){
 visit(root);
 // Add a visible, noninteractive environment strip outside the React root.
 // The separate CSS file also works with the account page's strict CSP.
-const banner='<div id="kazu-staging-banner" role="note">テスト環境 ／ TEST ENVIRONMENT</div>';
+const stagingCommit=execFileSync('git',['rev-parse','--short=8','HEAD'],{encoding:'utf8'}).trim();
+const stagingRun=process.env.GITHUB_RUN_NUMBER??'0';
+if(!/^[0-9a-f]{8,40}$/.test(stagingCommit)||!/^\d+$/.test(stagingRun))throw Error('Invalid staging build identifier');
+const baseRelease=JSON.parse(readFileSync(join(root,'version.json'),'utf8')).releaseVersion;
+if(!/^\d+\.\d+\.\d+$/.test(baseRelease))throw Error('Invalid staging release version');
+const stagingVersion=baseRelease+'-test.'+stagingRun+'+'+stagingCommit;
+const banner='<div id="kazu-staging-banner" role="note">テスト環境 ／ ver. '+stagingVersion+'</div>';
 const bannerCss='#kazu-staging-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 32px;min-height:32px;width:100%;background:#9a3412;color:#fff;font:700 14px/32px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}';
 writeFileSync(join(root,'staging-environment.css'),bannerCss);
 function addEnvironmentBanner(dir){
@@ -77,6 +83,7 @@ function refreshManifest(dir){
  const file=join(dir,'version.json'),manifest=JSON.parse(readFileSync(file,'utf8'));
  const scripts=readdirSync(join(dir,'_expo/static/js/web')).filter(n=>n.endsWith('.js'));
  if(scripts.length!==1||manifest.profile!=='ui-preview')throw Error('Unexpected game release manifest');
+ manifest.stagingVersion=stagingVersion;
  manifest.indexSha256=digest(join(dir,'index.html'));
  manifest.entrySha256=digest(join(dir,'_expo/static/js/web',scripts[0]));
  if(manifest.adminSha256)manifest.adminSha256=digest(join(dir,'admin/index.html'));
