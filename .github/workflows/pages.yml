@@ -50,13 +50,13 @@ jobs:
       previous: ${{ steps.snapshot.outputs.version }}
       site: ${{ steps.site.outputs.url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.25.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: pnpm
@@ -70,7 +70,7 @@ jobs:
       - run: pnpm test
       - run: node scripts/export-ui-preview.mjs .expo/pages-prototype --pages
       - run: node scripts/verify-production-output.mjs .expo/pages-prototype
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         id: pages
       - name: Select the configured site URL
         id: site
@@ -101,11 +101,11 @@ jobs:
           SITE: ${{ steps.site.outputs.url }}
         run: node scripts/snapshot-pages-prototype.mjs "$SITE" .expo/pages-prototype-previous
       - run: touch .expo/pages-prototype/.nojekyll
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           name: prototype-pages
           path: .expo/pages-prototype
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: steps.snapshot.outputs.version != ''
         with:
           name: previous-prototype-pages
@@ -124,13 +124,13 @@ jobs:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: publish
         with:
           artifact_name: prototype-pages
@@ -146,7 +146,7 @@ jobs:
             sleep 5
           done
           exit 1
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         if: steps.verify.outcome == 'failure' && needs.build-prototype.outputs.previous != ''
         with:
           artifact_name: previous-prototype-pages
@@ -181,11 +181,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.25.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: pnpm
@@ -225,11 +225,11 @@ jobs:
           node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import {contentDigest} from "./scripts/ui-preview-isolation.mjs";import {RELEASE_VERSION} from "./src/releaseVersion.ts";writeFileSync(".expo/pages-release/version.json",JSON.stringify({version:process.env.GITHUB_SHA,releaseVersion:RELEASE_VERSION,profile:"production",adminSha256:contentDigest(readFileSync(".expo/pages-release/admin/index.html"))})+"\n");'
       - run: node scripts/verify-production-output.mjs .expo/pages-release
       - run: touch .expo/pages-release/.nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: .expo/pages-release
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deployment
 
   verify-production:
@@ -239,10 +239,10 @@ jobs:
       contents: read
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - name: Confirm the public site is serving the deployed commit
