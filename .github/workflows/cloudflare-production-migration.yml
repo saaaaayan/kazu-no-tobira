@@ -67,3 +67,5 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/kazu-production-deploy"
           ./node_modules/.bin/wrangler pages deploy "$GITHUB_WORKSPACE/.expo/pages-production-migration" --project-name=kazu-no-tobira-game --branch=main --commit-hash="$BASELINE"
+
+# Migration destination and deployment credentials configured.
