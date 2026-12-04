@@ -33,12 +33,14 @@ jobs:
       - name: Report verification-only mode
         if: vars.STAGING_PAGES_DEPLOY_ENABLED != 'true'
         run: echo 'Build passed; publication is disabled until staging deployment credentials and settings are approved.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Install pinned deployment CLI outside the game workspace
+        if: vars.STAGING_PAGES_DEPLOY_ENABLED == 'true'
+        run: npm install --prefix "$RUNNER_TEMP/kazu-staging-deploy" --no-audit --no-fund --save-exact wrangler@4.171.0
       - name: Publish verified output to the fixed staging Pages project
         if: vars.STAGING_PAGES_DEPLOY_ENABLED == 'true'
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
-          accountId: '0d4d021296f42f2365405c4713f5de5c'
-          command: pages deploy .expo/pages-staging --project-name=kazu-no-tobira-game-test --branch=staging --commit-hash=${{ github.sha }}
-
-# Initial authenticated staging deployment verification.
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0d4d021296f42f2365405c4713f5de5c'
+        run: |
+          cd "$RUNNER_TEMP/kazu-staging-deploy"
+          ./node_modules/.bin/wrangler pages deploy "$GITHUB_WORKSPACE/.expo/pages-staging" --project-name=kazu-no-tobira-game-test --branch=staging --commit-hash="$GITHUB_SHA"
