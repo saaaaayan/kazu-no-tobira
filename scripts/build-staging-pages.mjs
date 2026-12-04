@@ -2,7 +2,7 @@
 // The production sources, art and question banks remain unchanged.
 // Only public environment coordinates in generated text artifacts are replaced.
 import {execFileSync} from 'node:child_process';
-import {readFileSync,writeFileSync,readdirSync,lstatSync,existsSync,rmSync} from 'node:fs';
+import {readFileSync,writeFileSync,readdirSync,lstatSync,existsSync,rmSync,cpSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 const root=resolve('.expo/pages-staging');
@@ -19,6 +19,12 @@ node('scripts/export-ui-preview.mjs',root,'--pages');
 // Verify the production-ready artifact before applying staging-only settings.
 const productionManifest=verifyProduction(root);
 const originalInventory=immutableInventory(root);
+if(process.env.REHEARSE_PRODUCTION_RELEASE==='true'){
+ const rehearsal=resolve('.expo/pages-production-rehearsal');
+ if(existsSync(rehearsal))throw Error('Production rehearsal directory must be empty');
+ cpSync(root,rehearsal,{recursive:true,errorOnExist:true,force:false});
+ verifyProduction(rehearsal);
+}
 function visit(dir){
  for(const name of readdirSync(dir)){
   const path=join(dir,name),stat=lstatSync(path);

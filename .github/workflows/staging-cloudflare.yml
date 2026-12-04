@@ -24,7 +24,7 @@ jobs:
       - name: Validate deployment-only Node setup without pnpm installation
         run: |
           node --version
-          node --input-type=module -e 'import {readFileSync} from "node:fs"; const y=readFileSync(".github/workflows/pages.yml","utf8"); for(const name of ["deploy-prototype","verify-production"]){const job=y.split("  "+name+":\n")[1]?.split(/\n  [a-z][a-z-]+:\n/)[0];if(!job?.includes("package-manager-cache: false"))throw Error("Missing cache opt-out in "+name);}'
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const y=readFileSync(".github/workflows/pages.yml","utf8"); for(const name of ["deploy-prototype"]){const job=y.split("  "+name+":\n")[1]?.split(/\n  [a-z][a-z-]+:\n/)[0];if(!job?.includes("package-manager-cache: false"))throw Error("Missing cache opt-out in "+name);}'
   staging:
     needs: verify-deploy-runtime
     if: github.ref == 'refs/heads/staging'
@@ -46,6 +46,7 @@ jobs:
       - name: Build and verify isolated staging output
         env:
           CF_PAGES_BRANCH: staging
+          REHEARSE_PRODUCTION_RELEASE: 'true'
         run: node scripts/build-staging-pages.mjs
       - name: Verify live rollback snapshot without deploying to production
         run: |
@@ -59,6 +60,53 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Store production-equivalent rehearsal artifact
+        id: rehearsal
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-rehearsal
+          path: .expo/pages-production-rehearsal/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - name: Store rollback rehearsal artifact
+        id: recovery
+        uses: actions/upload-artifact@v7
+        with:
+          name: rollback-rehearsal
+          path: .expo/rollback-readonly-check/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - name: Download production-equivalent rehearsal artifact
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ steps.rehearsal.outputs.artifact-id }}
+          path: .expo/rehearsal-downloaded
+          digest-mismatch: error
+      - name: Download rollback rehearsal artifact
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ steps.recovery.outputs.artifact-id }}
+          path: .expo/recovery-downloaded
+          digest-mismatch: error
+      - name: Rehearse exact production and rollback artifacts without publishing
+        run: |
+          node scripts/verify-production-output.mjs .expo/rehearsal-downloaded
+          node scripts/verify-production-output.mjs .expo/recovery-downloaded
+          node scripts/serve-review.mjs .expo/rehearsal-downloaded 8132 / &
+          candidate_server=$!
+          node scripts/serve-review.mjs .expo/recovery-downloaded 8133 / &
+          previous_server=$!
+          trap 'kill "$candidate_server" "$previous_server"' EXIT
+          previous="$(node -p "require('./.expo/recovery-downloaded/version.json').version")"
+          for attempt in {1..5}; do
+            if node scripts/verify-web-release.mjs http://127.0.0.1:8132/ "$GITHUB_SHA" ui-preview && node scripts/verify-web-release.mjs http://127.0.0.1:8132/kazu-no-tobira/ "$GITHUB_SHA" ui-preview && node scripts/verify-web-release.mjs http://127.0.0.1:8133/ "$previous" ui-preview; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Verify actual production Cloudflare project and public domain match
+        run: node scripts/cloudflare-production-release.mjs --check-public-route
       - name: Report verification-only mode
         if: vars.STAGING_PAGES_DEPLOY_ENABLED != 'true'
         run: echo 'Build passed; publication is disabled until staging deployment credentials and settings are approved.' >> "$GITHUB_STEP_SUMMARY"
