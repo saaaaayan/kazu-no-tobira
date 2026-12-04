@@ -6,6 +6,29 @@ import { createHash } from 'node:crypto';
 const fullSha=/^[a-f0-9]{40}$/;
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 
+// Cloudflare Email Address Obfuscation rewrites this public support link on
+// every request. Accept only this exact reversible transform and only when the
+// reconstructed bytes match the published source digest. No other HTML changes
+// (including unexpected scripts, markup or addresses) are accepted.
+export function verifyAccountHtml(bytes,expectedHash,label='Learner account asset differs: index.html'){
+ if(digest(bytes)===expectedHash)return bytes;
+ const address='support@kazu-no-tobira.com';
+ const html=bytes.toString('utf8');
+ const pattern=/<a href="\/cdn-cgi\/l\/email-protection#([a-f0-9]+)"><span class="__cf_email__" data-cfemail="([a-f0-9]+)">\[email&#160;protected\]<\/span><\/a>/g;
+ const links=[...html.matchAll(pattern)];
+ const script=/<script data-cfasync="false" src="\/cdn-cgi\/scripts\/[a-f0-9]{8}\/cloudflare-static\/email-decode\.min\.js"><\/script>(?=<\/body>)/g;
+ const scripts=[...html.matchAll(script)];
+ const decode=hex=>{
+  if(hex.length!==2*(address.length+1)||!/^[a-f0-9]+$/.test(hex))return null;
+  const b=Buffer.from(hex,'hex');
+  return Buffer.from(b.subarray(1).map(x=>x^b[0])).toString('utf8');
+ };
+ if(links.length!==1||scripts.length!==1||decode(links[0][1])!==address||decode(links[0][2])!==address)throw Error(label);
+ const original=Buffer.from(html.replace(pattern,'<a href="mailto:'+address+'">'+address+'</a>').replace(script,''));
+ if(digest(original)!==expectedHash)throw Error(label);
+ return original;
+}
+
 export function verifyLearnerAccountMode(account,mode){
   if(!account.includes('no-referrer')||!account.includes("form-action 'none'")||!account.includes('id="login-form"'))throw new Error('Learner account security or login form missing.');
   if(mode==='free-registration-test'){
@@ -210,7 +233,8 @@ export function releaseClient(address) {
       if(Object.keys(hashes).length!==names.length)throw new Error('Incomplete learner account manifest.');
       for(const file of names){
         if(!/^[a-f0-9]{64}$/.test(hashes[file]??''))throw new Error('Invalid learner account hash.');
-        const data=Buffer.from(await (await get(file==='index.html'?'account/':'account/'+file)).arrayBuffer());
+        const received=Buffer.from(await (await get(file==='index.html'?'account/':'account/'+file)).arrayBuffer());
+        const data=file==='index.html'?verifyAccountHtml(received,hashes[file]):received;
         if(digest(data)!==hashes[file])throw new Error('Learner account asset differs: '+file);
         learnerAccountFiles.push({file,data});
       }
@@ -221,8 +245,7 @@ export function releaseClient(address) {
         // Verify the exact URLs opened by the actual title popup, not just
         // cache-busted copies of the root account page.
         for(const query of ['?modal=1','?modal=1&register=1']){
-          const data=Buffer.from(await (await get(prefix+query,false)).arrayBuffer());
-          if(digest(data)!==hashes['index.html'])throw new Error('Account popup HTML differs: '+query);
+          const data=verifyAccountHtml(Buffer.from(await (await get(prefix+query,false)).arrayBuffer()),hashes['index.html'],'Account popup HTML differs: '+query);
           verifyLearnerAccountMode(data.toString('utf8'),version.learnerAccountMode);
         }
         for(const file of ['account.css','screen.mjs','client.mjs']){

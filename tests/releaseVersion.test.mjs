@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { contentDigest } from '../scripts/ui-preview-isolation.mjs';
-import { releaseClient } from '../scripts/verify-web-release.mjs';
+import { releaseClient,verifyAccountHtml } from '../scripts/verify-web-release.mjs';
 
 test('Pages version check rejects mixed, stale and out-of-base assets',async()=>{
   const sha='a'.repeat(40);
@@ -101,4 +101,18 @@ test('Pages canonical directory routes preserve account query and reject every u
   redirectReview=true;
   await assert.rejects(site.verify(sha,'ui-preview'),/Fetch failed for \/art-review\//);
  }finally{server.close();}
+});
+
+test('only exact Cloudflare public support-link obfuscation may be reconstructed for rollback',()=>{
+ const address='support@kazu-no-tobira.com';
+ const anchor='<a href="mailto:'+address+'">'+address+'</a>';
+ const original=Buffer.from('<html><body><footer>'+anchor+'</footer></body></html>');
+ const expected=contentDigest(original);
+ const encode=(s,key)=>Buffer.from([key,...Buffer.from(s).map(x=>x^key)]).toString('hex');
+ const transformed=(a,b=address)=>Buffer.from(original.toString().replace(anchor,'<a href="/cdn-cgi/l/email-protection#'+encode(address,a)+'"><span class="__cf_email__" data-cfemail="'+encode(b,a^15)+'">[email&#160;protected]</span></a>').replace('</body>','<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script></body>'));
+ assert.deepEqual(verifyAccountHtml(original,expected),original);
+ for(const key of [17,96,201])assert.deepEqual(verifyAccountHtml(transformed(key),expected),original);
+ assert.throws(()=>verifyAccountHtml(transformed(17,'attacker@example.com'),expected),/differs/);
+ assert.throws(()=>verifyAccountHtml(Buffer.from(transformed(17).toString().replace('<footer>','<footer><script>bad()</script>')),expected),/differs/);
+ assert.throws(()=>verifyAccountHtml(transformed(17),'0'.repeat(64)),/differs/);
 });
