@@ -9,6 +9,7 @@ const root=resolve('.expo/pages-staging');
 if(process.env.CF_PAGES_BRANCH!=='staging')throw Error('Staging deployment only.');
 if(!/^24\./.test(process.versions.node))throw Error('Use Node 24 for the existing production build.');
 import {stagingText as rewrite,verifyProduction,immutableInventory} from './release-environment.mjs';
+import {stagingBannerScript,stagingBannerAssets} from './staging-banner.mjs';
 
 const node=(script,...args)=>execFileSync(process.execPath,[script,...args],{stdio:'inherit'});
 node('scripts/verify-approved-baseline.mjs');
@@ -48,8 +49,11 @@ const baseRelease=JSON.parse(readFileSync(join(root,'version.json'),'utf8')).rel
 if(!/^\d+\.\d+\.\d+$/.test(baseRelease))throw Error('Invalid staging release version');
 const stagingVersion=baseRelease;
 const banner='<div id="kazu-staging-banner" role="note">テスト環境 ／ ver. '+stagingVersion+'</div>';
+// Only the top-level browsing context owns the environment strip.
 const bannerCss='#kazu-staging-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 32px;min-height:32px;width:100%;background:#9a3412;color:#fff;font:700 14px/32px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}';
 writeFileSync(join(root,'staging-environment.css'),bannerCss);
+writeFileSync(join(root,'staging-environment.js'),stagingBannerScript);
+const bannerAssets=stagingBannerAssets(stagingCommit);
 function addEnvironmentBanner(dir){
  for(const name of readdirSync(dir)){
   const path=join(dir,name),stat=lstatSync(path);
@@ -63,11 +67,11 @@ function addEnvironmentBanner(dir){
    html=html.replace(/<html\b[^>]*>/i,tag=>tag+'<head>').replace(/<main\b/i,'</head><body><main').replace(/<\/html>/i,'</body></html>');
   }
   if(!/<\/head>/i.test(html)||!/<body(?:\s[^>]*)?>/i.test(html))throw Error('Missing page shell for staging marker: '+path);
-  html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/staging-environment.css"></head>');
+  html=html.replace(/<\/head>/i,bannerAssets.link+'</head>');
   const gamePage=path===join(root,'index.html')||path===join(root,'kazu-no-tobira/index.html');
   html=html.replace(/<body(?:\s[^>]*)?>/i,tag=>{
    if(gamePage)tag=/\bclass\s*=\s*["']/i.test(tag)?tag.replace(/\bclass\s*=\s*(["'])/i,(_match,quote)=>'class='+quote+'kazu-staging-game '):tag.replace(/>$/,' class="kazu-staging-game">');
-   return tag+banner;
+   return tag+banner+bannerAssets.script;
   });
   if(gamePage&&!html.includes('kazu-staging-game'))throw Error('Unexpected game body markup');
   writeFileSync(path,html);

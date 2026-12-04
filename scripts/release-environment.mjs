@@ -29,7 +29,7 @@ export function immutableInventory(root){
  return Object.fromEntries(walk(root).filter(p=>!textFile(p)||p.includes('/question-banks/')).map(p=>[relative(root,p),createHash('sha256').update(readFileSync(p)).digest('hex')]));
 }
 export function verifyProduction(root){
- const forbidden=[...new Set(coordinates.map(x=>x[1])),'kazu-staging-banner','staging-environment.css','kazu-no-tobira-game-test'];
+ const forbidden=[...new Set(coordinates.map(x=>x[1])),'kazu-staging-banner','staging-environment.css','staging-environment.js','kazu-no-tobira-game-test'];
  const paths=walk(root);
  const errors=[];
  for(const p of paths){const name=relative(root,p);
