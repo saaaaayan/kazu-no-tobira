@@ -1,3 +1,6 @@
+## 2026-12-04 配信先の確定（最優先）
+本番ゲームは Cloudflare Pages `kazu-no-tobira-game` の main、https://game.kazu-no-tobira.com/ に公開する。テストは `kazu-no-tobira-game-test` の staging。旧 GitHub Pages への公開および旧移行専用ブランチの再実行は禁止。既存の二段階承認と staging の完全ツリー一致検査、旧版復旧、公開後の完全検証を維持する。
+
 # 数のトビラの開発・公開ルール
 
 # 2026-12-04 最優先：テストから本番へ昇格する運用
