@@ -4,12 +4,11 @@ on:
     branches: [diagnostics/backup-http-20261204]
 permissions:
   contents: read
-  actions: read
-  deployments: read
 jobs:
   diagnose:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment: production-cloudflare-migration
     steps:
       - uses: actions/checkout@v5
         with:
@@ -18,7 +17,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Read existing production environment metadata only
+      - name: Read existing Cloudflare production project metadata only
         env:
-          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_API_TOKEN }}
+          PRODUCTION_CLOUDFLARE_MIGRATION_ENABLED: ${{ vars.PRODUCTION_CLOUDFLARE_MIGRATION_ENABLED }}
         run: node scripts/diagnose-backup-http.mjs
