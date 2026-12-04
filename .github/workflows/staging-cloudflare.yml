@@ -161,14 +161,16 @@ jobs:
           PGUSER: postgres.tigjrzwwnqzqmwduaubm
           PGSSLMODE: require
           PGCONNECT_TIMEOUT: '10'
-          PGOPTIONS: '-c default_transaction_read_only=on -c statement_timeout=10000'
         run: |
           set -euo pipefail
           [[ -n "$PGPASSWORD" ]] || { echo 'Test DB password missing'; exit 1; }
           tmp="$(mktemp)"
           trap 'rm -f "$tmp"' EXIT
-          if result="$(psql -X -w -v ON_ERROR_STOP=1 -Atq -c "SELECT current_database() = 'postgres' AND current_user = 'postgres' AND current_setting('transaction_read_only') = 'on' AND to_regclass('auth.users') IS NOT NULL;" 2>"$tmp")"; then
-            [[ "$result" == t ]] || { echo 'Unexpected database or read-only status'; exit 1; }
+          if result="$(psql -X -w -v ON_ERROR_STOP=1 -Atq -c "BEGIN READ ONLY; SET LOCAL statement_timeout = '10s'; SELECT current_database() = 'postgres', current_user = 'postgres', current_setting('transaction_read_only') = 'on', to_regclass('auth.users') IS NOT NULL; ROLLBACK;" 2>"$tmp")"; then
+            [[ "$result" =~ ^[tf]\|[tf]\|[tf]\|[tf]$ ]] || { echo 'Unexpected probe output (details suppressed)'; exit 1; }
+            IFS='|' read -r database role readonly auth_table <<< "$result"
+            printf 'Database match: %s\nRole match: %s\nRead-only transaction: %s\nAuth table present: %s\n' "$database" "$role" "$readonly" "$auth_table"
+            [[ "$result" == 't|t|t|t' ]] || { echo 'Test DB invariant failed'; exit 1; }
           else
             if grep -qi 'password authentication failed' "$tmp"; then
               echo 'Test DB password authentication failed'

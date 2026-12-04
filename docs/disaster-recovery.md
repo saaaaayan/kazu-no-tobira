@@ -114,3 +114,5 @@ R2準備: Cloudflare管理画面でR2の利用状況と課金設定を確認し�
 
 ## 2026-12-05 テストDB接続設定
 ユーザー報告により staging environment に SUPABASE_TEST_DB_PASSWORD 登録。実値未取得。画面で確認したテスト専用Session pooler（aws-1-ap-northeast-1.pooler.supabase.com:5432、postgres.tigjrzwwnqzqmwduaubm、postgres）に固定した読み取り専用SQLの認証試験を追加。パスワード・SQLエラー詳細・個人情報は出力しない。TLS必須（本試験の require は暗号化を要求するがサーバー証明書の完全検証ではない。実バックアップ前に verify-full と信頼済みCAを検証する）。DB変更・実データ取得なし。接続試験結果は未確認。
+
+2026-12-05: 初回接続試験はパスワード認証失敗。ユーザーがテストDBのみパスワード再設定・Secrets更新。再試験 run 47428083189 job 145378262486 はSQL実行に成功したが複合検証条件が不成立。接続時のPGOPTIONSだけに依存せず、明示的なBEGIN READ ONLY / ROLLBACKで検証し、DB名・ロール・読取専用・authテーブル存在を個別の真偽値で報告するよう修正。原因の確定と修正後の合格は未確認。秘密値・データ行は出力せず、本番変更なし。
