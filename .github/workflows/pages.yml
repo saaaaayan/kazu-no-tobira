@@ -45,6 +45,7 @@ jobs:
     permissions:
       contents: read
       pages: read
+      actions: read
     outputs:
       previous: ${{ steps.snapshot.outputs.version }}
       site: ${{ steps.site.outputs.url }}
@@ -59,11 +60,16 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+      - name: Confirm published staging tree and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-staging-promotion.mjs
       - run: node scripts/verify-approved-baseline.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
       - run: node scripts/export-ui-preview.mjs .expo/pages-prototype --pages
+      - run: node scripts/verify-production-output.mjs .expo/pages-prototype
       - uses: actions/configure-pages@v5
         id: pages
       - name: Select the configured site URL
@@ -170,6 +176,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      actions: read
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -182,6 +189,11 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+      - name: Confirm published staging tree and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROMOTION_PROFILE: production
+        run: node scripts/check-staging-promotion.mjs
       - run: node scripts/verify-approved-baseline.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
@@ -211,6 +223,7 @@ jobs:
       - name: Publish the version manifest for update checks
         run: |
           node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import {contentDigest} from "./scripts/ui-preview-isolation.mjs";import {RELEASE_VERSION} from "./src/releaseVersion.ts";writeFileSync(".expo/pages-release/version.json",JSON.stringify({version:process.env.GITHUB_SHA,releaseVersion:RELEASE_VERSION,profile:"production",adminSha256:contentDigest(readFileSync(".expo/pages-release/admin/index.html"))})+"\n");'
+      - run: node scripts/verify-production-output.mjs .expo/pages-release
       - run: touch .expo/pages-release/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

@@ -291,7 +291,7 @@ function closePreparationGame(restoreLayout=true){
   }
 }
 async function openPreparationGame(form){
-  const response=await fetch('/version.json?preparation_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'omit',redirect:'error'});
+  const response=await fetch('/version.json?preparation_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'same-origin',redirect:'error'});
   if(!response.ok)throw new Error('ゲームの最新版を確認できませんでした。');
   const manifest=await response.json();
   if(typeof manifest.version!=='string'||!/^[0-9a-f]{40}$/.test(manifest.version))throw new Error('ゲームの最新版を確認できませんでした。');
@@ -476,7 +476,7 @@ async function launchPlayer(player,pin){
       // link. Allow the new tab to open as a normal independent page.
       // No top-level navigation, forms, or extra account permissions.
       frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-      const response=await fetch('/version.json?learner_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'omit',redirect:'error'});
+      const response=await fetch('/version.json?learner_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'same-origin',redirect:'error'});
       if(!response.ok)throw new Error('ゲームの最新版を確認できませんでした。');
       const manifest=await response.json();
       if(typeof manifest.version!=='string'||!/^[a-f0-9]{40}$/.test(manifest.version))throw new Error('ゲームの最新版を確認できませんでした。');

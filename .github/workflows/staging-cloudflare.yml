@@ -1,0 +1,46 @@
+name: Verify and publish staging to Cloudflare Pages
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: staging-cloudflare-pages
+  cancel-in-progress: false
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build and verify isolated staging output
+        env:
+          CF_PAGES_BRANCH: staging
+        run: node scripts/build-staging-pages.mjs
+      - name: Report verification-only mode
+        if: vars.STAGING_PAGES_DEPLOY_ENABLED != 'true'
+        run: echo 'Build passed; publication is disabled until staging deployment credentials and settings are approved.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Install pinned deployment CLI outside the game workspace
+        if: vars.STAGING_PAGES_DEPLOY_ENABLED == 'true'
+        run: npm install --prefix "$RUNNER_TEMP/kazu-staging-deploy" --no-audit --no-fund --save-exact wrangler@4.171.0
+      - name: Publish verified output to the fixed staging Pages project
+        if: vars.STAGING_PAGES_DEPLOY_ENABLED == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0d4d021296f42f2365405c4713f5de5c'
+        run: |
+          cd "$RUNNER_TEMP/kazu-staging-deploy"
+          ./node_modules/.bin/wrangler pages deploy "$GITHUB_WORKSPACE/.expo/pages-staging" --project-name=kazu-no-tobira-game-test --branch=staging --commit-hash="$GITHUB_SHA"

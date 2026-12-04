@@ -9,7 +9,7 @@ export function openLearnerAccountDialog(register=false,onTitleAccount?:(nicknam
   const origin=window.location.origin;
   // Always resolve the current deployment, even when this title tab predates it.
   const freshEntry=async()=>{
-    const response=await fetch('/version.json?account_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'omit',redirect:'error'});
+    const response=await fetch('/version.json?account_refresh='+crypto.randomUUID(),{cache:'no-store',credentials:'same-origin',redirect:'error'});
     if(!response.ok)throw new Error('Version unavailable');
     const manifest=await response.json();
     const release=manifest.version;

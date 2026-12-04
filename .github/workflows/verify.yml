@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -30,11 +31,19 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+      - name: Verify staging promotion candidate
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          CANDIDATE_BRANCH: ${{ github.head_ref }}
+        run: node scripts/check-staging-promotion.mjs
       - run: node scripts/verify-approved-baseline.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build:web
       - run: node scripts/export-ui-preview.mjs .expo/pages-prototype --pages
+      - run: node scripts/verify-production-output.mjs .expo/pages-prototype
 
       - run: node scripts/verify-online-review.mjs
