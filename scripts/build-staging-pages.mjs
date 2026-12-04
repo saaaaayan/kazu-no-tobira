@@ -48,7 +48,9 @@ const baseRelease=JSON.parse(readFileSync(join(root,'version.json'),'utf8')).rel
 if(!/^\d+\.\d+\.\d+$/.test(baseRelease))throw Error('Invalid staging release version');
 const stagingVersion=baseRelease;
 const banner='<div id="kazu-staging-banner" role="note">テスト環境 ／ ver. '+stagingVersion+'</div>';
-const bannerCss='#kazu-staging-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 32px;min-height:32px;width:100%;background:#9a3412;color:#fff;font:700 14px/32px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}';
+// The account shell and the embedded game each have a marker. When a game frame
+// is visible, use its marker alone; keep the shell marker during sign-in/loading.
+const bannerCss='#kazu-staging-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 32px;min-height:32px;width:100%;background:#9a3412;color:#fff;font:700 14px/32px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}body.in-adventure:not(.preparation-active):has(#adventure-frame iframe:not([hidden]))>#kazu-staging-banner,body.preparation-active:has(#preparation-game-frame iframe:not([hidden]))>#kazu-staging-banner{display:none}';
 writeFileSync(join(root,'staging-environment.css'),bannerCss);
 function addEnvironmentBanner(dir){
  for(const name of readdirSync(dir)){
