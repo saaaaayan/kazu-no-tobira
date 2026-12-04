@@ -1,0 +1,19 @@
+name: Read-only backup HTTP diagnosis
+on:
+  push:
+    branches: [diagnostics/backup-http-20261204]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Trace the exact backup requests without redirect or credentials
+        run: node scripts/diagnose-backup-http.mjs
