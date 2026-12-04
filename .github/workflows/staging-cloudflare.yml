@@ -12,7 +12,7 @@ jobs:
   verify-deploy-runtime:
     if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
         with:
@@ -25,6 +25,9 @@ jobs:
         run: |
           node --version
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const y=readFileSync(".github/workflows/pages.yml","utf8"); for(const name of ["deploy-prototype"]){const job=y.split("  "+name+":\n")[1]?.split(/\n  [a-z][a-z-]+:\n/)[0];if(!job?.includes("package-manager-cache: false"))throw Error("Missing cache opt-out in "+name);}'
+      - name: Rehearse encrypted synthetic database backup and restore
+        timeout-minutes: 4
+        run: bash scripts/rehearse-db-recovery.sh
   staging:
     needs: verify-deploy-runtime
     if: github.ref == 'refs/heads/staging'
