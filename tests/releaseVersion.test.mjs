@@ -71,3 +71,34 @@ test('public SemVer has unlimited numeric components and stays aligned with pack
   const notice=readFileSync(new URL('../src/components/VersionNotice.web.tsx',import.meta.url),'utf8');
   assert.ok(notice.includes('バージョン {RELEASE_VERSION}'));
 });
+
+test('Pages canonical directory routes preserve account query and reject every unexpected redirect',async()=>{
+ const sha='a'.repeat(40),entry='/_expo/static/js/web/index-sample.js';
+ const bundle='kazu-sample-only-preview /kazu-no-tobira/admin '+sha+' 0.9.0';
+ const index='<title>数のトビラ</title><script src="'+entry+'"></script>';
+ const review='<main>art</main>';
+ const account='<meta name="referrer" content="no-referrer"><meta content="form-action \'none\'"><form id="login-form"></form><p>開発中・無料アカウント登録テスト</p><div data-screen="signup" id="signup-form"></div><p>ver. 0.9.0</p>';
+ const accountAssets={'index.html':account,'account.css':'body{}','screen.mjs':'// screen','client.mjs':'// client'};
+ const version={version:sha,releaseVersion:'0.9.0',profile:'ui-preview',indexSha256:contentDigest(index),entrySha256:contentDigest(bundle),wildlifeReviewSha256:contentDigest(review),learnerAccountMode:'free-registration-test',learnerAccountVersioned:true,learnerAccountSha256:Object.fromEntries(Object.entries(accountAssets).map(([k,x])=>[k,contentDigest(x)]))};
+ const queries=[];let redirectReview=false;
+ const server=createServer((request,response)=>{
+  const url=new URL(request.url,'http://127.0.0.1'),p=url.pathname;
+  if(p.endsWith('/index.html')){response.writeHead(308,{Location:p.slice(0,-'index.html'.length)+url.search}).end();return;}
+  if(p==='/version.json')return response.end(JSON.stringify(version));
+  if(p==='/')return response.end(index);
+  if(p===entry)return response.end(bundle);
+  if(p==='/art-review/'){if(redirectReview)return response.writeHead(308,{Location:'https://example.invalid/'}).end();return response.end(review);}
+  if(p==='/account/'||p==='/account/'+sha+'/'){if(p.includes(sha))queries.push(url.search);return response.end(account);}
+  if(p.startsWith('/account/')){const name=p.split('/').pop();if(name in accountAssets)return response.end(accountAssets[name]);}
+  response.writeHead(404).end();
+ });
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ try{
+  const site=releaseClient('http://127.0.0.1:'+server.address().port+'/');
+  const result=await site.verify(sha,'ui-preview','0.9.0');
+  assert.equal(result.artReview.toString(),review);
+  assert.deepEqual(queries,['?modal=1','?modal=1&register=1']);
+  redirectReview=true;
+  await assert.rejects(site.verify(sha,'ui-preview'),/Fetch failed for \/art-review\//);
+ }finally{server.close();}
+});
