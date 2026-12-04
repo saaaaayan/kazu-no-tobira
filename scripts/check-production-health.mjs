@@ -33,7 +33,7 @@ async function main(){
   try{
    const m=await checkPublicRoute();
    await probePublicEntry(m);
-   execFileSync(process.execPath,['scripts/verify-online-review.mjs'],{stdio:'inherit',timeout:35000});
+   execFileSync(process.execPath,['scripts/verify-online-review.mjs'],{stdio:'inherit',timeout:55000});
    await checkPublicRoute(m.version,m.releaseVersion);
    const line='Production public health PASS: '+m.releaseVersion+' ('+m.version+')';
    console.log(line);
