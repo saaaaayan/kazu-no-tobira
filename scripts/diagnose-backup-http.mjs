@@ -1,12 +1,7 @@
-import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-const host='game.kazu-no-tobira.com';
-const probe='release-diagnostic-'+crypto.randomUUID();
-for(const direct of [false,true]){
- for(const path of ['/version.json','/','/art-review/index.html','/account/index.html','/'+probe+'.json']){
-  try{const args=['--silent','--show-error','--max-time','12','-H','Cache-Control: no-cache','-H','Accept-Encoding: identity','-D','-'];if(direct)args.push('--resolve',host+':443:185.199.108.153');
-  const out=execFileSync('curl',[...args,'https://'+host+path+'?release='+crypto.randomUUID()],{encoding:'buffer',maxBuffer:1024*1024});const sep=out.indexOf('\r\n\r\n');if(sep<0)throw Error('Missing HTTP headers');
-  const headers=out.subarray(0,sep).toString().split('\r\n').filter(x=>/^(HTTP|server:|location:|age:|cache-control:|etag:|x-cache:|via:|cf-cache-status:|content-type:|content-length:|last-modified:)/i.test(x));const body=out.subarray(sep+4);console.log(JSON.stringify({route:direct?'GitHub Pages direct':'public Cloudflare',path,headers,size:body.length,sha256:createHash('sha256').update(body).digest('hex'),md5:createHash('md5').update(body).digest('hex')}));
-  }catch(e){console.log(path+' '+String(e.message).slice(0,300));}
+for(const site of ['https://game.kazu-no-tobira.com/','https://kazu-no-tobira-game.pages.dev/']){
+ for(const path of ['version.json','']){
+  try{const r=await fetch(site+path+'?release='+crypto.randomUUID(),{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(12000)});const bytes=Buffer.from(await r.arrayBuffer());let version;try{const v=JSON.parse(bytes.toString());version={sha:v.version,releaseVersion:v.releaseVersion,profile:v.profile};}catch{}
+  console.log(JSON.stringify({site,path,status:r.status,location:r.headers.get('location'),sha256:createHash('sha256').update(bytes).digest('hex'),version,server:r.headers.get('server'),cache:r.headers.get('cf-cache-status')}));}catch(e){console.log(site+' '+e.message);}
  }
 }
