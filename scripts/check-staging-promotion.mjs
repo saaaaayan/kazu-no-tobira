@@ -1,0 +1,18 @@
+// Check candidate tree and the actual staging publish job; never deploy from this script.
+import {execFileSync} from 'node:child_process';
+const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
+const token=process.env.GH_TOKEN,repo=process.env.GITHUB_REPOSITORY;
+if(repo!=='saaaaayan/kazu-no-tobira'||!token)throw Error('GitHub CI repository and read token required');
+const api=async path=>{const res=await fetch('https://api.github.com/repos/'+repo+'/'+path,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(20000)});if(!res.ok)throw Error('Promotion API check failed: '+res.status);return res.json();};
+const staging=await api('branches/staging'),sha=staging.commit.sha;
+if(process.env.CANDIDATE_BRANCH&&process.env.CANDIDATE_BRANCH!=='staging')throw Error('Production PR must originate from staging');
+if(process.env.CANDIDATE_SHA&&process.env.CANDIDATE_SHA!==sha)throw Error('Staging candidate changed');
+const staged=await api('git/commits/'+sha);
+if(git('rev-parse','HEAD^{tree}')!==staged.tree.sha)throw Error('Production or PR merge tree differs from current staging tree. Sync and retest staging.');
+const runs=await api('actions/workflows/staging-cloudflare.yml/runs?head_sha='+sha+'&branch=staging&per_page=20');
+let verified=false;
+for(const run of runs.workflow_runs){if(run.head_sha!==sha||run.conclusion!=='success')continue;
+ const jobs=await api('actions/runs/'+run.id+'/jobs');
+ if(jobs.jobs.some(j=>j.conclusion==='success'&&j.steps.some(s=>s.name==='Publish verified output to the fixed staging Pages project'&&s.conclusion==='success'))){verified=true;break;}}
+if(!verified)throw Error('Exact staging candidate has no successful staging publication');
+console.log('Staging promotion tree and deployment verified: '+sha);

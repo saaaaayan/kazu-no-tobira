@@ -1,4 +1,4 @@
-// Staging-only wrapper around the approved v0.1.4 Pages build.
+// Staging-only wrapper around the common Pages build.
 // The production sources, art and question banks remain unchanged.
 // Only public environment coordinates in generated text artifacts are replaced.
 import {execFileSync} from 'node:child_process';
@@ -8,27 +8,17 @@ import {createHash} from 'node:crypto';
 const root=resolve('.expo/pages-staging');
 if(process.env.CF_PAGES_BRANCH!=='staging')throw Error('Staging deployment only.');
 if(!/^24\./.test(process.versions.node))throw Error('Use Node 24 for the existing production build.');
-const stagingKey="sb_publishable_ZeDCttz4ZTTl92ZiXh-TOw_4WavvxsD";
-const replacements=[
- ['jxitjcfgavemddlbygzx','tigjrzwwnqzqmwduaubm'],
- ['sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT',stagingKey],
- ['game.kazu-no-tobira.com','test-game.kazu-no-tobira.com'],
- ['saaaaayan.github.io','test-game.kazu-no-tobira.com'],
- ['kazu-no-tobira.pages.dev','test.kazu-no-tobira.com'],
- ['https://www.kazu-no-tobira.com','https://test.kazu-no-tobira.com'],
- ['https://kazu-no-tobira.com','https://test.kazu-no-tobira.com'],
-];
-// Replace simultaneously, so a replacement cannot itself be replaced.
-const escape=s=>s.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
-const map=new Map(replacements);
-const pattern=new RegExp(replacements.map(([s])=>escape(s)).join('|'),'g');
-const rewrite=s=>s.replace(pattern,v=>map.get(v));
+import {stagingText as rewrite,verifyProduction,immutableInventory} from './release-environment.mjs';
+
 const node=(script,...args)=>execFileSync(process.execPath,[script,...args],{stdio:'inherit'});
 node('scripts/verify-approved-baseline.mjs');
 execFileSync('pnpm',['typecheck'],{stdio:'inherit'});
 execFileSync('pnpm',['test'],{stdio:'inherit'});
 if(existsSync(root))throw Error('Staging output directory must be empty.');
 node('scripts/export-ui-preview.mjs',root,'--pages');
+// Verify the production-ready artifact before applying staging-only settings.
+const productionManifest=verifyProduction(root);
+const originalInventory=immutableInventory(root);
 function visit(dir){
  for(const name of readdirSync(dir)){
   const path=join(dir,name),stat=lstatSync(path);
@@ -50,7 +40,7 @@ const stagingRun=process.env.GITHUB_RUN_NUMBER??'0';
 if(!/^[0-9a-f]{8,40}$/.test(stagingCommit)||!/^\d+$/.test(stagingRun))throw Error('Invalid staging build identifier');
 const baseRelease=JSON.parse(readFileSync(join(root,'version.json'),'utf8')).releaseVersion;
 if(!/^\d+\.\d+\.\d+$/.test(baseRelease))throw Error('Invalid staging release version');
-const stagingVersion=baseRelease+'-test.'+stagingRun+'+'+stagingCommit;
+const stagingVersion=baseRelease;
 const banner='<div id="kazu-staging-banner" role="note">テスト環境 ／ ver. '+stagingVersion+'</div>';
 const bannerCss='#kazu-staging-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 32px;min-height:32px;width:100%;background:#9a3412;color:#fff;font:700 14px/32px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}';
 writeFileSync(join(root,'staging-environment.css'),bannerCss);
@@ -84,6 +74,7 @@ function refreshManifest(dir){
  const scripts=readdirSync(join(dir,'_expo/static/js/web')).filter(n=>n.endsWith('.js'));
  if(scripts.length!==1||manifest.profile!=='ui-preview')throw Error('Unexpected game release manifest');
  manifest.stagingVersion=stagingVersion;
+ manifest.stagingBuild={run:stagingRun,commit:stagingCommit};
  manifest.indexSha256=digest(join(dir,'index.html'));
  manifest.entrySha256=digest(join(dir,'_expo/static/js/web',scripts[0]));
  if(manifest.adminSha256)manifest.adminSha256=digest(join(dir,'admin/index.html'));
@@ -93,5 +84,7 @@ function refreshManifest(dir){
 }
 refreshManifest(root);
 refreshManifest(join(root,'kazu-no-tobira'));
+if(JSON.stringify(immutableInventory(root))!==JSON.stringify(originalInventory))throw Error('Staging modified a shared image, binary or question bank.');
+if(productionManifest.releaseVersion!==baseRelease)throw Error('Environment release version mismatch');
 node('scripts/verify-staging-output.mjs',root);
 console.log('Staging artifact built; live authentication, API and visual parity still require verification.');
