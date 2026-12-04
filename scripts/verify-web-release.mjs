@@ -6,6 +6,29 @@ import { createHash } from 'node:crypto';
 const fullSha=/^[a-f0-9]{40}$/;
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 
+// Cloudflare Email Address Obfuscation rewrites this public support link on
+// every request. Accept only this exact reversible transform and only when the
+// reconstructed bytes match the published source digest. No other HTML changes
+// (including unexpected scripts, markup or addresses) are accepted.
+export function verifyAccountHtml(bytes,expectedHash,label='Learner account asset differs: index.html'){
+ if(digest(bytes)===expectedHash)return bytes;
+ const address='support@kazu-no-tobira.com';
+ const html=bytes.toString('utf8');
+ const pattern=/<a href="\/cdn-cgi\/l\/email-protection#([a-f0-9]+)"><span class="__cf_email__" data-cfemail="([a-f0-9]+)">\[email&#160;protected\]<\/span><\/a>/g;
+ const links=[...html.matchAll(pattern)];
+ const script=/<script data-cfasync="false" src="\/cdn-cgi\/scripts\/[a-f0-9]{8}\/cloudflare-static\/email-decode\.min\.js"><\/script>(?=<\/body>)/g;
+ const scripts=[...html.matchAll(script)];
+ const decode=hex=>{
+  if(hex.length!==2*(address.length+1)||!/^[a-f0-9]+$/.test(hex))return null;
+  const b=Buffer.from(hex,'hex');
+  return Buffer.from(b.subarray(1).map(x=>x^b[0])).toString('utf8');
+ };
+ if(links.length!==1||scripts.length!==1||decode(links[0][1])!==address||decode(links[0][2])!==address)throw Error(label);
+ const original=Buffer.from(html.replace(pattern,'<a href="mailto:'+address+'">'+address+'</a>').replace(script,''));
+ if(digest(original)!==expectedHash)throw Error(label);
+ return original;
+}
+
 export function verifyLearnerAccountMode(account,mode){
   if(!account.includes('no-referrer')||!account.includes("form-action 'none'")||!account.includes('id="login-form"'))throw new Error('Learner account security or login form missing.');
   if(mode==='free-registration-test'){
@@ -26,7 +49,8 @@ export function releaseClient(address) {
     const url=new URL(path,base);
     if (url.origin!==base.origin || !url.pathname.startsWith(base.pathname)) throw new Error('Entry escaped the site base.');
     if(bust)url.searchParams.set('release',cacheBust);
-    const response=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});
+    let response;
+    try{response=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});}catch(error){throw new Error('Fetch failed for '+url.pathname+': '+(error.cause?.message??error.message),{cause:error});}
     if (!response.ok) throw new Error('HTTP '+response.status+' for '+url.pathname);
     return response;
   }
@@ -66,9 +90,45 @@ export function releaseClient(address) {
     if (profile && (version.indexSha256!==digest(index) || version.entrySha256!==digest(bundle))) {
       throw new Error('The sample HTML or JavaScript differs from the verified build.');
     }
+    let artReview;
     if(version.wildlifeReviewSha256!==undefined){
-      const review=Buffer.from(await (await get('art-review/index.html')).arrayBuffer());
+      const review=Buffer.from(await (await get('art-review/')).arrayBuffer());
       if(digest(review)!==version.wildlifeReviewSha256)throw new Error('The wildlife review differs from the verified artwork.');
+      artReview=review;
+    }
+    // The currently approved title illustrations are content-addressed Expo assets.
+    // Older manifests list only the desktop illustration hash; retain the exact
+    // approved portrait and the legacy world maps as well in recovery snapshots.
+    const extraAssets=[];
+    if(version.approvedEulerHeroSha256!==undefined){
+      const approvedDesktop='1cc48410896328e54df0af7b3ab857cfa465d3894695c79b05269353d525eeef';
+      if(version.approvedEulerHeroSha256!==approvedDesktop)throw Error('Unapproved title illustration manifest');
+      const titleAssets=[
+        [/uri:"([^"]*\/euler-math-title\.[a-f0-9]{32}\.png)"/g,approvedDesktop],
+        ...(js.includes('kazu-title-portrait-20261203')?[[/uri:"([^"]*\/kazu-title-portrait-20261203\.[a-f0-9]{32}\.webp)"/g,'98b77117d5091f3f7db90f657452b4a3c41f79c985e81e9d71265901eef64085']]:[])
+      ];
+      for(const [pattern,hash] of titleAssets){
+        const uris=[...new Set([...js.matchAll(pattern)].map(m=>m[1]))];
+        if(uris.length!==1)throw Error('Missing or ambiguous approved title asset URI');
+        const uri=new URL(uris[0],base);
+        if(uri.origin!==base.origin||!uri.pathname.startsWith(base.pathname)||uri.search||uri.hash)throw Error('Title asset escaped the site base');
+        const raw=uri.pathname.slice(base.pathname.length);
+        const file=base.pathname==='/'?raw.replace(/^kazu-no-tobira\//,''):raw;
+        if(!/^assets\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9._-]+\.(?:png|webp)$/.test(file))throw Error('Unexpected title asset path');
+        const data=Buffer.from(await (await get(uris[0])).arrayBuffer());
+        if(digest(data)!==hash)throw Error('Approved recovery asset differs: '+file);
+        extraAssets.push({file,data});
+      }
+      if(version.responsiveWorldMapSha256!==undefined){
+        for(const [file,hash] of [
+          ['world-map-approved-20261122.png','5e91554bc4de79192d5a1b04994149e866c7c8e1b0f17963dc21f9cc88cddc2c'],
+          ['world-map-rich-20261123.png','7f2573fe2850e626012d6d36c65d665e1e9a820d9f8ed2762663418abdfe564c']
+        ]){
+          const data=Buffer.from(await (await get(file)).arrayBuffer());
+          if(digest(data)!==hash)throw Error('Approved recovery asset differs: '+file);
+          extraAssets.push({file,data});
+        }
+      }
     }
     // Validate the original AVIF on previous releases, and the new exact PNG
     // on updated releases. This also allows recovery snapshots during migration.
@@ -173,7 +233,8 @@ export function releaseClient(address) {
       if(Object.keys(hashes).length!==names.length)throw new Error('Incomplete learner account manifest.');
       for(const file of names){
         if(!/^[a-f0-9]{64}$/.test(hashes[file]??''))throw new Error('Invalid learner account hash.');
-        const data=Buffer.from(await (await get('account/'+file)).arrayBuffer());
+        const received=Buffer.from(await (await get(file==='index.html'?'account/':'account/'+file)).arrayBuffer());
+        const data=file==='index.html'?verifyAccountHtml(received,hashes[file]):received;
         if(digest(data)!==hashes[file])throw new Error('Learner account asset differs: '+file);
         learnerAccountFiles.push({file,data});
       }
@@ -184,8 +245,7 @@ export function releaseClient(address) {
         // Verify the exact URLs opened by the actual title popup, not just
         // cache-busted copies of the root account page.
         for(const query of ['?modal=1','?modal=1&register=1']){
-          const data=Buffer.from(await (await get(prefix+'index.html'+query,false)).arrayBuffer());
-          if(digest(data)!==hashes['index.html'])throw new Error('Account popup HTML differs: '+query);
+          const data=verifyAccountHtml(Buffer.from(await (await get(prefix+query,false)).arrayBuffer()),hashes['index.html'],'Account popup HTML differs: '+query);
           verifyLearnerAccountMode(data.toString('utf8'),version.learnerAccountMode);
         }
         for(const file of ['account.css','screen.mjs','client.mjs']){
@@ -195,7 +255,7 @@ export function releaseClient(address) {
         if(!account.includes('ver. '+(version.releaseVersion??sha.slice(0,8))+'</p>'))throw new Error('Account version label missing.');
       }else if(version.learnerAccountVersioned!==undefined)throw new Error('Invalid account version route flag.');
     }
-    return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles};
+    return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles,artReview,extraAssets};
   }};
 }
 

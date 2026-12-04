@@ -13,13 +13,22 @@ if (manifest.profile==='production') throw new Error('Select production explicit
 if (manifest.profile!=='ui-preview') {
   console.log('Initial prototype release. The legacy site is retained until the new artifact is verified and deployed.');
 } else {
-  const {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles}=await client.verify(manifest.version,'ui-preview');
+  const {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles,artReview,extraAssets}=await client.verify(manifest.version,'ui-preview');
   assertSampleBundle(bundle.toString('utf8'),version.version,Boolean(admin));
   mkdirSync(directory);
   const asset=resolve(directory,entryPath);
   mkdirSync(dirname(asset),{recursive:true});
   writeFileSync(asset,bundle);
   writeFileSync(resolve(directory,'index.html'),index);
+  if(artReview){
+    mkdirSync(resolve(directory,'art-review'),{recursive:true});
+    writeFileSync(resolve(directory,'art-review/index.html'),artReview);
+  }
+  for(const {file,data} of extraAssets){
+    const destination=resolve(directory,file);
+    mkdirSync(dirname(destination),{recursive:true});
+    writeFileSync(destination,data);
+  }
   if(approvedMap)writeFileSync(resolve(directory,approvedMap.file),approvedMap.data);
   for(const {file,data} of responsiveMaps)writeFileSync(resolve(directory,file),data);
   if(approvedTitleMusic)writeFileSync(resolve(directory,approvedTitleMusic.file),approvedTitleMusic.data);

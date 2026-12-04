@@ -15,13 +15,13 @@ jobs:
     timeout-minutes: 20
     environment: staging
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.25.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: pnpm
@@ -30,6 +30,18 @@ jobs:
         env:
           CF_PAGES_BRANCH: staging
         run: node scripts/build-staging-pages.mjs
+      - name: Verify live rollback snapshot without deploying to production
+        run: |
+          node scripts/snapshot-pages-prototype.mjs https://game.kazu-no-tobira.com/ .expo/rollback-readonly-check
+          node scripts/serve-review.mjs .expo/rollback-readonly-check 8131 / &
+          server=$!
+          trap 'kill "$server"' EXIT
+          previous="$(node -p "require('./.expo/rollback-readonly-check/version.json').version")"
+          for attempt in {1..5}; do
+            if node scripts/verify-web-release.mjs http://127.0.0.1:8131/ "$previous" ui-preview; then exit 0; fi
+            sleep 1
+          done
+          exit 1
       - name: Report verification-only mode
         if: vars.STAGING_PAGES_DEPLOY_ENABLED != 'true'
         run: echo 'Build passed; publication is disabled until staging deployment credentials and settings are approved.' >> "$GITHUB_STEP_SUMMARY"
