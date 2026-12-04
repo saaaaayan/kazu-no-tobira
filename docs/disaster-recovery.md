@@ -111,3 +111,6 @@ R2準備: Cloudflare管理画面でR2の利用状況と課金設定を確認し�
 ## 2026-12-05 本番R2認証情報の分離
 ユーザー操作により本番専用Object Read & Writeトークンを発行（対象は kazu-no-tobira-db-production のみ、期限Forever）。GitHub environment production-db-backup を新設し、mainの1ブランチのみ許可された画面を確認。R2_PRODUCTION_ACCESS_KEY_ID / R2_PRODUCTION_SECRET_ACCESS_KEY の登録完了はユーザー報告。秘密値は受け取らない。接続試験未実施。
 本番接続試験 production-r2-connection.yml は main への承認済みリリース後、明示的な許可と workflow_dispatch の確認入力によってのみ起動する。試験は固有名の暗号化合成オブジェクトのみ、テストバケットはアクセス拒否の確認だけ、既存データには触れず、試験オブジェクトだけの削除拒否を確認する。試験オブジェクトはロックにより残る。自動定期実行・実DB接続・取得・復元とは別であり、まだ保全完成ではない。
+
+## 2026-12-05 テストDB接続設定
+ユーザー報告により staging environment に SUPABASE_TEST_DB_PASSWORD 登録。実値未取得。画面で確認したテスト専用Session pooler（aws-1-ap-northeast-1.pooler.supabase.com:5432、postgres.tigjrzwwnqzqmwduaubm、postgres）に固定した読み取り専用SQLの認証試験を追加。パスワード・SQLエラー詳細・個人情報は出力しない。TLS必須（本試験の require は暗号化を要求するがサーバー証明書の完全検証ではない。実バックアップ前に verify-full と信頼済みCAを検証する）。DB変更・実データ取得なし。接続試験結果は未確認。
