@@ -192,6 +192,7 @@ jobs:
       - name: Confirm published staging tree and CI
         env:
           GH_TOKEN: ${{ github.token }}
+          PROMOTION_PROFILE: production
         run: node scripts/check-staging-promotion.mjs
       - run: node scripts/verify-approved-baseline.mjs
       - run: pnpm install --frozen-lockfile

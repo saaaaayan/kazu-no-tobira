@@ -2,6 +2,8 @@
 import {execFileSync} from 'node:child_process';
 const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
 const token=process.env.GH_TOKEN,repo=process.env.GITHUB_REPOSITORY;
+// Staging currently exports the public prototype only. Never promote it as the formal paid/content profile.
+if((process.env.PROMOTION_PROFILE??'prototype')!=='prototype')throw Error('Formal production profile has not been verified by the matching staging build');
 if(repo!=='saaaaayan/kazu-no-tobira'||!token)throw Error('GitHub CI repository and read token required');
 const api=async path=>{const res=await fetch('https://api.github.com/repos/'+repo+'/'+path,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(20000)});if(!res.ok)throw Error('Promotion API check failed: '+res.status);return res.json();};
 const staging=await api('branches/staging'),sha=staging.commit.sha;
