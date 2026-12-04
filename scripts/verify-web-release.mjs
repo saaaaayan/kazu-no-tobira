@@ -50,15 +50,25 @@ export function releaseClient(address) {
     if (url.origin!==base.origin || !url.pathname.startsWith(base.pathname)) throw new Error('Entry escaped the site base.');
     if(bust)url.searchParams.set('release',cacheBust);
     let response;
-    try{response=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});}catch(error){throw new Error('Fetch failed for '+url.pathname+': '+(error.cause?.message??error.message),{cause:error});}
+    try{response=await fetch(url,{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'},redirect:'error',signal:AbortSignal.timeout(7000)});}catch(error){throw new Error('Fetch failed for '+url.pathname+': '+(error.cause?.message??error.message),{cause:error});}
     if (!response.ok) throw new Error('HTTP '+response.status+' for '+url.pathname);
     return response;
   }
-  const manifest=async()=>(await get('version.json')).json();
+  let manifestHeaders={};
+  const manifest=async()=>{
+    const response=await get('version.json');
+    manifestHeaders=Object.fromEntries(['server','cf-cache-status','age','cache-control','etag','x-cache','via'].map(name=>[name,response.headers.get(name)]));
+    return response.json();
+  };
   return {manifest,async verify(sha,profile,expectedReleaseVersion) {
     if (!fullSha.test(sha) || (profile && profile!=='ui-preview')) throw new Error('Invalid expected release.');
     const version=await manifest();
-    if (version.version!==sha || (profile && version.profile!==profile)) throw new Error('Version manifest differs from the requested release.');
+    if (version.version!==sha || (profile && version.profile!==profile)) {
+      const received=fullSha.test(version.version)?version.version:'invalid SHA';
+      const receivedRelease=isReleaseVersion(version.releaseVersion)?version.releaseVersion:'unknown';
+      const receivedProfile=['ui-preview','production'].includes(version.profile)?version.profile:'unknown';
+      throw new Error('Version manifest differs from the requested release. Expected '+sha+' / '+(profile??'any profile')+'; received '+received+' / '+receivedRelease+' / '+receivedProfile+'; HTTP '+JSON.stringify(manifestHeaders));
+    }
     if(version.releaseVersion!==undefined&&!isReleaseVersion(version.releaseVersion))throw new Error('Invalid public Semantic Version.');
     if(expectedReleaseVersion!==undefined&&version.releaseVersion!==expectedReleaseVersion)throw new Error('Public Semantic Version differs from expected release.');
     const index=Buffer.from(await (await get('')).arrayBuffer());

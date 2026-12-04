@@ -114,6 +114,7 @@ jobs:
   deploy-prototype:
     needs: build-prototype
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       SITE: ${{ needs.build-prototype.outputs.site }}
     permissions:
@@ -139,14 +140,8 @@ jobs:
         id: verify
         continue-on-error: true
         run: |
-          for attempt in {1..18}; do
-            if node scripts/verify-web-release.mjs "$SITE" "$GITHUB_SHA" ui-preview; then
-              echo "Public prototype verified at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            sleep 5
-          done
-          exit 1
+          node scripts/wait-for-public-release.mjs "$SITE" "$GITHUB_SHA" ui-preview
+          echo "Public prototype verified at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/deploy-pages@v5
         if: steps.verify.outcome == 'failure' && needs.build-prototype.outputs.previous != ''
         with:
@@ -157,13 +152,10 @@ jobs:
           PREVIOUS: ${{ needs.build-prototype.outputs.previous }}
         run: |
           if [[ -n "$PREVIOUS" ]]; then
-            for attempt in {1..18}; do
-              if node scripts/verify-web-release.mjs "$SITE" "$PREVIOUS" ui-preview; then
-                echo "::error::New release verification failed. Restored $PREVIOUS."
-                exit 1
-              fi
-              sleep 5
-            done
+            if node scripts/wait-for-public-release.mjs "$SITE" "$PREVIOUS" ui-preview; then
+              echo "::error::New release verification failed. Restored $PREVIOUS."
+              exit 1
+            fi
           fi
           echo "::error::New release verification failed and automatic recovery could not be verified."
           exit 1
