@@ -66,6 +66,20 @@ jobs:
            assert.deepEqual(args,commandCandidate(kind,BUCKET,key,file));
            return args;
           }
+          // Only explicit PutObject service error codes are accepted as a protection denial.
+          export function classifyPutDenial(error){
+           const stderr=String(error?.stderr??'');
+           const matches=[...stderr.matchAll(/^(?:aws:\s*(?:\[ERROR\]:\s*)?)?An error occurred \(([^)\r\n]{1,80})\) when calling the PutObject operation(?: \(reached max retries: \d+\))?:/gm)];
+           if(matches.length!==1||!Number.isInteger(error?.status)||error.status===0||error.signal)return 'CLI_FAILED';
+           const code=matches[0][1];
+           if(code==='PreconditionFailed'||code==='412')return 'CONDITIONAL_CONFLICT';
+           if(code==='ObjectLockedByBucketPolicy')return 'BUCKET_LOCK_DENIAL';
+           // A bare 409, access denied, transport failure or unknown code is not proof.
+           return 'CLI_FAILED';
+          }
+          export function protectionDenied(error){
+           return error instanceof Error&&['CONDITIONAL_CONFLICT','BUCKET_LOCK_DENIAL'].includes(error.message);
+          }
           async function main(){
            guard(process.env);
            assert.equal(process.argv.length,2);
@@ -84,8 +98,8 @@ jobs:
                return JSON.parse(result.toString()||'{}');
              }catch(e){
                // Do not log raw AWS output, command, credentials or environment.
-               if(/An error occurred \((PreconditionFailed|412)\) when calling the PutObject operation/.test(String(e.stderr??'')))throw Error('CONDITIONAL_CONFLICT');
-               throw Error('CLI_FAILED');
+               const code=args[args.indexOf('s3api')+1]==='put-object'?classifyPutDenial(e):'CLI_FAILED';
+               throw Error(code);
              }
            };
            try{
@@ -102,14 +116,28 @@ jobs:
              const encrypted=new Uint8Array(await readFile(cipher));assert(encrypted.length>0&&encrypted.length<65536);
              const writer=syntheticStore({run,mode:'writer'}),reader=syntheticStore({run,mode:'reader'});
              const capturedAt=new Date().toISOString();
+             console.log('SYNTHETIC_GENERATION: '+generation+' capturedAt='+capturedAt);
              const marker=await publishVerifiedTestBackup({store:{putIfAbsent:writer.putIfAbsent,get:reader.get},encrypted,sha256:hash,generation,capturedAt,now:new Date().toISOString(),expectedFingerprint:fp});
              assert.equal(marker.kind,'synthetic-test-only');
              console.log('PASS: real R2 conditional payload and marker publication with readback');
-             // Duplicate request targets only our newly created synthetic object.
-             await assert.rejects(run(commandCandidate('put',BUCKET,root+'backup.tar.gpg',cipher),'writer'),/CONDITIONAL_CONFLICT/);
+             // A second independently encrypted ciphertext must differ from the first.
+             // Never probe an existing non-fixture object or remove protection.
+             const duplicate=join(work,'duplicate.gpg');
+             gpg(['--trust-model','always','--recipient',fp,'--cipher-algo','AES256','--output',duplicate,'--encrypt',tar]);
+             const alternate=new Uint8Array(await readFile(duplicate));
+             assert(alternate.length>0&&alternate.length<65536);
+             assert.notEqual(hash(alternate),hash(encrypted));
+             let denial='UNEXPECTED_PUT_SUCCESS';
+             try{await run(commandCandidate('put',BUCKET,root+'backup.tar.gpg',duplicate),'writer')}
+             catch(e){denial=protectionDenied(e)?e.message:'CLI_FAILED'}
+             console.log('DUPLICATE_RESULT: '+denial);
+             // Read back even if the denial was unexpected, so an unknown error is not mistaken for safety.
              const downloaded=await reader.get(BUCKET,root+'backup.tar.gpg');
+             const unchanged=hash(downloaded)===marker.sha256&&downloaded.length===marker.bytes;
+             console.log('ORIGINAL_CIPHERTEXT: '+(unchanged?'UNCHANGED':'MISMATCH'));
              assert.deepEqual(downloaded,encrypted);
-             console.log('PASS: real R2 duplicate conditional write rejected; ciphertext unchanged');
+             assert(['CONDITIONAL_CONFLICT','BUCKET_LOCK_DENIAL'].includes(denial));
+             console.log('PASS: real R2 duplicate write rejected; ciphertext unchanged');
              const d=join(work,'download.gpg'),r=join(work,'restored.tar');
              await writeFile(d,downloaded,{flag:'wx',mode:0o600});
              gpg(['--output',r,'--decrypt',d]);
@@ -125,7 +153,7 @@ jobs:
            main().catch(()=>{console.error('FAIL: synthetic R2 rehearsal (details suppressed)');process.exitCode=1});
           }
           KAZU_R2_0
-          [[ "$(git hash-object --no-filters "$w/r2-live-rehearsal.mjs")" == '88d6c13c640c84e5422473ed8550dc59a47e2edf' ]] || { echo 'Source integrity check failed'; exit 1; }
+          [[ "$(git hash-object --no-filters "$w/r2-live-rehearsal.mjs")" == '2500ffc0367c0fd1232c5ed67b4b09006d34df0b' ]] || { echo 'Source integrity check failed'; exit 1; }
           cat > "$w/r2-command-candidate.mjs" <<'KAZU_R2_1'
           // R2 command candidate and synthetic-only adapter. No live CLI executor or secrets.
           import {mkdtemp,writeFile,readFile,lstat,rm} from 'node:fs/promises';
