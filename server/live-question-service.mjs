@@ -55,6 +55,7 @@ export function liveQuestionService({findCandidates,findCurrent,entitlement=asyn
       prune(now());
       const round=rounds.get(token);
       if (!round || round.credential!==credential) throw fail(410,'出題の有効期限が切れました。');
+      if (round.mode==='checkpoint') throw fail(403,'確認テストではヒントを使えません。');
       const question=round.questions[round.answers.length];
       if (question?.id!==id) throw fail(409,'現在の問題を確認してください。');
       const premium=await entitlement(credential);
