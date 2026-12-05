@@ -20,6 +20,13 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! -x /usr/lib/postgresql/17/bin/psql ]]; then
+            k="$(mktemp)"
+            trap 'rm -f -- "$k"' EXIT
+            curl --fail --silent --show-error --proto '=https' --max-time 30 https://www.postgresql.org/media/keys/ACCC4CF8.asc -o "$k"
+            fingerprint="$(gpg --batch --show-keys --with-colons "$k" | awk -F: '$1=="pub"{n++} $1=="fpr" && !f{f=$10} END{if(n==1)print f}')"
+            [[ "$fingerprint" == 'B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8' ]] || { echo 'Repository key mismatch'; exit 1; }
+            sudo install -m 0644 "$k" /usr/share/keyrings/kazu-pgdg.asc
+            printf '%s\n' 'deb [signed-by=/usr/share/keyrings/kazu-pgdg.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/kazu-pgdg.list >/dev/null
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends postgresql-client-17
           fi
