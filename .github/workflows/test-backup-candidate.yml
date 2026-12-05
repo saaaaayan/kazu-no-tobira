@@ -1,0 +1,1316 @@
+# Explicitly approved one-time test database backup acquisition and encrypted R2 storage.
+name: One-time real test backup candidate
+on:
+  push:
+    branches: [staging]
+    paths: ['.github/workflows/test-backup-candidate.yml']
+permissions: {}
+concurrency:
+  group: one-time-test-backup-candidate
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.repository == 'saaaaayan/kazu-no-tobira' && github.ref == 'refs/heads/staging' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == 'c7835bd1c27d1c383ed598a7bf7ff9347c741c14'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: staging
+    steps:
+      - name: Verify and prepare fixed sources and runtime before credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export PATH=/usr/bin:/bin
+          [[ "$GITHUB_ACTIONS" == true && "$GITHUB_REPOSITORY" == saaaaayan/kazu-no-tobira && "$GITHUB_REF" == refs/heads/staging && "$GITHUB_EVENT_NAME" == push && "$GITHUB_RUN_ATTEMPT" == 1 ]] || exit 1
+          root="$(mktemp -d)"
+          trap 'rm -rf -- "$root"' EXIT
+          mkdir "$root/tools" "$root/keys"
+          cat > "$root/tools/db-acquisition-core.py" <<'KAZU_BACKUP_0'
+          """Acquisition core candidate. Only wired to isolated synthetic fixture CI.
+          No live connector, cloud upload, production credentials, or restore command here.
+          """
+          import hashlib
+          import json
+          import os
+          import re
+          import shutil
+          import subprocess
+          import tempfile
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from contextlib import contextmanager
+          import select
+          
+          SNAPSHOT = re.compile(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9]{1,10}")
+          IDENT = re.compile(r"[a-z_][a-z0-9_]*")
+          
+          def now():
+              return datetime.now(timezone.utc).isoformat()
+          
+          def digest(path):
+              with path.open("rb") as f:
+                  return hashlib.file_digest(f, "sha256").hexdigest()
+          
+          def run_to_file(args, path):
+              with path.open("xb") as f:
+                  result = subprocess.run(args, stdout=f, stderr=subprocess.PIPE, timeout=60)
+              # Warnings also require review; do not publish potentially incomplete acquisition.
+              if result.returncode or result.stderr.strip() or not path.stat().st_size:
+                  raise RuntimeError("dump failed or produced diagnostics")
+          
+          class FixtureAdapter:
+              """Local disposable Docker container only. No inherited database connection variables."""
+              def __init__(self, container):
+                  if not re.fullmatch(r"kazu-acquire-[0-9a-f]{12}-src", container):
+                      raise ValueError("not a fixture container")
+                  self.prefix = ["docker", "exec", "-e", "PGOPTIONS=-c default_transaction_read_only=on", container]
+                  self.psql = ["psql", "-XAtqw", "-U", "postgres", "-d", "rehearsal", "-v", "ON_ERROR_STOP=1"]
+          
+              @contextmanager
+              def snapshot(self):
+                  proc = subprocess.Popen(self.prefix[:2]+["-i"]+self.prefix[2:]+self.psql,
+                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                          stderr=subprocess.DEVNULL, text=True, bufsize=1)
+                  try:
+                      proc.stdin.write("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n"
+                                       "SET LOCAL statement_timeout='10s'; "
+                                       "SET LOCAL idle_in_transaction_session_timeout='180s';\n"
+                                       "SELECT pg_export_snapshot();\n")
+                      proc.stdin.flush()
+                      if not select.select([proc.stdout], [], [], 15)[0]:
+                          raise RuntimeError("snapshot export timed out")
+                      token = proc.stdout.readline().strip()
+                      if not SNAPSHOT.fullmatch(token):
+                          raise RuntimeError("snapshot export failed")
+                      yield token
+                      proc.stdin.write("ROLLBACK;\n\\q\n")
+                      proc.stdin.flush()
+                      if proc.wait(timeout=10) != 0:
+                          raise RuntimeError("exporter rollback failed")
+                  finally:
+                      if proc.poll() is None:
+                          proc.kill()
+                          proc.wait(timeout=10)
+                      proc.stdin.close()
+                      proc.stdout.close()
+          
+              def dump(self, path, token, mode, schemas):
+                  if not SNAPSHOT.fullmatch(token) or mode not in ("schema", "data"):
+                      raise ValueError("invalid dump plan")
+                  if not schemas or any(not IDENT.fullmatch(s) for s in schemas):
+                      raise ValueError("invalid schemas")
+                  run_to_file(self.prefix+["pg_dump", "-w", "-U", "postgres", "-Fc",
+                              "--snapshot="+token, "--"+mode+"-only", "--strict-names",
+                              "--lock-wait-timeout=10s", *["--schema="+s for s in schemas],
+                              "rehearsal"], path)
+          
+              def roles(self, path):
+                  run_to_file(self.prefix+["pg_dumpall", "-w", "-U", "postgres",
+                              "--roles-only", "--no-role-passwords", "-l", "rehearsal"], path)
+          
+          def acquire(adapter, destination, schemas, after_schema=None):
+              """Publish local bundle only after all dumps, rollback and checks succeed.
+              Hook is solely for synthetic concurrent-update/failure tests.
+              Roles/sequence values are not promised to be MVCC-consistent with tables.
+              """
+              destination = Path(destination)
+              if destination.exists() or not destination.parent.is_dir():
+                  raise RuntimeError("destination unavailable")
+              if not schemas or len(set(schemas)) != len(schemas) or any(not IDENT.fullmatch(s) for s in schemas):
+                  raise ValueError("invalid schema plan")
+              started = now()
+              staging = Path(tempfile.mkdtemp(prefix=".acquire-", dir=destination.parent))
+              try:
+                  with adapter.snapshot() as token:
+                      adapter.dump(staging/"schema.dump", token, "schema", schemas)
+                      if after_schema:
+                          after_schema()
+                      adapter.dump(staging/"data.dump", token, "data", schemas)
+                  adapter.roles(staging/"roles.sql")
+                  files = {}
+                  for name in ("schema.dump", "data.dump", "roles.sql"):
+                      p = staging/name
+                      if not p.is_file() or p.stat().st_size == 0:
+                          raise RuntimeError("missing acquisition component")
+                      files[name] = {"bytes": p.stat().st_size, "sha256": digest(p)}
+                  manifest = {"format": 1, "status": "synthetic-candidate-only", "startedAt": started,
+                              "completedAt": now(), "schemas": list(schemas), "files": files,
+                              "rolesAndSequencesSameSnapshotGuaranteed": False}
+                  (staging/"manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
+                  # Private single-writer workspace only; no concurrent publisher contract.
+                  if destination.exists():
+                      raise RuntimeError("destination already exists")
+                  staging.rename(destination)
+                  return manifest
+              finally:
+                  if staging.exists():
+                      shutil.rmtree(staging)
+          KAZU_BACKUP_0
+          cat > "$root/tools/db-classified-acquisition.py" <<'KAZU_BACKUP_1'
+          """Synthetic-only integration of snapshot acquisition and table coverage."""
+          import importlib.util
+          import json
+          import re
+          import shutil
+          import subprocess
+          import tempfile
+          from pathlib import Path
+          
+          HERE=Path(__file__).resolve().parent
+          spec=importlib.util.spec_from_file_location("core",HERE/"db-acquisition-core.py")
+          core=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(core)
+          ss=importlib.util.spec_from_file_location("structure",HERE/"db-structure-gate.py")
+          structure=importlib.util.module_from_spec(ss)
+          ss.loader.exec_module(structure)
+          TABLE=re.compile(r"[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*")
+          CLASSIFICATION=json.loads((HERE/"db-coverage-test.json").read_text())
+          REVIEW=sorted(t for t,k in CLASSIFICATION["tables"].items() if k.endswith("-review"))
+          SCHEMAS=sorted({t.split(".")[0] for t in CLASSIFICATION["tables"]})
+          assert all(TABLE.fullmatch(t) for t in CLASSIFICATION["tables"])
+          
+          def bridge(mode,payload):
+              r=subprocess.run(["node",str(HERE/"db-plan-bridge.mjs"),mode],
+                               input=json.dumps(payload),text=True,capture_output=True,timeout=15)
+              if r.returncode:
+                  raise RuntimeError("coverage blocked")
+              return json.loads(r.stdout)
+          
+          class Adapter(core.FixtureAdapter):
+              def inventory(self,token):
+                  if not core.SNAPSHOT.fullmatch(token):
+                      raise ValueError("invalid snapshot")
+                  review=", ".join("'"+t+"',(SELECT count(*) FROM "+t+")" for t in REVIEW)
+                  sql="""BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+          SET TRANSACTION SNAPSHOT '"""+token+"""';
+          SET LOCAL statement_timeout='10s';
+          SELECT json_build_object(
+           'inventory',(SELECT coalesce(json_agg(n.nspname||'.'||c.relname),'[]'::json)
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+           WHERE c.relkind IN ('r','p') AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema'),
+           'counts',json_build_object(
+           'storage_buckets',(SELECT count(*) FROM storage.buckets),
+           'storage_objects',(SELECT count(*) FROM storage.objects),
+           'vault_secret_count',(SELECT count(*) FROM vault.secrets),
+           'large_objects',(SELECT count(*) FROM pg_largeobject_metadata)),
+           'reviewCounts',json_build_object("""+review+"""),
+           'partitionParents',(SELECT coalesce(json_agg(n.nspname||'.'||c.relname ORDER BY n.nspname,c.relname),'[]'::json) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND c.relkind='p'),
+           'unsupportedRelations',(SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+           WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND (c.relkind IN ('f','m') OR c.relispartition OR EXISTS (SELECT 1 FROM pg_inherits i WHERE i.inhrelid=c.oid))),
+           'sequenceInventory',(SELECT coalesce(json_agg(json_build_object('sequence',n.nspname||'.'||c.relname,'owned_table',tn.nspname||'.'||tc.relname,'dependency',d.deptype)),'[]'::json)
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_depend d ON d.classid='pg_class'::regclass AND d.objid=c.oid AND d.refclassid='pg_class'::regclass AND d.deptype IN ('a','i') LEFT JOIN pg_class tc ON tc.oid=d.refobjid LEFT JOIN pg_namespace tn ON tn.oid=tc.relnamespace WHERE c.relkind='S' AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema')
+          );
+          ROLLBACK;
+          """
+                  r=subprocess.run(self.prefix[:2]+["-i"]+self.prefix[2:]+self.psql,input=sql,
+                                   text=True,capture_output=True,timeout=20)
+                  if r.returncode or r.stderr.strip():
+                      raise RuntimeError("inventory query failed")
+                  value=json.loads(r.stdout)
+                  structure.validate(value)
+                  return value
+          
+              def dump_tables(self,path,token,tables):
+                  if not core.SNAPSHOT.fullmatch(token) or not tables or any(not TABLE.fullmatch(t) for t in tables):
+                      raise ValueError("invalid table dump plan")
+                  core.run_to_file(self.prefix+["pg_dump","-w","-U","postgres","-Fc",
+                      "--snapshot="+token,"--data-only","--strict-names","--lock-wait-timeout=10s",
+                      *["--table="+t for t in tables],"rehearsal"],path)
+          
+              def toc(self,path):
+                  with path.open("rb") as f:
+                      r=subprocess.run(self.prefix[:2]+["-i"]+self.prefix[2:]+["pg_restore","--list"],
+                                       stdin=f,capture_output=True,text=True,timeout=20)
+                  if r.returncode or r.stderr.strip():
+                      raise RuntimeError("archive inspection failed")
+                  return r.stdout
+          
+          def acquire(adapter,destination,between_dumps=None):
+              """Private single-writer synthetic workspace only; no real DB adapter."""
+              if type(adapter) is not Adapter:
+                  raise ValueError("fixture adapter required")
+              destination=Path(destination)
+              if destination.exists() or not destination.parent.is_dir():
+                  raise RuntimeError("destination unavailable")
+              started=core.now()
+              staging=Path(tempfile.mkdtemp(prefix=".classified-",dir=destination.parent))
+              try:
+                  with adapter.snapshot() as token:
+                      inventory=adapter.inventory(token)
+                      plan=bridge("plan",{"inventory":inventory})
+                      if plan["status"]!="CANDIDATE_ONLY" or plan["liveAcquisitionAuthorized"] is not False:
+                          raise RuntimeError("unexpected plan")
+                      # Full synthetic schema only; not a managed Supabase restore recipe.
+                      adapter.dump(staging/"schema.dump",token,"schema",SCHEMAS)
+                      shape=structure.validate(inventory)
+                      adapter.dump_tables(staging/"main.dump",token,plan["main"]+shape["mainSequences"])
+                      if between_dumps:
+                          between_dumps(staging)
+                      adapter.dump_tables(staging/"migration.dump",token,plan["migration"])
+                      main_toc=adapter.toc(staging/"main.dump")
+                      migration_toc=adapter.toc(staging/"migration.dump")
+                      structure.verify_sequences(main_toc,migration_toc)
+                      proof=bridge("verify",{"inventory":inventory,"mainToc":main_toc,"migrationToc":migration_toc})
+                      if proof["status"]!="TABLE_DATA_COVERAGE_ONLY":
+                          raise RuntimeError("coverage not proved")
+                  adapter.roles(staging/"roles.sql")
+                  files={}
+                  for name in ("schema.dump","main.dump","migration.dump","roles.sql"):
+                      p=staging/name
+                      if not p.is_file() or p.stat().st_size==0:
+                          raise RuntimeError("incomplete acquisition")
+                      files[name]={"bytes":p.stat().st_size,"sha256":core.digest(p)}
+                  manifest={"format":1,"status":"synthetic-classified-candidate-only","startedAt":started,
+                            "completedAt":core.now(),"files":files,"tablePlan":plan,
+                            "tableCoverage":proof["status"],"structurePlan":shape,"rolesAndSequencesSameSnapshotGuaranteed":False}
+                  (staging/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+                  if destination.exists():
+                      raise RuntimeError("destination already exists")
+                  staging.rename(destination)
+                  return manifest
+              finally:
+                  if staging.exists():
+                      shutil.rmtree(staging)
+          KAZU_BACKUP_1
+          cat > "$root/tools/db-structure-gate.py" <<'KAZU_BACKUP_2'
+          """Candidate structure coverage only. No live acquisition permission."""
+          import re
+          SEQ={
+           "auth.refresh_tokens_id_seq":("auth.refresh_tokens","a"),
+           "question_catalog.history_id_seq":("question_catalog.history","i"),
+           "question_catalog.stage_production_history_id_seq":("question_catalog.stage_production_history","i"),
+           "realtime.subscription_id_seq":("realtime.subscription","i"),
+          }
+          MAIN=sorted(s for s in SEQ if not s.startswith("realtime."))
+          MANAGED=["realtime.subscription_id_seq"]
+          def validate(inv):
+              if inv.get("partitionParents")!=["realtime.messages"] or inv.get("unsupportedRelations")!=0 or inv.get("reviewCounts",{}).get("realtime.messages")!=0:
+                  raise RuntimeError("partition or relation structure changed")
+              rows=inv.get("sequenceInventory")
+              if not isinstance(rows,list) or len(rows)!=len(SEQ):
+                  raise RuntimeError("sequence inventory changed")
+              actual={r["sequence"]:(r["owned_table"],r["dependency"]) for r in rows}
+              if actual!=SEQ:
+                  raise RuntimeError("sequence ownership changed")
+              return {"mainSequences":MAIN,"managedSequenceReview":MANAGED,"partitionParent":"realtime.messages","sameSnapshotGuaranteed":False,"liveAcquisitionAuthorized":False}
+          def verify_sequences(main_toc,migration_toc):
+              def parse(toc):
+                  found=[]
+                  for line in toc.splitlines():
+                      if not re.match(r"^\d+;\s+\d+\s+\d+\s+SEQUENCE SET(?:\s|$)",line): continue
+                      m=re.fullmatch(r"\d+;\s+\d+\s+\d+\s+SEQUENCE SET ([a-z_][a-z0-9_]*) ([a-z_][a-z0-9_]*) [a-z_][a-z0-9_]*",line)
+                      if not m: raise RuntimeError("unsupported sequence archive entry")
+                      found.append(m[1]+"."+m[2])
+                  return sorted(found)
+              if parse(main_toc)!=MAIN or parse(migration_toc):
+                  raise RuntimeError("sequence archive coverage mismatch")
+          KAZU_BACKUP_2
+          cat > "$root/tools/db-coverage-test.json" <<'KAZU_BACKUP_3'
+          {
+            "format": 1,
+            "environment": "test",
+            "status": "candidate-only-not-backup-proof",
+            "cliReference": "v3.5.0",
+            "tables": {
+              "auth.audit_log_entries": "main-data-dump",
+              "auth.custom_oauth_providers": "main-data-dump",
+              "auth.flow_state": "main-data-dump",
+              "auth.identities": "main-data-dump",
+              "auth.instances": "main-data-dump",
+              "auth.mfa_amr_claims": "main-data-dump",
+              "auth.mfa_challenges": "main-data-dump",
+              "auth.mfa_factors": "main-data-dump",
+              "auth.mfa_recovery_code_sets": "main-data-dump",
+              "auth.mfa_recovery_codes": "main-data-dump",
+              "auth.oauth_authorizations": "main-data-dump",
+              "auth.oauth_client_states": "main-data-dump",
+              "auth.oauth_clients": "main-data-dump",
+              "auth.oauth_consents": "main-data-dump",
+              "auth.one_time_tokens": "main-data-dump",
+              "auth.refresh_tokens": "main-data-dump",
+              "auth.saml_providers": "main-data-dump",
+              "auth.saml_relay_states": "main-data-dump",
+              "auth.schema_migrations": "platform-managed-history",
+              "auth.scim_tokens": "main-data-dump",
+              "auth.scim_users": "main-data-dump",
+              "auth.sessions": "main-data-dump",
+              "auth.sso_domains": "main-data-dump",
+              "auth.sso_providers": "main-data-dump",
+              "auth.users": "main-data-dump",
+              "auth.webauthn_challenges": "main-data-dump",
+              "auth.webauthn_credentials": "main-data-dump",
+              "guest_activity.events": "main-data-dump",
+              "learner_accounts.accounts": "main-data-dump",
+              "learner_accounts.enrollment_permits": "main-data-dump",
+              "learner_accounts.players": "main-data-dump",
+              "learner_accounts.stage_progress": "main-data-dump",
+              "question_catalog.administrators": "main-data-dump",
+              "question_catalog.banks": "main-data-dump",
+              "question_catalog.history": "main-data-dump",
+              "question_catalog.islands": "main-data-dump",
+              "question_catalog.questions": "main-data-dump",
+              "question_catalog.stage_production": "main-data-dump",
+              "question_catalog.stage_production_history": "main-data-dump",
+              "question_catalog.stages": "main-data-dump",
+              "question_catalog.versions": "main-data-dump",
+              "realtime.messages": "realtime-restore-review",
+              "realtime.schema_migrations": "platform-managed-history",
+              "realtime.subscription": "realtime-restore-review",
+              "storage.bucket_lifecycle_states": "main-data-dump",
+              "storage.buckets": "main-data-dump",
+              "storage.buckets_analytics": "main-data-dump",
+              "storage.buckets_vectors": "explicit-exclusion-review",
+              "storage.lifecycle_abandoned_artifacts": "main-data-dump",
+              "storage.migrations": "platform-managed-history",
+              "storage.objects": "main-data-dump",
+              "storage.s3_multipart_uploads": "main-data-dump",
+              "storage.s3_multipart_uploads_parts": "main-data-dump",
+              "storage.vector_indexes": "explicit-exclusion-review",
+              "supabase_migrations.schema_migrations": "separate-migration-history",
+              "vault.secrets": "vault-empty-required"
+            }
+          }
+          KAZU_BACKUP_3
+          cat > "$root/tools/db-coverage-gate.mjs" <<'KAZU_BACKUP_4'
+          // Metadata coverage gate, not a dump or proof of restorability.
+          export function checkCoverage({manifest,inventory,counts}){
+           const issues=[];
+           const allowed=new Set(["main-data-dump","platform-managed-history","explicit-exclusion-review","realtime-restore-review","vault-empty-required","separate-migration-history"]);
+           if(manifest?.format!==1||manifest?.environment!=="test"||manifest?.status!=="candidate-only-not-backup-proof"||!manifest.tables||!Array.isArray(inventory)||!counts)return {status:"BLOCKED",issues:["INVALID_INPUT"]};
+           const expected=Object.keys(manifest.tables);
+           if(!expected.length||inventory.some(t=>typeof t!=="string"||!/^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$/.test(t)))return {status:"BLOCKED",issues:["INVALID_TABLE_NAME"]};
+           const seen=new Set(inventory);
+           if(seen.size!==inventory.length)issues.push("DUPLICATE_INVENTORY");
+           for(const t of expected){if(!seen.has(t))issues.push("MISSING:"+t);if(!allowed.has(manifest.tables[t]))issues.push("UNCLASSIFIED:"+t)}
+           for(const t of seen)if(!Object.prototype.hasOwnProperty.call(manifest.tables,t))issues.push("NEW:"+t);
+           for(const field of ["storage_buckets","storage_objects","vault_secret_count","large_objects"])if(counts[field]!==0)issues.push("SEPARATE_BACKUP_REQUIRED:"+field);
+           return {status:issues.length?"BLOCKED":"INVENTORY_MATCH_ONLY",issues,tableCount:seen.size,requiresRestoreValidation:true};
+          }
+          KAZU_BACKUP_4
+          cat > "$root/tools/db-plan-bridge.mjs" <<'KAZU_BACKUP_5'
+          // JSON stdin bridge to existing tested candidate planner; no database or network access.
+          import {readFileSync} from 'node:fs';
+          import {planData,validateArchiveTables,tableDataFromToc} from './db-data-plan.mjs';
+          const manifest=JSON.parse(readFileSync(new URL('./db-coverage-test.json',import.meta.url),'utf8'));
+          try {
+           const input=JSON.parse(readFileSync(0,'utf8'));
+           const plan=planData({...input.inventory,manifest});
+           if(plan.status!=='CANDIDATE_ONLY')throw Error('inventory blocked');
+           if(process.argv[2]==='plan')console.log(JSON.stringify(plan));
+           else if(process.argv[2]==='verify'){
+             const result=validateArchiveTables(plan,tableDataFromToc(input.mainToc),tableDataFromToc(input.migrationToc));
+             if(result.status!=='TABLE_DATA_COVERAGE_ONLY')throw Error('archive blocked');
+             console.log(JSON.stringify(result));
+           }else throw Error('invalid mode');
+          }catch{console.error('Candidate coverage blocked');process.exitCode=1;}
+          KAZU_BACKUP_5
+          cat > "$root/tools/db-data-plan.mjs" <<'KAZU_BACKUP_6'
+          // Candidate data-selection plan only. Never authorizes live acquisition or restore.
+          import {checkCoverage} from './db-coverage-gate.mjs';
+          const TABLE=/^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$/;
+          const REVIEW=new Set(['realtime-restore-review','explicit-exclusion-review']);
+          const sorted=x=>[...x].sort();
+          
+          export function planData({manifest,inventory,counts,reviewCounts}){
+           const gate=checkCoverage({manifest,inventory,counts});
+           if(gate.status!=='INVENTORY_MATCH_ONLY')return {status:'BLOCKED',issues:gate.issues};
+           const issues=[],main=[],migration=[],managed=[],review=[],empty=[];
+           for(const [table,kind] of Object.entries(manifest.tables)){
+             if(!TABLE.test(table))return {status:'BLOCKED',issues:['INVALID_IDENTIFIER']};
+             switch(kind){
+               case 'main-data-dump':main.push(table);break;
+               case 'separate-migration-history':migration.push(table);break;
+               case 'platform-managed-history':managed.push(table);break;
+               case 'vault-empty-required':empty.push(table);break;
+               default:
+                 if(!REVIEW.has(kind))return {status:'BLOCKED',issues:['INVALID_CLASSIFICATION']};
+                 review.push(table);
+                 if(!Object.hasOwn(reviewCounts??{},table)||reviewCounts[table]!==0)
+                   issues.push('REVIEW_REQUIRED:'+table);
+             }
+           }
+           if(Object.keys(reviewCounts??{}).some(t=>!review.includes(t)))issues.push('UNKNOWN_REVIEW_COUNT');
+           if(migration.length!==1||migration[0]!=='supabase_migrations.schema_migrations'||
+              empty.length!==1||empty[0]!=='vault.secrets'||!main.includes('auth.users'))
+              issues.push('REQUIRED_CLASSIFICATION_CHANGED');
+           if(issues.length)return {status:'BLOCKED',issues};
+           return {status:'CANDIDATE_ONLY',main:sorted(main),migration:sorted(migration),
+                   managed:sorted(managed),review:sorted(review),empty:sorted(empty),
+                   requiresManagedSchemaRestoreReview:true,liveAcquisitionAuthorized:false};
+          }
+          
+          export function validateArchiveTables(plan,actualMain,actualMigration){
+           if(plan?.status!=='CANDIDATE_ONLY')return {status:'BLOCKED',issues:['PLAN_BLOCKED']};
+           const issues=[];
+           for(const [label,expected,actual] of [['main',plan.main,actualMain],['migration',plan.migration,actualMigration]]){
+             if(!Array.isArray(actual)||actual.some(t=>typeof t!=='string'||!TABLE.test(t))){
+               issues.push('INVALID_ARCHIVE:'+label);continue;
+             }
+             const set=new Set(actual);
+             if(set.size!==actual.length)issues.push('DUPLICATE:'+label);
+             for(const t of expected)if(!set.has(t))issues.push('MISSING:'+label+':'+t);
+             for(const t of set)if(!expected.includes(t))issues.push('UNEXPECTED:'+label+':'+t);
+           }
+           return {status:issues.length?'BLOCKED':'TABLE_DATA_COVERAGE_ONLY',issues,
+                   liveAcquisitionAuthorized:false,requiresRestoreValidation:true};
+          }
+          
+          // Parse PG17 custom archive list output for TABLE DATA entries. Reject unfamiliar
+          // TABLE DATA syntax instead of silently ignoring it. Other TOC types are outside
+          // this check (schema, sequences, grants, large objects, etc.).
+          export function tableDataFromToc(text){
+           if(typeof text!=='string')throw Error('invalid TOC');
+           const out=[];
+           for(const line of text.split(/\r?\n/)){
+             if(!line||line.startsWith(';'))continue;
+             if(!/^\d+;\s+\d+\s+\d+\s+TABLE DATA(?:\s|$)/.test(line))continue;
+             const m=line.match(/^\d+;\s+\d+\s+\d+\s+TABLE DATA ([a-z_][a-z0-9_]*) ([a-z_][a-z0-9_]*) [a-z_][a-z0-9_]*$/);
+             if(!m)throw Error('unsupported TABLE DATA TOC entry');
+             out.push(m[1]+'.'+m[2]);
+           }
+           return out;
+          }
+          KAZU_BACKUP_6
+          cat > "$root/tools/db-test-metadata-preflight.py" <<'KAZU_BACKUP_7'
+          """Metadata-only preflight; no dump/upload/restore path. Live invocation is not wired."""
+          import importlib.util
+          import json
+          import re
+          import subprocess
+          import queue
+          import threading
+          from contextlib import contextmanager
+          from pathlib import Path
+          HERE=Path(__file__).resolve().parent
+          s=importlib.util.spec_from_file_location("candidate",HERE/"db-test-connection-candidate.py")
+          c=importlib.util.module_from_spec(s);s.loader.exec_module(c)
+          BEGIN="BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n"
+          LIMITS="SET LOCAL statement_timeout='10s'; SET LOCAL lock_timeout='5s'; SET LOCAL idle_in_transaction_session_timeout='45s'; SET LOCAL search_path=pg_catalog;\n"
+          # This exact catalog query is kept separate from any live table dump. Only
+          # names, classifications and counts of excluded objects are retrieved.
+          def inventory_sql():
+              review=", ".join("'"+t+"',(SELECT count(*) FROM "+t+")" for t in c.m.REVIEW)
+              return """SELECT json_build_object(
+           'inventory',(SELECT coalesce(json_agg(n.nspname||'.'||c.relname),'[]'::json)
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind IN ('r','p') AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema'),
+           'counts',json_build_object('storage_buckets',(SELECT count(*) FROM storage.buckets),'storage_objects',(SELECT count(*) FROM storage.objects),'vault_secret_count',(SELECT count(*) FROM vault.secrets),'large_objects',(SELECT count(*) FROM pg_largeobject_metadata)),
+           'reviewCounts',json_build_object("""+review+"""),
+           'partitionParents',(SELECT coalesce(json_agg(n.nspname||'.'||c.relname ORDER BY n.nspname,c.relname),'[]'::json) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND c.relkind='p'),
+           'unsupportedRelations',(SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND (c.relkind IN ('f','m') OR c.relispartition OR EXISTS (SELECT 1 FROM pg_inherits i WHERE i.inhrelid=c.oid))),
+           'sequenceInventory',(SELECT coalesce(json_agg(json_build_object('sequence',n.nspname||'.'||c.relname,'owned_table',tn.nspname||'.'||tc.relname,'dependency',d.deptype)),'[]'::json) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_depend d ON d.classid='pg_class'::regclass AND d.objid=c.oid AND d.refclassid='pg_class'::regclass AND d.deptype IN ('a','i') LEFT JOIN pg_class tc ON tc.oid=d.refobjid LEFT JOIN pg_namespace tn ON tn.oid=tc.relnamespace WHERE c.relkind='S' AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema')
+          );
+          """
+          def identity_sql(database):
+              if database not in ("postgres","rehearsal"):
+                  raise RuntimeError("invalid expected database")
+              return ("(current_database()='"+database+"' AND current_user='postgres' AND session_user='postgres' "
+                      "AND current_setting('transaction_read_only')='on' "
+                      "AND current_setting('transaction_isolation')='repeatable read' "
+                      "AND current_setting('server_version_num')::integer BETWEEN 170000 AND 179999)::text")
+          def first_line(stream,seconds):
+              q=queue.Queue(maxsize=1)
+              threading.Thread(target=lambda:q.put(stream.readline(16384)),daemon=True).start()
+              try:return q.get(timeout=seconds).rstrip("\r\n")
+              except queue.Empty:raise RuntimeError("export timeout") from None
+          
+          @contextmanager
+          def snapshot_plan(command,env,database):
+              # Both sessions must identify themselves before the inventory is queried.
+              ident=identity_sql(database)
+              a=subprocess.Popen(command,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL,text=True,bufsize=1)
+              try:
+                  a.stdin.write(BEGIN+LIMITS.replace("45s","180s")+"SELECT pg_export_snapshot()||'|'||pg_backend_pid()||'|'||md5(pg_current_snapshot()::text)||'|'||"+ident+";\n")
+                  a.stdin.flush()
+                  match=re.fullmatch(r"([0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9]{1,10})\|([1-9][0-9]*)\|([0-9a-f]{32})\|true",first_line(a.stdout,22))
+                  if not match:raise RuntimeError("export identity or snapshot rejected")
+                  token,pid,digest=match.groups()
+                  b=subprocess.Popen(command,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL,text=True,bufsize=1)
+                  try:
+                      b.stdin.write(BEGIN+"SET TRANSACTION SNAPSHOT '"+token+"';\n"+LIMITS+
+                                    "SELECT pg_backend_pid()||'|'||md5(pg_current_snapshot()::text)||'|'||"+ident+";\n")
+                      b.stdin.flush()
+                      second=re.fullmatch(r"([1-9][0-9]*)\|([0-9a-f]{32})\|true",first_line(b.stdout,22))
+                      if not second or second[1]==pid or second[2]!=digest:
+                          raise RuntimeError("import identity or snapshot rejected")
+                      b.stdin.write(inventory_sql()+"ROLLBACK;\n\\q\n")
+                      b.stdin.flush()
+                      output,_=b.communicate(timeout=22)
+                      if b.returncode:raise RuntimeError("inventory failed")
+                      inv=json.loads(output)
+                      plan=c.compile_candidate(inv,token)
+                      if plan["liveAcquisitionAuthorized"] is not False:
+                          raise RuntimeError("candidate authorization rejected")
+                  finally:
+                      if b.poll() is None:b.kill();b.wait(timeout=5)
+                      if b.stdin and not b.stdin.closed:b.stdin.close()
+                      if b.stdout and not b.stdout.closed:b.stdout.close()
+                  yield token,inv,plan
+                  a.stdin.write("ROLLBACK;\n\\q\n");a.stdin.flush()
+                  if a.wait(timeout=5):raise RuntimeError("export rollback failed")
+              finally:
+                  if a.poll() is None:a.kill();a.wait(timeout=5)
+                  a.stdin.close();a.stdout.close()
+          
+          def _inspect(command,env,database):
+              with snapshot_plan(command,env,database) as (_,inv,plan):
+                  # No rows, connection values, snapshot ID, inventory names or commands returned.
+                  return {"status":"METADATA_CANDIDATE_ONLY","tables":len(inv["inventory"]),
+                          "mainTables":len(plan["tablePlan"]["main"]),"migrationTables":len(plan["tablePlan"]["migration"]),
+                          "mainSequences":len(plan["structurePlan"]["mainSequences"]),
+                          "liveAcquisitionAuthorized":False}
+          
+          def inspect_test_candidate(password,ca_pem):
+              """For future reviewed staging-only caller; no executable entry point."""
+              with c.test_connection_candidate(password,ca_pem) as env:
+                  return _inspect([c.BIN+"psql","-XAtqw","-v","ON_ERROR_STOP=1"],env,"postgres")
+          KAZU_BACKUP_7
+          cat > "$root/tools/db-test-connection-candidate.py" <<'KAZU_BACKUP_8'
+          """Test DB acquisition command candidate; no executable entry point and no live dump runner."""
+          import importlib.util
+          import os
+          import ssl
+          import subprocess
+          import tempfile
+          from pathlib import Path
+          from contextlib import contextmanager
+          
+          HERE=Path(__file__).resolve().parent
+          spec=importlib.util.spec_from_file_location("classified",HERE/"db-classified-acquisition.py")
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          HOST="aws-1-ap-northeast-1.pooler.supabase.com"
+          USER="postgres.tigjrzwwnqzqmwduaubm"
+          PORT="5432"
+          DATABASE="postgres"
+          BIN="/usr/lib/postgresql/17/bin/"
+          # Separate schema reference, not a script to restore directly into managed Supabase.
+          # No credentials are accepted on command line or inserted into the command plan.
+          def compile_candidate(inventory,token):
+              if not m.core.SNAPSHOT.fullmatch(token):
+                  raise RuntimeError("invalid snapshot")
+              shape=m.structure.validate(inventory)
+              plan=m.bridge("plan",{"inventory":inventory})
+              if plan.get("status")!="CANDIDATE_ONLY" or plan.get("liveAcquisitionAuthorized") is not False:
+                  raise RuntimeError("coverage gate failed")
+              flags=[BIN+"pg_dump","--no-password","--format=custom","--snapshot="+token,"--lock-wait-timeout=10s"]
+              def data(tables):
+                  return flags+["--data-only","--strict-names","--no-large-objects"]+["--table="+t for t in tables]
+              return {"status":"CANDIDATE_ONLY","liveAcquisitionAuthorized":False,
+                      "commands":{"schema.dump":flags+["--schema-only"],
+                                  "main.dump":data(plan["main"]+shape["mainSequences"]),
+                                  "migration.dump":data(plan["migration"]),
+                                  "roles.sql":[BIN+"pg_dumpall","--no-password","--roles-only","--no-role-passwords","--database=postgres"]},
+                      "tablePlan":plan,"structurePlan":shape,
+                      "schemaArchiveUse":"reference-only-until-managed-schema-review",
+                      "rolesAndSequencesSameSnapshotGuaranteed":False}
+          
+          def pgpass_escape(s):
+              if not isinstance(s,str) or not s or any(x in s for x in ("\n","\r","\x00")):
+                  raise RuntimeError("invalid password")
+              return s.replace("\\","\\\\").replace(":","\\:")
+          
+          def write_private(path,data):
+              fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+              with os.fdopen(fd,"w",encoding="utf-8",newline="\n") as f:
+                  f.write(data)
+          
+          @contextmanager
+          def test_connection_candidate(password,ca_pem,*,memory_dir=None):
+              """Create a restricted child environment, not a connection.
+              Future approved runner must validate credential provenance and trusted toolchain.
+              """
+              escaped=pgpass_escape(password)
+              if not isinstance(ca_pem,str) or not ca_pem or len(ca_pem)>1024*1024 or "PRIVATE KEY" in ca_pem:
+                  raise RuntimeError("invalid CA")
+              if memory_dir is not None:
+                  root=Path(memory_dir).resolve()
+                  if root.parent!=Path("/dev/shm") or not root.name.startswith("kazu-memory-") or not root.is_dir() or root.stat().st_mode&0o077:
+                      raise RuntimeError("invalid private memory workspace")
+                  fs=subprocess.run(["/usr/bin/stat","-f","-c","%T",str(root)],capture_output=True,text=True,timeout=5)
+                  if fs.returncode or fs.stdout.strip()!="tmpfs" or len(Path("/proc/swaps").read_text().strip().splitlines())!=1:
+                      raise RuntimeError("memory-only credential workspace required")
+              with tempfile.TemporaryDirectory(prefix="kazu-test-connection-",dir=memory_dir) as d:
+                  home=Path(d);ca=home/"ca.pem";password_file=home/"pgpass"
+                  write_private(ca,ca_pem)
+                  try:
+                      ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cafile=str(ca))
+                  except ssl.SSLError:
+                      raise RuntimeError("CA parse failed") from None
+                  write_private(password_file,":".join((HOST,PORT,DATABASE,USER,escaped))+"\n")
+                  yield {"PATH":"/usr/bin:/bin","HOME":str(home),"LC_ALL":"C",
+                         "PGHOST":HOST,"PGPORT":PORT,"PGDATABASE":DATABASE,"PGUSER":USER,
+                         "PGPASSFILE":str(password_file),"PGSSLMODE":"verify-full","PGSSLROOTCERT":str(ca),
+                         "PGGSSENCMODE":"disable","PGCONNECT_TIMEOUT":"10",
+                         "PGOPTIONS":"-c default_transaction_read_only=on",
+                         "PGAPPNAME":"kazu-test-backup-candidate"}
+          
+          def check_archives(adapter,root,plan,inventory):
+              main=adapter.toc(Path(root)/"main.dump")
+              migration=adapter.toc(Path(root)/"migration.dump")
+              m.structure.verify_sequences(main,migration)
+              result=m.bridge("verify",{"inventory":inventory,"mainToc":main,"migrationToc":migration})
+              if result.get("status")!="TABLE_DATA_COVERAGE_ONLY":
+                  raise RuntimeError("coverage failed")
+              if plan.get("liveAcquisitionAuthorized") is not False:
+                  raise RuntimeError("unexpected plan authorization")
+              return result
+          KAZU_BACKUP_8
+          cat > "$root/tools/db-integrated-fixture.py" <<'KAZU_BACKUP_9'
+          """Integrated synthetic acquisition through the tested preflight and exact planned commands.
+          No live connection entry point, real DB credentials or upload.
+          """
+          import importlib.util
+          import os
+          import re
+          import json
+          import subprocess
+          import tempfile
+          import shutil
+          from pathlib import Path
+          HERE=Path(__file__).resolve().parent
+          s=importlib.util.spec_from_file_location("preflight",HERE/"db-test-metadata-preflight.py")
+          p=importlib.util.module_from_spec(s);s.loader.exec_module(p)
+          c=p.c
+          m=c.m
+          MAX=64*1024*1024
+          NAMES=("schema.dump","main.dump","migration.dump","roles.sql")
+          
+          class IntegratedFixture:
+              def __init__(self,container):
+                  if not re.fullmatch(r"kazu-acquire-[0-9a-f]{12}-src",container):
+                      raise RuntimeError("fixture only")
+                  # Refuse containers attached to a network or a host mount.
+                  r=subprocess.run(["docker","inspect",container],capture_output=True,text=True,timeout=10)
+                  if r.returncode:raise RuntimeError("fixture absent")
+                  info=json.loads(r.stdout)[0]
+                  if info["HostConfig"]["NetworkMode"]!="none" or any(x["Type"]=="bind" for x in info["Mounts"]):
+                      raise RuntimeError("unsafe fixture")
+                  self.prefix=["docker","exec","-e","PGDATABASE=rehearsal","-e","PGUSER=postgres","-e","PGOPTIONS=-c default_transaction_read_only=on",container]
+                  self.command=self.prefix[:2]+["-i"]+self.prefix[2:]+[c.BIN+"psql","-XAtqw","-v","ON_ERROR_STOP=1"]
+                  self.env={"PATH":os.environ["PATH"],"HOME":os.environ["HOME"],"LC_ALL":"C"}
+          
+              def dump(self,args,path,budget):
+                  if budget<=0:raise RuntimeError("size budget exhausted")
+                  with path.open("xb") as out:
+                      r=subprocess.run(["prlimit","--fsize="+str(budget),"--core=0","--",*self.prefix,*args],
+                                       stdout=out,stderr=subprocess.PIPE,env=self.env,timeout=30)
+                  if r.returncode or r.stderr.strip() or not 0<path.stat().st_size<=budget:
+                      raise RuntimeError("dump failed or size exceeded")
+          
+              def toc(self,path):
+                  with path.open("rb") as inp:
+                      r=subprocess.run(self.prefix[:2]+["-i"]+self.prefix[2:]+[c.BIN+"pg_restore","--list"],
+                                       stdin=inp,capture_output=True,text=True,env=self.env,timeout=15)
+                  if r.returncode or r.stderr.strip():raise RuntimeError("TOC failed")
+                  return r.stdout
+          
+          def acquire(adapter,destination,between_dumps=None,*,limit=MAX):
+              if type(adapter) is not IntegratedFixture or os.environ.get("KAZU_SYNTHETIC_REHEARSAL")!="1":
+                  raise RuntimeError("synthetic fixture only")
+              return _acquire(adapter,destination,between_dumps,limit=limit,database="rehearsal",status="synthetic-classified-candidate-only")
+          
+          def _acquire(adapter,destination,between_dumps=None,*,limit=MAX,database,status):
+              if not isinstance(limit,int) or not 65536<limit<=MAX:raise RuntimeError("invalid size budget")
+              destination=Path(destination)
+              if destination.exists() or not destination.parent.is_dir():raise RuntimeError("destination unavailable")
+              staging=Path(tempfile.mkdtemp(prefix=".integrated-",dir=destination.parent))
+              started=m.core.now()
+              remaining=limit-65536
+              try:
+                  with p.snapshot_plan(adapter.command,adapter.env,database) as (token,inventory,plan):
+                      for name in NAMES[:3]:
+                          adapter.dump(plan["commands"][name],staging/name,remaining)
+                          remaining-=(staging/name).stat().st_size
+                          if name=="main.dump" and between_dumps:between_dumps()
+                      proof=c.check_archives(adapter,staging,plan,inventory)
+                  adapter.dump(plan["commands"]["roles.sql"],staging/"roles.sql",remaining)
+                  files={n:{"bytes":(staging/n).stat().st_size,"sha256":m.core.digest(staging/n)} for n in NAMES}
+                  manifest={"format":1,"status":status,"startedAt":started,
+                            "completedAt":m.core.now(),"files":files,"tablePlan":plan["tablePlan"],
+                            "tableCoverage":proof["status"],"structurePlan":plan["structurePlan"],
+                            "rolesAndSequencesSameSnapshotGuaranteed":False,"schemaArchiveUse":plan["schemaArchiveUse"]}
+                  (staging/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+                  if sum(f.stat().st_size for f in staging.iterdir())>limit-32768:raise RuntimeError("bundle too large")
+                  if destination.exists():raise RuntimeError("destination exists")
+                  staging.rename(destination)
+                  return manifest
+              finally:
+                  if staging.exists():shutil.rmtree(staging)
+          KAZU_BACKUP_9
+          cat > "$root/tools/db-memory-encryption.py" <<'KAZU_BACKUP_10'
+          """Synthetic-only encrypted acquisition. No live DB or upload entry point."""
+          import importlib.util
+          import os
+          import stat
+          import subprocess
+          import tempfile
+          import tarfile
+          import json
+          import shutil
+          from pathlib import Path
+          HERE=Path(__file__).resolve().parent
+          s=importlib.util.spec_from_file_location("classified",HERE/"db-classified-acquisition.py")
+          m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
+          NAMES=("schema.dump","main.dump","migration.dump","roles.sql","manifest.json")
+          MAX=64*1024*1024
+          
+          def memory_root():
+              p=Path("/dev/shm")
+              r=subprocess.run(["stat","-f","-c","%T",str(p)],capture_output=True,text=True,timeout=5)
+              if r.returncode or r.stdout.strip()!="tmpfs" or not p.is_dir():
+                  raise RuntimeError("memory workspace unavailable")
+              # tmpfs may swap. Refuse any configured swap instead of assuming RAM only.
+              if len(Path("/proc/swaps").read_text().strip().splitlines())!=1:
+                  raise RuntimeError("swap enabled; memory-only workspace not established")
+              if shutil.disk_usage(p).free<MAX+1024*1024:
+                  raise RuntimeError("insufficient memory workspace")
+              return p
+          
+          def run(args,env,**kw):
+              r=subprocess.run(args,env=env,stderr=subprocess.PIPE,timeout=45,**kw)
+              if r.returncode:raise RuntimeError("cryptographic operation failed")
+              return r
+          
+          def package(adapter,output,public_key,fingerprint,*,failure=None):
+              if type(adapter) is not m.Adapter:
+                  raise RuntimeError("synthetic fixture adapter only")
+              return _package(lambda dst:m.acquire(adapter,dst),output,public_key,fingerprint,failure=failure)
+          
+          def package_integrated_fixture(container,output,public_key,fingerprint,*,failure=None,between_dumps=None,limit=MAX):
+              s=importlib.util.spec_from_file_location("integrated",HERE/"db-integrated-fixture.py")
+              integrated=importlib.util.module_from_spec(s);s.loader.exec_module(integrated)
+              adapter=integrated.IntegratedFixture(container)
+              return _package(lambda dst:integrated.acquire(adapter,dst,between_dumps,limit=limit),output,public_key,fingerprint,failure=failure)
+          
+          def _package(acquire_fixture,output,public_key,fingerprint,*,failure=None):
+              if os.environ.get("KAZU_SYNTHETIC_REHEARSAL")!="1":
+                  raise RuntimeError("rehearsal flag required")
+              return _encrypt_bundle(acquire_fixture,output,public_key,fingerprint,failure=failure,expected_status="synthetic-classified-candidate-only",result_status="SYNTHETIC_ENCRYPTED_ONLY")
+          
+          def _encrypt_bundle(acquire_bundle,output,public_key,fingerprint,*,failure=None,expected_status,result_status,subkey=None,work=None):
+              import re
+              if not re.fullmatch("[A-F0-9]{40}",fingerprint):raise RuntimeError("invalid fingerprint")
+              output=Path(output)
+              if output.exists() or output.is_symlink() or not output.parent.is_dir():raise RuntimeError("destination unavailable")
+              # Only a complete encrypted output is published; no overwrite.
+              if subkey is not None and not re.fullmatch("[A-F0-9]{40}",subkey):raise RuntimeError("invalid subkey fingerprint")
+              with tempfile.TemporaryDirectory(prefix="kazu-memory-",dir=memory_root()) as td:
+                  root=Path(td);home=root/"gpg";home.mkdir(mode=0o700)
+                  env={"PATH":"/usr/bin:/bin","HOME":td,"LC_ALL":"C"}
+                  def gpg(*args,**kw):
+                      return run(["gpg","--homedir",str(home),"--batch","--no-options",*args],env,**kw)
+                  temp=None
+                  try:
+                      key=Path(public_key)
+                      if not stat.S_ISREG(key.lstat().st_mode) or not 0<key.stat().st_size<=1024*1024:raise RuntimeError("invalid public key file")
+                      shown=gpg("--dry-run","--import-options","show-only","--with-colons","--import",str(key),stdout=subprocess.PIPE).stdout.decode()
+                      if any(l.startswith(("sec:","ssb:")) for l in shown.splitlines()):raise RuntimeError("secret key material forbidden")
+                      gpg("--import",str(key),stdout=subprocess.DEVNULL)
+                      keys=gpg("--with-colons","--list-keys",stdout=subprocess.PIPE).stdout.decode().splitlines()
+                      primaries=[i for i,l in enumerate(keys) if l.startswith("pub:")]
+                      if len(primaries)!=1:raise RuntimeError("expected one public key")
+                      primary=next(l.split(":")[9] for l in keys[primaries[0]+1:] if l.startswith("fpr:"))
+                      if primary!=fingerprint:raise RuntimeError("recipient mismatch")
+                      if gpg("--with-colons","--list-secret-keys",stdout=subprocess.PIPE).stdout.strip():
+                          raise RuntimeError("private key not allowed")
+                      if not any(l.startswith("sub:") and "e" in l.split(":")[11] for l in keys):
+                          raise RuntimeError("no encryption subkey")
+                      if subkey is not None:
+                          records=[l.split(":") for l in keys]
+                          matches=[records[j] for j in range(len(records)-1) if records[j][0]=="sub" and records[j+1][0]=="fpr" and records[j+1][9]==subkey]
+                          if len(matches)!=1 or "e" not in matches[0][11] or matches[0][1] in ("r","e","d","i"):
+                              raise RuntimeError("expected usable encryption subkey missing")
+                          # Exercise exact recipient before touching DB data.
+                          gpg("--trust-model","always","--recipient",subkey+"!","--cipher-algo","AES256","--encrypt",input=b"synthetic capability check",stdout=subprocess.PIPE)
+                      bundle=root/"bundle"
+                      proof=acquire_bundle(bundle) if work is None else acquire_bundle(bundle,root)
+                      if proof.get("status")!=expected_status:raise RuntimeError("wrong bundle class")
+                      if proof["tablePlan"]["liveAcquisitionAuthorized"] is not False:raise RuntimeError("unexpected authorization")
+                      if set(p.name for p in bundle.iterdir())!=set(NAMES):raise RuntimeError("unexpected bundle members")
+                      for n in NAMES:
+                          p=bundle/n
+                          if not stat.S_ISREG(p.lstat().st_mode) or p.stat().st_size<=0:raise RuntimeError("invalid bundle")
+                      if sum((bundle/n).stat().st_size for n in NAMES)>MAX-65536:raise RuntimeError("bundle exceeds limit")
+                      for n,v in proof["files"].items():
+                          if m.core.digest(bundle/n)!=v["sha256"] or (bundle/n).stat().st_size!=v["bytes"]:
+                              raise RuntimeError("bundle verification failed")
+                      if failure=="before_encryption":raise RuntimeError("injected failure")
+                      # Stream tar directly into GPG: no unencrypted tar file.
+                      fd,tmp=tempfile.mkstemp(prefix=".cipher-",dir=output.parent);temp=Path(tmp)
+                      with os.fdopen(fd,"wb") as out:
+                          proc=subprocess.Popen(["/usr/bin/prlimit","--fsize="+str(MAX),"--core=0","--","/usr/bin/gpg","--homedir",str(home),"--batch","--no-options","--trust-model","always","--recipient",(subkey+"!" if subkey else fingerprint),"--cipher-algo","AES256","--encrypt"],env=env,stdin=subprocess.PIPE,stdout=out,stderr=subprocess.DEVNULL)
+                          try:
+                              with tarfile.open(fileobj=proc.stdin,mode="w|") as tar:
+                                  for n in NAMES:tar.add(bundle/n,arcname=n,recursive=False)
+                              proc.stdin.close()
+                              if proc.wait(timeout=45):raise RuntimeError("encryption failed")
+                          finally:
+                              if proc.poll() is None:proc.kill();proc.wait(timeout=5)
+                              if not proc.stdin.closed:proc.stdin.close()
+                          out.flush();os.fsync(out.fileno())
+                      if failure=="after_encryption":raise RuntimeError("injected failure")
+                      if temp.stat().st_size<=0 or temp.stat().st_size>MAX:raise RuntimeError("invalid ciphertext size")
+                      digest=m.core.digest(temp)
+                      # Remove temporary plaintext before publishing ciphertext.
+                      shutil.rmtree(bundle)
+                      os.link(temp,output)
+                      return {"status":result_status,"bytes":output.stat().st_size,"sha256":digest,"recipient":fingerprint,"recipientSubkey":subkey,"liveAcquisitionAuthorized":False}
+                  finally:
+                      subprocess.run(["gpgconf","--homedir",str(home),"--kill","all"],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5)
+                      if temp is not None:temp.unlink(missing_ok=True)
+          KAZU_BACKUP_10
+          cat > "$root/tools/db-test-acquisition-candidate.py" <<'KAZU_BACKUP_11'
+          """Unwired test-only acquisition candidate. Do not invoke against real DB before separate approval.
+          No CLI, workflow, R2 upload or production endpoint. Scope flags are not user authorization.
+          """
+          import importlib.util
+          import os
+          import subprocess
+          import stat
+          from pathlib import Path
+          HERE=Path(__file__).resolve().parent
+          def load(name,filename):
+              s=importlib.util.spec_from_file_location(name,HERE/filename)
+              m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
+          e=load("encryption","db-memory-encryption.py")
+          i=load("integration","db-integrated-fixture.py")
+          c=i.c
+          FP="06268A51287F78081DD65E23FE9D4E7272BE91C5"
+          SUB="A84298862DCC0B67484140C19531AB3F4861C203"
+          KEY=HERE.parent/"keys/test-backup-public.asc"
+          
+          def guard(env):
+              required={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"saaaaayan/kazu-no-tobira","GITHUB_REF":"refs/heads/staging","KAZU_TEST_ACQUISITION":"approved-one-time"}
+              if any(env.get(k)!=v for k,v in required.items()):
+                  raise RuntimeError("test acquisition scope refused")
+          
+          class DirectTestAdapter:
+              def __init__(self,env):
+                  expected={"PGHOST":c.HOST,"PGPORT":c.PORT,"PGUSER":c.USER,"PGDATABASE":c.DATABASE,"PGSSLMODE":"verify-full","PGGSSENCMODE":"disable","PGOPTIONS":"-c default_transaction_read_only=on"}
+                  if any(env.get(k)!=v for k,v in expected.items()):
+                      raise RuntimeError("connection refused")
+                  if set(env)!={"PATH","HOME","LC_ALL","PGHOST","PGPORT","PGDATABASE","PGUSER","PGPASSFILE","PGSSLMODE","PGSSLROOTCERT","PGGSSENCMODE","PGCONNECT_TIMEOUT","PGOPTIONS","PGAPPNAME"}:
+                      raise RuntimeError("unexpected connection environment")
+                  home=Path(env["HOME"])
+                  for k,name in (("PGPASSFILE","pgpass"),("PGSSLROOTCERT","ca.pem")):
+                      p=Path(env[k])
+                      if p!=home/name or not stat.S_ISREG(p.lstat().st_mode) or p.stat().st_mode&0o077:
+                          raise RuntimeError("unsafe credential file")
+                  if home.parent.parent!=Path("/dev/shm"):raise RuntimeError("credentials outside memory workspace")
+                  self.env=dict(env)
+                  self.command=[c.BIN+"psql","-XAtqw","-v","ON_ERROR_STOP=1"]
+              def dump(self,args,path,budget):
+                  if not args or args[0] not in (c.BIN+"pg_dump",c.BIN+"pg_dumpall") or budget<=0:
+                      raise RuntimeError("dump refused")
+                  with path.open("xb") as out:
+                      r=subprocess.run(["/usr/bin/prlimit","--fsize="+str(budget),"--core=0","--",*args],env=self.env,stdout=out,stderr=subprocess.PIPE,timeout=30)
+                  if r.returncode or r.stderr.strip() or not 0<path.stat().st_size<=budget:raise RuntimeError("dump failed")
+              def toc(self,path):
+                  r=subprocess.run([c.BIN+"pg_restore","--list",str(path)],env={"PATH":"/usr/bin:/bin","HOME":self.env["HOME"],"LC_ALL":"C"},capture_output=True,text=True,timeout=15)
+                  if r.returncode or r.stderr.strip():raise RuntimeError("archive inspection failed")
+                  return r.stdout
+          
+          def prepare_test_backup_candidate(password,ca_pem,output):
+              """For future separately authorized protected caller only. No publication.
+              Result is encrypted acquisition candidate, NOT a proven recoverable backup.
+              """
+              guard(os.environ)
+              def acquire(bundle,root):
+                  with c.test_connection_candidate(password,ca_pem,memory_dir=root) as env:
+                      adapter=DirectTestAdapter(env)
+                      return i._acquire(adapter,bundle,database="postgres",status="test-acquisition-candidate-only")
+              return e._encrypt_bundle(acquire,output,KEY,FP,subkey=SUB,work=True,expected_status="test-acquisition-candidate-only",result_status="TEST_ENCRYPTED_CANDIDATE_ONLY")
+          KAZU_BACKUP_11
+          cat > "$root/tools/test-backup-storage-candidate.mjs" <<'KAZU_BACKUP_12'
+          // Real test-backup publication candidate. No credentials, network executor, or production namespace.
+          import {createHash} from 'node:crypto';
+          export const BUCKET='kazu-no-tobira-db-test';
+          export const FP='06268A51287F78081DD65E23FE9D4E7272BE91C5';
+          export const SUB='A84298862DCC0B67484140C19531AB3F4861C203';
+          export const PREFIX='backups/test/v1/';
+          export const MAX=64*1024*1024;
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const same=(a,b)=>a instanceof Uint8Array&&b instanceof Uint8Array&&a.length===b.length&&Buffer.from(a).equals(Buffer.from(b));
+          const validTime=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
+          const validGeneration=s=>typeof s==='string'&&/^test-[0-9]{8}T[0-9]{6}Z-[0-9]+-[0-9]+-[a-f0-9]{32}$/.test(s)&&s.length<=100;
+          function fail(s){throw Error(s)}
+          export function keys(generation){
+           if(!validGeneration(generation))fail('GENERATION_REFUSED');
+           const root=PREFIX+generation+'/';
+           return {payload:root+'backup.tar.gpg',marker:root+'stored.json'};
+          }
+          export function commandCandidate(operation,bucket,key,file,generation){
+           const k=keys(generation);
+           if(bucket!==BUCKET||![k.payload,k.marker].includes(key))fail('TARGET_REFUSED');
+           if(!['put','get','head'].includes(operation))fail('OPERATION_REFUSED');
+           const base=['--endpoint-url','https://0d4d021296f42f2365405c4713f5de5c.r2.cloudflarestorage.com','--region','auto','--cli-connect-timeout','10','--cli-read-timeout','20','--no-cli-pager','--output','json','s3api'];
+           const object=['--bucket',bucket,'--key',key];
+           if(operation==='head')return [...base,'head-object',...object];
+           if(typeof file!=='string'||!file.startsWith('/')||/[\x00\r\n]/.test(file))fail('INVALID_FILE');
+           return operation==='put'?[...base,'put-object',...object,'--body',file,'--content-type',key===k.marker?'application/json':'application/octet-stream','--if-none-match','*']:[...base,'get-object',...object,file];
+          }
+          export function checkCandidate({encrypted,proof,generation,capturedAt,now}){
+           const k=keys(generation);
+           if(!validTime(capturedAt)||!validTime(now)||Date.parse(now)<Date.parse(capturedAt)||Date.parse(now)-Date.parse(capturedAt)>600000)fail('INVALID_CAPTURE_WINDOW');
+           if(!(encrypted instanceof Uint8Array)||encrypted.length<1||encrypted.length>MAX)fail('INVALID_SIZE');
+           if(!proof||proof.status!=='TEST_ENCRYPTED_CANDIDATE_ONLY'||proof.liveAcquisitionAuthorized!==false||proof.recipient!==FP||proof.recipientSubkey!==SUB||proof.bytes!==encrypted.length||proof.sha256!==hash(encrypted))fail('ACQUISITION_PROOF_MISMATCH');
+           return k;
+          }
+          // The private caller must obtain proof directly from the reviewed acquisition process.
+          // Proof/hash are not cryptographic authentication of ciphertext or proof of recoverability.
+          export async function publishCandidate({writer,reader,encrypted,proof,generation,capturedAt,clock}){
+           if(process.env.KAZU_SYNTHETIC_REHEARSAL!=='1')fail('SYNTHETIC_ONLY');
+           return publishStored({writer,reader,encrypted,proof,generation,capturedAt,clock});
+          }
+          // Internal implementation for fixed reviewed orchestrator. Not an authorization boundary.
+          export async function publishStored({writer,reader,encrypted,proof,generation,capturedAt,clock}){
+           if(!writer||!reader||writer===reader||typeof writer.putIfAbsent!=='function'||typeof reader.get!=='function'||typeof reader.putIfAbsent!=='undefined'||typeof clock!=='function')fail('ADAPTER_REFUSED');
+           if(!(encrypted instanceof Uint8Array)||encrypted.length<1||encrypted.length>MAX)fail('INVALID_SIZE');
+           const bytes=Uint8Array.from(encrypted);
+           const k=checkCandidate({encrypted:bytes,proof,generation,capturedAt,now:clock()});
+           const digest=hash(bytes);
+           try{await writer.putIfAbsent(BUCKET,k.payload,Uint8Array.from(bytes))}catch{fail('PAYLOAD_PUT_FAILED')}
+           let downloaded;
+           try{downloaded=await reader.get(BUCKET,k.payload)}catch{fail('PAYLOAD_READ_FAILED')}
+           if(!same(bytes,downloaded)||hash(downloaded)!==digest)fail('PAYLOAD_MISMATCH');
+           const storedAt=clock();
+           checkCandidate({encrypted:bytes,proof,generation,capturedAt,now:storedAt});
+           const marker={format:1,kind:'test-db-acquisition-candidate',environment:'test',generation,capturedAt,storedAt,payloadKey:k.payload,bytes:bytes.length,sha256:digest,recipientFingerprint:FP,recipientSubkey:SUB,storageStatus:'READBACK_VERIFIED',restoreStatus:'NOT_VERIFIED',rolesAndSequencesSameSnapshotGuaranteed:false,schemaArchiveUse:'reference-only-until-managed-schema-review'};
+           const raw=new TextEncoder().encode(JSON.stringify(marker)+'\n');
+           try{await writer.putIfAbsent(BUCKET,k.marker,raw.slice())}catch{fail('MARKER_PUT_FAILED')}
+           let returned;
+           try{returned=await reader.get(BUCKET,k.marker)}catch{fail('MARKER_READ_FAILED')}
+           if(!same(raw,returned))fail('MARKER_MISMATCH');
+           return marker;
+          }
+          // Independent reader: intentionally never reports recoverable/healthy from storage alone.
+          export async function inspectStoredCandidate({reader,generation,now}){
+           let k;
+           try{k=keys(generation)}catch{return {status:'UNKNOWN',reason:'INVALID_GENERATION'}}
+           if(!validTime(now)||typeof reader?.get!=='function'||typeof reader.putIfAbsent!=='undefined')return {status:'UNKNOWN',reason:'INVALID_READER'};
+           let marker;
+           try{
+            const raw=await reader.get(BUCKET,k.marker);
+            if(!(raw instanceof Uint8Array)||raw.length<1||raw.length>4096)throw Error('marker');
+            marker=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
+           }catch{return {status:'UNKNOWN',reason:'MARKER_UNAVAILABLE'}}
+           if(!marker||marker.format!==1||marker.kind!=='test-db-acquisition-candidate'||marker.environment!=='test'||marker.generation!==generation||marker.payloadKey!==k.payload||marker.recipientFingerprint!==FP||marker.recipientSubkey!==SUB||marker.storageStatus!=='READBACK_VERIFIED'||marker.restoreStatus!=='NOT_VERIFIED'||marker.rolesAndSequencesSameSnapshotGuaranteed!==false||marker.schemaArchiveUse!=='reference-only-until-managed-schema-review'||!Number.isSafeInteger(marker.bytes)||marker.bytes<1||marker.bytes>MAX||!/^[a-f0-9]{64}$/.test(marker.sha256??'')||!validTime(marker.capturedAt)||!validTime(marker.storedAt)||Date.parse(marker.capturedAt)>Date.parse(marker.storedAt)||Date.parse(marker.storedAt)>Date.parse(now)||Date.parse(marker.storedAt)-Date.parse(marker.capturedAt)>600000)return {status:'CRITICAL',reason:'INVALID_MARKER'};
+           let payload;
+           try{payload=await reader.get(BUCKET,k.payload)}catch{return {status:'UNKNOWN',reason:'PAYLOAD_UNAVAILABLE'}}
+           if(!(payload instanceof Uint8Array)||payload.length!==marker.bytes||hash(payload)!==marker.sha256)return {status:'CRITICAL',reason:'PAYLOAD_CORRUPT'};
+           return {status:'STORED_RESTORE_PENDING',reason:'CIPHERTEXT_VERIFIED',ageMs:Date.parse(now)-Date.parse(marker.capturedAt)};
+          }
+          KAZU_BACKUP_12
+          cat > "$root/tools/test-backup-publication-bridge.mjs" <<'KAZU_BACKUP_13'
+          // Fixed test publication candidate. No installed workflow or schedule.
+          import {execFileSync} from 'node:child_process';
+          import {readFile,writeFile,mkdtemp,lstat,rm} from 'node:fs/promises';
+          import {join,dirname} from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          import {BUCKET,MAX,keys,commandCandidate,publishStored,inspectStoredCandidate,checkCandidate} from './test-backup-storage-candidate.mjs';
+          const fail=s=>{throw Error(s)};
+          const scope={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'saaaaayan/kazu-no-tobira',GITHUB_REF:'refs/heads/staging',KAZU_TEST_ACQUISITION:'approved-one-time'};
+          export function childEnv(e,home){
+           for(const [k,v] of Object.entries(scope))if(e[k]!==v)fail('SCOPE_REFUSED');
+           if(!e.AWS_ACCESS_KEY_ID||!e.AWS_SECRET_ACCESS_KEY)fail('CREDENTIALS_MISSING');
+           return {PATH:'/usr/local/bin:/usr/bin:/bin',HOME:home,LC_ALL:'C',AWS_ACCESS_KEY_ID:e.AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY:e.AWS_SECRET_ACCESS_KEY,AWS_DEFAULT_REGION:'auto',AWS_EC2_METADATA_DISABLED:'true',AWS_CONFIG_FILE:'/dev/null',AWS_SHARED_CREDENTIALS_FILE:'/dev/null',AWS_PAGER:'',AWS_MAX_ATTEMPTS:'2',AWS_REQUEST_CHECKSUM_CALCULATION:'WHEN_REQUIRED',AWS_RESPONSE_CHECKSUM_VALIDATION:'WHEN_REQUIRED'};
+          }
+          export function stores({generation,work,invoke}){
+           const k=keys(generation);
+           function cap(bucket,key){if(bucket!==BUCKET||![k.payload,k.marker].includes(key))fail('TARGET_REFUSED');return key===k.marker?4096:MAX}
+           async function temp(fn){const d=await mkdtemp(join(work,'r2-'));try{return await fn(d)}finally{await rm(d,{recursive:true,force:true})}}
+           return {writer:Object.freeze({async putIfAbsent(bucket,key,bytes){
+            const n=cap(bucket,key);
+            if(!(bytes instanceof Uint8Array)||bytes.length<1||bytes.length>n)fail('INVALID_SIZE');
+            return temp(async d=>{const f=join(d,'upload');await writeFile(f,bytes,{flag:'wx',mode:0o600});await invoke(commandCandidate('put',bucket,key,f,generation),'writer',n)});
+           }}),reader:Object.freeze({async get(bucket,key){
+            const n=cap(bucket,key);
+            return temp(async d=>{
+             const h=await invoke(commandCandidate('head',bucket,key,undefined,generation),'reader',n);
+             if(!Number.isSafeInteger(h?.ContentLength)||h.ContentLength<1||h.ContentLength>n)fail('INVALID_REMOTE_SIZE');
+             const f=join(d,'download');
+             await invoke(commandCandidate('get',bucket,key,f,generation),'reader',n);
+             const st=await lstat(f);
+             if(!st.isFile()||st.size!==h.ContentLength)fail('DOWNLOAD_SIZE_MISMATCH');
+             return new Uint8Array(await readFile(f));
+            });
+           }})};
+          }
+          export async function bridge({path,proof,generation,capturedAt},mode){
+           if(typeof path!=='string'||!/^\/dev\/shm\/kazu-run-[A-Za-z0-9_-]+\/candidate\.gpg$/.test(path))fail('WORKSPACE_REFUSED');
+           const work=dirname(path),st=await lstat(work),f=await lstat(path);
+           if(!st.isDirectory()||(st.mode&0o077)||!f.isFile()||(f.mode&0o077)||f.size<1||f.size>MAX)fail('WORKSPACE_REFUSED');
+           if(execFileSync('/usr/bin/stat',['-f','-c','%T',work],{encoding:'utf8',timeout:5000}).trim()!=='tmpfs'||(await readFile('/proc/swaps','utf8')).trim().split('\n').length!==1)fail('MEMORY_REQUIRED');
+           const encrypted=new Uint8Array(await readFile(path)),clock=()=>new Date().toISOString();
+           checkCandidate({encrypted,proof,generation,capturedAt,now:clock()});
+           let invoke;
+           if(mode==='live'){
+            const env=childEnv(process.env,work);
+            invoke=async(args,side,n)=>{
+             const op=args[args.indexOf('s3api')+1];
+             if((op==='put-object'&&side!=='writer')||!['put-object','head-object','get-object'].includes(op))fail('OPERATION_REFUSED');
+             try{return JSON.parse(execFileSync('/usr/bin/prlimit',['--fsize='+n,'--core=0','--','/usr/local/bin/aws',...args],{env,timeout:45000,maxBuffer:65536,stdio:['ignore','pipe','pipe']}).toString()||'{}')}
+             catch{fail('R2_COMMAND_FAILED')}
+            };
+           }else if(mode==='offline'){
+            if(process.env.KAZU_SYNTHETIC_REHEARSAL!=='1'||process.env.AWS_ACCESS_KEY_ID||process.env.AWS_SECRET_ACCESS_KEY)fail('OFFLINE_SCOPE_REFUSED');
+            const map=new Map(),fault=process.env.KAZU_OFFLINE_FAULT||'';
+            invoke=async(args,side)=>{
+             const op=args[args.indexOf('s3api')+1],key=args[args.indexOf('--key')+1];
+             if(op==='put-object'){
+              if(side!=='writer'||map.has(key)||args[args.indexOf('--if-none-match')+1]!=='*')fail('MOCK_PUT_REFUSED');
+              if(fault==='marker'&&key.endsWith('.json'))fail('MOCK_MARKER_FAILED');
+              map.set(key,await readFile(args[args.indexOf('--body')+1]));return {};
+             }
+             if(side!=='reader'||!map.has(key))fail('MOCK_READ_REFUSED');
+             if(op==='head-object')return {ContentLength:map.get(key).length};
+             if(op!=='get-object')fail('MOCK_OPERATION_REFUSED');
+             const b=Buffer.from(map.get(key));
+             if(fault==='corrupt'&&key.endsWith('.gpg'))b[0]^=1;
+             await writeFile(args.at(-1),b,{flag:'wx',mode:0o600});return {};
+            };
+           }else fail('MODE_REFUSED');
+           const {writer,reader}=stores({generation,work,invoke});
+           const marker=await publishStored({writer,reader,encrypted,proof,generation,capturedAt,clock});
+           const check=await inspectStoredCandidate({reader,generation,now:clock()});
+           if(check.status!=='STORED_RESTORE_PENDING')fail('FINAL_READBACK_FAILED');
+           return {status:'STORED_RESTORE_PENDING',generation,bytes:marker.bytes,sha256:marker.sha256,restoreStatus:marker.restoreStatus};
+          }
+          if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+           try{
+            if(process.argv.length!==3)fail('ARGUMENTS_REFUSED');
+            let body='';for await(const c of process.stdin){body+=c;if(body.length>8192)fail('INPUT_LIMIT')}
+            console.log(JSON.stringify(await bridge(JSON.parse(body),process.argv[2])));
+           }catch(e){
+            const safe=new Set(['WORKSPACE_REFUSED','MEMORY_REQUIRED','ACQUISITION_PROOF_MISMATCH','INVALID_CAPTURE_WINDOW','GENERATION_REFUSED','PAYLOAD_PUT_FAILED','PAYLOAD_READ_FAILED','PAYLOAD_MISMATCH','MARKER_PUT_FAILED','MARKER_READ_FAILED','MARKER_MISMATCH','FINAL_READBACK_FAILED','OFFLINE_SCOPE_REFUSED']);
+            console.error('FAIL: fixed publication bridge'+(process.argv[2]==='offline'&&process.env.KAZU_SYNTHETIC_REHEARSAL==='1'&&safe.has(e.message)?' '+e.message:''));
+            process.exitCode=1
+           }
+          }
+          KAZU_BACKUP_13
+          cat > "$root/tools/test-backup-orchestrator.py" <<'KAZU_BACKUP_14'
+          """Unwired one-time test acquisition/publication orchestrator.
+          No deployed workflow; user approval required before actual invocation.
+          """
+          import importlib.util
+          import os
+          import resource
+          import shutil
+          import subprocess
+          import tempfile
+          import json
+          import re
+          import uuid
+          from datetime import datetime,timezone
+          from pathlib import Path
+          HERE=Path(__file__).resolve().parent
+          s=importlib.util.spec_from_file_location("candidate",HERE/"db-test-acquisition-candidate.py")
+          a=importlib.util.module_from_spec(s);s.loader.exec_module(a)
+          def now():return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+          def generation(env,captured):
+              run,attempt=env.get("GITHUB_RUN_ID",""),env.get("GITHUB_RUN_ATTEMPT","")
+              if not re.fullmatch(r"[1-9][0-9]{0,19}",run) or not re.fullmatch(r"[1-9][0-9]{0,9}",attempt):raise RuntimeError("run identity refused")
+              return "test-"+captured[:19].replace("-","").replace(":","")+"Z-"+run+"-"+attempt+"-"+uuid.uuid4().hex
+          def _run(acquire,publish,env):
+              captured=now();gen=generation(env,captured)
+              print("CANDIDATE_GENERATION: "+gen,flush=True)
+              with tempfile.TemporaryDirectory(prefix="kazu-run-",dir=a.e.memory_root()) as d:
+                  out=Path(d)/"candidate.gpg"
+                  try:
+                      proof=acquire(out)
+                      if not out.is_file() or out.is_symlink() or out.stat().st_mode&0o077 or not 0<out.stat().st_size<=a.e.MAX or proof.get("status")!="TEST_ENCRYPTED_CANDIDATE_ONLY" or proof.get("bytes")!=out.stat().st_size or proof.get("sha256")!=a.e.m.core.digest(out) or proof.get("recipient")!=a.FP or proof.get("recipientSubkey")!=a.SUB or proof.get("liveAcquisitionAuthorized") is not False:
+                          raise RuntimeError("acquisition proof rejected")
+                  except Exception:raise RuntimeError("ACQUISITION_FAILED") from None
+                  try:
+                      result=publish({"path":str(out),"proof":proof,"generation":gen,"capturedAt":captured})
+                      if result!={"status":"STORED_RESTORE_PENDING","generation":gen,"bytes":proof["bytes"],"sha256":proof["sha256"],"restoreStatus":"NOT_VERIFIED"}:
+                          raise RuntimeError("publication evidence rejected")
+                  except Exception:raise RuntimeError("PUBLICATION_FAILED") from None
+                  return result
+          def _bridge(payload,env,mode):
+              node="/opt/kazu-backup-runtime/bin/node" if mode=="live" else shutil.which("node")
+              if mode=="offline":
+                  print("OFFLINE_RUNTIME: fixed /usr/bin/node available="+str(Path("/usr/bin/node").is_file()),flush=True)
+              if not node or not Path(node).is_file():raise RuntimeError("Node runtime unavailable")
+              r=subprocess.run([node,str(HERE/"test-backup-publication-bridge.mjs"),mode],input=json.dumps(payload),text=True,capture_output=True,env=env,timeout=240)
+              if mode=="offline" and r.returncode:
+                  print("OFFLINE_BRIDGE: "+r.stderr.strip()[:200],flush=True)
+              if r.returncode or r.stderr.strip() or len(r.stdout)>4096:raise RuntimeError("publication bridge failed")
+              return json.loads(r.stdout)
+          def run_live_candidate(password,ca_pem,access_key,secret_key):
+              a.guard(os.environ)
+              if not all(isinstance(x,str) and x for x in (password,ca_pem,access_key,secret_key)):raise RuntimeError("missing credential")
+              if resource.getrlimit(resource.RLIMIT_CORE)!=(0,0):raise RuntimeError("core dump limit must be zero")
+              if not Path("/opt/kazu-backup-runtime/bin/node").is_file():raise RuntimeError("Node runtime unavailable before acquisition")
+              check=subprocess.run(["/opt/kazu-backup-runtime/bin/node","--version"],capture_output=True,text=True,env={"PATH":"/usr/bin:/bin","LC_ALL":"C"},timeout=5)
+              if check.returncode or check.stdout.strip()!="v24.23.0":raise RuntimeError("Node version refused")
+              if os.environ.get("PATH")!="/opt/kazu-backup-runtime/bin:/usr/bin:/bin":raise RuntimeError("runtime PATH refused")
+              os.umask(0o077)
+              env={k:os.environ[k] for k in ("GITHUB_ACTIONS","GITHUB_REPOSITORY","GITHUB_REF","KAZU_TEST_ACQUISITION","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT")}
+              child={"PATH":"/usr/bin:/bin","LC_ALL":"C",**env,"AWS_ACCESS_KEY_ID":access_key,"AWS_SECRET_ACCESS_KEY":secret_key}
+              return _run(lambda out:a.prepare_test_backup_candidate(password,ca_pem,out),lambda data:_bridge(data,child,"live"),env)
+          KAZU_BACKUP_14
+          cat > "$root/tools/prepare-test-backup-runtime.sh" <<'KAZU_BACKUP_15'
+          #!/usr/bin/env bash
+          # Disposable ubuntu-24.04 x86_64 CI only. No secrets, no database or R2 connections.
+          set -euo pipefail
+          umask 077
+          [[ "${GITHUB_ACTIONS:-}" == true && "$(uname -m)" == x86_64 ]] || exit 1
+          . /etc/os-release
+          [[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 ]] || exit 1
+          w="$(mktemp -d)"
+          trap 'rm -rf -- "$w"' EXIT
+          export PATH=/usr/bin:/bin
+          archive=node-v24.23.0-linux-x64.tar.xz
+          curl --fail --silent --show-error --proto '=https' --max-time 120 --output "$w/$archive" "https://nodejs.org/dist/v24.23.0/$archive"
+          printf '%s  %s\n' '2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369' "$w/$archive" | sha256sum -c -
+          tar -xJf "$w/$archive" -C "$w" node-v24.23.0-linux-x64/bin/node
+          [[ ! -e /opt/kazu-backup-runtime && ! -L /opt/kazu-backup-runtime ]] || exit 1
+          sudo install -d -o root -g root -m 0755 /opt/kazu-backup-runtime /opt/kazu-backup-runtime/bin
+          sudo install -o root -g root -m 0755 "$w/node-v24.23.0-linux-x64/bin/node" /opt/kazu-backup-runtime/bin/node
+          [[ "$(/opt/kazu-backup-runtime/bin/node --version)" == v24.23.0 ]] || exit 1
+          echo 'PASS: fixed Node archive SHA256, absolute binary and version'
+          if [[ ! -x /usr/lib/postgresql/17/bin/psql ]]; then
+            curl --fail --silent --show-error --proto '=https' --max-time 30 https://www.postgresql.org/media/keys/ACCC4CF8.asc -o "$w/pgdg.asc"
+            fingerprint="$(gpg --batch --show-keys --with-colons "$w/pgdg.asc" | awk -F: '$1=="pub"{n++} $1=="fpr" && !f{f=$10} END{if(n==1)print f}')"
+            [[ "$fingerprint" == B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8 ]] || exit 1
+            sudo install -m 0644 "$w/pgdg.asc" /usr/share/keyrings/kazu-pgdg.asc
+            printf '%s\n' 'deb [signed-by=/usr/share/keyrings/kazu-pgdg.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/kazu-pgdg.list >/dev/null
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends postgresql-client-17
+          fi
+          for tool in psql pg_dump pg_dumpall pg_restore; do
+            "/usr/lib/postgresql/17/bin/$tool" --version | grep -E '17\.'
+          done
+          /usr/local/bin/aws --version
+          /usr/local/bin/aws s3api put-object --generate-cli-skeleton input | /usr/bin/python3 -c 'import json,sys; assert "IfNoneMatch" in json.load(sys.stdin)'
+          /usr/bin/gpg --version | head -n 1
+          /usr/bin/prlimit --version
+          /usr/bin/python3 --version
+          sudo swapoff -a
+          [[ "$(stat -f -c %T /dev/shm)" == tmpfs && "$(wc -l < /proc/swaps)" == 1 ]]
+          echo 'PASS: PG17 clients, conditional PUT CLI capability, GPG, tmpfs and no swap'
+          KAZU_BACKUP_15
+          cat > "$root/keys/test-backup-public.asc" <<'KAZU_BACKUP_16'
+          -----BEGIN PGP PUBLIC KEY BLOCK-----
+          
+          mDMEaxOxnhYJKwYBBAHaRw8BAQdAN8XnQk/pFSoDq168N8DN7PQOqcX8Nx9RJCQ+
+          t6uI2oK0GkthenUgbm8gVG9iaXJhIFRlc3QgQmFja3VwiJAEExYKADgWIQQGJopR
+          KH94CB3WXiP+nU5ycr6RxQUCaxOxngIbAwULCQgHAgYVCgkICwIEFgIDAQIeAQIX
+          gAAKCRD+nU5ycr6RxaS7AQCzE4a5Na/bbiSLZJ8gCEjrbYA7pJag9sAU9r39Cvbf
+          3wD+KfqyEO7vSDGTNXCVArWUBrbcUk2KC7DD1Gdd/ry8lgW4OARrE7GeEgorBgEE
+          AZdVAQUBAQdA+0Ca6CJgDOHps29Hm7biFTnG+ivdPB2XCsmwXmLY52EDAQgHiHgE
+          GBYKACAWIQQGJopRKH94CB3WXiP+nU5ycr6RxQUCaxOxngIbDAAKCRD+nU5ycr6R
+          xT9DAQD/otN6Z6CiZhfe3nrvSsw5oBvX2xi68eATyhY1hCqoawEAwgjg6cwto0W+
+          HQRU2p8Y7b/7y4zesan3XgkOXPK4jww=
+          =zG9W
+          -----END PGP PUBLIC KEY BLOCK-----
+          KAZU_BACKUP_16
+          [[ "$(git hash-object --no-filters "$root/tools/db-acquisition-core.py")" == 'af04e9a5706714fbe49219d74557c54019884168' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-classified-acquisition.py")" == '1362bb5645f34f9de3cf07765e0d724a65b8f7ec' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-structure-gate.py")" == 'ddec25b4e0cfceb47316f202c5bdc6f39ac44fc9' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-coverage-test.json")" == 'bd283a012af454a0452ef02ec06617a4cebc38e9' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-coverage-gate.mjs")" == '787da246e73a3d602ae8773825b131f8cc742d56' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-plan-bridge.mjs")" == '3af08ef2fc255d4b461eb2a9b2311bfe45298af3' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-data-plan.mjs")" == 'b93d3db130449aa125f16b039ce35a01c5f6fd17' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-metadata-preflight.py")" == 'be834abbd14d78ebd0b3af3fec0cf263dc88f74a' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-connection-candidate.py")" == '4d600d1f6aca9eb323ef8deb4e11488c42f72bb5' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == 'cc3c0ab4e68b4c63117936167b3093ee4b3eae42' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-memory-encryption.py")" == 'd8693b8e12f868b8ab56d3e392b743251327333a' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == 'a36e796a4c97bd0b76c5f0b45ba4b0a12dafa333' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-storage-candidate.mjs")" == '74751e6b47a9eb6bc6a97bdf4111bbfc20d42e2d' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-publication-bridge.mjs")" == '721ce87ec52423d70371081def3ec9773587fba9' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == '1231cd7ffe399e7180933c6ff78d7e48249319fb' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/prepare-test-backup-runtime.sh")" == '7198eb71b39df6568e70ac9b48827985c61ec4d8' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/keys/test-backup-public.asc")" == 'df3a953c511dcfeb0e5debb12e31b696f6450e18' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          echo 'PASS: all 17 reviewed source blobs match'
+          [[ ! -e /opt/kazu-backup-source && ! -L /opt/kazu-backup-source ]] || exit 1
+          sudo install -d -o root -g root -m 0755 /opt/kazu-backup-source /opt/kazu-backup-source/tools /opt/kazu-backup-source/keys
+          sudo install -o root -g root -m 0444 "$root/tools/db-acquisition-core.py" "/opt/kazu-backup-source/tools/db-acquisition-core.py"
+          sudo install -o root -g root -m 0444 "$root/tools/db-classified-acquisition.py" "/opt/kazu-backup-source/tools/db-classified-acquisition.py"
+          sudo install -o root -g root -m 0444 "$root/tools/db-structure-gate.py" "/opt/kazu-backup-source/tools/db-structure-gate.py"
+          sudo install -o root -g root -m 0444 "$root/tools/db-coverage-test.json" "/opt/kazu-backup-source/tools/db-coverage-test.json"
+          sudo install -o root -g root -m 0444 "$root/tools/db-coverage-gate.mjs" "/opt/kazu-backup-source/tools/db-coverage-gate.mjs"
+          sudo install -o root -g root -m 0444 "$root/tools/db-plan-bridge.mjs" "/opt/kazu-backup-source/tools/db-plan-bridge.mjs"
+          sudo install -o root -g root -m 0444 "$root/tools/db-data-plan.mjs" "/opt/kazu-backup-source/tools/db-data-plan.mjs"
+          sudo install -o root -g root -m 0444 "$root/tools/db-test-metadata-preflight.py" "/opt/kazu-backup-source/tools/db-test-metadata-preflight.py"
+          sudo install -o root -g root -m 0444 "$root/tools/db-test-connection-candidate.py" "/opt/kazu-backup-source/tools/db-test-connection-candidate.py"
+          sudo install -o root -g root -m 0444 "$root/tools/db-integrated-fixture.py" "/opt/kazu-backup-source/tools/db-integrated-fixture.py"
+          sudo install -o root -g root -m 0444 "$root/tools/db-memory-encryption.py" "/opt/kazu-backup-source/tools/db-memory-encryption.py"
+          sudo install -o root -g root -m 0444 "$root/tools/db-test-acquisition-candidate.py" "/opt/kazu-backup-source/tools/db-test-acquisition-candidate.py"
+          sudo install -o root -g root -m 0444 "$root/tools/test-backup-storage-candidate.mjs" "/opt/kazu-backup-source/tools/test-backup-storage-candidate.mjs"
+          sudo install -o root -g root -m 0444 "$root/tools/test-backup-publication-bridge.mjs" "/opt/kazu-backup-source/tools/test-backup-publication-bridge.mjs"
+          sudo install -o root -g root -m 0444 "$root/tools/test-backup-orchestrator.py" "/opt/kazu-backup-source/tools/test-backup-orchestrator.py"
+          sudo install -o root -g root -m 0444 "$root/tools/prepare-test-backup-runtime.sh" "/opt/kazu-backup-source/tools/prepare-test-backup-runtime.sh"
+          sudo install -o root -g root -m 0444 "$root/keys/test-backup-public.asc" "/opt/kazu-backup-source/keys/test-backup-public.asc"
+          bash /opt/kazu-backup-source/tools/prepare-test-backup-runtime.sh
+      - name: Acquire and store real test database candidate only
+        shell: bash
+        env:
+          KAZU_TEST_ACQUISITION: approved-one-time
+          TEST_DB_PASSWORD: ${{ secrets.SUPABASE_TEST_DB_PASSWORD }}
+          TEST_DB_CA: ${{ secrets.SUPABASE_TEST_DB_CA_CERT }}
+          TEST_R2_ACCESS_KEY: ${{ secrets.R2_TEST_ACCESS_KEY_ID }}
+          TEST_R2_SECRET_KEY: ${{ secrets.R2_TEST_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ulimit -c 0
+          export PATH=/opt/kazu-backup-runtime/bin:/usr/bin:/bin
+          [[ "$GITHUB_ACTIONS" == true && "$GITHUB_REPOSITORY" == saaaaayan/kazu-no-tobira && "$GITHUB_REF" == refs/heads/staging && "$GITHUB_EVENT_NAME" == push && "$GITHUB_RUN_ATTEMPT" == 1 ]] || exit 1
+          root=/opt/kazu-backup-source
+          [[ "$(git hash-object --no-filters "$root/tools/db-acquisition-core.py")" == 'af04e9a5706714fbe49219d74557c54019884168' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-classified-acquisition.py")" == '1362bb5645f34f9de3cf07765e0d724a65b8f7ec' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-structure-gate.py")" == 'ddec25b4e0cfceb47316f202c5bdc6f39ac44fc9' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-coverage-test.json")" == 'bd283a012af454a0452ef02ec06617a4cebc38e9' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-coverage-gate.mjs")" == '787da246e73a3d602ae8773825b131f8cc742d56' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-plan-bridge.mjs")" == '3af08ef2fc255d4b461eb2a9b2311bfe45298af3' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-data-plan.mjs")" == 'b93d3db130449aa125f16b039ce35a01c5f6fd17' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-metadata-preflight.py")" == 'be834abbd14d78ebd0b3af3fec0cf263dc88f74a' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-connection-candidate.py")" == '4d600d1f6aca9eb323ef8deb4e11488c42f72bb5' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == 'cc3c0ab4e68b4c63117936167b3093ee4b3eae42' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-memory-encryption.py")" == 'd8693b8e12f868b8ab56d3e392b743251327333a' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == 'a36e796a4c97bd0b76c5f0b45ba4b0a12dafa333' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-storage-candidate.mjs")" == '74751e6b47a9eb6bc6a97bdf4111bbfc20d42e2d' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-publication-bridge.mjs")" == '721ce87ec52423d70371081def3ec9773587fba9' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == '1231cd7ffe399e7180933c6ff78d7e48249319fb' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/prepare-test-backup-runtime.sh")" == '7198eb71b39df6568e70ac9b48827985c61ec4d8' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/keys/test-backup-public.asc")" == 'df3a953c511dcfeb0e5debb12e31b696f6450e18' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          /usr/bin/python3 -I -B - <<'KAZU_ENTRY'
+          import os,sys,importlib.util,json,resource
+          from pathlib import Path
+          def main():
+              names=("TEST_DB_PASSWORD","TEST_DB_CA","TEST_R2_ACCESS_KEY","TEST_R2_SECRET_KEY")
+              credentials=[os.environ.pop(k,"") for k in names]
+              if not all(credentials):
+                  print("FAIL: missing test-only credentials",file=sys.stderr)
+                  return 1
+              if resource.getrlimit(resource.RLIMIT_CORE)!=(0,0):
+                  raise RuntimeError("core limit refused")
+              root=Path("/opt/kazu-backup-source")
+              for p in [root,root/"tools",root/"keys",*root.glob("tools/*"),*root.glob("keys/*")]:
+                  s=p.lstat()
+                  if p.is_symlink() or s.st_uid!=0 or s.st_mode&0o022:
+                      raise RuntimeError("source permissions refused")
+              # Restrict inherited environment before any library code or child processes.
+              scope=("GITHUB_ACTIONS","GITHUB_REPOSITORY","GITHUB_REF","GITHUB_EVENT_NAME","GITHUB_RUN_ATTEMPT","GITHUB_RUN_ID","KAZU_TEST_ACQUISITION")
+              env={k:os.environ[k] for k in scope}
+              os.environ.clear()
+              os.environ.update(env,PATH="/opt/kazu-backup-runtime/bin:/usr/bin:/bin",LC_ALL="C",HOME="/dev/shm")
+              spec=importlib.util.spec_from_file_location("orchestrator",root/"tools/test-backup-orchestrator.py")
+              m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+              result=m.run_live_candidate(*credentials)
+              if result.get("status")!="STORED_RESTORE_PENDING" or result.get("restoreStatus")!="NOT_VERIFIED":
+                  raise RuntimeError("unexpected result")
+              print("PASS: stored and readback verified; restore NOT verified")
+              print(json.dumps(result,separators=(",",":")))
+              return 0
+          try:
+              code=main()
+          except BaseException:
+              print("FAIL: test backup candidate stopped; details suppressed",file=sys.stderr)
+              code=1
+          sys.exit(code)
+          KAZU_ENTRY
