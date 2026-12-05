@@ -1,4 +1,4 @@
-# Approved one-time diagnostic retry of encrypted test database backup.
+# Explicitly approved third one-time test DB backup trial with bounded extended timeouts.
 name: One-time real test backup candidate
 on:
   push:
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   backup:
-    if: github.repository == 'saaaaayan/kazu-no-tobira' && github.ref == 'refs/heads/staging' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == '5830de5a9cbde1b63042c845e7aed5af44a04885'
+    if: github.repository == 'saaaaayan/kazu-no-tobira' && github.ref == 'refs/heads/staging' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == 'd474a36cd9b2426dd94887bb5e077b36f7002252'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     environment: staging
@@ -520,7 +520,9 @@ jobs:
               a=subprocess.Popen(command,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                                  stderr=subprocess.DEVNULL,text=True,bufsize=1)
               try:
-                  a.stdin.write(BEGIN+LIMITS.replace("45s","180s")+"SELECT pg_export_snapshot()||'|'||pg_backend_pid()||'|'||md5(pg_current_snapshot()::text)||'|'||"+ident+";\n")
+                  # Longer than the 330s acquisition budget, with bounded cleanup margin.
+                  idle_seconds=360 if database=="postgres" else 180
+                  a.stdin.write(BEGIN+LIMITS.replace("45s",str(idle_seconds)+"s")+"SELECT pg_export_snapshot()||'|'||pg_backend_pid()||'|'||md5(pg_current_snapshot()::text)||'|'||"+ident+";\n")
                   a.stdin.flush()
                   match=re.fullmatch(r"([0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9]{1,10})\|([1-9][0-9]*)\|([0-9a-f]{32})\|true",first_line(a.stdout,22))
                   if not match:raise RuntimeError("export identity or snapshot rejected")
@@ -668,6 +670,7 @@ jobs:
           import subprocess
           import tempfile
           import shutil
+          import time
           from pathlib import Path
           HERE=Path(__file__).resolve().parent
           s=importlib.util.spec_from_file_location("preflight",HERE/"db-test-metadata-preflight.py")
@@ -720,9 +723,14 @@ jobs:
               remaining=limit-65536
               def stage(label):
                   if database=="postgres":print("BACKUP_STAGE: "+label,flush=True)
+              def check_deadline():
+                  if database=="postgres" and time.monotonic()>=adapter.deadline:
+                      raise RuntimeError("acquisition deadline exhausted")
               try:
+                  check_deadline()
                   stage("SNAPSHOT_PREFLIGHT_START")
                   with p.snapshot_plan(adapter.command,adapter.env,database) as (token,inventory,plan):
+                      check_deadline()
                       stage("SNAPSHOT_PREFLIGHT_OK")
                       for name in NAMES[:3]:
                           adapter.dump(plan["commands"][name],staging/name,remaining)
@@ -730,9 +738,12 @@ jobs:
                           if name=="main.dump" and between_dumps:between_dumps()
                       stage("ARCHIVE_CHECK_START")
                       proof=c.check_archives(adapter,staging,plan,inventory)
+                      check_deadline()
                       stage("ARCHIVE_CHECK_OK")
+                  check_deadline()
                   stage("SNAPSHOT_ROLLBACK_OK")
                   adapter.dump(plan["commands"]["roles.sql"],staging/"roles.sql",remaining)
+                  check_deadline()
                   files={n:{"bytes":(staging/n).stat().st_size,"sha256":m.core.digest(staging/n)} for n in NAMES}
                   manifest={"format":1,"status":status,"startedAt":started,
                             "completedAt":m.core.now(),"files":files,"tablePlan":plan["tablePlan"],
@@ -741,6 +752,7 @@ jobs:
                   (staging/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
                   if sum(f.stat().st_size for f in staging.iterdir())>limit-32768:raise RuntimeError("bundle too large")
                   if destination.exists():raise RuntimeError("destination exists")
+                  check_deadline()
                   staging.rename(destination)
                   stage("BUNDLE_OK_ENCRYPTION_NEXT")
                   return manifest
@@ -877,6 +889,8 @@ jobs:
           import os
           import subprocess
           import stat
+          import time
+          import signal
           from pathlib import Path
           HERE=Path(__file__).resolve().parent
           def load(name,filename):
@@ -904,6 +918,28 @@ jobs:
                   return "DUMP_WARNING"
               return "DUMP_OUTPUT_INVALID"
           
+          # Initial bounded retry budget; tune only from measured test results.
+          DUMP_LIMITS={"schema.dump":90,"main.dump":90,"migration.dump":30,"roles.sql":30}
+          ACQUISITION_LIMIT=330
+          TOC_LIMIT=15
+          
+          def remaining_timeout(deadline,cap):
+              remaining=deadline-time.monotonic()
+              if remaining<=0:raise RuntimeError("acquisition deadline exhausted")
+              return min(cap,remaining)
+          
+          def run_bounded(args,*,env,stdout,timeout):
+              # Dedicated process group: stop pg_dump and any subprocess on deadline.
+              with subprocess.Popen(args,env=env,stdout=stdout,stderr=subprocess.PIPE,start_new_session=True) as proc:
+                  try:
+                      _,stderr=proc.communicate(timeout=timeout)
+                      return subprocess.CompletedProcess(args,proc.returncode,stderr=stderr)
+                  except BaseException:
+                      try:os.killpg(proc.pid,signal.SIGKILL)
+                      except ProcessLookupError:pass
+                      proc.communicate(timeout=5)
+                      raise
+          
           class DirectTestAdapter:
               def __init__(self,env):
                   expected={"PGHOST":c.HOST,"PGPORT":c.PORT,"PGUSER":c.USER,"PGDATABASE":c.DATABASE,"PGSSLMODE":"verify-full","PGGSSENCMODE":"disable","PGOPTIONS":"-c default_transaction_read_only=on"}
@@ -917,6 +953,7 @@ jobs:
                       if p!=home/name or not stat.S_ISREG(p.lstat().st_mode) or p.stat().st_mode&0o077:
                           raise RuntimeError("unsafe credential file")
                   if home.parent.parent!=Path("/dev/shm"):raise RuntimeError("credentials outside memory workspace")
+                  self.deadline=time.monotonic()+ACQUISITION_LIMIT
                   self.env=dict(env)
                   self.command=[c.BIN+"psql","-XAtqw","-v","ON_ERROR_STOP=1"]
               def dump(self,args,path,budget):
@@ -925,10 +962,13 @@ jobs:
                   labels={"schema.dump":"SCHEMA","main.dump":"MAIN","migration.dump":"MIGRATION","roles.sql":"ROLES"}
                   stage=labels.get(path.name)
                   if stage is None:raise RuntimeError("dump destination refused")
+                  timeout=remaining_timeout(self.deadline,DUMP_LIMITS[path.name])
                   print("BACKUP_STAGE: "+stage+"_DUMP_START",flush=True)
+                  print("BACKUP_BUDGET_SECONDS: "+stage+" "+str(int(timeout)),flush=True)
+                  started=time.monotonic()
                   try:
                       with path.open("xb") as out:
-                          r=subprocess.run(["/usr/bin/prlimit","--fsize="+str(budget),"--core=0","--",*args],env=self.env,stdout=out,stderr=subprocess.PIPE,timeout=30)
+                          r=run_bounded(["/usr/bin/prlimit","--fsize="+str(budget),"--core=0","--",*args],env=self.env,stdout=out,timeout=timeout)
                   except subprocess.TimeoutExpired:
                       print("BACKUP_FAILURE: "+stage+"_DUMP_TIMEOUT",flush=True)
                       raise RuntimeError("dump timeout") from None
@@ -936,8 +976,9 @@ jobs:
                       print("BACKUP_FAILURE: "+stage+"_"+dump_failure_label(r),flush=True)
                       raise RuntimeError("dump failed")
                   print("BACKUP_STAGE: "+stage+"_DUMP_OK",flush=True)
+                  print("BACKUP_ELAPSED_SECONDS: "+stage+" "+str(round(time.monotonic()-started,3)),flush=True)
               def toc(self,path):
-                  r=subprocess.run([c.BIN+"pg_restore","--list",str(path)],env={"PATH":"/usr/bin:/bin","HOME":self.env["HOME"],"LC_ALL":"C"},capture_output=True,text=True,timeout=15)
+                  r=subprocess.run([c.BIN+"pg_restore","--list",str(path)],env={"PATH":"/usr/bin:/bin","HOME":self.env["HOME"],"LC_ALL":"C"},capture_output=True,text=True,timeout=remaining_timeout(self.deadline,TOC_LIMIT))
                   if r.returncode or r.stderr.strip():raise RuntimeError("archive inspection failed")
                   return r.stdout
           
@@ -1137,6 +1178,7 @@ jobs:
           import json
           import re
           import uuid
+          import time
           from datetime import datetime,timezone
           from pathlib import Path
           HERE=Path(__file__).resolve().parent
@@ -1148,6 +1190,7 @@ jobs:
               if not re.fullmatch(r"[1-9][0-9]{0,19}",run) or not re.fullmatch(r"[1-9][0-9]{0,9}",attempt):raise RuntimeError("run identity refused")
               return "test-"+captured[:19].replace("-","").replace(":","")+"Z-"+run+"-"+attempt+"-"+uuid.uuid4().hex
           def _run(acquire,publish,env):
+              started=time.monotonic()
               captured=now();gen=generation(env,captured)
               print("CANDIDATE_GENERATION: "+gen,flush=True)
               with tempfile.TemporaryDirectory(prefix="kazu-run-",dir=a.e.memory_root()) as d:
@@ -1159,6 +1202,9 @@ jobs:
                   except Exception:
                       print("BACKUP_FAILURE: ACQUISITION_FAILED",flush=True)
                       raise RuntimeError("ACQUISITION_FAILED") from None
+                  if time.monotonic()-started>=600:
+                      print("BACKUP_FAILURE: CAPTURE_WINDOW_EXHAUSTED",flush=True)
+                      raise RuntimeError("PUBLICATION_FAILED")
                   print("BACKUP_STAGE: CIPHERTEXT_PROOF_OK_PUBLICATION_START",flush=True)
                   try:
                       result=publish({"path":str(out),"proof":proof,"generation":gen,"capturedAt":captured})
@@ -1173,7 +1219,11 @@ jobs:
               if mode=="offline":
                   print("OFFLINE_RUNTIME: fixed /usr/bin/node available="+str(Path("/usr/bin/node").is_file()),flush=True)
               if not node or not Path(node).is_file():raise RuntimeError("Node runtime unavailable")
-              r=subprocess.run([node,str(HERE/"test-backup-publication-bridge.mjs"),mode],input=json.dumps(payload),text=True,capture_output=True,env=env,timeout=240)
+              # Keep the existing 10-minute capture window and 240s bridge cap.
+              capture=datetime.fromisoformat(payload["capturedAt"].replace("Z","+00:00"))
+              remaining=600-(datetime.now(timezone.utc)-capture).total_seconds()
+              if remaining<=0:raise RuntimeError("capture window exhausted")
+              r=subprocess.run([node,str(HERE/"test-backup-publication-bridge.mjs"),mode],input=json.dumps(payload),text=True,capture_output=True,env=env,timeout=min(240,remaining))
               if mode=="offline" and r.returncode:
                   print("OFFLINE_BRIDGE: "+r.stderr.strip()[:200],flush=True)
               if mode=="live":
@@ -1260,14 +1310,14 @@ jobs:
           [[ "$(git hash-object --no-filters "$root/tools/db-coverage-gate.mjs")" == '787da246e73a3d602ae8773825b131f8cc742d56' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-plan-bridge.mjs")" == '3af08ef2fc255d4b461eb2a9b2311bfe45298af3' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-data-plan.mjs")" == 'b93d3db130449aa125f16b039ce35a01c5f6fd17' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-test-metadata-preflight.py")" == 'be834abbd14d78ebd0b3af3fec0cf263dc88f74a' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-metadata-preflight.py")" == 'dddc0b90f93fdc6013079a19a806aa0c56bfbe34' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-test-connection-candidate.py")" == '4d600d1f6aca9eb323ef8deb4e11488c42f72bb5' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == '30c6de7ebb14d72d881a89dbcc8ab1542dca2d61' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == '4d27f78958c216f2651d1f938f775fba24ed3a9e' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-memory-encryption.py")" == 'd8693b8e12f868b8ab56d3e392b743251327333a' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == '8846fea987eef53ff39b9d65a1fa6be82045f626' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == '0c228cdc72f67855b33ab02d69102c2ff0fcb5f4' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/test-backup-storage-candidate.mjs")" == '74751e6b47a9eb6bc6a97bdf4111bbfc20d42e2d' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/test-backup-publication-bridge.mjs")" == '417014e7b3bd5c0357df0c8aa74fe8a5ed416473' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == 'e4445c4433e4705162e6ccb1f6ed94e6fcc5f886' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == '248357525218befbd722c494c1d85ea586e9be25' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/prepare-test-backup-runtime.sh")" == '7198eb71b39df6568e70ac9b48827985c61ec4d8' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/keys/test-backup-public.asc")" == 'df3a953c511dcfeb0e5debb12e31b696f6450e18' ]] || { echo 'Source integrity mismatch'; exit 1; }
           echo 'PASS: all 17 reviewed source blobs match'
@@ -1313,14 +1363,14 @@ jobs:
           [[ "$(git hash-object --no-filters "$root/tools/db-coverage-gate.mjs")" == '787da246e73a3d602ae8773825b131f8cc742d56' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-plan-bridge.mjs")" == '3af08ef2fc255d4b461eb2a9b2311bfe45298af3' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-data-plan.mjs")" == 'b93d3db130449aa125f16b039ce35a01c5f6fd17' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-test-metadata-preflight.py")" == 'be834abbd14d78ebd0b3af3fec0cf263dc88f74a' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-metadata-preflight.py")" == 'dddc0b90f93fdc6013079a19a806aa0c56bfbe34' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-test-connection-candidate.py")" == '4d600d1f6aca9eb323ef8deb4e11488c42f72bb5' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == '30c6de7ebb14d72d881a89dbcc8ab1542dca2d61' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == '4d27f78958c216f2651d1f938f775fba24ed3a9e' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-memory-encryption.py")" == 'd8693b8e12f868b8ab56d3e392b743251327333a' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == '8846fea987eef53ff39b9d65a1fa6be82045f626' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == '0c228cdc72f67855b33ab02d69102c2ff0fcb5f4' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/test-backup-storage-candidate.mjs")" == '74751e6b47a9eb6bc6a97bdf4111bbfc20d42e2d' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/test-backup-publication-bridge.mjs")" == '417014e7b3bd5c0357df0c8aa74fe8a5ed416473' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == 'e4445c4433e4705162e6ccb1f6ed94e6fcc5f886' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == '248357525218befbd722c494c1d85ea586e9be25' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/prepare-test-backup-runtime.sh")" == '7198eb71b39df6568e70ac9b48827985c61ec4d8' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/keys/test-backup-public.asc")" == 'df3a953c511dcfeb0e5debb12e31b696f6450e18' ]] || { echo 'Source integrity mismatch'; exit 1; }
           /usr/bin/python3 -I -B - <<'KAZU_ENTRY'
