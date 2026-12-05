@@ -1,0 +1,129 @@
+name: One-time staging read-only snapshot probe
+on:
+  push:
+    branches: [ops/test-db-snapshot-probe]
+    paths: ['.github/workflows/test-db-snapshot-probe.yml']
+permissions: {}
+concurrency:
+  group: test-db-snapshot-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/ops/test-db-snapshot-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: staging
+    steps:
+      - name: Verify two read-only staging sessions (no dump)
+        shell: bash
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_TEST_DB_PASSWORD }}
+          BACKUP_CA_CERT: ${{ secrets.SUPABASE_TEST_DB_CA_CERT }}
+        run: |
+          python3 - <<'PY'
+          #!/usr/bin/env python3
+          """Read-only two-session probe. Run only in the approved staging credential scope."""
+          import os
+          import queue
+          import re
+          import subprocess
+          import tempfile
+          import threading
+          from pathlib import Path
+          
+          HOST = "aws-1-ap-northeast-1.pooler.supabase.com"
+          USER = "postgres.tigjrzwwnqzqmwduaubm"
+          BEGIN = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n"
+          TIMEOUTS = "SET LOCAL statement_timeout = '10s'; SET LOCAL idle_in_transaction_session_timeout = '35s';\n"
+          INVARIANT = ("(current_database()='postgres' AND current_user='postgres' "
+                       "AND current_setting('transaction_read_only')='on' "
+                       "AND current_setting('transaction_isolation')='repeatable read')::text")
+          CMD = ["psql", "-X", "-w", "-A", "-t", "-q", "-v", "ON_ERROR_STOP=1"]
+          EXPORT = ("SELECT pg_export_snapshot() || '|' || pg_backend_pid() || '|' || "
+                    "md5(pg_current_snapshot()::text) || '|' || " + INVARIANT + ";\n")
+          A_RE = re.compile(r"([0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9]{1,10})\|([1-9][0-9]{0,9})\|([0-9a-f]{32})\|true")
+          B_RE = re.compile(r"([1-9][0-9]{0,9})\|([0-9a-f]{32})\|true")
+          
+          def importer_sql(snapshot):
+              if not re.fullmatch(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9]{1,10}", snapshot):
+                  raise RuntimeError("invalid snapshot identifier")
+              return (BEGIN + "SET TRANSACTION SNAPSHOT '" + snapshot + "';\n" + TIMEOUTS
+                      + "SELECT pg_backend_pid() || '|' || md5(pg_current_snapshot()::text) || '|' || "
+                      + INVARIANT + ";\nROLLBACK;\n")
+          
+          def validate(a, b):
+              left, right = A_RE.fullmatch(a), B_RE.fullmatch(b)
+              if not left or not right:
+                  raise RuntimeError("probe invariants failed")
+              if left[2] == right[1] or left[3] != right[2]:
+                  raise RuntimeError("sessions or snapshots do not match requirements")
+          
+          def environment(work):
+              password, cert = os.environ.get("PGPASSWORD"), os.environ.get("BACKUP_CA_CERT")
+              if not password or not cert:
+                  raise RuntimeError("required staging credentials missing")
+              ca = Path(work) / "ca.pem"
+              ca.write_text(cert, encoding="utf-8")
+              ca.chmod(0o600)
+              # Do not inherit PGHOSTADDR, PGSERVICE, PGOPTIONS, startup files or production credentials.
+              return {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": work,
+                      "LC_ALL": "C", "PGHOST": HOST, "PGPORT": "5432", "PGDATABASE": "postgres",
+                      "PGUSER": USER, "PGPASSWORD": password, "PGSSLMODE": "verify-full",
+                      "PGSSLROOTCERT": str(ca), "PGCONNECT_TIMEOUT": "10",
+                      "PGOPTIONS": "-c default_transaction_read_only=on",
+                      "PGAPPNAME": "kazu-test-snapshot-probe"}
+          
+          def first_line(stream, seconds):
+              result = queue.Queue(maxsize=1)
+              threading.Thread(target=lambda: result.put(stream.readline()), daemon=True).start()
+              try:
+                  return result.get(timeout=seconds).rstrip("\r\n")
+              except queue.Empty:
+                  raise RuntimeError("export timed out") from None
+          
+          def probe(env):
+              a = subprocess.Popen(CMD, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, text=True, bufsize=1)
+              try:
+                  a.stdin.write(BEGIN + TIMEOUTS + EXPORT)
+                  a.stdin.flush()
+                  left = first_line(a.stdout, 22)
+                  match = A_RE.fullmatch(left)
+                  if not match:
+                      raise RuntimeError("export failed or invariants not satisfied")
+                  b = subprocess.run(CMD, env=env, input=importer_sql(match[1]), text=True,
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=22)
+                  if b.returncode:
+                      raise RuntimeError("snapshot import failed")
+                  validate(left, b.stdout.strip())
+                  a.stdin.write("ROLLBACK;\n\\q\n")
+                  a.stdin.flush()
+                  if a.wait(timeout=5) != 0:
+                      raise RuntimeError("exporter rollback failed")
+              finally:
+                  if a.poll() is None:
+                      a.kill()
+                      a.wait(timeout=5)
+                  a.stdin.close()
+                  a.stdout.close()
+          
+          def main():
+              # Do not accept an arbitrary connection URL or emit credentials, SQL results or snapshot IDs.
+              if len(__import__("sys").argv) != 1:
+                  raise RuntimeError("arguments not accepted")
+              if os.environ.get("GITHUB_REF") != "refs/heads/ops/test-db-snapshot-probe":
+                  raise RuntimeError("not the dedicated probe branch")
+              os.umask(0o077)
+              with tempfile.TemporaryDirectory(prefix="kazu-test-snapshot-") as work:
+                  env = environment(work)
+                  probe(env)
+              print("PASS: TLS-verified test database, distinct read-only sessions, imported identical snapshot, rollback")
+          
+          if __name__ == "__main__":
+              try:
+                  main()
+              except Exception:
+                  # Fail closed without leaking connection diagnostics or transient snapshot identifiers.
+                  print("FAIL: staging snapshot probe (details suppressed)")
+                  raise SystemExit(1) from None
+          PY
