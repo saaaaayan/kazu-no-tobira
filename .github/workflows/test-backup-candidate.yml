@@ -1,4 +1,4 @@
-# Explicitly approved one-time test database backup acquisition and encrypted R2 storage.
+# Approved one-time diagnostic retry of encrypted test database backup.
 name: One-time real test backup candidate
 on:
   push:
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   backup:
-    if: github.repository == 'saaaaayan/kazu-no-tobira' && github.ref == 'refs/heads/staging' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == 'c7835bd1c27d1c383ed598a7bf7ff9347c741c14'
+    if: github.repository == 'saaaaayan/kazu-no-tobira' && github.ref == 'refs/heads/staging' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == '5830de5a9cbde1b63042c845e7aed5af44a04885'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     environment: staging
@@ -718,13 +718,20 @@ jobs:
               staging=Path(tempfile.mkdtemp(prefix=".integrated-",dir=destination.parent))
               started=m.core.now()
               remaining=limit-65536
+              def stage(label):
+                  if database=="postgres":print("BACKUP_STAGE: "+label,flush=True)
               try:
+                  stage("SNAPSHOT_PREFLIGHT_START")
                   with p.snapshot_plan(adapter.command,adapter.env,database) as (token,inventory,plan):
+                      stage("SNAPSHOT_PREFLIGHT_OK")
                       for name in NAMES[:3]:
                           adapter.dump(plan["commands"][name],staging/name,remaining)
                           remaining-=(staging/name).stat().st_size
                           if name=="main.dump" and between_dumps:between_dumps()
+                      stage("ARCHIVE_CHECK_START")
                       proof=c.check_archives(adapter,staging,plan,inventory)
+                      stage("ARCHIVE_CHECK_OK")
+                  stage("SNAPSHOT_ROLLBACK_OK")
                   adapter.dump(plan["commands"]["roles.sql"],staging/"roles.sql",remaining)
                   files={n:{"bytes":(staging/n).stat().st_size,"sha256":m.core.digest(staging/n)} for n in NAMES}
                   manifest={"format":1,"status":status,"startedAt":started,
@@ -735,6 +742,7 @@ jobs:
                   if sum(f.stat().st_size for f in staging.iterdir())>limit-32768:raise RuntimeError("bundle too large")
                   if destination.exists():raise RuntimeError("destination exists")
                   staging.rename(destination)
+                  stage("BUNDLE_OK_ENCRYPTION_NEXT")
                   return manifest
               finally:
                   if staging.exists():shutil.rmtree(staging)
@@ -886,6 +894,16 @@ jobs:
               if any(env.get(k)!=v for k,v in required.items()):
                   raise RuntimeError("test acquisition scope refused")
           
+          def dump_failure_label(result):
+              # Inspect internally; never print stderr, SQL, names, credentials or values.
+              if result.returncode<0:
+                  return "DUMP_SIGNAL"
+              if result.returncode:
+                  return "DUMP_NONZERO"
+              if result.stderr.strip():
+                  return "DUMP_WARNING"
+              return "DUMP_OUTPUT_INVALID"
+          
           class DirectTestAdapter:
               def __init__(self,env):
                   expected={"PGHOST":c.HOST,"PGPORT":c.PORT,"PGUSER":c.USER,"PGDATABASE":c.DATABASE,"PGSSLMODE":"verify-full","PGGSSENCMODE":"disable","PGOPTIONS":"-c default_transaction_read_only=on"}
@@ -904,9 +922,20 @@ jobs:
               def dump(self,args,path,budget):
                   if not args or args[0] not in (c.BIN+"pg_dump",c.BIN+"pg_dumpall") or budget<=0:
                       raise RuntimeError("dump refused")
-                  with path.open("xb") as out:
-                      r=subprocess.run(["/usr/bin/prlimit","--fsize="+str(budget),"--core=0","--",*args],env=self.env,stdout=out,stderr=subprocess.PIPE,timeout=30)
-                  if r.returncode or r.stderr.strip() or not 0<path.stat().st_size<=budget:raise RuntimeError("dump failed")
+                  labels={"schema.dump":"SCHEMA","main.dump":"MAIN","migration.dump":"MIGRATION","roles.sql":"ROLES"}
+                  stage=labels.get(path.name)
+                  if stage is None:raise RuntimeError("dump destination refused")
+                  print("BACKUP_STAGE: "+stage+"_DUMP_START",flush=True)
+                  try:
+                      with path.open("xb") as out:
+                          r=subprocess.run(["/usr/bin/prlimit","--fsize="+str(budget),"--core=0","--",*args],env=self.env,stdout=out,stderr=subprocess.PIPE,timeout=30)
+                  except subprocess.TimeoutExpired:
+                      print("BACKUP_FAILURE: "+stage+"_DUMP_TIMEOUT",flush=True)
+                      raise RuntimeError("dump timeout") from None
+                  if r.returncode or r.stderr.strip() or not 0<path.stat().st_size<=budget:
+                      print("BACKUP_FAILURE: "+stage+"_"+dump_failure_label(r),flush=True)
+                      raise RuntimeError("dump failed")
+                  print("BACKUP_STAGE: "+stage+"_DUMP_OK",flush=True)
               def toc(self,path):
                   r=subprocess.run([c.BIN+"pg_restore","--list",str(path)],env={"PATH":"/usr/bin:/bin","HOME":self.env["HOME"],"LC_ALL":"C"},capture_output=True,text=True,timeout=15)
                   if r.returncode or r.stderr.strip():raise RuntimeError("archive inspection failed")
@@ -918,10 +947,15 @@ jobs:
               """
               guard(os.environ)
               def acquire(bundle,root):
+                  print("BACKUP_STAGE: KEY_CHECK_OK_CONNECTION_PREPARE",flush=True)
                   with c.test_connection_candidate(password,ca_pem,memory_dir=root) as env:
                       adapter=DirectTestAdapter(env)
+                      print("BACKUP_STAGE: CONNECTION_ENV_OK",flush=True)
                       return i._acquire(adapter,bundle,database="postgres",status="test-acquisition-candidate-only")
-              return e._encrypt_bundle(acquire,output,KEY,FP,subkey=SUB,work=True,expected_status="test-acquisition-candidate-only",result_status="TEST_ENCRYPTED_CANDIDATE_ONLY")
+              print("BACKUP_STAGE: KEY_CHECK_START",flush=True)
+              result=e._encrypt_bundle(acquire,output,KEY,FP,subkey=SUB,work=True,expected_status="test-acquisition-candidate-only",result_status="TEST_ENCRYPTED_CANDIDATE_ONLY")
+              print("BACKUP_STAGE: ENCRYPTION_OK",flush=True)
+              return result
           KAZU_BACKUP_11
           cat > "$root/tools/test-backup-storage-candidate.mjs" <<'KAZU_BACKUP_12'
           // Real test-backup publication candidate. No credentials, network executor, or production namespace.
@@ -1085,7 +1119,7 @@ jobs:
             console.log(JSON.stringify(await bridge(JSON.parse(body),process.argv[2])));
            }catch(e){
             const safe=new Set(['WORKSPACE_REFUSED','MEMORY_REQUIRED','ACQUISITION_PROOF_MISMATCH','INVALID_CAPTURE_WINDOW','GENERATION_REFUSED','PAYLOAD_PUT_FAILED','PAYLOAD_READ_FAILED','PAYLOAD_MISMATCH','MARKER_PUT_FAILED','MARKER_READ_FAILED','MARKER_MISMATCH','FINAL_READBACK_FAILED','OFFLINE_SCOPE_REFUSED']);
-            console.error('FAIL: fixed publication bridge'+(process.argv[2]==='offline'&&process.env.KAZU_SYNTHETIC_REHEARSAL==='1'&&safe.has(e.message)?' '+e.message:''));
+            console.error('FAIL: fixed publication bridge'+(safe.has(e.message)?' '+e.message:''));
             process.exitCode=1
            }
           }
@@ -1122,12 +1156,17 @@ jobs:
                       proof=acquire(out)
                       if not out.is_file() or out.is_symlink() or out.stat().st_mode&0o077 or not 0<out.stat().st_size<=a.e.MAX or proof.get("status")!="TEST_ENCRYPTED_CANDIDATE_ONLY" or proof.get("bytes")!=out.stat().st_size or proof.get("sha256")!=a.e.m.core.digest(out) or proof.get("recipient")!=a.FP or proof.get("recipientSubkey")!=a.SUB or proof.get("liveAcquisitionAuthorized") is not False:
                           raise RuntimeError("acquisition proof rejected")
-                  except Exception:raise RuntimeError("ACQUISITION_FAILED") from None
+                  except Exception:
+                      print("BACKUP_FAILURE: ACQUISITION_FAILED",flush=True)
+                      raise RuntimeError("ACQUISITION_FAILED") from None
+                  print("BACKUP_STAGE: CIPHERTEXT_PROOF_OK_PUBLICATION_START",flush=True)
                   try:
                       result=publish({"path":str(out),"proof":proof,"generation":gen,"capturedAt":captured})
                       if result!={"status":"STORED_RESTORE_PENDING","generation":gen,"bytes":proof["bytes"],"sha256":proof["sha256"],"restoreStatus":"NOT_VERIFIED"}:
                           raise RuntimeError("publication evidence rejected")
-                  except Exception:raise RuntimeError("PUBLICATION_FAILED") from None
+                  except Exception:
+                      print("BACKUP_FAILURE: PUBLICATION_FAILED",flush=True)
+                      raise RuntimeError("PUBLICATION_FAILED") from None
                   return result
           def _bridge(payload,env,mode):
               node="/opt/kazu-backup-runtime/bin/node" if mode=="live" else shutil.which("node")
@@ -1137,6 +1176,12 @@ jobs:
               r=subprocess.run([node,str(HERE/"test-backup-publication-bridge.mjs"),mode],input=json.dumps(payload),text=True,capture_output=True,env=env,timeout=240)
               if mode=="offline" and r.returncode:
                   print("OFFLINE_BRIDGE: "+r.stderr.strip()[:200],flush=True)
+              if mode=="live":
+                  # Only one exact fixed label can cross from the child, not raw stderr.
+                  allowed={"WORKSPACE_REFUSED","MEMORY_REQUIRED","ACQUISITION_PROOF_MISMATCH","INVALID_CAPTURE_WINDOW","GENERATION_REFUSED","PAYLOAD_PUT_FAILED","PAYLOAD_READ_FAILED","PAYLOAD_MISMATCH","MARKER_PUT_FAILED","MARKER_READ_FAILED","MARKER_MISMATCH","FINAL_READBACK_FAILED"}
+                  for label in sorted(allowed):
+                      if r.stderr.strip()=="FAIL: fixed publication bridge "+label:
+                          print("BACKUP_FAILURE: "+label,flush=True)
               if r.returncode or r.stderr.strip() or len(r.stdout)>4096:raise RuntimeError("publication bridge failed")
               return json.loads(r.stdout)
           def run_live_candidate(password,ca_pem,access_key,secret_key):
@@ -1217,12 +1262,12 @@ jobs:
           [[ "$(git hash-object --no-filters "$root/tools/db-data-plan.mjs")" == 'b93d3db130449aa125f16b039ce35a01c5f6fd17' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-test-metadata-preflight.py")" == 'be834abbd14d78ebd0b3af3fec0cf263dc88f74a' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-test-connection-candidate.py")" == '4d600d1f6aca9eb323ef8deb4e11488c42f72bb5' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == 'cc3c0ab4e68b4c63117936167b3093ee4b3eae42' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == '30c6de7ebb14d72d881a89dbcc8ab1542dca2d61' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-memory-encryption.py")" == 'd8693b8e12f868b8ab56d3e392b743251327333a' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == 'a36e796a4c97bd0b76c5f0b45ba4b0a12dafa333' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == '8846fea987eef53ff39b9d65a1fa6be82045f626' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/test-backup-storage-candidate.mjs")" == '74751e6b47a9eb6bc6a97bdf4111bbfc20d42e2d' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/test-backup-publication-bridge.mjs")" == '721ce87ec52423d70371081def3ec9773587fba9' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == '1231cd7ffe399e7180933c6ff78d7e48249319fb' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-publication-bridge.mjs")" == '417014e7b3bd5c0357df0c8aa74fe8a5ed416473' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == 'e4445c4433e4705162e6ccb1f6ed94e6fcc5f886' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/prepare-test-backup-runtime.sh")" == '7198eb71b39df6568e70ac9b48827985c61ec4d8' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/keys/test-backup-public.asc")" == 'df3a953c511dcfeb0e5debb12e31b696f6450e18' ]] || { echo 'Source integrity mismatch'; exit 1; }
           echo 'PASS: all 17 reviewed source blobs match'
@@ -1270,12 +1315,12 @@ jobs:
           [[ "$(git hash-object --no-filters "$root/tools/db-data-plan.mjs")" == 'b93d3db130449aa125f16b039ce35a01c5f6fd17' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-test-metadata-preflight.py")" == 'be834abbd14d78ebd0b3af3fec0cf263dc88f74a' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-test-connection-candidate.py")" == '4d600d1f6aca9eb323ef8deb4e11488c42f72bb5' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == 'cc3c0ab4e68b4c63117936167b3093ee4b3eae42' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-integrated-fixture.py")" == '30c6de7ebb14d72d881a89dbcc8ab1542dca2d61' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/db-memory-encryption.py")" == 'd8693b8e12f868b8ab56d3e392b743251327333a' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == 'a36e796a4c97bd0b76c5f0b45ba4b0a12dafa333' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/db-test-acquisition-candidate.py")" == '8846fea987eef53ff39b9d65a1fa6be82045f626' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/test-backup-storage-candidate.mjs")" == '74751e6b47a9eb6bc6a97bdf4111bbfc20d42e2d' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/test-backup-publication-bridge.mjs")" == '721ce87ec52423d70371081def3ec9773587fba9' ]] || { echo 'Source integrity mismatch'; exit 1; }
-          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == '1231cd7ffe399e7180933c6ff78d7e48249319fb' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-publication-bridge.mjs")" == '417014e7b3bd5c0357df0c8aa74fe8a5ed416473' ]] || { echo 'Source integrity mismatch'; exit 1; }
+          [[ "$(git hash-object --no-filters "$root/tools/test-backup-orchestrator.py")" == 'e4445c4433e4705162e6ccb1f6ed94e6fcc5f886' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/tools/prepare-test-backup-runtime.sh")" == '7198eb71b39df6568e70ac9b48827985c61ec4d8' ]] || { echo 'Source integrity mismatch'; exit 1; }
           [[ "$(git hash-object --no-filters "$root/keys/test-backup-public.asc")" == 'df3a953c511dcfeb0e5debb12e31b696f6450e18' ]] || { echo 'Source integrity mismatch'; exit 1; }
           /usr/bin/python3 -I -B - <<'KAZU_ENTRY'
