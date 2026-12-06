@@ -1,0 +1,251 @@
+# Approved one-time synthetic-only R2 publication rehearsal; no live DB data.
+name: One-time synthetic R2 publication rehearsal
+on:
+  push:
+    branches: [staging]
+    paths: ['.github/workflows/r2-publication-rehearsal.yml']
+permissions: {}
+concurrency:
+  group: staging-r2-publication-rehearsal
+  cancel-in-progress: false
+jobs:
+  synthetic:
+    if: github.repository == 'saaaaayan/kazu-no-tobira' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: staging
+    steps:
+      - name: Check tools before credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/local/bin/aws --version
+          node --version
+          /usr/bin/gpg --version
+          /usr/bin/prlimit --version
+          git --version
+      - name: Publish and recover only internally generated synthetic bytes
+        shell: bash
+        env:
+          KAZU_R2_REHEARSAL: synthetic-only
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_TEST_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_TEST_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$GITHUB_ACTIONS" == true && "$GITHUB_REPOSITORY" == saaaaayan/kazu-no-tobira && "$GITHUB_REF" == refs/heads/staging ]] || exit 1
+          w="$(mktemp -d)"
+          trap 'rm -rf -- "$w"' EXIT
+          cat > "$w/r2-live-rehearsal.mjs" <<'KAZU_R2_0'
+          // Live R2 rehearsal candidate: generated synthetic payload only, no database inputs.
+          import assert from 'node:assert/strict';
+          import {createHash,randomUUID} from 'node:crypto';
+          import {execFileSync} from 'node:child_process';
+          import {mkdtemp,readFile,writeFile,mkdir,rm} from 'node:fs/promises';
+          import {join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          import {pathToFileURL} from 'node:url';
+          import {BUCKET,commandCandidate,syntheticStore} from './r2-command-candidate.mjs';
+          import {publishVerifiedTestBackup} from './backup-publication-core.mjs';
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          export function guard(e){
+           if(e.GITHUB_ACTIONS!=='true'||e.GITHUB_REPOSITORY!=='saaaaayan/kazu-no-tobira'||e.GITHUB_REF!=='refs/heads/staging'||e.KAZU_R2_REHEARSAL!=='synthetic-only')throw Error('SCOPE_REFUSED');
+           if(!e.AWS_ACCESS_KEY_ID||!e.AWS_SECRET_ACCESS_KEY)throw Error('CREDENTIALS_MISSING');
+          }
+          export function childEnv(e,home){
+           guard(e);
+           return {PATH:'/usr/local/bin:/usr/bin:/bin',HOME:home,LC_ALL:'C',AWS_ACCESS_KEY_ID:e.AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY:e.AWS_SECRET_ACCESS_KEY,AWS_DEFAULT_REGION:'auto',AWS_EC2_METADATA_DISABLED:'true',AWS_CONFIG_FILE:'/dev/null',AWS_SHARED_CREDENTIALS_FILE:'/dev/null',AWS_PAGER:'',AWS_MAX_ATTEMPTS:'2',AWS_REQUEST_CHECKSUM_CALCULATION:'WHEN_REQUIRED',AWS_RESPONSE_CHECKSUM_VALIDATION:'WHEN_REQUIRED'};
+          }
+          export function checkedArgs(args,generation,mode){
+           const op=args[args.indexOf('s3api')+1];
+           const kind={'put-object':'put','get-object':'get','head-object':'head'}[op];
+           const key=args[args.indexOf('--key')+1];
+           const prefix='rehearsals/verified-backup/'+generation+'/';
+           if(!kind||!['reader','writer'].includes(mode)||(kind==='put'&&mode!=='writer')||![prefix+'backup.tar.gpg',prefix+'verified.json'].includes(key))throw Error('COMMAND_REFUSED');
+           const file=kind==='put'?args[args.indexOf('--body')+1]:kind==='get'?args.at(-1):undefined;
+           assert.deepEqual(args,commandCandidate(kind,BUCKET,key,file));
+           return args;
+          }
+          // Only explicit PutObject service error codes are accepted as a protection denial.
+          export function classifyPutDenial(error){
+           const stderr=String(error?.stderr??'');
+           const matches=[...stderr.matchAll(/^(?:aws:\s*(?:\[ERROR\]:\s*)?)?An error occurred \(([^)\r\n]{1,80})\) when calling the PutObject operation(?: \(reached max retries: \d+\))?:/gm)];
+           if(matches.length!==1||!Number.isInteger(error?.status)||error.status===0||error.signal)return 'CLI_FAILED';
+           const code=matches[0][1];
+           if(code==='PreconditionFailed'||code==='412')return 'CONDITIONAL_CONFLICT';
+           if(code==='ObjectLockedByBucketPolicy')return 'BUCKET_LOCK_DENIAL';
+           // A bare 409, access denied, transport failure or unknown code is not proof.
+           return 'CLI_FAILED';
+          }
+          export function protectionDenied(error){
+           return error instanceof Error&&['CONDITIONAL_CONFLICT','BUCKET_LOCK_DENIAL'].includes(error.message);
+          }
+          async function main(){
+           guard(process.env);
+           assert.equal(process.argv.length,2);
+           process.umask(0o077);
+           process.env.KAZU_SYNTHETIC_REHEARSAL='1';
+           const work=await mkdtemp(join(tmpdir(),'kazu-r2-live-fixture-'));
+           const env=childEnv(process.env,work);
+           const generation='fixture-'+randomUUID(),root='rehearsals/verified-backup/'+generation+'/';
+           const local={PATH:'/usr/bin:/bin',HOME:work,LC_ALL:'C'};
+           const home=join(work,'gpg');
+           const gpg=(args)=>execFileSync('/usr/bin/gpg',['--homedir',home,'--batch','--no-options',...args],{env:local,stdio:['ignore','pipe','pipe'],timeout:30000,maxBuffer:65536});
+           const run=async(args,mode)=>{
+             checkedArgs(args,generation,mode);
+             try{
+               const result=execFileSync('/usr/bin/prlimit',['--fsize=67108864','--core=0','--','/usr/local/bin/aws',...args],{env,timeout:45000,maxBuffer:65536,stdio:['ignore','pipe','pipe']});
+               return JSON.parse(result.toString()||'{}');
+             }catch(e){
+               // Do not log raw AWS output, command, credentials or environment.
+               const code=args[args.indexOf('s3api')+1]==='put-object'?classifyPutDenial(e):'CLI_FAILED';
+               throw Error(code);
+             }
+           };
+           try{
+             await mkdir(home,{mode:0o700});
+             gpg(['--pinentry-mode','loopback','--passphrase','','--quick-generate-key','Synthetic fixture <fixture@example.invalid>','ed25519','cert','1d']);
+             const fp=gpg(['--with-colons','--list-keys']).toString().split('\n').find(x=>x.startsWith('fpr:')).split(':')[9];
+             assert.match(fp,/^[A-F0-9]{40}$/);
+             gpg(['--pinentry-mode','loopback','--passphrase','','--quick-add-key',fp,'cv25519','encr','1d']);
+             const content=Buffer.from('Synthetic R2 rehearsal only. No database or user data.\n');
+             const plain=join(work,'fixture.txt'),tar=join(work,'fixture.tar'),cipher=join(work,'fixture.gpg');
+             await writeFile(plain,content,{flag:'wx',mode:0o600});
+             execFileSync('/usr/bin/tar',['-cf',tar,'-C',work,'fixture.txt'],{env:local,timeout:10000,stdio:'ignore'});
+             gpg(['--trust-model','always','--recipient',fp,'--cipher-algo','AES256','--output',cipher,'--encrypt',tar]);
+             const encrypted=new Uint8Array(await readFile(cipher));assert(encrypted.length>0&&encrypted.length<65536);
+             const writer=syntheticStore({run,mode:'writer'}),reader=syntheticStore({run,mode:'reader'});
+             const capturedAt=new Date().toISOString();
+             console.log('SYNTHETIC_GENERATION: '+generation+' capturedAt='+capturedAt);
+             const marker=await publishVerifiedTestBackup({store:{putIfAbsent:writer.putIfAbsent,get:reader.get},encrypted,sha256:hash,generation,capturedAt,now:new Date().toISOString(),expectedFingerprint:fp});
+             assert.equal(marker.kind,'synthetic-test-only');
+             console.log('PASS: real R2 conditional payload and marker publication with readback');
+             // A second independently encrypted ciphertext must differ from the first.
+             // Never probe an existing non-fixture object or remove protection.
+             const duplicate=join(work,'duplicate.gpg');
+             gpg(['--trust-model','always','--recipient',fp,'--cipher-algo','AES256','--output',duplicate,'--encrypt',tar]);
+             const alternate=new Uint8Array(await readFile(duplicate));
+             assert(alternate.length>0&&alternate.length<65536);
+             assert.notEqual(hash(alternate),hash(encrypted));
+             let denial='UNEXPECTED_PUT_SUCCESS';
+             try{await run(commandCandidate('put',BUCKET,root+'backup.tar.gpg',duplicate),'writer')}
+             catch(e){denial=protectionDenied(e)?e.message:'CLI_FAILED'}
+             console.log('DUPLICATE_RESULT: '+denial);
+             // Read back even if the denial was unexpected, so an unknown error is not mistaken for safety.
+             const downloaded=await reader.get(BUCKET,root+'backup.tar.gpg');
+             const unchanged=hash(downloaded)===marker.sha256&&downloaded.length===marker.bytes;
+             console.log('ORIGINAL_CIPHERTEXT: '+(unchanged?'UNCHANGED':'MISMATCH'));
+             assert.deepEqual(downloaded,encrypted);
+             assert(['CONDITIONAL_CONFLICT','BUCKET_LOCK_DENIAL'].includes(denial));
+             console.log('PASS: real R2 duplicate write rejected; ciphertext unchanged');
+             const d=join(work,'download.gpg'),r=join(work,'restored.tar');
+             await writeFile(d,downloaded,{flag:'wx',mode:0o600});
+             gpg(['--output',r,'--decrypt',d]);
+             assert.deepEqual(execFileSync('/usr/bin/tar',['-xOf',r,'fixture.txt'],{env:local,timeout:10000,maxBuffer:65536}),content);
+             console.log('PASS: downloaded ciphertext decrypted to original synthetic content');
+             console.log('PASS: synthetic rehearsal only; no database access; two locked objects may remain');
+           }finally{
+             try{execFileSync('/usr/bin/gpgconf',['--homedir',home,'--kill','all'],{env:local,timeout:5000,stdio:'ignore'})}catch{}
+             await rm(work,{recursive:true,force:true});
+           }
+          }
+          if(import.meta.url===pathToFileURL(process.argv[1]).href){
+           main().catch(()=>{console.error('FAIL: synthetic R2 rehearsal (details suppressed)');process.exitCode=1});
+          }
+          KAZU_R2_0
+          [[ "$(git hash-object --no-filters "$w/r2-live-rehearsal.mjs")" == '2500ffc0367c0fd1232c5ed67b4b09006d34df0b' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/r2-command-candidate.mjs" <<'KAZU_R2_1'
+          // R2 command candidate and synthetic-only adapter. No live CLI executor or secrets.
+          import {mkdtemp,writeFile,readFile,lstat,rm} from 'node:fs/promises';
+          import {join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          export const BUCKET='kazu-no-tobira-db-test';
+          const ENDPOINT='https://0d4d021296f42f2365405c4713f5de5c.r2.cloudflarestorage.com';
+          const MAX=64*1024*1024;
+          const keyPattern=/^rehearsals\/verified-backup\/[A-Za-z0-9][A-Za-z0-9-]{7,79}\/(backup\.tar\.gpg|verified\.json)$/;
+          function limit(key){return key.endsWith('/verified.json')?4096:MAX;}
+          function verifyTarget(bucket,key){
+           if(bucket!==BUCKET||typeof key!=='string'||!keyPattern.test(key))throw Error('TARGET_REFUSED');
+          }
+          export function commandCandidate(operation,bucket,key,file){
+           verifyTarget(bucket,key);
+           if(!['put','get','head'].includes(operation))throw Error('OPERATION_REFUSED');
+           const base=['--endpoint-url',ENDPOINT,'--region','auto','--cli-connect-timeout','10','--cli-read-timeout','20','--no-cli-pager','--output','json','s3api'];
+           const object=['--bucket',bucket,'--key',key];
+           if(operation==='head')return [...base,'head-object',...object];
+           if(typeof file!=='string'||!file.startsWith('/')||/[\x00\r\n]/.test(file))throw Error('INVALID_FILE');
+           if(operation==='put')return [...base,'put-object',...object,'--body',file,'--content-type',key.endsWith('.json')?'application/json':'application/octet-stream','--if-none-match','*'];
+           return [...base,'get-object',...object,file];
+          }
+          export function syntheticStore({run,mode}){
+           if(process.env.KAZU_SYNTHETIC_REHEARSAL!=='1'||typeof run!=='function'||!['writer','reader'].includes(mode))throw Error('SYNTHETIC_ONLY');
+           const invoke=async(operation,bucket,key,file)=>{
+             try{return await run(commandCandidate(operation,bucket,key,file),mode)}
+             catch{throw Error('R2_COMMAND_FAILED')}
+           };
+           const withWork=async fn=>{
+             const work=await mkdtemp(join(tmpdir(),'kazu-r2-cli-'));
+             try{return await fn(work)}finally{await rm(work,{recursive:true,force:true})}
+           };
+           const store={async get(bucket,key){
+             verifyTarget(bucket,key);
+             return withWork(async work=>{
+               const info=await invoke('head',bucket,key);
+               if(!Number.isSafeInteger(info?.ContentLength)||info.ContentLength<1||info.ContentLength>limit(key))throw Error('INVALID_REMOTE_SIZE');
+               const file=join(work,'download');
+               await invoke('get',bucket,key,file);
+               const st=await lstat(file);
+               if(!st.isFile()||st.size!==info.ContentLength||st.size>limit(key))throw Error('DOWNLOAD_SIZE_MISMATCH');
+               return new Uint8Array(await readFile(file));
+             });
+           }};
+           if(mode==='writer')store.putIfAbsent=async(bucket,key,bytes)=>{
+             verifyTarget(bucket,key);
+             if(!(bytes instanceof Uint8Array)||bytes.length<1||bytes.length>limit(key))throw Error('INVALID_SIZE');
+             return withWork(async work=>{
+               const file=join(work,'upload');
+               await writeFile(file,bytes,{flag:'wx',mode:0o600});
+               await invoke('put',bucket,key,file);
+             });
+           };
+           return Object.freeze(store);
+          }
+          KAZU_R2_1
+          [[ "$(git hash-object --no-filters "$w/r2-command-candidate.mjs")" == 'cb40ccacdc3d38ebbfb89047b9e10fca3d81f4dc' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/backup-publication-core.mjs" <<'KAZU_R2_2'
+          // Synthetic-test-only storage publication core. No live service adapter, credentials or network.
+          // putIfAbsent must enforce atomic create-only semantics; get must return independent downloaded bytes.
+          export async function publishVerifiedTestBackup({store, encrypted, sha256, generation, capturedAt, now, expectedFingerprint, maxBytes=64*1024*1024}) {
+            const fail=(reason)=>{throw new Error(reason)};
+            const isBytes=x=>x instanceof Uint8Array;
+            const same=(a,b)=>isBytes(a)&&isBytes(b)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+            const date=x=>typeof x==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
+            if(!/^[A-Za-z0-9][A-Za-z0-9-]{7,79}$/.test(generation??""))fail("INVALID_GENERATION");
+            if(!/^[A-F0-9]{40}$/.test(expectedFingerprint??""))fail("INVALID_FINGERPRINT");
+            if(!date(capturedAt)||!date(now)||Date.parse(capturedAt)>Date.parse(now)||Date.parse(now)-Date.parse(capturedAt)>=86400000)fail("INVALID_CAPTURE_TIME");
+            if(!Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>64*1024*1024||!isBytes(encrypted)||encrypted.length<1||encrypted.length>maxBytes)fail("INVALID_SIZE");
+            if(!store||typeof store.putIfAbsent!=="function"||typeof store.get!=="function"||typeof sha256!=="function")fail("INVALID_ADAPTER");
+            const bucket="kazu-no-tobira-db-test", root=`rehearsals/verified-backup/${generation}`;
+            const payloadKey=`${root}/backup.tar.gpg`, markerKey=`${root}/verified.json`;
+            const bytes=Uint8Array.from(encrypted);
+            const hash=await sha256(bytes);
+            if(typeof hash!=="string"||!/^[a-f0-9]{64}$/.test(hash))fail("INVALID_HASH");
+            // The caller supplies an encrypted package from the separately verified packer.
+            // This core does not establish that its input is encrypted or that the key is usable.
+            try{await store.putIfAbsent(bucket,payloadKey,Uint8Array.from(bytes))}catch{fail("PAYLOAD_PUT_FAILED")}
+            let downloaded;
+            try{downloaded=await store.get(bucket,payloadKey)}catch{fail("PAYLOAD_GET_FAILED")}
+            if(!same(bytes,downloaded)||await sha256(downloaded)!==hash)fail("PAYLOAD_MISMATCH");
+            const marker={format:1,kind:"synthetic-test-only",environment:"test",generation,capturedAt,verifiedAt:now,payloadKey,bytes:bytes.length,sha256:hash,recipientFingerprint:expectedFingerprint};
+            // All marker fields are ASCII by construction.
+            const markerBytes=Uint8Array.from(JSON.stringify(marker)+"\n",c=>c.charCodeAt(0));
+            try{await store.putIfAbsent(bucket,markerKey,Uint8Array.from(markerBytes))}catch{fail("MARKER_PUT_FAILED")}
+            let returned;
+            try{returned=await store.get(bucket,markerKey)}catch{fail("MARKER_GET_FAILED")}
+            if(!same(markerBytes,returned))fail("MARKER_MISMATCH");
+            return marker;
+          }
+          KAZU_R2_2
+          [[ "$(git hash-object --no-filters "$w/backup-publication-core.mjs")" == '3c25363d260bac027f35cc32645a5508ae204638' ]] || { echo 'Source integrity check failed'; exit 1; }
+          node "$w/r2-live-rehearsal.mjs"
+          

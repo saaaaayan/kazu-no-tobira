@@ -342,6 +342,15 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
           <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
         </Pressable>
       )}
+      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:12,paddingHorizontal:12,paddingVertical:8}}>
+        {([['利用規約','terms.html'],['プライバシーポリシー','privacy.html'],['運営者情報','operator.html']] as const).map(([label,path])=>Platform.OS==='web' ? (
+          <a key={path} href={OFFICIAL_WEBSITE_URL+path} target="_blank" rel="noopener noreferrer" style={{padding:'8px 4px',color:'#f8e0ab',fontSize:12,textDecoration:'underline'}}>{label}</a>
+        ) : (
+          <Pressable key={path} accessibilityRole="link" onPress={()=>{void Linking.openURL(OFFICIAL_WEBSITE_URL+path).catch(()=>setShareMessage(OFFICIAL_WEBSITE_URL+path));}} style={{minHeight:44,justifyContent:'center'}}>
+            <Text style={styles.officialWebsiteLabel}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
       {!preview && <VersionNotice />}
     </View>
   );
