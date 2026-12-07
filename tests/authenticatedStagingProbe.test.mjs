@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {releaseClient} from '../scripts/verify-web-release.mjs';
-import {verifyAuthenticatedStaging} from '../scripts/verify-authenticated-staging.mjs';
+import {verifyAuthenticatedStaging,verifyStagingDeployment,anonymousAccessDenied} from '../scripts/verify-authenticated-staging.mjs';
 const address='https://test-game.kazu-no-tobira.com/';
 const accessCredentials={clientId:'synthetic-id',clientSecret:'synthetic-secret'};
 test('machine credentials restricted to exact staging origin and complete pair',()=>{
@@ -29,4 +29,22 @@ test('probe rejects missing credentials and stale version before checking other 
  let calls=0;t.mock.method(globalThis,'fetch',async()=>{calls++;return new Response(JSON.stringify({version:'b'.repeat(40)}));});
  await assert.rejects(verifyAuthenticatedStaging(sha,'0.1.12',accessCredentials),/does not identify/);
  assert.equal(calls,1);
+});
+
+test('requires an unchanged trusted deployment, anonymous rejection and full verification',async()=>{
+ const evidence={checkId:123,deploymentPath:'/fixed/deployment'};
+ const sha='a'.repeat(40),version='0.1.12';let probes=0;
+ const args={sha,version,credentials:accessCredentials,evidence:async()=>evidence,anonymous:async()=>true,verify:async()=>{probes++;return {sha,version};}};
+ assert.deepEqual(await verifyStagingDeployment(args),{sha,version,...evidence});
+ await assert.rejects(verifyStagingDeployment({...args,anonymous:async()=>false}),/Anonymous staging access was not denied/);
+ assert.equal(probes,1);
+ let checks=0;await assert.rejects(verifyStagingDeployment({...args,evidence:async()=>++checks===1?evidence:{...evidence,checkId:124}}),/deployment changed/);
+});
+test('anonymous probe accepts Access denial, not open content or unrelated redirects',async t=>{
+ let result=new Response(null,{status:302,headers:{location:'https://royal-cherry-cc83.cloudflareaccess.com/cdn-cgi/access/login/test'}});
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{assert.equal(opts.redirect,'manual');assert.equal(opts.headers,undefined);return result;});
+ assert.equal(await anonymousAccessDenied(),true);
+ result=new Response(null,{status:403});assert.equal(await anonymousAccessDenied(),true);
+ result=new Response('{}',{status:200});assert.equal(await anonymousAccessDenied(),false);
+ result=new Response(null,{status:302,headers:{location:'https://other.example/'}});assert.equal(await anonymousAccessDenied(),false);
 });

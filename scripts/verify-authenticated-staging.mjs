@@ -1,7 +1,7 @@
 // Read-only probe for the Access-protected staging custom domain.
-// Not wired to any workflow until a separately approved service identity exists.
+// Workflow activation is opt-in after a separately approved service identity exists.
 import {releaseClient} from './verify-web-release.mjs';
-import {validStagingManifest,stagingManifestMatches} from './check-staging-promotion.mjs';
+import {validStagingManifest,stagingManifestMatches,deploymentEvidence} from './check-staging-promotion.mjs';
 import {RELEASE_VERSION} from '../src/releaseVersion.ts';
 export async function verifyAuthenticatedStaging(sha,version,credentials){
  if(!/^[a-f0-9]{40}$/.test(sha)||typeof version!=='string')throw Error('Invalid staging candidate');
@@ -15,8 +15,45 @@ export async function verifyAuthenticatedStaging(sha,version,credentials){
  if(!stagingManifestMatches(before,after,sha,version))throw Error('Staging changed during authenticated verification');
  return {sha,version,indexSha256:after.indexSha256,entrySha256:after.entrySha256};
 }
+// Run only on a trusted staging push, after the exact Cloudflare deployment.
+export async function verifyStagingDeployment({sha,version,credentials,evidence,anonymous,verify=verifyAuthenticatedStaging,now=Date.now,delay=ms=>new Promise(r=>setTimeout(r,ms))}){
+ const deadline=now()+12*60*1000;
+ let before;
+ do{
+  before=await evidence();
+  if(before)break;
+  if(now()>=deadline)throw Error('Exact Cloudflare staging deployment not ready');
+  await delay(15000);
+ }while(true);
+ if(!await anonymous())throw Error('Anonymous staging access was not denied');
+ const result=await verify(sha,version,credentials);
+ const after=await evidence();
+ if(!after||after.checkId!==before.checkId||after.deploymentPath!==before.deploymentPath)throw Error('Staging deployment changed during authenticated verification');
+ if(!await anonymous())throw Error('Anonymous staging access was not denied after verification');
+ return {...result,...before};
+}
+export async function anonymousAccessDenied(){
+ const response=await fetch('https://test-game.kazu-no-tobira.com/version.json',{cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(7000)});
+ if([401,403].includes(response.status))return true;
+ if(response.status!==302)return false;
+ try{return new URL(response.headers.get('location')).origin==='https://royal-cherry-cc83.cloudflareaccess.com';}catch{return false;}
+}
 if(import.meta.main){
  if(process.env.GITHUB_EVENT_NAME!=='push'||process.env.GITHUB_REF!=='refs/heads/staging'||process.env.GITHUB_REPOSITORY!=='saaaaayan/kazu-no-tobira')throw Error('Authenticated staging probe is restricted to staging push CI');
- const result=await verifyAuthenticatedStaging(process.env.GITHUB_SHA,RELEASE_VERSION,{clientId:process.env.STAGING_ACCESS_CLIENT_ID,clientSecret:process.env.STAGING_ACCESS_CLIENT_SECRET});
- console.log('PASS: authenticated staging manifest and public assets '+result.sha+' / '+result.version);
+ const sha=process.env.GITHUB_SHA,token=process.env.GH_TOKEN;
+ if(!/^[a-f0-9]{40}$/.test(sha)||!token)throw Error('Exact staging SHA and read token required');
+ const credentials={clientId:process.env.STAGING_ACCESS_CLIENT_ID,clientSecret:process.env.STAGING_ACCESS_CLIENT_SECRET};
+ if(!credentials.clientId||!credentials.clientSecret)throw Error('Staging Access credentials required');
+ const api=async path=>{
+  const response=await fetch('https://api.github.com/repos/saaaaayan/kazu-no-tobira/'+path,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'error',signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw Error('GitHub evidence request failed: '+response.status);
+  return response.json();
+ };
+ const evidence=async()=>{
+  if((await api('branches/staging')).commit.sha!==sha)throw Error('Staging candidate changed');
+  const checks=await api('commits/'+sha+'/check-runs?filter=latest&per_page=100');
+  return deploymentEvidence(checks.check_runs??[],sha);
+ };
+ const result=await verifyStagingDeployment({sha,version:RELEASE_VERSION,credentials,evidence,anonymous:anonymousAccessDenied});
+ console.log('PASS: authenticated staging verification '+JSON.stringify(result));
 }
