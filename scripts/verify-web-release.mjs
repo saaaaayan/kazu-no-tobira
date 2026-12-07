@@ -38,8 +38,18 @@ export function verifyLearnerAccountMode(account,mode){
   }else throw new Error('Unknown learner account mode.');
 }
 
-export function releaseClient(address) {
+export function releaseClient(address,{accessCredentials}={}) {
   const base=new URL(address);
+  // Machine credentials must never be sent to production, previews, loopback,
+  // third-party origins, or a redirected request. No ambient credential lookup.
+  const headers={'Cache-Control':'no-cache','Pragma':'no-cache'};
+  if(accessCredentials!==undefined){
+    if(base.href!=='https://test-game.kazu-no-tobira.com/')throw Error('Access credentials restricted to the exact game staging origin');
+    const {clientId,clientSecret}=accessCredentials??{};
+    if(typeof clientId!=='string'||typeof clientSecret!=='string'||!clientId||!clientSecret||/\s/.test(clientId)||/\s/.test(clientSecret))throw Error('Both staging Access credentials are required');
+    headers['CF-Access-Client-Id']=clientId;
+    headers['CF-Access-Client-Secret']=clientSecret;
+  }
   if ((base.protocol!=='https:' && !(base.protocol==='http:' && base.hostname==='127.0.0.1')) ||
       base.username || base.password || base.search || base.hash || !base.pathname.endsWith('/')) {
     throw new Error('Use an HTTPS or loopback site base URL ending in /.');
@@ -50,7 +60,7 @@ export function releaseClient(address) {
     if (url.origin!==base.origin || !url.pathname.startsWith(base.pathname)) throw new Error('Entry escaped the site base.');
     if(bust)url.searchParams.set('release',cacheBust);
     let response;
-    try{response=await fetch(url,{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'},redirect:'error',signal:AbortSignal.timeout(7000)});}catch(error){throw new Error('Fetch failed for '+url.pathname+': '+(error.cause?.message??error.message),{cause:error});}
+    try{response=await fetch(url,{cache:'no-store',headers,redirect:'error',signal:AbortSignal.timeout(7000)});}catch(error){if(accessCredentials!==undefined)throw new Error('Authenticated staging fetch failed for '+url.pathname);throw new Error('Fetch failed for '+url.pathname+': '+(error.cause?.message??error.message),{cause:error});}
     if (!response.ok) throw new Error('HTTP '+response.status+' for '+url.pathname);
     return response;
   }
