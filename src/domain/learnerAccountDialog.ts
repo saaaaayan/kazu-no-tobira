@@ -48,6 +48,15 @@ export function openLearnerAccountDialog(register=false,onTitleAccount?:(nicknam
   Object.assign(status.style,{padding:'16px',textAlign:'center'});
   Object.assign(frame.style,{display:'none',width:'100%',border:'0',background:'#0c2140'});
   dialog.append(header,status,frame);
+  // Native modal dialogs sit above all ordinary document content. Keep the
+  // staging-only marker inside the fullscreen modal, not inside its iframe.
+  const stagingMarker=document.getElementById('kazu-staging-banner')?.cloneNode(true) as HTMLElement|undefined;
+  if(stagingMarker){
+    stagingMarker.removeAttribute('id');
+    stagingMarker.classList.add('kazu-staging-dialog-banner');
+    stagingMarker.hidden=true;
+    dialog.prepend(stagingMarker);
+  }
   let closed=false,ready=false,busy=false,adventure=false;
   // Older title bundles and account pages may coexist until the next reload.
   // Once authenticated, keep the outer guest UI covered until actual logout.
@@ -71,6 +80,10 @@ export function openLearnerAccountDialog(register=false,onTitleAccount?:(nicknam
     if(titlePanel){
       Object.assign(dialog.style,{width:'min(520px, calc(100vw - 24px))',height:'min('+panelHeight+'px, calc(100dvh - 32px))',maxWidth:'none',maxHeight:'none',border:'1px solid #ad9156',borderRadius:'14px',margin:'auto'});
       frame.style.height='100%';
+    }
+    if(stagingMarker){
+      stagingMarker.hidden=!full||titlePanel;
+      if(!stagingMarker.hidden)frame.style.height='calc(100% - 32px)';
     }
     dialog.style.background='#0c2140';
     dialog.style.boxShadow=full&&!titlePanel?'none':'0 12px 60px #000b';

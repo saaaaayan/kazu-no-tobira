@@ -23,3 +23,16 @@ test('title opens an in-page modal and keeps account tokens in the existing acco
  assert.match(account,/frame.src=learnerTrialURL\(verified.start_grade\)/);
  assert.match(account,/saveLearnerProgress\(player,message.stageId/);
 });
+
+// The authenticated native dialog is in the top layer; an ordinary body marker
+// cannot be drawn above it, even with a large z-index.
+test('fullscreen account modal keeps the staging-only banner and reserves its height',()=>{
+ const dialog=read('src/domain/learnerAccountDialog.ts'),build=read('scripts/build-staging-pages.mjs');
+ assert.ok(dialog.includes("document.getElementById('kazu-staging-banner')?.cloneNode(true)"));
+ assert.ok(dialog.includes("stagingMarker.removeAttribute('id')"));
+ assert.ok(dialog.includes("dialog.prepend(stagingMarker)"));
+ assert.ok(dialog.includes("stagingMarker.hidden=!full||titlePanel"));
+ assert.ok(dialog.includes("if(!stagingMarker.hidden)frame.style.height='calc(100% - 32px)'"));
+ assert.ok(build.includes('#kazu-staging-banner,.kazu-staging-dialog-banner{'));
+ assert.ok(build.includes('.kazu-staging-dialog-banner[hidden]{display:none!important}'));
+});
