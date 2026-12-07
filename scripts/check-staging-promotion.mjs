@@ -1,14 +1,13 @@
 // Verify only; no Cloudflare write credentials are used in the promotion check.
 import {execFileSync} from 'node:child_process';
-import {pathToFileURL} from 'node:url';
-import {resolve} from 'node:path';
 import {RELEASE_VERSION} from '../src/releaseVersion.ts';
 import {releaseClient} from './verify-web-release.mjs';
-export function deploymentSucceeded(checks,sha){
+export function deploymentEvidence(checks,sha){
  const named=checks.filter(c=>c.name==='Cloudflare Pages: kazu-no-tobira-game-test'&&c.app?.id===85455&&c.app.slug==='cloudflare-workers-and-pages'&&c.head_sha===sha).sort((a,b)=>b.id-a.id);
- const c=named[0];if(!c||c.status!=='completed'||c.conclusion!=='success')return false;
- try{const u=new URL(c.details_url);return u.origin==='https://dash.cloudflare.com'&&u.pathname==='/'&&/^\/0d4d021296f42f2365405c4713f5de5c\/pages\/view\/kazu-no-tobira-game-test\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(u.searchParams.get('to')??'');}catch{return false;}
+ const c=named[0];if(!c||!Number.isSafeInteger(c.id)||c.id<=0||c.status!=='completed'||c.conclusion!=='success')return null;
+ try{const u=new URL(c.details_url);const valid=u.origin==='https://dash.cloudflare.com'&&u.pathname==='/'&&/^\/0d4d021296f42f2365405c4713f5de5c\/pages\/view\/kazu-no-tobira-game-test\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(u.searchParams.get('to')??'');return valid?{checkId:c.id,deploymentPath:u.searchParams.get('to')}:null;}catch{return null;}
 }
+export function deploymentSucceeded(checks,sha){return deploymentEvidence(checks,sha)!==null;}
 export function stagingCiSucceeded(jobs){
  const required={
  'verify-deploy-runtime':['Validate deployment-only Node setup without pnpm installation','Rehearse encrypted synthetic database backup and restore','Rehearse public-key-only encrypted backup packaging','Rehearse read-only production health checks'],
@@ -20,9 +19,14 @@ export function stagingCiSucceeded(jobs){
   return j?.conclusion==='success'&&steps.every(s=>j.steps?.some(x=>x.name===s&&x.conclusion==='success'))&&(name!=='staging'||j.steps?.some(x=>x.name==='Publish verified output to the fixed staging Pages project'&&x.conclusion==='skipped'));
  });
 }
+export function validStagingManifest(m,sha,version){
+ return m?.version===sha&&m.profile==='ui-preview'&&m.releaseVersion===version&&m.stagingVersion===version&&m.stagingBuild?.run==='0'&&m.stagingBuild?.commit===sha.slice(0,8)&&/^[a-f0-9]{64}$/.test(m.indexSha256??'')&&/^[a-f0-9]{64}$/.test(m.entrySha256??'');
+}
 export function stagingManifestMatches(a,b,sha,version){
- const valid=m=>m?.version===sha&&m.profile==='ui-preview'&&m.releaseVersion===version&&m.stagingVersion===version&&m.stagingBuild?.run==='0'&&m.stagingBuild?.commit===sha.slice(0,8)&&/^[a-f0-9]{64}$/.test(m.indexSha256??'')&&/^[a-f0-9]{64}$/.test(m.entrySha256??'');
- return valid(a)&&valid(b)&&a.indexSha256===b.indexSha256&&a.entrySha256===b.entrySha256;
+ return validStagingManifest(a,sha,version)&&validStagingManifest(b,sha,version)&&a.indexSha256===b.indexSha256&&a.entrySha256===b.entrySha256;
+}
+export function sameEvidence(a,b){
+ return !!a&&!!b&&a.deployment.checkId===b.deployment.checkId&&a.deployment.deploymentPath===b.deployment.deploymentPath&&a.runId===b.runId&&a.runAttempt===b.runAttempt;
 }
 async function main(){
  const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
@@ -40,23 +44,30 @@ async function main(){
  const evidence=async()=>{
   if((await api('branches/staging')).commit.sha!==sha)throw Error('Staging candidate changed during promotion verification');
   const checks=await api('commits/'+sha+'/check-runs?filter=latest&per_page=100');
-  if(!deploymentSucceeded(checks.check_runs??[],sha))return false;
+  const deployment=deploymentEvidence(checks.check_runs??[],sha);
+  if(!deployment)return null;
   const runs=await api('actions/workflows/staging-cloudflare.yml/runs?head_sha='+sha+'&branch=staging&event=push&per_page=100');
   const run=(runs.workflow_runs??[]).filter(r=>r.head_sha===sha&&r.head_branch==='staging'&&r.event==='push').sort((a,b)=>b.id-a.id)[0];
-  if(!run||run.status!=='completed'||run.conclusion!=='success')return false;
+  if(!run||run.status!=='completed'||run.conclusion!=='success'||!Number.isSafeInteger(run.run_attempt))return null;
   const jobs=await api('actions/runs/'+run.id+'/jobs?filter=latest&per_page=100');
-  return stagingCiSucceeded(jobs.jobs??[]);
+  return stagingCiSucceeded(jobs.jobs??[])?{deployment,runId:run.id,runAttempt:run.run_attempt}:null;
  };
  do{
-  if(await evidence()){
+  const before=await evidence();
+  if(before){
+   // The pages.dev host is intentionally access-restricted. Never follow its
+   // redirects or add production/Access credentials to untrusted PR jobs.
+   // The trusted Cloudflare App check identifies the fixed project and exact
+   // deployment; verify the actual user-facing staging custom domain separately.
    const custom=releaseClient('https://test-game.kazu-no-tobira.com/');
-   const project=releaseClient('https://kazu-no-tobira-game-test.pages.dev/');
-   const [a,b]=await Promise.all([custom.manifest(),project.manifest()]);
-   if(stagingManifestMatches(a,b,sha,RELEASE_VERSION)){
+   const a=await custom.manifest();
+   if(validStagingManifest(a,sha,RELEASE_VERSION)){
     const actual=await custom.verify(sha,'ui-preview',RELEASE_VERSION);
-    if(!stagingManifestMatches(actual.version,b,sha,RELEASE_VERSION)||!actual.index.toString('utf8').includes('id="kazu-staging-banner"'))throw Error('Staging public bytes or environment marker differ');
-    if(!await evidence()||!stagingManifestMatches(await custom.manifest(),await project.manifest(),sha,RELEASE_VERSION))throw Error('Staging candidate or evidence changed before verification completed');
-    console.log('Staging promotion tree, Cloudflare Git deployment, CI and public release verified: '+sha);return;
+    if(!stagingManifestMatches(a,actual.version,sha,RELEASE_VERSION)||!actual.index.toString('utf8').includes('id="kazu-staging-banner"'))throw Error('Staging public bytes or environment marker differ');
+    const last=await releaseClient('https://test-game.kazu-no-tobira.com/').manifest();
+    const after=await evidence();
+    if(!sameEvidence(before,after)||!stagingManifestMatches(a,last,sha,RELEASE_VERSION))throw Error('Staging candidate, published manifest or deployment/CI evidence changed before verification completed');
+    console.log('Staging promotion tree, fixed Cloudflare Git deployment, CI and custom-domain release verified: '+sha);return;
    }
   }
   if(Date.now()>=deadline)break;
