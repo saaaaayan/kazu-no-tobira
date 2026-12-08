@@ -131,6 +131,30 @@ jobs:
           cd "$RUNNER_TEMP/kazu-staging-deploy"
           ./node_modules/.bin/wrangler pages deploy "$GITHUB_WORKSPACE/.expo/pages-staging" --project-name=kazu-no-tobira-game-test --branch=staging --commit-hash="$GITHUB_SHA"
 
+  verify-authenticated-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    environment: staging
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify authenticated staging deployment and anonymous denial
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGING_ACCESS_CLIENT_ID: ${{ secrets.STAGING_ACCESS_CLIENT_ID }}
+          STAGING_ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_ACCESS_CLIENT_SECRET }}
+        run: node scripts/verify-authenticated-staging.mjs
+
   r2-test-connection:
     if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
