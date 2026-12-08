@@ -33,10 +33,29 @@ export async function verifyStagingDeployment({sha,version,credentials,evidence,
  return {...result,...before};
 }
 export async function anonymousAccessDenied(){
- const response=await fetch('https://test-game.kazu-no-tobira.com/version.json',{cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(7000)});
+ let response;
+ try{response=await fetch('https://test-game.kazu-no-tobira.com/version.json',{cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(7000)});}catch{throw Error('Anonymous staging request failed');}
  if([401,403].includes(response.status))return true;
  if(response.status!==302)return false;
  try{return new URL(response.headers.get('location')).origin==='https://royal-cherry-cc83.cloudflareaccess.com';}catch{return false;}
+}
+// Fixed endpoints and fixed diagnostics for all authenticated evidence failures.
+export async function fetchDeploymentEvidence(sha,token,request=fetch){
+ if(!/^[a-f0-9]{40}$/.test(sha)||!token)throw Error('Exact staging SHA and read token required');
+ const api=async(path)=>{
+  try{
+   const response=await request('https://api.github.com/repos/saaaaayan/kazu-no-tobira/'+path,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'error',signal:AbortSignal.timeout(20000)});
+   if(!response.ok)throw Error('HTTP failure');
+   return await response.json();
+  }catch{throw Error('GitHub deployment evidence request failed');}
+ };
+ const branch=await api('branches/staging');
+ if(branch?.commit?.sha!==sha)throw Error('Staging candidate changed');
+ const checks=await api('commits/'+sha+'/check-runs?filter=latest&per_page=100');
+ try{
+  if(!Array.isArray(checks?.check_runs))throw Error('Invalid evidence');
+  return deploymentEvidence(checks.check_runs,sha);
+ }catch{throw Error('GitHub deployment evidence validation failed');}
 }
 if(import.meta.main){
  if(process.env.GITHUB_EVENT_NAME!=='push'||process.env.GITHUB_REF!=='refs/heads/staging'||process.env.GITHUB_REPOSITORY!=='saaaaayan/kazu-no-tobira')throw Error('Authenticated staging probe is restricted to staging push CI');
@@ -44,16 +63,7 @@ if(import.meta.main){
  if(!/^[a-f0-9]{40}$/.test(sha)||!token)throw Error('Exact staging SHA and read token required');
  const credentials={clientId:process.env.STAGING_ACCESS_CLIENT_ID,clientSecret:process.env.STAGING_ACCESS_CLIENT_SECRET};
  if(!credentials.clientId||!credentials.clientSecret)throw Error('Staging Access credentials required');
- const api=async path=>{
-  const response=await fetch('https://api.github.com/repos/saaaaayan/kazu-no-tobira/'+path,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'error',signal:AbortSignal.timeout(20000)});
-  if(!response.ok)throw Error('GitHub evidence request failed: '+response.status);
-  return response.json();
- };
- const evidence=async()=>{
-  if((await api('branches/staging')).commit.sha!==sha)throw Error('Staging candidate changed');
-  const checks=await api('commits/'+sha+'/check-runs?filter=latest&per_page=100');
-  return deploymentEvidence(checks.check_runs??[],sha);
- };
+ const evidence=()=>fetchDeploymentEvidence(sha,token);
  const result=await verifyStagingDeployment({sha,version:RELEASE_VERSION,credentials,evidence,anonymous:anonymousAccessDenied});
  console.log('PASS: authenticated staging verification '+JSON.stringify(result));
 }

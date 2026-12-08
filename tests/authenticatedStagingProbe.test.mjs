@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {releaseClient} from '../scripts/verify-web-release.mjs';
-import {verifyAuthenticatedStaging,verifyStagingDeployment,anonymousAccessDenied} from '../scripts/verify-authenticated-staging.mjs';
+import {verifyAuthenticatedStaging,verifyStagingDeployment,anonymousAccessDenied,fetchDeploymentEvidence} from '../scripts/verify-authenticated-staging.mjs';
 const address='https://test-game.kazu-no-tobira.com/';
 const accessCredentials={clientId:'synthetic-id',clientSecret:'synthetic-secret'};
 test('machine credentials restricted to exact staging origin and complete pair',()=>{
@@ -58,4 +58,30 @@ test('authenticated manifest parser and mismatched version diagnostics suppress 
  await assert.rejects(client.manifest(),e=>e.message==='Authenticated staging manifest verification failed'&&!e.cause&&!String(e.stack).includes(marker));
  response=new Response(JSON.stringify({version:'b'.repeat(40),releaseVersion:marker,profile:marker}),{headers:{etag:marker,via:marker}});
  await assert.rejects(client.verify('a'.repeat(40),'ui-preview','0.1.12'),e=>e.message==='Authenticated staging asset verification failed'&&!e.cause&&!String(e.stack).includes(marker));
+});
+
+test('GitHub evidence request and JSON errors never expose response text or causes',async()=>{
+ const sha='a'.repeat(40),token='synthetic-token',marker='SYNTHETIC_PRIVATE_EVIDENCE_MARKER';
+ const failure=e=>e.message==='GitHub deployment evidence request failed'&&!e.cause&&!String(e.stack).includes(marker);
+ for(const request of [async()=>new Response(marker),async()=>new Response(marker,{status:403}),async()=>{throw Error(marker);}]){
+  await assert.rejects(fetchDeploymentEvidence(sha,token,request),failure);
+ }
+ let calls=0;
+ await assert.rejects(fetchDeploymentEvidence(sha,token,async(url,opts)=>{
+  assert.equal(new URL(url).origin,'https://api.github.com');
+  assert.equal(opts.redirect,'error');
+  assert.equal(opts.headers.Authorization,'Bearer '+token);
+  return ++calls===1?new Response(JSON.stringify({commit:{sha}})):new Response(marker);
+ }),failure);
+ assert.equal(calls,2);
+});
+test('GitHub evidence validation rejects malformed shapes and changed staging',async()=>{
+ const sha='a'.repeat(40),token='synthetic-token';
+ await assert.rejects(fetchDeploymentEvidence(sha,token,async()=>new Response('null')),/Staging candidate changed/);
+ let calls=0;
+ await assert.rejects(fetchDeploymentEvidence(sha,token,async()=>++calls===1?new Response(JSON.stringify({commit:{sha}})):new Response('{"check_runs":"invalid"}')),/GitHub deployment evidence validation failed/);
+});
+test('anonymous probe suppresses transport error details',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>{throw Error('SYNTHETIC_PRIVATE_MARKER');});
+ await assert.rejects(anonymousAccessDenied(),e=>e.message==='Anonymous staging request failed'&&!e.cause&&!String(e.stack).includes('SYNTHETIC_PRIVATE_MARKER'));
 });
