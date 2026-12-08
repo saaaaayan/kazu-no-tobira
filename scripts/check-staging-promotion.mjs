@@ -1,7 +1,6 @@
 // Verify only; no Cloudflare write credentials are used in the promotion check.
 import {execFileSync} from 'node:child_process';
 import {RELEASE_VERSION} from '../src/releaseVersion.ts';
-import {releaseClient} from './verify-web-release.mjs';
 export function deploymentEvidence(checks,sha){
  const named=checks.filter(c=>c.name==='Cloudflare Pages: kazu-no-tobira-game-test'&&c.app?.id===85455&&c.app.slug==='cloudflare-workers-and-pages'&&c.head_sha===sha).sort((a,b)=>b.id-a.id);
  const c=named[0];if(!c||!Number.isSafeInteger(c.id)||c.id<=0||c.status!=='completed'||c.conclusion!=='success')return null;
@@ -12,6 +11,7 @@ export function stagingCiSucceeded(jobs){
  const required={
  'verify-deploy-runtime':['Validate deployment-only Node setup without pnpm installation','Rehearse encrypted synthetic database backup and restore','Rehearse public-key-only encrypted backup packaging','Rehearse read-only production health checks'],
  'staging':['Build and verify isolated staging output','Verify live rollback snapshot without deploying to production','Rehearse exact production and rollback artifacts without publishing','Verify actual production Cloudflare project and public domain match','Report verification-only mode'],
+ 'verify-authenticated-staging':['Verify authenticated staging deployment and anonymous denial'],
  'r2-test-connection':['Verify encrypted synthetic R2 upload, download and lock'],
  'db-test-connection':['Verify test DB credentials using a read-only query','Verify certificate and hostname before real backup']};
  return Object.entries(required).every(([name,steps])=>{
@@ -25,15 +25,61 @@ export function validStagingManifest(m,sha,version){
 export function stagingManifestMatches(a,b,sha,version){
  return validStagingManifest(a,sha,version)&&validStagingManifest(b,sha,version)&&a.indexSha256===b.indexSha256&&a.entrySha256===b.entrySha256;
 }
+const repository='saaaaayan/kazu-no-tobira';
+const positive=n=>Number.isSafeInteger(n)&&n>0;
+const timestamp=s=>typeof s==='string'&&Number.isFinite(Date.parse(s));
+const digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+export function trustedRun(r,sha){
+ return r?.workflow_id===440279308&&r.path==='.github/workflows/staging-cloudflare.yml'&&r.repository?.full_name===repository&&r.head_repository?.full_name===repository&&r.head_sha===sha&&r.head_branch==='staging'&&r.event==='push'&&positive(r.id)&&positive(r.run_attempt)&&r.status==='completed'&&r.conclusion==='success';
+}
+export function trustedAuthJob(jobs,run,sha){
+ if(!Array.isArray(jobs)||!stagingCiSucceeded(jobs)||!jobs.every(j=>j.run_id===run.id&&j.run_attempt===run.run_attempt&&j.head_sha===sha&&j.status==='completed'&&positive(j.id)))return null;
+ const auth=jobs.filter(j=>j.name==='verify-authenticated-staging');
+ const j=auth[0];
+ return auth.length===1&&timestamp(j.started_at)&&timestamp(j.completed_at)&&Date.parse(j.started_at)<=Date.parse(j.completed_at)?j:null;
+}
+export function proofFromLog(log,job,deployment,completedAt,sha,version){
+ if(typeof log!=='string'||log.length>262144||!timestamp(completedAt))return null;
+ const lines=log.split(/\r?\n/).filter(l=>l.includes('PASS: authenticated staging verification '));
+ if(lines.length!==1)return null;
+ const match=/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z) PASS: authenticated staging verification (\{[^\r\n]+\})$/.exec(lines[0]);
+ if(!match)return null;
+ const observed=Date.parse(match[1]);
+ if(!Number.isFinite(observed)||observed<Date.parse(completedAt)||observed<Date.parse(job.started_at)||observed>Date.parse(job.completed_at)+1000)return null;
+ try{
+  const p=JSON.parse(match[2]);
+  if(Object.keys(p).sort().join(',')!=='checkId,deploymentPath,entrySha256,indexSha256,sha,version'||p.sha!==sha||p.version!==version||!digest(p.indexSha256)||!digest(p.entrySha256)||p.checkId!==deployment.checkId||p.deploymentPath!==deployment.deploymentPath)return null;
+  return {indexSha256:p.indexSha256,entrySha256:p.entrySha256,observedAt:match[1]};
+ }catch{return null;}
+}
 export function sameEvidence(a,b){
- return !!a&&!!b&&a.deployment.checkId===b.deployment.checkId&&a.deployment.deploymentPath===b.deployment.deploymentPath&&a.runId===b.runId&&a.runAttempt===b.runAttempt;
+ return !!a&&!!b&&a.deployment.checkId===b.deployment.checkId&&a.deployment.deploymentPath===b.deployment.deploymentPath&&a.completedAt===b.completedAt&&a.runId===b.runId&&a.runAttempt===b.runAttempt&&a.jobId===b.jobId&&a.proof?.indexSha256===b.proof?.indexSha256&&a.proof?.entrySha256===b.proof?.entrySha256&&a.proof?.observedAt===b.proof?.observedAt&&!!a.proof&&!!b.proof;
+}
+// GitHub returns a short-lived URL for job logs. Never forward GH_TOKEN there.
+export async function readJobLog(id,token,request=fetch){
+ if(!positive(id)||!token)throw Error('Invalid job log request');
+ try{
+  let response=await request('https://api.github.com/repos/'+repository+'/actions/jobs/'+id+'/logs',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'manual',signal:AbortSignal.timeout(20000)});
+  if(response.status===302){
+   const u=new URL(response.headers.get('location'));
+   if(u.protocol!=='https:'||u.username||u.password||u.port||!/^productionresultssa[a-z0-9]*\.blob\.core\.windows\.net$/.test(u.hostname))throw Error('Unexpected log storage host');
+   response=await request(u,{redirect:'error',signal:AbortSignal.timeout(20000)});
+  }
+  if(!response.ok||!response.body)throw Error('Log unavailable');
+  const reader=response.body.getReader();
+  const chunks=[];let size=0;
+  try{
+   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>262144)throw Error('Log too large');chunks.push(Buffer.from(value));}
+  }finally{await reader.cancel().catch(()=>{});}
+  return Buffer.concat(chunks).toString('utf8');
+ }catch{throw Error('Authenticated staging job log unavailable');}
 }
 async function main(){
  const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
  const token=process.env.GH_TOKEN,repo=process.env.GITHUB_REPOSITORY;
  if((process.env.PROMOTION_PROFILE??'prototype')!=='prototype')throw Error('Formal production profile has not been verified by the matching staging build');
  if(repo!=='saaaaayan/kazu-no-tobira'||!token)throw Error('GitHub CI repository and read token required');
- const api=async path=>{const res=await fetch('https://api.github.com/repos/'+repo+'/'+path,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'error',signal:AbortSignal.timeout(20000)});if(!res.ok)throw Error('Promotion API check failed: '+res.status);return res.json();};
+ const api=async path=>{try{const res=await fetch('https://api.github.com/repos/'+repo+'/'+path,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'error',signal:AbortSignal.timeout(20000)});if(!res.ok)throw Error('HTTP failure');return await res.json();}catch{throw Error('Promotion API check failed');}};
  const sha=(await api('branches/staging')).commit.sha;
  if(!/^[a-f0-9]{40}$/.test(sha))throw Error('Invalid staging candidate');
  if(process.env.CANDIDATE_BRANCH&&process.env.CANDIDATE_BRANCH!=='staging')throw Error('Production PR must originate from staging');
@@ -48,27 +94,21 @@ async function main(){
   if(!deployment)return null;
   const runs=await api('actions/workflows/staging-cloudflare.yml/runs?head_sha='+sha+'&branch=staging&event=push&per_page=100');
   const run=(runs.workflow_runs??[]).filter(r=>r.head_sha===sha&&r.head_branch==='staging'&&r.event==='push').sort((a,b)=>b.id-a.id)[0];
-  if(!run||run.status!=='completed'||run.conclusion!=='success'||!Number.isSafeInteger(run.run_attempt))return null;
-  const jobs=await api('actions/runs/'+run.id+'/jobs?filter=latest&per_page=100');
-  return stagingCiSucceeded(jobs.jobs??[])?{deployment,runId:run.id,runAttempt:run.run_attempt}:null;
+  if(!trustedRun(run,sha))return null;
+  const jobs=await api('actions/runs/'+run.id+'/attempts/'+run.run_attempt+'/jobs?per_page=100');
+  if(jobs.total_count!==jobs.jobs?.length)return null;
+  const job=trustedAuthJob(jobs.jobs,run,sha);
+  if(!job)return null;
+  const completedAt=checks.check_runs.find(c=>c.id===deployment.checkId)?.completed_at;
+  const proof=proofFromLog(await readJobLog(job.id,token),job,deployment,completedAt,sha,RELEASE_VERSION);
+  return proof?{deployment,completedAt,runId:run.id,runAttempt:run.run_attempt,jobId:job.id,proof}:null;
  };
  do{
   const before=await evidence();
   if(before){
-   // The pages.dev host is intentionally access-restricted. Never follow its
-   // redirects or add production/Access credentials to untrusted PR jobs.
-   // The trusted Cloudflare App check identifies the fixed project and exact
-   // deployment; verify the actual user-facing staging custom domain separately.
-   const custom=releaseClient('https://test-game.kazu-no-tobira.com/');
-   const a=await custom.manifest();
-   if(validStagingManifest(a,sha,RELEASE_VERSION)){
-    const actual=await custom.verify(sha,'ui-preview',RELEASE_VERSION);
-    if(!stagingManifestMatches(a,actual.version,sha,RELEASE_VERSION)||!actual.index.toString('utf8').includes('id="kazu-staging-banner"'))throw Error('Staging public bytes or environment marker differ');
-    const last=await releaseClient('https://test-game.kazu-no-tobira.com/').manifest();
-    const after=await evidence();
-    if(!sameEvidence(before,after)||!stagingManifestMatches(a,last,sha,RELEASE_VERSION))throw Error('Staging candidate, published manifest or deployment/CI evidence changed before verification completed');
-    console.log('Staging promotion tree, fixed Cloudflare Git deployment, CI and custom-domain release verified: '+sha);return;
-   }
+   const after=await evidence();
+   if(!sameEvidence(before,after))throw Error('Staging candidate or authenticated deployment evidence changed');
+   console.log('Staging promotion tree, exact Cloudflare deployment and authenticated CI evidence verified: '+sha);return;
   }
   if(Date.now()>=deadline)break;
   console.log('Waiting for exact staging Git deployment and CI of '+sha);
