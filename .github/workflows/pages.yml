@@ -34,6 +34,7 @@ jobs:
       checks: read
     outputs:
       previous: ${{ steps.snapshot.outputs.version }}
+      promotion-evidence: ${{ steps.promotion.outputs.promotion-evidence }}
       candidate-artifact: ${{ steps.candidate.outputs.artifact-id }}
       rollback-artifact: ${{ steps.rollback.outputs.artifact-id }}
     steps:
@@ -48,8 +49,10 @@ jobs:
           node-version: '24'
           cache: pnpm
       - name: Confirm published staging tree and CI
+        id: promotion
         env:
           GH_TOKEN: ${{ github.token }}
+          PROMOTION_PHASE: build
         run: node scripts/check-staging-promotion.mjs
       - run: node scripts/verify-approved-baseline.mjs
       - run: pnpm install --frozen-lockfile
@@ -99,6 +102,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
     environment:
       name: production-cloudflare-migration
       url: https://game.kazu-no-tobira.com/
@@ -140,6 +144,12 @@ jobs:
           exit 1
       - name: Install pinned deployment CLI outside the game workspace
         run: npm install --prefix "$RUNNER_TEMP/kazu-production-deploy" --no-audit --no-fund --save-exact wrangler@4.171.0
+      - name: Reconfirm unchanged staging evidence immediately before production publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROMOTION_PHASE: deploy
+          EXPECTED_PROMOTION_EVIDENCE: ${{ needs.build-prototype.outputs.promotion-evidence }}
+        run: node scripts/check-staging-promotion.mjs
       - name: Publish to the fixed Cloudflare production project and verify or recover
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_API_TOKEN }}

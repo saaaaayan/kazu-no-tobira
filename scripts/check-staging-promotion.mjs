@@ -1,5 +1,7 @@
 // Verify only; no Cloudflare write credentials are used in the promotion check.
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {appendFileSync} from 'node:fs';
 import {RELEASE_VERSION} from '../src/releaseVersion.ts';
 export function deploymentEvidence(checks,sha){
  const named=checks.filter(c=>c.name==='Cloudflare Pages: kazu-no-tobira-game-test'&&c.app?.id===85455&&c.app.slug==='cloudflare-workers-and-pages'&&c.head_sha===sha).sort((a,b)=>b.id-a.id);
@@ -74,12 +76,30 @@ export async function readJobLog(id,token,request=fetch){
   return Buffer.concat(chunks).toString('utf8');
  }catch{throw Error('Authenticated staging job log unavailable');}
 }
+// Bind the build and deployment checks to the same immutable candidate/evidence.
+export function promotionFingerprint(sha,tree,version,evidence){
+ if(!/^[a-f0-9]{40}$/.test(sha)||!/^[a-f0-9]{40}$/.test(tree)||typeof version!=='string'||!sameEvidence(evidence,evidence))throw Error('Incomplete promotion identity');
+ const e=evidence;
+ return createHash('sha256').update(JSON.stringify([sha,tree,version,e.deployment.checkId,e.deployment.deploymentPath,e.completedAt,e.runId,e.runAttempt,e.jobId,e.proof.indexSha256,e.proof.entrySha256,e.proof.observedAt])).digest('hex');
+}
+export function requireProductionHead(env,localHead,currentMain){
+ if(env.GITHUB_EVENT_NAME!=='push'||env.GITHUB_REF!=='refs/heads/main'||!['build','deploy'].includes(env.PROMOTION_PHASE)||!/^[a-f0-9]{40}$/.test(env.GITHUB_SHA??'')||localHead!==env.GITHUB_SHA||currentMain!==env.GITHUB_SHA)throw Error('Production candidate is no longer the exact main head');
+}
+export function checkExpectedPromotion(phase,actual,expected){
+ if(!digest(actual))throw Error('Invalid promotion fingerprint');
+ if(phase==='deploy'&&(!digest(expected)||actual!==expected))throw Error('Promotion evidence changed since production build');
+}
 async function main(){
  const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
  const token=process.env.GH_TOKEN,repo=process.env.GITHUB_REPOSITORY;
  if((process.env.PROMOTION_PROFILE??'prototype')!=='prototype')throw Error('Formal production profile has not been verified by the matching staging build');
  if(repo!=='saaaaayan/kazu-no-tobira'||!token)throw Error('GitHub CI repository and read token required');
  const api=async path=>{try{const res=await fetch('https://api.github.com/repos/'+repo+'/'+path,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'error',signal:AbortSignal.timeout(20000)});if(!res.ok)throw Error('HTTP failure');return await res.json();}catch{throw Error('Promotion API check failed');}};
+ const phase=process.env.PROMOTION_PHASE??'';
+ const production=process.env.GITHUB_REF==='refs/heads/main'&&process.env.GITHUB_EVENT_NAME==='push';
+ if(production!==['build','deploy'].includes(phase)||(!production&&phase))throw Error('Invalid promotion phase for workflow context');
+ const checkMain=async()=>{if(production)requireProductionHead(process.env,git('rev-parse','HEAD'),(await api('branches/main')).commit.sha);};
+ await checkMain();
  const sha=(await api('branches/staging')).commit.sha;
  if(!/^[a-f0-9]{40}$/.test(sha))throw Error('Invalid staging candidate');
  if(process.env.CANDIDATE_BRANCH&&process.env.CANDIDATE_BRANCH!=='staging')throw Error('Production PR must originate from staging');
@@ -108,6 +128,13 @@ async function main(){
   if(before){
    const after=await evidence();
    if(!sameEvidence(before,after))throw Error('Staging candidate or authenticated deployment evidence changed');
+   await checkMain();
+   const fingerprint=promotionFingerprint(sha,staged.tree.sha,RELEASE_VERSION,after);
+   checkExpectedPromotion(phase,fingerprint,process.env.EXPECTED_PROMOTION_EVIDENCE);
+   if(phase==='build'){
+    if(!process.env.GITHUB_OUTPUT)throw Error('Missing trusted workflow output');
+    appendFileSync(process.env.GITHUB_OUTPUT,'promotion-evidence='+fingerprint+'\n');
+   }
    console.log('Staging promotion tree, exact Cloudflare deployment and authenticated CI evidence verified: '+sha);return;
   }
   if(Date.now()>=deadline)break;

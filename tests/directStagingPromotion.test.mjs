@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deploymentEvidence,deploymentSucceeded,stagingCiSucceeded,stagingManifestMatches,validStagingManifest,sameEvidence,trustedRun,trustedAuthJob,proofFromLog,readJobLog} from '../scripts/check-staging-promotion.mjs';
+import {deploymentEvidence,deploymentSucceeded,stagingCiSucceeded,stagingManifestMatches,validStagingManifest,sameEvidence,trustedRun,trustedAuthJob,proofFromLog,readJobLog,promotionFingerprint,requireProductionHead,checkExpectedPromotion} from '../scripts/check-staging-promotion.mjs';
 const sha='a'.repeat(40),version='0.1.12';
 const check={id:1,name:'Cloudflare Pages: kazu-no-tobira-game-test',app:{id:85455,slug:'cloudflare-workers-and-pages'},head_sha:sha,status:'completed',conclusion:'success',details_url:'https://dash.cloudflare.com/?to=/0d4d021296f42f2365405c4713f5de5c/pages/view/kazu-no-tobira-game-test/8d07ff52-3dc1-4477-8281-5122740ecc41'};
 test('requires exact trusted Cloudflare staging deployment, rejects stale, spoofed and unsuccessful evidence',()=>{
@@ -68,4 +68,25 @@ test('log download uses fixed GitHub API and no authorization on signed storage 
  assert.equal(log,'fixture');assert.equal(calls[0].options.headers.Authorization,'Bearer synthetic-token');assert.equal(calls[1].options.headers,undefined);assert.equal(calls[1].options.redirect,'error');
  await assert.rejects(readJobLog(123,'synthetic-token',async()=>new Response(null,{status:302,headers:{location:'https://example.com/log'}})),/job log unavailable/);
  await assert.rejects(readJobLog(123,'synthetic-token',async()=>new Response('x'.repeat(262145))),/job log unavailable/);
+});
+
+test('binds the production build and deploy to the exact same staging evidence',()=>{
+ const tree='b'.repeat(40);
+ const e={deployment:deploymentEvidence([check],sha),completedAt,runId:42,runAttempt:1,jobId:7,proof:{indexSha256:'a'.repeat(64),entrySha256:'b'.repeat(64),observedAt:'2026-12-08T00:35:27Z'}};
+ const p=promotionFingerprint(sha,tree,version,e);
+ assert.match(p,/^[a-f0-9]{64}$/);
+ assert.equal(p,promotionFingerprint(sha,tree,version,structuredClone(e)));
+ assert.doesNotThrow(()=>checkExpectedPromotion('deploy',p,p));
+ for(const [s,tr,v,ev] of [['c'.repeat(40),tree,version,e],[sha,'c'.repeat(40),version,e],[sha,tree,'0.1.13',e],[sha,tree,version,{...e,runAttempt:2}],[sha,tree,version,{...e,jobId:8}],[sha,tree,version,{...e,deployment:{...e.deployment,checkId:2}}],[sha,tree,version,{...e,proof:{...e.proof,indexSha256:'c'.repeat(64)}}]]){
+  assert.throws(()=>checkExpectedPromotion('deploy',promotionFingerprint(s,tr,v,ev),p),/evidence changed/);
+ }
+ assert.throws(()=>checkExpectedPromotion('deploy',p,''),/evidence changed/);
+ assert.throws(()=>promotionFingerprint(sha,tree,version,null),/Incomplete/);
+});
+test('production phase requires the current main head and exact workflow checkout',()=>{
+ const env={GITHUB_EVENT_NAME:'push',GITHUB_REF:'refs/heads/main',GITHUB_SHA:sha,PROMOTION_PHASE:'deploy'};
+ assert.doesNotThrow(()=>requireProductionHead(env,sha,sha));
+ for(const patch of [{GITHUB_EVENT_NAME:'pull_request'},{GITHUB_REF:'refs/heads/staging'},{PROMOTION_PHASE:''},{GITHUB_SHA:'bad'}])assert.throws(()=>requireProductionHead({...env,...patch},sha,sha));
+ assert.throws(()=>requireProductionHead(env,'b'.repeat(40),sha));
+ assert.throws(()=>requireProductionHead(env,sha,'b'.repeat(40)));
 });
