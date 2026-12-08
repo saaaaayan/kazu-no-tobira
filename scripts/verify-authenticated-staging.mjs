@@ -1,5 +1,5 @@
 // Read-only probe for the Access-protected staging custom domain.
-// Workflow activation is opt-in after a separately approved service identity exists.
+// Activated by reviewed integration into staging after service identity setup.
 import {releaseClient} from './verify-web-release.mjs';
 import {validStagingManifest,stagingManifestMatches,deploymentEvidence} from './check-staging-promotion.mjs';
 import {RELEASE_VERSION} from '../src/releaseVersion.ts';

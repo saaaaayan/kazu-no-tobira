@@ -132,7 +132,7 @@ jobs:
           ./node_modules/.bin/wrangler pages deploy "$GITHUB_WORKSPACE/.expo/pages-staging" --project-name=kazu-no-tobira-game-test --branch=staging --commit-hash="$GITHUB_SHA"
 
   verify-authenticated-staging:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/staging' && vars.STAGING_ACCESS_PROBE_ENABLED == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
     needs: staging
     runs-on: ubuntu-latest
     timeout-minutes: 17
