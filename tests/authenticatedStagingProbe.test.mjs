@@ -21,7 +21,7 @@ test('authenticated HTTP request uses only the exact origin and rejects redirect
 });
 test('authentication or redirect failure is closed and does not include secret-bearing errors',async t=>{
  t.mock.method(globalThis,'fetch',async()=>{throw Error('synthetic-secret');});
- await assert.rejects(releaseClient(address,{accessCredentials}).manifest(),e=>e.message==='Authenticated staging fetch failed for /version.json'&&!e.cause);
+ await assert.rejects(releaseClient(address,{accessCredentials}).manifest(),e=>e.message==='Authenticated staging manifest verification failed'&&!e.cause);
 });
 test('probe rejects missing credentials and stale version before checking other assets',async t=>{
  const sha='a'.repeat(40);
@@ -47,4 +47,15 @@ test('anonymous probe accepts Access denial, not open content or unrelated redir
  result=new Response(null,{status:403});assert.equal(await anonymousAccessDenied(),true);
  result=new Response('{}',{status:200});assert.equal(await anonymousAccessDenied(),false);
  result=new Response(null,{status:302,headers:{location:'https://other.example/'}});assert.equal(await anonymousAccessDenied(),false);
+});
+
+test('authenticated manifest parser and mismatched version diagnostics suppress all response-controlled strings',async t=>{
+ const marker='SYNTHETIC_PRIVATE_RESPONSE_MARKER';
+ let response;
+ t.mock.method(globalThis,'fetch',async()=>response);
+ const client=releaseClient(address,{accessCredentials});
+ response=new Response(marker,{headers:{etag:marker,via:marker}});
+ await assert.rejects(client.manifest(),e=>e.message==='Authenticated staging manifest verification failed'&&!e.cause&&!String(e.stack).includes(marker));
+ response=new Response(JSON.stringify({version:'b'.repeat(40),releaseVersion:marker,profile:marker}),{headers:{etag:marker,via:marker}});
+ await assert.rejects(client.verify('a'.repeat(40),'ui-preview','0.1.12'),e=>e.message==='Authenticated staging asset verification failed'&&!e.cause&&!String(e.stack).includes(marker));
 });

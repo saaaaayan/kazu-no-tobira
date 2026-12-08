@@ -65,12 +65,19 @@ export function releaseClient(address,{accessCredentials}={}) {
     return response;
   }
   let manifestHeaders={};
-  const manifest=async()=>{
+  const rawManifest=async()=>{
     const response=await get('version.json');
     manifestHeaders=Object.fromEntries(['server','cf-cache-status','age','cache-control','etag','x-cache','via'].map(name=>[name,response.headers.get(name)]));
     return response.json();
   };
-  return {manifest,async verify(sha,profile,expectedReleaseVersion) {
+  // Authenticated responses are untrusted. Never propagate their text, paths,
+  // headers, parser errors or causes into diagnostics in this mode.
+  const safe=async(label,operation)=>{
+    try{return await operation();}
+    catch(error){if(accessCredentials!==undefined)throw Error('Authenticated staging '+label+' failed');throw error;}
+  };
+  const manifest=()=>safe('manifest verification',rawManifest);
+  const verify=async(sha,profile,expectedReleaseVersion)=>{
     if (!fullSha.test(sha) || (profile && profile!=='ui-preview')) throw new Error('Invalid expected release.');
     const version=await manifest();
     if (version.version!==sha || (profile && version.profile!==profile)) {
@@ -276,7 +283,8 @@ export function releaseClient(address,{accessCredentials}={}) {
       }else if(version.learnerAccountVersioned!==undefined)throw new Error('Invalid account version route flag.');
     }
     return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles,artReview,extraAssets};
-  }};
+  };
+  return {manifest,verify:(...args)=>safe('asset verification',()=>verify(...args))};
 }
 
 if (import.meta.main) {
