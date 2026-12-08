@@ -33,6 +33,54 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+      - name: One-off read-only promotion log HTTP rehearsal (never merge)
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging' && github.head_ref == 'chatgpt/promotion-log-http-rehearsal-20261208' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {readJobLog,proofFromLog,deploymentEvidence,trustedRun,trustedAuthJob} from './scripts/check-staging-promotion.mjs';
+          const repo='saaaaayan/kazu-no-tobira',sha='b4f950c482b99ad69b1502ec29437eb68b5c57df',runId=47954726283;
+          const token=process.env.GH_TOKEN;
+          if(process.env.GITHUB_REPOSITORY!==repo||!token)throw Error('Read-only rehearsal context invalid');
+          const api=async path=>{
+            try{
+              const r=await fetch('https://api.github.com/repos/'+repo+'/'+path,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'error',signal:AbortSignal.timeout(20000)});
+              if(!r.ok)throw Error('HTTP failure');
+              return await r.json();
+            }catch{throw Error('Rehearsal metadata request failed');}
+          };
+          const run=await api('actions/runs/'+runId);
+          if(!trustedRun(run,sha)||run.run_attempt!==1)throw Error('Rehearsal source run changed');
+          const jobs=await api('actions/runs/'+runId+'/attempts/1/jobs?per_page=100');
+          if(jobs.total_count!==jobs.jobs?.length)throw Error('Incomplete rehearsal job list');
+          const job=trustedAuthJob(jobs.jobs,run,sha);
+          if(job?.id!==147102714785)throw Error('Rehearsal source job changed');
+          const checks=await api('commits/'+sha+'/check-runs?filter=latest&per_page=100');
+          const deployment=deploymentEvidence(checks.check_runs??[],sha);
+          if(deployment?.checkId!==147102230128)throw Error('Rehearsal source deployment changed');
+          const completedAt=checks.check_runs.find(c=>c.id===deployment.checkId)?.completed_at;
+          let initialStatus=null;
+          const request=async(url,options)=>{
+            const response=await fetch(url,options);
+            if(initialStatus===null){
+              initialStatus=response.status;
+              if(initialStatus===302){
+                let matches=false;
+                try{
+                  const u=new URL(response.headers.get('location'));
+                  matches=u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&/^productionresultssa[a-z0-9]*\.blob\.core\.windows\.net$/.test(u.hostname);
+                }catch{}
+                console.log('Rehearsal log API redirect allowed: '+matches);
+              }else console.log('Rehearsal log API initial HTTP status: '+initialStatus);
+            }
+            return response;
+          };
+          const log=await readJobLog(job.id,token,request);
+          const proof=proofFromLog(log,job,deployment,completedAt,sha,'0.1.12');
+          if(!proof)throw Error('Rehearsal source proof mismatch');
+          console.log('PASS: exact authenticated staging job log fetched and validated via candidate HTTP implementation');
+          NODE
       - name: Verify staging promotion candidate
         if: github.event_name == 'pull_request' && github.base_ref == 'main'
         env:
