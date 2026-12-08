@@ -12,7 +12,7 @@ jobs:
   verify-deploy-runtime:
     if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
         with:
@@ -25,6 +25,15 @@ jobs:
         run: |
           node --version
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const y=readFileSync(".github/workflows/pages.yml","utf8"); for(const name of ["deploy-prototype"]){const job=y.split("  "+name+":\n")[1]?.split(/\n  [a-z][a-z-]+:\n/)[0];if(!job?.includes("package-manager-cache: false"))throw Error("Missing cache opt-out in "+name);}'
+      - name: Rehearse encrypted synthetic database backup and restore
+        timeout-minutes: 4
+        run: bash scripts/rehearse-db-recovery.sh
+      - name: Rehearse public-key-only encrypted backup packaging
+        timeout-minutes: 2
+        run: bash scripts/rehearse-backup-package.sh
+      - name: Rehearse read-only production health checks
+        timeout-minutes: 6
+        run: node scripts/check-production-health.mjs
   staging:
     needs: verify-deploy-runtime
     if: github.ref == 'refs/heads/staging'
@@ -121,3 +130,111 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/kazu-staging-deploy"
           ./node_modules/.bin/wrangler pages deploy "$GITHUB_WORKSPACE/.expo/pages-staging" --project-name=kazu-no-tobira-game-test --branch=staging --commit-hash="$GITHUB_SHA"
+
+  verify-authenticated-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    environment: staging
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify authenticated staging deployment and anonymous denial
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGING_ACCESS_CLIENT_ID: ${{ secrets.STAGING_ACCESS_CLIENT_ID }}
+          STAGING_ACCESS_CLIENT_SECRET: ${{ secrets.STAGING_ACCESS_CLIENT_SECRET }}
+        run: node scripts/verify-authenticated-staging.mjs
+
+  r2-test-connection:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: staging
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify encrypted synthetic R2 upload, download and lock
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_TEST_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_TEST_SECRET_ACCESS_KEY }}
+        run: bash scripts/rehearse-r2-test-connection.sh
+
+  db-test-connection:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: staging
+    steps:
+      - name: Verify test DB credentials using a read-only query
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_TEST_DB_PASSWORD }}
+          PGHOST: aws-1-ap-northeast-1.pooler.supabase.com
+          PGPORT: '5432'
+          PGDATABASE: postgres
+          PGUSER: postgres.tigjrzwwnqzqmwduaubm
+          PGSSLMODE: require
+          PGCONNECT_TIMEOUT: '10'
+        run: |
+          set -euo pipefail
+          [[ -n "$PGPASSWORD" ]] || { echo 'Test DB password missing'; exit 1; }
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          if result="$(psql -X -w -v ON_ERROR_STOP=1 -Atq -c "BEGIN READ ONLY; SET LOCAL statement_timeout = '10s'; SELECT current_database() = 'postgres', current_user = 'postgres', current_setting('transaction_read_only') = 'on', to_regclass('auth.users') IS NOT NULL; ROLLBACK;" 2>"$tmp")"; then
+            [[ "$result" =~ ^[tf]\|[tf]\|[tf]\|[tf]$ ]] || { echo 'Unexpected probe output (details suppressed)'; exit 1; }
+            IFS='|' read -r database role readonly auth_table <<< "$result"
+            printf 'Database match: %s\nRole match: %s\nRead-only transaction: %s\nAuth table present: %s\n' "$database" "$role" "$readonly" "$auth_table"
+            [[ "$result" == 't|t|t|t' ]] || { echo 'Test DB invariant failed'; exit 1; }
+          else
+            if grep -qi 'password authentication failed' "$tmp"; then
+              echo 'Test DB password authentication failed'
+            elif grep -qi 'timeout\|timed out' "$tmp"; then
+              echo 'Test DB connection timed out'
+            else
+              echo 'Test DB connection failed (details suppressed)'
+            fi
+            exit 1
+          fi
+          echo 'PASS: staging DB credentials and read-only query'
+          echo '### Test DB read-only connection: PASS' >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify certificate and hostname before real backup
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_TEST_DB_PASSWORD }}
+          BACKUP_CA_CERT: ${{ secrets.SUPABASE_TEST_DB_CA_CERT }}
+          PGHOST: aws-1-ap-northeast-1.pooler.supabase.com
+          PGPORT: '5432'
+          PGDATABASE: postgres
+          PGUSER: postgres.tigjrzwwnqzqmwduaubm
+          PGSSLMODE: verify-full
+          PGCONNECT_TIMEOUT: '10'
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$BACKUP_CA_CERT" ]]; then
+            echo 'NOT VERIFIED: CA certificate not configured; real backup must remain disabled.'
+            echo '### DB certificate verification: NOT CONFIGURED' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          w="$(mktemp -d)"
+          trap 'rm -rf -- "$w"' EXIT
+          printf '%s\n' "$BACKUP_CA_CERT" > "$w/ca.pem"
+          unset BACKUP_CA_CERT
+          openssl x509 -in "$w/ca.pem" -noout >/dev/null 2>&1 || { echo 'Invalid CA certificate format'; exit 1; }
+          export PGSSLROOTCERT="$w/ca.pem"
+          if ! result="$(psql -X -w -v ON_ERROR_STOP=1 -Atq -c "BEGIN READ ONLY; SET LOCAL statement_timeout = '10s'; SELECT current_database() = 'postgres', current_user = 'postgres', current_setting('transaction_read_only') = 'on', to_regclass('auth.users') IS NOT NULL; ROLLBACK;" 2>"$w/error")"; then
+            echo 'Certificate-verified DB connection failed (details suppressed)'
+            exit 1
+          fi
+          [[ "$result" == 't|t|t|t' ]] || { echo 'Verified connection invariants failed'; exit 1; }
+          echo 'PASS: verified server certificate, hostname and read-only query'
+          echo '### DB certificate verification: PASS' >> "$GITHUB_STEP_SUMMARY"

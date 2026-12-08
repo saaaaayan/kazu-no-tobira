@@ -38,8 +38,18 @@ export function verifyLearnerAccountMode(account,mode){
   }else throw new Error('Unknown learner account mode.');
 }
 
-export function releaseClient(address) {
+export function releaseClient(address,{accessCredentials}={}) {
   const base=new URL(address);
+  // Machine credentials must never be sent to production, previews, loopback,
+  // third-party origins, or a redirected request. No ambient credential lookup.
+  const headers={'Cache-Control':'no-cache','Pragma':'no-cache'};
+  if(accessCredentials!==undefined){
+    if(base.href!=='https://test-game.kazu-no-tobira.com/')throw Error('Access credentials restricted to the exact game staging origin');
+    const {clientId,clientSecret}=accessCredentials??{};
+    if(typeof clientId!=='string'||typeof clientSecret!=='string'||!clientId||!clientSecret||/\s/.test(clientId)||/\s/.test(clientSecret))throw Error('Both staging Access credentials are required');
+    headers['CF-Access-Client-Id']=clientId;
+    headers['CF-Access-Client-Secret']=clientSecret;
+  }
   if ((base.protocol!=='https:' && !(base.protocol==='http:' && base.hostname==='127.0.0.1')) ||
       base.username || base.password || base.search || base.hash || !base.pathname.endsWith('/')) {
     throw new Error('Use an HTTPS or loopback site base URL ending in /.');
@@ -50,17 +60,24 @@ export function releaseClient(address) {
     if (url.origin!==base.origin || !url.pathname.startsWith(base.pathname)) throw new Error('Entry escaped the site base.');
     if(bust)url.searchParams.set('release',cacheBust);
     let response;
-    try{response=await fetch(url,{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'},redirect:'error',signal:AbortSignal.timeout(7000)});}catch(error){throw new Error('Fetch failed for '+url.pathname+': '+(error.cause?.message??error.message),{cause:error});}
+    try{response=await fetch(url,{cache:'no-store',headers,redirect:'error',signal:AbortSignal.timeout(7000)});}catch(error){if(accessCredentials!==undefined)throw new Error('Authenticated staging fetch failed for '+url.pathname);throw new Error('Fetch failed for '+url.pathname+': '+(error.cause?.message??error.message),{cause:error});}
     if (!response.ok) throw new Error('HTTP '+response.status+' for '+url.pathname);
     return response;
   }
   let manifestHeaders={};
-  const manifest=async()=>{
+  const rawManifest=async()=>{
     const response=await get('version.json');
     manifestHeaders=Object.fromEntries(['server','cf-cache-status','age','cache-control','etag','x-cache','via'].map(name=>[name,response.headers.get(name)]));
     return response.json();
   };
-  return {manifest,async verify(sha,profile,expectedReleaseVersion) {
+  // Authenticated responses are untrusted. Never propagate their text, paths,
+  // headers, parser errors or causes into diagnostics in this mode.
+  const safe=async(label,operation)=>{
+    try{return await operation();}
+    catch(error){if(accessCredentials!==undefined)throw Error('Authenticated staging '+label+' failed');throw error;}
+  };
+  const manifest=()=>safe('manifest verification',rawManifest);
+  const verify=async(sha,profile,expectedReleaseVersion)=>{
     if (!fullSha.test(sha) || (profile && profile!=='ui-preview')) throw new Error('Invalid expected release.');
     const version=await manifest();
     if (version.version!==sha || (profile && version.profile!==profile)) {
@@ -266,7 +283,8 @@ export function releaseClient(address) {
       }else if(version.learnerAccountVersioned!==undefined)throw new Error('Invalid account version route flag.');
     }
     return {version,index,entryPath,bundle,admin,approvedMap,responsiveMaps,publishedBanks,approvedTitleMusic,appIcons,learnerAccountFiles,artReview,extraAssets};
-  }};
+  };
+  return {manifest,verify:(...args)=>safe('asset verification',()=>verify(...args))};
 }
 
 if (import.meta.main) {
