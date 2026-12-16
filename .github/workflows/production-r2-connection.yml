@@ -1,0 +1,29 @@
+name: Production R2 synthetic connection rehearsal
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_synthetic_probe:
+        description: 'Approved synthetic R2 fixture only (no real DB data)'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: production-db-backup-connection
+  cancel-in-progress: false
+jobs:
+  r2-production-connection:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_synthetic_probe == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production-db-backup
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify encrypted synthetic R2 upload, download and lock
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_PRODUCTION_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_PRODUCTION_SECRET_ACCESS_KEY }}
+        run: bash scripts/rehearse-r2-production-connection.sh

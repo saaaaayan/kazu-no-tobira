@@ -7,10 +7,12 @@ on:
   pull_request:
     branches:
       - main
+      - staging
 
 permissions:
   contents: read
   actions: read
+  checks: read
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -46,4 +48,5 @@ jobs:
       - run: node scripts/export-ui-preview.mjs .expo/pages-prototype --pages
       - run: node scripts/verify-production-output.mjs .expo/pages-prototype
 
-      - run: node scripts/verify-online-review.mjs
+      - if: github.event_name != 'pull_request' || github.base_ref == 'main'
+        run: node scripts/verify-online-review.mjs

@@ -51,3 +51,25 @@ test('staging marker script and stylesheet are cache-busted and production rejec
   assert.throws(()=>verifyProduction(root),/rejected/);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+function checkFixture(install){
+ const observers=[];
+ class Observer{constructor(cb){this.cb=cb;observers.push(this)}observe(target,options){this.target=target;this.options=options}disconnect(){this.target=null}}
+ let current=null, clones=0, removed=0;
+ const original={cloneNode(){clones++;return {hidden:false,removeAttribute(id){if(id!=='id')throw Error('id')},classList:{add(c){if(c!=='kazu-staging-dialog-banner')throw Error('class')}},remove(){removed++}}},remove(){removed++}};
+ const body={querySelector(){return current}};
+ const top={MutationObserver:Observer};top.self=top;top.top=top;
+ install(top,{body,getElementById(){return original}});
+ const d={open:true,style:{width:'100vw',height:'100dvh'},toggleAttribute(n,v){this.full=v},removeAttribute(){this.full=false},prepend(m){this.marker=m}};
+ current=d;observers[1].cb();if(!d.full||d.marker.hidden||clones!==1)throw Error('full');
+ d.style.width='min(520px, calc(100vw - 24px))';observers[0].cb();if(d.full||!d.marker.hidden)throw Error('panel');
+ d.style.width='100vw';observers[0].cb();if(!d.full||d.marker.hidden||clones!==1)throw Error('restore');
+ current=null;observers[1].cb();if(d.full||removed!==1)throw Error('cleanup');
+ install({self:{},top}, {getElementById(){return original}});if(removed!==2)throw Error('iframe');
+}
+test('staging marker stays visible in the native fullscreen account dialog, not compact panels or child frames',()=>{
+ checkFixture((window,document)=>runInNewContext(stagingBannerScript,{window,document}));
+ const build=readFileSync(new URL('../scripts/build-staging-pages.mjs',import.meta.url),'utf8');
+ assert.ok(build.includes('dialog[data-kazu-staging-fullscreen]>iframe{height:calc(100% - 32px)!important}'));
+ assert.ok(build.includes('.kazu-staging-dialog-banner[hidden]{display:none!important}'));
+});

@@ -1,0 +1,69 @@
+# Explicitly approved HEAD-only inspection of the first failed test backup generation.
+name: Inspect failed test backup generation (HEAD only)
+on:
+  push:
+    branches: [staging]
+    paths: ['.github/workflows/inspect-failed-backup-generation.yml']
+permissions: {}
+jobs:
+  inspect:
+    if: github.repository == 'saaaaayan/kazu-no-tobira' && github.ref == 'refs/heads/staging' && github.event_name == 'push' && github.run_attempt == 1 && github.event.before == 'ac4e879c62ba2a02ced4864f7d8afbfdeaea9465'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: staging
+    steps:
+      - name: Inspect exactly two known object keys without reading contents
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_TEST_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_TEST_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          umask 077
+          /usr/bin/python3 -I -B - <<'KAZU_HEAD'
+          """Read-only exact failed generation status. No DB, object contents, upload or deletion."""
+          import json
+          import os
+          import re
+          import subprocess
+          import tempfile
+          from pathlib import Path
+          GEN="test-20261205T222320Z-47576566475-1-7574892d79624b369597d1992b44b366"
+          BUCKET="kazu-no-tobira-db-test"
+          ENDPOINT="https://0d4d021296f42f2365405c4713f5de5c.r2.cloudflarestorage.com"
+          def args(name):
+              if name not in ("backup.tar.gpg","stored.json"):raise RuntimeError("target refused")
+              return ["/usr/local/bin/aws","--endpoint-url",ENDPOINT,"--region","auto","--cli-connect-timeout","10","--cli-read-timeout","20","--no-cli-pager","--output","json","s3api","head-object","--bucket",BUCKET,"--key","backups/test/v1/"+GEN+"/"+name]
+          def status(r,name):
+              if r.returncode==0:
+                  try:
+                      n=json.loads(r.stdout)["ContentLength"]
+                      if type(n) is not int or not 0<n<=(4096 if name=="stored.json" else 64*1024*1024):return "PRESENT_SIZE_INVALID"
+                      return "PRESENT"
+                  except (ValueError,KeyError,TypeError):return "UNKNOWN"
+              # A denial or transport failure must not be called absence.
+              matches=re.findall(r"An error occurred \((404|NoSuchKey|NotFound)\) when calling the HeadObject operation:",r.stderr)
+              return "ABSENT" if r.returncode>0 and len(matches)==1 else "UNKNOWN"
+          def main():
+              if any(os.environ.get(k)!=v for k,v in {"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"saaaaayan/kazu-no-tobira","GITHUB_REF":"refs/heads/staging","GITHUB_EVENT_NAME":"push","GITHUB_RUN_ATTEMPT":"1"}.items()):
+                  raise RuntimeError("scope refused")
+              access=os.environ.pop("AWS_ACCESS_KEY_ID","");secret=os.environ.pop("AWS_SECRET_ACCESS_KEY","")
+              if not access or not secret:raise RuntimeError("missing credentials")
+              os.umask(0o077)
+              with tempfile.TemporaryDirectory(prefix="kazu-head-only-") as home:
+                  env={"PATH":"/usr/local/bin:/usr/bin:/bin","HOME":home,"LC_ALL":"C","AWS_ACCESS_KEY_ID":access,"AWS_SECRET_ACCESS_KEY":secret,"AWS_DEFAULT_REGION":"auto","AWS_EC2_METADATA_DISABLED":"true","AWS_CONFIG_FILE":"/dev/null","AWS_SHARED_CREDENTIALS_FILE":"/dev/null","AWS_PAGER":"","AWS_MAX_ATTEMPTS":"2","AWS_REQUEST_CHECKSUM_CALCULATION":"WHEN_REQUIRED","AWS_RESPONSE_CHECKSUM_VALIDATION":"WHEN_REQUIRED"}
+                  result={}
+                  for name in ("backup.tar.gpg","stored.json"):
+                      try:r=subprocess.run(args(name),env=env,capture_output=True,text=True,timeout=45)
+                      except Exception:result[name]="UNKNOWN"
+                      else:result[name]=status(r,name)
+                  print("FAILED_GENERATION_HEAD: "+json.dumps(result,separators=(",",":")),flush=True)
+                  return 0 if all(v in ("PRESENT","ABSENT") for v in result.values()) else 1
+          if __name__=="__main__":
+              try:code=main()
+              except Exception:
+                  print("FAIL: read-only generation check stopped")
+                  code=1
+              raise SystemExit(code)
+          KAZU_HEAD

@@ -1,0 +1,693 @@
+# Approved one-time metadata-only probe; no live data dump or production deployment.
+name: One-time staging metadata coverage preflight
+on:
+  push:
+    branches: [staging]
+    paths: ['.github/workflows/test-db-metadata-preflight.yml']
+permissions: {}
+concurrency:
+  group: test-db-metadata-preflight
+  cancel-in-progress: false
+jobs:
+  metadata:
+    if: github.repository == 'saaaaayan/kazu-no-tobira' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - name: Prepare official PostgreSQL 17 client before secret use
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -x /usr/lib/postgresql/17/bin/psql ]]; then
+            k="$(mktemp)"
+            trap 'rm -f -- "$k"' EXIT
+            curl --fail --silent --show-error --proto '=https' --max-time 30 https://www.postgresql.org/media/keys/ACCC4CF8.asc -o "$k"
+            fingerprint="$(gpg --batch --show-keys --with-colons "$k" | awk -F: '$1=="pub"{n++} $1=="fpr" && !f{f=$10} END{if(n==1)print f}')"
+            [[ "$fingerprint" == 'B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8' ]] || { echo 'Repository key mismatch'; exit 1; }
+            sudo install -m 0644 "$k" /usr/share/keyrings/kazu-pgdg.asc
+            printf '%s\n' 'deb [signed-by=/usr/share/keyrings/kazu-pgdg.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/kazu-pgdg.list >/dev/null
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends postgresql-client-17
+          fi
+          /usr/lib/postgresql/17/bin/psql --version | grep -E '^psql \(PostgreSQL\) 17\.'
+          python3 --version
+          node --version
+          git --version
+      - name: Inspect fixed test database metadata only
+        shell: bash
+        env:
+          TEST_DB_PASSWORD: ${{ secrets.SUPABASE_TEST_DB_PASSWORD }}
+          TEST_DB_CA: ${{ secrets.SUPABASE_TEST_DB_CA_CERT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$GITHUB_REPOSITORY" == 'saaaaayan/kazu-no-tobira' && "$GITHUB_REF" == 'refs/heads/staging' ]] || exit 1
+          w="$(mktemp -d)"
+          trap 'rm -rf -- "$w"' EXIT
+          cat > "$w/db-test-metadata-preflight.py" <<'KAZU_SOURCE_0'
+          """Metadata-only preflight; no dump/upload/restore path. Live invocation is not wired."""
+          import importlib.util
+          import json
+          import re
+          import subprocess
+          import queue
+          import threading
+          from pathlib import Path
+          HERE=Path(__file__).resolve().parent
+          s=importlib.util.spec_from_file_location("candidate",HERE/"db-test-connection-candidate.py")
+          c=importlib.util.module_from_spec(s);s.loader.exec_module(c)
+          BEGIN="BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n"
+          LIMITS="SET LOCAL statement_timeout='10s'; SET LOCAL lock_timeout='5s'; SET LOCAL idle_in_transaction_session_timeout='45s'; SET LOCAL search_path=pg_catalog;\n"
+          # This exact catalog query is kept separate from any live table dump. Only
+          # names, classifications and counts of excluded objects are retrieved.
+          def inventory_sql():
+              review=", ".join("'"+t+"',(SELECT count(*) FROM "+t+")" for t in c.m.REVIEW)
+              return """SELECT json_build_object(
+           'inventory',(SELECT coalesce(json_agg(n.nspname||'.'||c.relname),'[]'::json)
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind IN ('r','p') AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema'),
+           'counts',json_build_object('storage_buckets',(SELECT count(*) FROM storage.buckets),'storage_objects',(SELECT count(*) FROM storage.objects),'vault_secret_count',(SELECT count(*) FROM vault.secrets),'large_objects',(SELECT count(*) FROM pg_largeobject_metadata)),
+           'reviewCounts',json_build_object("""+review+"""),
+           'partitionParents',(SELECT coalesce(json_agg(n.nspname||'.'||c.relname ORDER BY n.nspname,c.relname),'[]'::json) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND c.relkind='p'),
+           'unsupportedRelations',(SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND (c.relkind IN ('f','m') OR c.relispartition OR EXISTS (SELECT 1 FROM pg_inherits i WHERE i.inhrelid=c.oid))),
+           'sequenceInventory',(SELECT coalesce(json_agg(json_build_object('sequence',n.nspname||'.'||c.relname,'owned_table',tn.nspname||'.'||tc.relname,'dependency',d.deptype)),'[]'::json) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_depend d ON d.classid='pg_class'::regclass AND d.objid=c.oid AND d.refclassid='pg_class'::regclass AND d.deptype IN ('a','i') LEFT JOIN pg_class tc ON tc.oid=d.refobjid LEFT JOIN pg_namespace tn ON tn.oid=tc.relnamespace WHERE c.relkind='S' AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema')
+          );
+          """
+          def identity_sql(database):
+              if database not in ("postgres","rehearsal"):
+                  raise RuntimeError("invalid expected database")
+              return ("(current_database()='"+database+"' AND current_user='postgres' AND session_user='postgres' "
+                      "AND current_setting('transaction_read_only')='on' "
+                      "AND current_setting('transaction_isolation')='repeatable read' "
+                      "AND current_setting('server_version_num')::integer BETWEEN 170000 AND 179999)::text")
+          def first_line(stream,seconds):
+              q=queue.Queue(maxsize=1)
+              threading.Thread(target=lambda:q.put(stream.readline(16384)),daemon=True).start()
+              try:return q.get(timeout=seconds).rstrip("\r\n")
+              except queue.Empty:raise RuntimeError("export timeout") from None
+          
+          def _inspect(command,env,database):
+              # Both sessions must identify themselves before the inventory is queried.
+              ident=identity_sql(database)
+              a=subprocess.Popen(command,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL,text=True,bufsize=1)
+              try:
+                  a.stdin.write(BEGIN+LIMITS+"SELECT pg_export_snapshot()||'|'||pg_backend_pid()||'|'||md5(pg_current_snapshot()::text)||'|'||"+ident+";\n")
+                  a.stdin.flush()
+                  match=re.fullmatch(r"([0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9]{1,10})\|([1-9][0-9]*)\|([0-9a-f]{32})\|true",first_line(a.stdout,22))
+                  if not match:raise RuntimeError("export identity or snapshot rejected")
+                  token,pid,digest=match.groups()
+                  b=subprocess.Popen(command,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL,text=True,bufsize=1)
+                  try:
+                      b.stdin.write(BEGIN+"SET TRANSACTION SNAPSHOT '"+token+"';\n"+LIMITS+
+                                    "SELECT pg_backend_pid()||'|'||md5(pg_current_snapshot()::text)||'|'||"+ident+";\n")
+                      b.stdin.flush()
+                      second=re.fullmatch(r"([1-9][0-9]*)\|([0-9a-f]{32})\|true",first_line(b.stdout,22))
+                      if not second or second[1]==pid or second[2]!=digest:
+                          raise RuntimeError("import identity or snapshot rejected")
+                      b.stdin.write(inventory_sql()+"ROLLBACK;\n\\q\n")
+                      b.stdin.flush()
+                      output,_=b.communicate(timeout=22)
+                      if b.returncode:raise RuntimeError("inventory failed")
+                      inv=json.loads(output)
+                      plan=c.compile_candidate(inv,token)
+                      if plan["liveAcquisitionAuthorized"] is not False:
+                          raise RuntimeError("candidate authorization rejected")
+                  finally:
+                      if b.poll() is None:b.kill();b.wait(timeout=5)
+                      if b.stdin and not b.stdin.closed:b.stdin.close()
+                      if b.stdout and not b.stdout.closed:b.stdout.close()
+                  a.stdin.write("ROLLBACK;\n\\q\n");a.stdin.flush()
+                  if a.wait(timeout=5):raise RuntimeError("export rollback failed")
+                  # No rows, connection values, snapshot ID, inventory names or commands returned.
+                  return {"status":"METADATA_CANDIDATE_ONLY","tables":len(inv["inventory"]),
+                          "mainTables":len(plan["tablePlan"]["main"]),"migrationTables":len(plan["tablePlan"]["migration"]),
+                          "mainSequences":len(plan["structurePlan"]["mainSequences"]),
+                          "liveAcquisitionAuthorized":False}
+              finally:
+                  if a.poll() is None:a.kill();a.wait(timeout=5)
+                  a.stdin.close();a.stdout.close()
+          
+          def inspect_test_candidate(password,ca_pem):
+              """For future reviewed staging-only caller; no executable entry point."""
+              with c.test_connection_candidate(password,ca_pem) as env:
+                  return _inspect([c.BIN+"psql","-XAtqw","-v","ON_ERROR_STOP=1"],env,"postgres")
+          KAZU_SOURCE_0
+          [[ "$(git hash-object --no-filters "$w/db-test-metadata-preflight.py")" == 'e0fb3fc774a474fa0c8271b4476ebbdca82d0b15' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/db-test-connection-candidate.py" <<'KAZU_SOURCE_1'
+          """Test DB acquisition command candidate; no executable entry point and no live dump runner."""
+          import importlib.util
+          import os
+          import ssl
+          import tempfile
+          from pathlib import Path
+          from contextlib import contextmanager
+          
+          HERE=Path(__file__).resolve().parent
+          spec=importlib.util.spec_from_file_location("classified",HERE/"db-classified-acquisition.py")
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          HOST="aws-1-ap-northeast-1.pooler.supabase.com"
+          USER="postgres.tigjrzwwnqzqmwduaubm"
+          PORT="5432"
+          DATABASE="postgres"
+          BIN="/usr/lib/postgresql/17/bin/"
+          # Separate schema reference, not a script to restore directly into managed Supabase.
+          # No credentials are accepted on command line or inserted into the command plan.
+          def compile_candidate(inventory,token):
+              if not m.core.SNAPSHOT.fullmatch(token):
+                  raise RuntimeError("invalid snapshot")
+              shape=m.structure.validate(inventory)
+              plan=m.bridge("plan",{"inventory":inventory})
+              if plan.get("status")!="CANDIDATE_ONLY" or plan.get("liveAcquisitionAuthorized") is not False:
+                  raise RuntimeError("coverage gate failed")
+              flags=[BIN+"pg_dump","--no-password","--format=custom","--snapshot="+token,"--lock-wait-timeout=10s"]
+              def data(tables):
+                  return flags+["--data-only","--strict-names","--no-large-objects"]+["--table="+t for t in tables]
+              return {"status":"CANDIDATE_ONLY","liveAcquisitionAuthorized":False,
+                      "commands":{"schema.dump":flags+["--schema-only"],
+                                  "main.dump":data(plan["main"]+shape["mainSequences"]),
+                                  "migration.dump":data(plan["migration"]),
+                                  "roles.sql":[BIN+"pg_dumpall","--no-password","--roles-only","--no-role-passwords","--database=postgres"]},
+                      "tablePlan":plan,"structurePlan":shape,
+                      "schemaArchiveUse":"reference-only-until-managed-schema-review",
+                      "rolesAndSequencesSameSnapshotGuaranteed":False}
+          
+          def pgpass_escape(s):
+              if not isinstance(s,str) or not s or any(x in s for x in ("\n","\r","\x00")):
+                  raise RuntimeError("invalid password")
+              return s.replace("\\","\\\\").replace(":","\\:")
+          
+          def write_private(path,data):
+              fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+              with os.fdopen(fd,"w",encoding="utf-8",newline="\n") as f:
+                  f.write(data)
+          
+          @contextmanager
+          def test_connection_candidate(password,ca_pem):
+              """Create a restricted child environment, not a connection.
+              Future approved runner must validate credential provenance and trusted toolchain.
+              """
+              escaped=pgpass_escape(password)
+              if not isinstance(ca_pem,str) or not ca_pem or len(ca_pem)>1024*1024 or "PRIVATE KEY" in ca_pem:
+                  raise RuntimeError("invalid CA")
+              with tempfile.TemporaryDirectory(prefix="kazu-test-connection-") as d:
+                  home=Path(d);ca=home/"ca.pem";password_file=home/"pgpass"
+                  write_private(ca,ca_pem)
+                  try:
+                      ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cafile=str(ca))
+                  except ssl.SSLError:
+                      raise RuntimeError("CA parse failed") from None
+                  write_private(password_file,":".join((HOST,PORT,DATABASE,USER,escaped))+"\n")
+                  yield {"PATH":"/usr/bin:/bin","HOME":str(home),"LC_ALL":"C",
+                         "PGHOST":HOST,"PGPORT":PORT,"PGDATABASE":DATABASE,"PGUSER":USER,
+                         "PGPASSFILE":str(password_file),"PGSSLMODE":"verify-full","PGSSLROOTCERT":str(ca),
+                         "PGGSSENCMODE":"disable","PGCONNECT_TIMEOUT":"10",
+                         "PGOPTIONS":"-c default_transaction_read_only=on",
+                         "PGAPPNAME":"kazu-test-backup-candidate"}
+          
+          def check_archives(adapter,root,plan,inventory):
+              main=adapter.toc(Path(root)/"main.dump")
+              migration=adapter.toc(Path(root)/"migration.dump")
+              m.structure.verify_sequences(main,migration)
+              result=m.bridge("verify",{"inventory":inventory,"mainToc":main,"migrationToc":migration})
+              if result.get("status")!="TABLE_DATA_COVERAGE_ONLY":
+                  raise RuntimeError("coverage failed")
+              if plan.get("liveAcquisitionAuthorized") is not False:
+                  raise RuntimeError("unexpected plan authorization")
+              return result
+          KAZU_SOURCE_1
+          [[ "$(git hash-object --no-filters "$w/db-test-connection-candidate.py")" == 'df336a5ab2c0e7d548ba275855384c6f63a2eb8d' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/db-classified-acquisition.py" <<'KAZU_SOURCE_2'
+          """Synthetic-only integration of snapshot acquisition and table coverage."""
+          import importlib.util
+          import json
+          import re
+          import shutil
+          import subprocess
+          import tempfile
+          from pathlib import Path
+          
+          HERE=Path(__file__).resolve().parent
+          spec=importlib.util.spec_from_file_location("core",HERE/"db-acquisition-core.py")
+          core=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(core)
+          ss=importlib.util.spec_from_file_location("structure",HERE/"db-structure-gate.py")
+          structure=importlib.util.module_from_spec(ss)
+          ss.loader.exec_module(structure)
+          TABLE=re.compile(r"[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*")
+          CLASSIFICATION=json.loads((HERE/"db-coverage-test.json").read_text())
+          REVIEW=sorted(t for t,k in CLASSIFICATION["tables"].items() if k.endswith("-review"))
+          SCHEMAS=sorted({t.split(".")[0] for t in CLASSIFICATION["tables"]})
+          assert all(TABLE.fullmatch(t) for t in CLASSIFICATION["tables"])
+          
+          def bridge(mode,payload):
+              r=subprocess.run(["node",str(HERE/"db-plan-bridge.mjs"),mode],
+                               input=json.dumps(payload),text=True,capture_output=True,timeout=15)
+              if r.returncode:
+                  raise RuntimeError("coverage blocked")
+              return json.loads(r.stdout)
+          
+          class Adapter(core.FixtureAdapter):
+              def inventory(self,token):
+                  if not core.SNAPSHOT.fullmatch(token):
+                      raise ValueError("invalid snapshot")
+                  review=", ".join("'"+t+"',(SELECT count(*) FROM "+t+")" for t in REVIEW)
+                  sql="""BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+          SET TRANSACTION SNAPSHOT '"""+token+"""';
+          SET LOCAL statement_timeout='10s';
+          SELECT json_build_object(
+           'inventory',(SELECT coalesce(json_agg(n.nspname||'.'||c.relname),'[]'::json)
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+           WHERE c.relkind IN ('r','p') AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema'),
+           'counts',json_build_object(
+           'storage_buckets',(SELECT count(*) FROM storage.buckets),
+           'storage_objects',(SELECT count(*) FROM storage.objects),
+           'vault_secret_count',(SELECT count(*) FROM vault.secrets),
+           'large_objects',(SELECT count(*) FROM pg_largeobject_metadata)),
+           'reviewCounts',json_build_object("""+review+"""),
+           'partitionParents',(SELECT coalesce(json_agg(n.nspname||'.'||c.relname ORDER BY n.nspname,c.relname),'[]'::json) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND c.relkind='p'),
+           'unsupportedRelations',(SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+           WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND (c.relkind IN ('f','m') OR c.relispartition OR EXISTS (SELECT 1 FROM pg_inherits i WHERE i.inhrelid=c.oid))),
+           'sequenceInventory',(SELECT coalesce(json_agg(json_build_object('sequence',n.nspname||'.'||c.relname,'owned_table',tn.nspname||'.'||tc.relname,'dependency',d.deptype)),'[]'::json)
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_depend d ON d.classid='pg_class'::regclass AND d.objid=c.oid AND d.refclassid='pg_class'::regclass AND d.deptype IN ('a','i') LEFT JOIN pg_class tc ON tc.oid=d.refobjid LEFT JOIN pg_namespace tn ON tn.oid=tc.relnamespace WHERE c.relkind='S' AND n.nspname !~ '^pg_' AND n.nspname<>'information_schema')
+          );
+          ROLLBACK;
+          """
+                  r=subprocess.run(self.prefix[:2]+["-i"]+self.prefix[2:]+self.psql,input=sql,
+                                   text=True,capture_output=True,timeout=20)
+                  if r.returncode or r.stderr.strip():
+                      raise RuntimeError("inventory query failed")
+                  value=json.loads(r.stdout)
+                  structure.validate(value)
+                  return value
+          
+              def dump_tables(self,path,token,tables):
+                  if not core.SNAPSHOT.fullmatch(token) or not tables or any(not TABLE.fullmatch(t) for t in tables):
+                      raise ValueError("invalid table dump plan")
+                  core.run_to_file(self.prefix+["pg_dump","-w","-U","postgres","-Fc",
+                      "--snapshot="+token,"--data-only","--strict-names","--lock-wait-timeout=10s",
+                      *["--table="+t for t in tables],"rehearsal"],path)
+          
+              def toc(self,path):
+                  with path.open("rb") as f:
+                      r=subprocess.run(self.prefix[:2]+["-i"]+self.prefix[2:]+["pg_restore","--list"],
+                                       stdin=f,capture_output=True,text=True,timeout=20)
+                  if r.returncode or r.stderr.strip():
+                      raise RuntimeError("archive inspection failed")
+                  return r.stdout
+          
+          def acquire(adapter,destination,between_dumps=None):
+              """Private single-writer synthetic workspace only; no real DB adapter."""
+              if type(adapter) is not Adapter:
+                  raise ValueError("fixture adapter required")
+              destination=Path(destination)
+              if destination.exists() or not destination.parent.is_dir():
+                  raise RuntimeError("destination unavailable")
+              started=core.now()
+              staging=Path(tempfile.mkdtemp(prefix=".classified-",dir=destination.parent))
+              try:
+                  with adapter.snapshot() as token:
+                      inventory=adapter.inventory(token)
+                      plan=bridge("plan",{"inventory":inventory})
+                      if plan["status"]!="CANDIDATE_ONLY" or plan["liveAcquisitionAuthorized"] is not False:
+                          raise RuntimeError("unexpected plan")
+                      # Full synthetic schema only; not a managed Supabase restore recipe.
+                      adapter.dump(staging/"schema.dump",token,"schema",SCHEMAS)
+                      shape=structure.validate(inventory)
+                      adapter.dump_tables(staging/"main.dump",token,plan["main"]+shape["mainSequences"])
+                      if between_dumps:
+                          between_dumps(staging)
+                      adapter.dump_tables(staging/"migration.dump",token,plan["migration"])
+                      main_toc=adapter.toc(staging/"main.dump")
+                      migration_toc=adapter.toc(staging/"migration.dump")
+                      structure.verify_sequences(main_toc,migration_toc)
+                      proof=bridge("verify",{"inventory":inventory,"mainToc":main_toc,"migrationToc":migration_toc})
+                      if proof["status"]!="TABLE_DATA_COVERAGE_ONLY":
+                          raise RuntimeError("coverage not proved")
+                  adapter.roles(staging/"roles.sql")
+                  files={}
+                  for name in ("schema.dump","main.dump","migration.dump","roles.sql"):
+                      p=staging/name
+                      if not p.is_file() or p.stat().st_size==0:
+                          raise RuntimeError("incomplete acquisition")
+                      files[name]={"bytes":p.stat().st_size,"sha256":core.digest(p)}
+                  manifest={"format":1,"status":"synthetic-classified-candidate-only","startedAt":started,
+                            "completedAt":core.now(),"files":files,"tablePlan":plan,
+                            "tableCoverage":proof["status"],"structurePlan":shape,"rolesAndSequencesSameSnapshotGuaranteed":False}
+                  (staging/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+                  if destination.exists():
+                      raise RuntimeError("destination already exists")
+                  staging.rename(destination)
+                  return manifest
+              finally:
+                  if staging.exists():
+                      shutil.rmtree(staging)
+          KAZU_SOURCE_2
+          [[ "$(git hash-object --no-filters "$w/db-classified-acquisition.py")" == '1362bb5645f34f9de3cf07765e0d724a65b8f7ec' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/db-acquisition-core.py" <<'KAZU_SOURCE_3'
+          """Acquisition core candidate. Only wired to isolated synthetic fixture CI.
+          No live connector, cloud upload, production credentials, or restore command here.
+          """
+          import hashlib
+          import json
+          import os
+          import re
+          import shutil
+          import subprocess
+          import tempfile
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from contextlib import contextmanager
+          import select
+          
+          SNAPSHOT = re.compile(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9]{1,10}")
+          IDENT = re.compile(r"[a-z_][a-z0-9_]*")
+          
+          def now():
+              return datetime.now(timezone.utc).isoformat()
+          
+          def digest(path):
+              with path.open("rb") as f:
+                  return hashlib.file_digest(f, "sha256").hexdigest()
+          
+          def run_to_file(args, path):
+              with path.open("xb") as f:
+                  result = subprocess.run(args, stdout=f, stderr=subprocess.PIPE, timeout=60)
+              # Warnings also require review; do not publish potentially incomplete acquisition.
+              if result.returncode or result.stderr.strip() or not path.stat().st_size:
+                  raise RuntimeError("dump failed or produced diagnostics")
+          
+          class FixtureAdapter:
+              """Local disposable Docker container only. No inherited database connection variables."""
+              def __init__(self, container):
+                  if not re.fullmatch(r"kazu-acquire-[0-9a-f]{12}-src", container):
+                      raise ValueError("not a fixture container")
+                  self.prefix = ["docker", "exec", "-e", "PGOPTIONS=-c default_transaction_read_only=on", container]
+                  self.psql = ["psql", "-XAtqw", "-U", "postgres", "-d", "rehearsal", "-v", "ON_ERROR_STOP=1"]
+          
+              @contextmanager
+              def snapshot(self):
+                  proc = subprocess.Popen(self.prefix[:2]+["-i"]+self.prefix[2:]+self.psql,
+                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                          stderr=subprocess.DEVNULL, text=True, bufsize=1)
+                  try:
+                      proc.stdin.write("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n"
+                                       "SET LOCAL statement_timeout='10s'; "
+                                       "SET LOCAL idle_in_transaction_session_timeout='180s';\n"
+                                       "SELECT pg_export_snapshot();\n")
+                      proc.stdin.flush()
+                      if not select.select([proc.stdout], [], [], 15)[0]:
+                          raise RuntimeError("snapshot export timed out")
+                      token = proc.stdout.readline().strip()
+                      if not SNAPSHOT.fullmatch(token):
+                          raise RuntimeError("snapshot export failed")
+                      yield token
+                      proc.stdin.write("ROLLBACK;\n\\q\n")
+                      proc.stdin.flush()
+                      if proc.wait(timeout=10) != 0:
+                          raise RuntimeError("exporter rollback failed")
+                  finally:
+                      if proc.poll() is None:
+                          proc.kill()
+                          proc.wait(timeout=10)
+                      proc.stdin.close()
+                      proc.stdout.close()
+          
+              def dump(self, path, token, mode, schemas):
+                  if not SNAPSHOT.fullmatch(token) or mode not in ("schema", "data"):
+                      raise ValueError("invalid dump plan")
+                  if not schemas or any(not IDENT.fullmatch(s) for s in schemas):
+                      raise ValueError("invalid schemas")
+                  run_to_file(self.prefix+["pg_dump", "-w", "-U", "postgres", "-Fc",
+                              "--snapshot="+token, "--"+mode+"-only", "--strict-names",
+                              "--lock-wait-timeout=10s", *["--schema="+s for s in schemas],
+                              "rehearsal"], path)
+          
+              def roles(self, path):
+                  run_to_file(self.prefix+["pg_dumpall", "-w", "-U", "postgres",
+                              "--roles-only", "--no-role-passwords", "-l", "rehearsal"], path)
+          
+          def acquire(adapter, destination, schemas, after_schema=None):
+              """Publish local bundle only after all dumps, rollback and checks succeed.
+              Hook is solely for synthetic concurrent-update/failure tests.
+              Roles/sequence values are not promised to be MVCC-consistent with tables.
+              """
+              destination = Path(destination)
+              if destination.exists() or not destination.parent.is_dir():
+                  raise RuntimeError("destination unavailable")
+              if not schemas or len(set(schemas)) != len(schemas) or any(not IDENT.fullmatch(s) for s in schemas):
+                  raise ValueError("invalid schema plan")
+              started = now()
+              staging = Path(tempfile.mkdtemp(prefix=".acquire-", dir=destination.parent))
+              try:
+                  with adapter.snapshot() as token:
+                      adapter.dump(staging/"schema.dump", token, "schema", schemas)
+                      if after_schema:
+                          after_schema()
+                      adapter.dump(staging/"data.dump", token, "data", schemas)
+                  adapter.roles(staging/"roles.sql")
+                  files = {}
+                  for name in ("schema.dump", "data.dump", "roles.sql"):
+                      p = staging/name
+                      if not p.is_file() or p.stat().st_size == 0:
+                          raise RuntimeError("missing acquisition component")
+                      files[name] = {"bytes": p.stat().st_size, "sha256": digest(p)}
+                  manifest = {"format": 1, "status": "synthetic-candidate-only", "startedAt": started,
+                              "completedAt": now(), "schemas": list(schemas), "files": files,
+                              "rolesAndSequencesSameSnapshotGuaranteed": False}
+                  (staging/"manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
+                  # Private single-writer workspace only; no concurrent publisher contract.
+                  if destination.exists():
+                      raise RuntimeError("destination already exists")
+                  staging.rename(destination)
+                  return manifest
+              finally:
+                  if staging.exists():
+                      shutil.rmtree(staging)
+          KAZU_SOURCE_3
+          [[ "$(git hash-object --no-filters "$w/db-acquisition-core.py")" == 'af04e9a5706714fbe49219d74557c54019884168' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/db-structure-gate.py" <<'KAZU_SOURCE_4'
+          """Candidate structure coverage only. No live acquisition permission."""
+          import re
+          SEQ={
+           "auth.refresh_tokens_id_seq":("auth.refresh_tokens","a"),
+           "question_catalog.history_id_seq":("question_catalog.history","i"),
+           "question_catalog.stage_production_history_id_seq":("question_catalog.stage_production_history","i"),
+           "realtime.subscription_id_seq":("realtime.subscription","i"),
+          }
+          MAIN=sorted(s for s in SEQ if not s.startswith("realtime."))
+          MANAGED=["realtime.subscription_id_seq"]
+          def validate(inv):
+              if inv.get("partitionParents")!=["realtime.messages"] or inv.get("unsupportedRelations")!=0 or inv.get("reviewCounts",{}).get("realtime.messages")!=0:
+                  raise RuntimeError("partition or relation structure changed")
+              rows=inv.get("sequenceInventory")
+              if not isinstance(rows,list) or len(rows)!=len(SEQ):
+                  raise RuntimeError("sequence inventory changed")
+              actual={r["sequence"]:(r["owned_table"],r["dependency"]) for r in rows}
+              if actual!=SEQ:
+                  raise RuntimeError("sequence ownership changed")
+              return {"mainSequences":MAIN,"managedSequenceReview":MANAGED,"partitionParent":"realtime.messages","sameSnapshotGuaranteed":False,"liveAcquisitionAuthorized":False}
+          def verify_sequences(main_toc,migration_toc):
+              def parse(toc):
+                  found=[]
+                  for line in toc.splitlines():
+                      if not re.match(r"^\d+;\s+\d+\s+\d+\s+SEQUENCE SET(?:\s|$)",line): continue
+                      m=re.fullmatch(r"\d+;\s+\d+\s+\d+\s+SEQUENCE SET ([a-z_][a-z0-9_]*) ([a-z_][a-z0-9_]*) [a-z_][a-z0-9_]*",line)
+                      if not m: raise RuntimeError("unsupported sequence archive entry")
+                      found.append(m[1]+"."+m[2])
+                  return sorted(found)
+              if parse(main_toc)!=MAIN or parse(migration_toc):
+                  raise RuntimeError("sequence archive coverage mismatch")
+          KAZU_SOURCE_4
+          [[ "$(git hash-object --no-filters "$w/db-structure-gate.py")" == 'ddec25b4e0cfceb47316f202c5bdc6f39ac44fc9' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/db-coverage-test.json" <<'KAZU_SOURCE_5'
+          {
+            "format": 1,
+            "environment": "test",
+            "status": "candidate-only-not-backup-proof",
+            "cliReference": "v3.5.0",
+            "tables": {
+              "auth.audit_log_entries": "main-data-dump",
+              "auth.custom_oauth_providers": "main-data-dump",
+              "auth.flow_state": "main-data-dump",
+              "auth.identities": "main-data-dump",
+              "auth.instances": "main-data-dump",
+              "auth.mfa_amr_claims": "main-data-dump",
+              "auth.mfa_challenges": "main-data-dump",
+              "auth.mfa_factors": "main-data-dump",
+              "auth.mfa_recovery_code_sets": "main-data-dump",
+              "auth.mfa_recovery_codes": "main-data-dump",
+              "auth.oauth_authorizations": "main-data-dump",
+              "auth.oauth_client_states": "main-data-dump",
+              "auth.oauth_clients": "main-data-dump",
+              "auth.oauth_consents": "main-data-dump",
+              "auth.one_time_tokens": "main-data-dump",
+              "auth.refresh_tokens": "main-data-dump",
+              "auth.saml_providers": "main-data-dump",
+              "auth.saml_relay_states": "main-data-dump",
+              "auth.schema_migrations": "platform-managed-history",
+              "auth.scim_tokens": "main-data-dump",
+              "auth.scim_users": "main-data-dump",
+              "auth.sessions": "main-data-dump",
+              "auth.sso_domains": "main-data-dump",
+              "auth.sso_providers": "main-data-dump",
+              "auth.users": "main-data-dump",
+              "auth.webauthn_challenges": "main-data-dump",
+              "auth.webauthn_credentials": "main-data-dump",
+              "guest_activity.events": "main-data-dump",
+              "learner_accounts.accounts": "main-data-dump",
+              "learner_accounts.enrollment_permits": "main-data-dump",
+              "learner_accounts.players": "main-data-dump",
+              "learner_accounts.stage_progress": "main-data-dump",
+              "question_catalog.administrators": "main-data-dump",
+              "question_catalog.banks": "main-data-dump",
+              "question_catalog.history": "main-data-dump",
+              "question_catalog.islands": "main-data-dump",
+              "question_catalog.questions": "main-data-dump",
+              "question_catalog.stage_production": "main-data-dump",
+              "question_catalog.stage_production_history": "main-data-dump",
+              "question_catalog.stages": "main-data-dump",
+              "question_catalog.versions": "main-data-dump",
+              "realtime.messages": "realtime-restore-review",
+              "realtime.schema_migrations": "platform-managed-history",
+              "realtime.subscription": "realtime-restore-review",
+              "storage.bucket_lifecycle_states": "main-data-dump",
+              "storage.buckets": "main-data-dump",
+              "storage.buckets_analytics": "main-data-dump",
+              "storage.buckets_vectors": "explicit-exclusion-review",
+              "storage.lifecycle_abandoned_artifacts": "main-data-dump",
+              "storage.migrations": "platform-managed-history",
+              "storage.objects": "main-data-dump",
+              "storage.s3_multipart_uploads": "main-data-dump",
+              "storage.s3_multipart_uploads_parts": "main-data-dump",
+              "storage.vector_indexes": "explicit-exclusion-review",
+              "supabase_migrations.schema_migrations": "separate-migration-history",
+              "vault.secrets": "vault-empty-required"
+            }
+          }
+          KAZU_SOURCE_5
+          [[ "$(git hash-object --no-filters "$w/db-coverage-test.json")" == 'bd283a012af454a0452ef02ec06617a4cebc38e9' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/db-plan-bridge.mjs" <<'KAZU_SOURCE_6'
+          // JSON stdin bridge to existing tested candidate planner; no database or network access.
+          import {readFileSync} from 'node:fs';
+          import {planData,validateArchiveTables,tableDataFromToc} from './db-data-plan.mjs';
+          const manifest=JSON.parse(readFileSync(new URL('./db-coverage-test.json',import.meta.url),'utf8'));
+          try {
+           const input=JSON.parse(readFileSync(0,'utf8'));
+           const plan=planData({...input.inventory,manifest});
+           if(plan.status!=='CANDIDATE_ONLY')throw Error('inventory blocked');
+           if(process.argv[2]==='plan')console.log(JSON.stringify(plan));
+           else if(process.argv[2]==='verify'){
+             const result=validateArchiveTables(plan,tableDataFromToc(input.mainToc),tableDataFromToc(input.migrationToc));
+             if(result.status!=='TABLE_DATA_COVERAGE_ONLY')throw Error('archive blocked');
+             console.log(JSON.stringify(result));
+           }else throw Error('invalid mode');
+          }catch{console.error('Candidate coverage blocked');process.exitCode=1;}
+          KAZU_SOURCE_6
+          [[ "$(git hash-object --no-filters "$w/db-plan-bridge.mjs")" == '3af08ef2fc255d4b461eb2a9b2311bfe45298af3' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/db-data-plan.mjs" <<'KAZU_SOURCE_7'
+          // Candidate data-selection plan only. Never authorizes live acquisition or restore.
+          import {checkCoverage} from './db-coverage-gate.mjs';
+          const TABLE=/^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$/;
+          const REVIEW=new Set(['realtime-restore-review','explicit-exclusion-review']);
+          const sorted=x=>[...x].sort();
+          
+          export function planData({manifest,inventory,counts,reviewCounts}){
+           const gate=checkCoverage({manifest,inventory,counts});
+           if(gate.status!=='INVENTORY_MATCH_ONLY')return {status:'BLOCKED',issues:gate.issues};
+           const issues=[],main=[],migration=[],managed=[],review=[],empty=[];
+           for(const [table,kind] of Object.entries(manifest.tables)){
+             if(!TABLE.test(table))return {status:'BLOCKED',issues:['INVALID_IDENTIFIER']};
+             switch(kind){
+               case 'main-data-dump':main.push(table);break;
+               case 'separate-migration-history':migration.push(table);break;
+               case 'platform-managed-history':managed.push(table);break;
+               case 'vault-empty-required':empty.push(table);break;
+               default:
+                 if(!REVIEW.has(kind))return {status:'BLOCKED',issues:['INVALID_CLASSIFICATION']};
+                 review.push(table);
+                 if(!Object.hasOwn(reviewCounts??{},table)||reviewCounts[table]!==0)
+                   issues.push('REVIEW_REQUIRED:'+table);
+             }
+           }
+           if(Object.keys(reviewCounts??{}).some(t=>!review.includes(t)))issues.push('UNKNOWN_REVIEW_COUNT');
+           if(migration.length!==1||migration[0]!=='supabase_migrations.schema_migrations'||
+              empty.length!==1||empty[0]!=='vault.secrets'||!main.includes('auth.users'))
+              issues.push('REQUIRED_CLASSIFICATION_CHANGED');
+           if(issues.length)return {status:'BLOCKED',issues};
+           return {status:'CANDIDATE_ONLY',main:sorted(main),migration:sorted(migration),
+                   managed:sorted(managed),review:sorted(review),empty:sorted(empty),
+                   requiresManagedSchemaRestoreReview:true,liveAcquisitionAuthorized:false};
+          }
+          
+          export function validateArchiveTables(plan,actualMain,actualMigration){
+           if(plan?.status!=='CANDIDATE_ONLY')return {status:'BLOCKED',issues:['PLAN_BLOCKED']};
+           const issues=[];
+           for(const [label,expected,actual] of [['main',plan.main,actualMain],['migration',plan.migration,actualMigration]]){
+             if(!Array.isArray(actual)||actual.some(t=>typeof t!=='string'||!TABLE.test(t))){
+               issues.push('INVALID_ARCHIVE:'+label);continue;
+             }
+             const set=new Set(actual);
+             if(set.size!==actual.length)issues.push('DUPLICATE:'+label);
+             for(const t of expected)if(!set.has(t))issues.push('MISSING:'+label+':'+t);
+             for(const t of set)if(!expected.includes(t))issues.push('UNEXPECTED:'+label+':'+t);
+           }
+           return {status:issues.length?'BLOCKED':'TABLE_DATA_COVERAGE_ONLY',issues,
+                   liveAcquisitionAuthorized:false,requiresRestoreValidation:true};
+          }
+          
+          // Parse PG17 custom archive list output for TABLE DATA entries. Reject unfamiliar
+          // TABLE DATA syntax instead of silently ignoring it. Other TOC types are outside
+          // this check (schema, sequences, grants, large objects, etc.).
+          export function tableDataFromToc(text){
+           if(typeof text!=='string')throw Error('invalid TOC');
+           const out=[];
+           for(const line of text.split(/\r?\n/)){
+             if(!line||line.startsWith(';'))continue;
+             if(!/^\d+;\s+\d+\s+\d+\s+TABLE DATA(?:\s|$)/.test(line))continue;
+             const m=line.match(/^\d+;\s+\d+\s+\d+\s+TABLE DATA ([a-z_][a-z0-9_]*) ([a-z_][a-z0-9_]*) [a-z_][a-z0-9_]*$/);
+             if(!m)throw Error('unsupported TABLE DATA TOC entry');
+             out.push(m[1]+'.'+m[2]);
+           }
+           return out;
+          }
+          KAZU_SOURCE_7
+          [[ "$(git hash-object --no-filters "$w/db-data-plan.mjs")" == 'b93d3db130449aa125f16b039ce35a01c5f6fd17' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cat > "$w/db-coverage-gate.mjs" <<'KAZU_SOURCE_8'
+          // Metadata coverage gate, not a dump or proof of restorability.
+          export function checkCoverage({manifest,inventory,counts}){
+           const issues=[];
+           const allowed=new Set(["main-data-dump","platform-managed-history","explicit-exclusion-review","realtime-restore-review","vault-empty-required","separate-migration-history"]);
+           if(manifest?.format!==1||manifest?.environment!=="test"||manifest?.status!=="candidate-only-not-backup-proof"||!manifest.tables||!Array.isArray(inventory)||!counts)return {status:"BLOCKED",issues:["INVALID_INPUT"]};
+           const expected=Object.keys(manifest.tables);
+           if(!expected.length||inventory.some(t=>typeof t!=="string"||!/^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$/.test(t)))return {status:"BLOCKED",issues:["INVALID_TABLE_NAME"]};
+           const seen=new Set(inventory);
+           if(seen.size!==inventory.length)issues.push("DUPLICATE_INVENTORY");
+           for(const t of expected){if(!seen.has(t))issues.push("MISSING:"+t);if(!allowed.has(manifest.tables[t]))issues.push("UNCLASSIFIED:"+t)}
+           for(const t of seen)if(!Object.prototype.hasOwnProperty.call(manifest.tables,t))issues.push("NEW:"+t);
+           for(const field of ["storage_buckets","storage_objects","vault_secret_count","large_objects"])if(counts[field]!==0)issues.push("SEPARATE_BACKUP_REQUIRED:"+field);
+           return {status:issues.length?"BLOCKED":"INVENTORY_MATCH_ONLY",issues,tableCount:seen.size,requiresRestoreValidation:true};
+          }
+          KAZU_SOURCE_8
+          [[ "$(git hash-object --no-filters "$w/db-coverage-gate.mjs")" == '787da246e73a3d602ae8773825b131f8cc742d56' ]] || { echo 'Source integrity check failed'; exit 1; }
+          cd "$w"
+          python3 - <<'KAZU_ENTRY'
+          import importlib.util
+          import os
+          try:
+              password=os.environ.pop("TEST_DB_PASSWORD")
+              ca=os.environ.pop("TEST_DB_CA")
+              spec=importlib.util.spec_from_file_location("preflight","db-test-metadata-preflight.py")
+              mod=importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(mod)
+              result=mod.inspect_test_candidate(password,ca)
+              if result != {"status":"METADATA_CANDIDATE_ONLY","tables":56,"mainTables":47,"migrationTables":1,"mainSequences":3,"liveAcquisitionAuthorized":False}:
+                  raise RuntimeError("unexpected metadata result")
+              print("PASS: fixed test DB, TLS verify-full, matching read-only snapshots, 56-table coverage, rollback; no dump")
+          except Exception:
+              print("FAIL: metadata preflight (details suppressed)")
+              raise SystemExit(1) from None
+          KAZU_ENTRY
+          
