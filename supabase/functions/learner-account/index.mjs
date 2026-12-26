@@ -1,5 +1,6 @@
+import { allowedOrigins } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
-const origins=new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']);
+const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend=Deno.env.get('SUPABASE_URL');
 const key=JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')??'{}').default??Deno.env.get('SUPABASE_ANON_KEY');
 const pool=new pg.Pool({connectionString:Deno.env.get('SUPABASE_DB_URL'),max:2,connectionTimeoutMillis:4000,idleTimeoutMillis:10000});

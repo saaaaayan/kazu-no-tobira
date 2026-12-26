@@ -12,6 +12,8 @@ const pool = new pg.Pool({ connectionString, max: 2, connectionTimeoutMillis: 40
 pool.on('error', () => console.error('Idle review database connection closed.'));
 const restricted = restrictedReviewPool(pool);
 const store = { ...createSupabaseQuestionReview(restricted), ...createStageProductionService(restricted) };
-const auth = createSupabaseOwnerAuth(keys.default ?? Deno.env.get('SUPABASE_ANON_KEY'), store.isAdministratorSession);
+const projectUrl = Deno.env.get('SUPABASE_URL');
+if (!projectUrl) throw new Error('Missing hosted Auth configuration.');
+const auth = createSupabaseOwnerAuth(keys.default ?? Deno.env.get('SUPABASE_ANON_KEY'), store.isAdministratorSession, projectUrl);
 
-Deno.serve(onlineQuestionReview({ store, auth }));
+Deno.serve(onlineQuestionReview({ store, auth, webOrigin: Deno.env.get('KAZU_WEB_ORIGIN') }));

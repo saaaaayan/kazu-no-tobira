@@ -1,3 +1,4 @@
+import { developmentText, localizePreview } from './development-preview.mjs';
 import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
 import {materializeTitleMenu} from './materialize-title-menu.mjs';
 import { buildLearnerAccount } from './build-learner-account.mjs';
@@ -14,8 +15,9 @@ import { assertSampleBundle,contentDigest } from './ui-preview-isolation.mjs';
 
 const target=resolve(process.argv[2] ?? '.expo/ui-preview-web');
 const [profile,...extra]=process.argv.slice(3);
-if (extra.length || (profile && profile!=='--pages')) throw new Error('Unknown UI preview export profile.');
-const pages=profile==='--pages';
+const local = profile === '--local-dev' ? developmentText(process.env) : undefined;
+if (extra.length || (profile && !local && profile!=='--pages')) throw new Error('Unknown UI preview export profile.');
+const pages=profile==='--pages' || Boolean(local);
 const inside=relative(resolve('.expo'),target);
 if (!inside || isAbsolute(inside) || inside==='..' || inside.startsWith('..'+sep) || existsSync(target)) {
   throw new Error('Choose a new output directory inside .expo.');
@@ -157,11 +159,12 @@ else writeFileSync(index,readFileSync(index,'utf8').replace('<head>',
 const learnerAccountSha256={};
 if(pages){
   buildLearnerAccount(target,{enabled:true,registrationTest:true,version});
+  if (local) localizePreview(target,entry,version,local);
   for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
 }
 writeFileSync(resolve(target,'version.json'),JSON.stringify({
-  version,releaseVersion:RELEASE_VERSION,profile:'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(bundle),
+  version,releaseVersion:RELEASE_VERSION,profile:local?'local-dev':'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(local ? readFileSync(resolve(target,entry)) : bundle),
   publishedBankQuestions:publicBankIds.length*100,bankSha256:bankFiles,
   responsiveWorldMapSha256,approvedEulerHeroSha256:contentDigest(approvedHeroBytes),approvedAppIconSha256,
   wildlifeReviewSha256:contentDigest(readFileSync(resolve(target,'art-review/index.html'))),

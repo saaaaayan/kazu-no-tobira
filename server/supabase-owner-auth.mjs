@@ -1,13 +1,15 @@
+import { projectHost } from './environment.mjs';
 import { Buffer } from 'node:buffer';
 
 const api='https://jxitjcfgavemddlbygzx.supabase.co/auth/v1';
 
-export function createSupabaseOwnerAuth(publishableKey,isAdministratorSession) {
+export function createSupabaseOwnerAuth(publishableKey,isAdministratorSession,projectUrl=globalThis.process?.env?.KAZU_SUPABASE_URL) {
+  const endpoint = projectUrl === undefined ? api : 'https://' + projectHost(projectUrl) + '/auth/v1';
   if (!/^(?:sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.test(publishableKey ?? '')) {
     throw new Error('A publishable key for the dedicated Kazu project is required.');
   }
   async function request(path,options) {
-    const response=await fetch(api+path,{
+    const response=await fetch(endpoint+path,{
       ...options,
       headers:{apikey:publishableKey,...options.headers},
       signal:AbortSignal.timeout(8000),

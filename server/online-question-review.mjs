@@ -1,4 +1,5 @@
-const origins = new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']);
+import { allowedOrigins } from './environment.mjs';
+const defaultOrigins = new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']);
 const base = '/question-admin/';
 const bodyLimit = 64 * 1024;
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -66,7 +67,8 @@ function exportQuestions(store, params, format, headers) {
   return new Response(stream, { headers });
 }
 
-export function onlineQuestionReview({ store, auth }) {
+export function onlineQuestionReview({ store, auth, webOrigin }) {
+  const origins = allowedOrigins(webOrigin, defaultOrigins);
   return async request => {
     const headers = new Headers({
       'Cache-Control': 'private, no-store',
