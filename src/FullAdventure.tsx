@@ -477,14 +477,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // whether it is laid out vertically or left-to-right.
   const spatialPictureChoices=Boolean(diagram?.kind==='countingBoard' &&
     (diagram.arrangement==='vertical-position' || diagram.arrangement==='position-row'));
-  // Checkpoints measure unaided answers, unlike ordinary practice stages.
-  const checkpointRound = Boolean(round?.checkpoint || round?.live?.mode === 'checkpoint');
-  const hints = preparation ? [] : checkpointRound ? [] : liveCard ? round?.liveHints ?? [] : bankQuestion?.hints ?? question?.guidedHints ?? (question ? [question.hint] : []);
+  const hints = preparation ? [] : liveCard ? round?.liveHints ?? [] : bankQuestion?.hints ?? question?.guidedHints ?? (question ? [question.hint] : []);
   const handwritingAllowed = question?.type === 'number' && (Boolean(preparation) || Boolean(liveCard) || Number.isInteger(Number(question.answer)) && Number(question.answer) >= 0);
   const shownMode: AnswerMode = mode === 'handwriting' && !handwritingAllowed ? 'panel' : mode;
 
   async function showHint() {
-    if (preparation || !round || !question || round.feedback || checkpointRound || submitting.current) return;
+    if (preparation || !round || !question || round.feedback || submitting.current) return;
     if (!review) playSound('tap');
     if (!round.live) {
       setRound({...round,hintLevel:round.hintLevel+1,usedHint:true});
@@ -864,7 +862,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             <MathText style={styles.preschoolHintText} value={hint}/>
                           </View>
                         ))}
-                        {!checkpointRound && (round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
+                        {(round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
                           <Pressable accessibilityRole="button" disabled={saving}
                             onPress={showHint} style={styles.preschoolHintButton}>
                             <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
@@ -884,7 +882,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             <MathText style={styles.preschoolHintText} value={hint}/>
                           </View>
                         ))}
-                        {!checkpointRound && round.hintLevel<hints.length && (
+                        {round.hintLevel<hints.length && (
                           <Pressable accessibilityRole="button" disabled={saving}
                             onPress={showHint} style={styles.preschoolHintButton}>
                             <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
@@ -917,7 +915,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             <MathText style={styles.preschoolHintText} value={hint}/>
                           </View>
                         ))}
-                        {!checkpointRound && round.hintLevel<hints.length && (
+                        {round.hintLevel<hints.length && (
                           <Pressable accessibilityRole="button" disabled={saving}
                             onPress={showHint} style={styles.preschoolHintButton}>
                             <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
@@ -936,7 +934,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             <MathText style={styles.preschoolHintText} value={hint}/>
                           </View>
                         ))}
-                        {!checkpointRound && round.hintLevel<hints.length && (
+                        {round.hintLevel<hints.length && (
                           <Pressable accessibilityRole="button" disabled={saving}
                             onPress={showHint} style={styles.preschoolHintButton}>
                             <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
@@ -984,7 +982,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             <MathText style={styles.preschoolHintText} value={hint}/>
                           </View>
                         ))}
-                        {!checkpointRound && (round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
+                        {(round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
                           <Pressable accessibilityRole="button" disabled={saving}
                             onPress={showHint} style={styles.preschoolHintButton}>
                             <Text style={styles.preschoolHintButtonText}>💡 ヒントを みる</Text>
@@ -1120,7 +1118,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               <MathText style={styles.hintText} prefix={hints.length > 1 ? 'ヒント ' + (i + 1) + '　' : '💡 '} value={hint}/>
                             </View>
                           ))}
-                          {!checkpointRound && (round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
+                          {(round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
                             <Pressable accessibilityRole="button"
                               disabled={saving} onPress={showHint} style={styles.hintButton}>
                               <Text style={styles.hintButtonText}>{hints.length > 1
