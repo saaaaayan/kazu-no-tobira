@@ -3,16 +3,19 @@ import { resolve } from 'node:path';
 import { coordinates } from './release-environment.mjs';
 import { allowedOrigins, projectHost } from '../server/environment.mjs';
 
+// The only hosted address a development build may use. It sits behind Cloudflare Access.
+export const developmentSite = 'https://dev-game.kazu-no-tobira.com';
+
 export function developmentText(env) {
   const host = projectHost(env.KAZU_SUPABASE_URL);
   const ref = host.split('.')[0];
   const key = env.KAZU_DEV_PUBLISHABLE_KEY;
   const origin = env.KAZU_WEB_ORIGIN;
   if (!origin || !allowedOrigins(origin, new Set()).has(origin) ||
-      !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) ||
+      !(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) || origin === developmentSite) ||
       !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key ?? '') ||
       coordinates[0].includes(ref) || coordinates[1].includes(key)) {
-    throw new Error('Provide a separate development project, publishable key and loopback origin.');
+    throw new Error('Provide a separate development project, publishable key and development origin.');
   }
   const [[project], [publicKey], [game], [pages]] = coordinates;
   return text => {

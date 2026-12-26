@@ -24,6 +24,13 @@ test('explicit development origin replaces defaults and cannot include a path', 
   }
 });
 
+test('only the dedicated development site is accepted as a hosted origin', () => {
+  assert.doesNotThrow(() => developmentText({...env,KAZU_WEB_ORIGIN:'https://dev-game.kazu-no-tobira.com'}));
+  for (const value of ['https://game.kazu-no-tobira.com','https://test-game.kazu-no-tobira.com','https://example.org']) {
+    assert.throws(() => developmentText({...env,KAZU_WEB_ORIGIN:value}));
+  }
+});
+
 test('development export changes client, redirects, origin checks and CSP together', () => {
   const transform = developmentText(env);
   for (const name of ['learnerAccount','guestActivity','onlineReview']) {
