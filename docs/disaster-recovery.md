@@ -21,8 +21,8 @@
 
 | 環境 | Web | DB | 用途 |
 |---|---|---|---|
-| 本番 | Cloudflare Pages kazu-no-tobira-game | kazu-no-tobira（東京） | 利用者向け |
-| テスト | Cloudflare Pages kazu-no-tobira-game-test | kazu-no-tobira-test（東京） | 開発・検証 |
+| 本番 | Cloudflare Pages kazu-no-tobira-game | kazu-no-tobira-db-prod（東京） | 利用者向け |
+| テスト | Cloudflare Pages kazu-no-tobira-game-test | kazu-no-tobira-db-stg（東京） | 開発・検証 |
 | 復旧専用 | 未作成・公開しない | 必要時のみ作成（常時稼働は見送り） | 隔離復元・訓練 |
 | 独立保管庫 | 非公開・未作成 | DBとは別の暗号化ストレージ | 世代保存、障害・削除への備え |
 
