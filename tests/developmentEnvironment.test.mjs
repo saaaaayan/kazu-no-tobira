@@ -26,6 +26,8 @@ test('explicit development origin replaces defaults and cannot include a path', 
 
 test('only the dedicated development site is accepted as a hosted origin', () => {
   assert.doesNotThrow(() => developmentText({...env,KAZU_WEB_ORIGIN:'https://dev-game.kazu-no-tobira.com'}));
+  const hosted = developmentText({...env,KAZU_WEB_ORIGIN:'https://dev-game.kazu-no-tobira.com'});
+  assert.equal(hosted('https://game.kazu-no-tobira.com/a'), 'https://dev-game.kazu-no-tobira.com/a');
   for (const value of ['https://game.kazu-no-tobira.com','https://test-game.kazu-no-tobira.com','https://example.org']) {
     assert.throws(() => developmentText({...env,KAZU_WEB_ORIGIN:value}));
   }

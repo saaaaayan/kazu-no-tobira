@@ -21,7 +21,9 @@ export function developmentText(env) {
   return text => {
     const result = text.replaceAll(project, ref).replaceAll(publicKey, key)
       .replaceAll('https://' + game, origin).replaceAll('https://' + pages, origin);
-    if ([project, publicKey, game, pages].some(value => result.includes(value))) {
+    // The development host name contains the game host name, so ignore the exact origin first.
+    const rest = result.replaceAll(origin, '');
+    if ([project, publicKey, game, pages].some(value => rest.includes(value))) {
       throw new Error('Unexpected hosted coordinate in local preview.');
     }
     return result;
