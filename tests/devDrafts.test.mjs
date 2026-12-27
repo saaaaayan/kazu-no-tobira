@@ -42,5 +42,5 @@ test('the twenty trial-road pins and the five legend pins load drafts only on a 
   assert.equal(hasDevDraftRound('e1', 'secret', 70, true), true);
   assert.equal(hasDevDraftRound('e1', 'secret', 75, true), false);
   assert.equal(hasDevDraftRound('e1', 'extra', 50), false);
-  assert.equal(devDraftTitle('e1', 'extra', 69, true), 'とけいの おやくそくと えグラフ ニュース');
+  assert.equal(devDraftTitle('e1', 'extra', 69, true), 'とけいと えグラフ');
 });
