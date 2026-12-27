@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { type BankDiagram, type BankQuestion, mistakenReason } from '../domain/questionBank';
 import type { SolutionStep } from '../domain/writtenSolution';
+import { SvgXml } from 'react-native-svg';
 import { MathDisplay, MathText } from './MathText';
 import { fitCountingBoardSizes, countingTileAppearance } from '../domain/countingBoardSizes';
 import { countingTapNumber, countingTapNumberInRow, toggleCountingTap } from '../domain/countingTapOrder';
@@ -161,6 +162,7 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       </View>
     </View>;
   }
+  if (diagram.kind === 'devFigure') return <DevFigure diagram={diagram}/>;
   if (diagram.kind === 'gradeOneCapacity') {
     return <View testID="grade-one-capacity" style={styles.gradeOneVisual}>
       <Text style={styles.gradeOneVisualTitle}>おなじ おおきさの コップ</Text>
@@ -322,6 +324,14 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       </View>
     </View>
   );
+}
+
+// Figures drawn at build time for DEV review of drafts (C37).
+function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) {
+  const width=Math.min(400,useWindowDimensions().width-64);
+  return <View accessible accessibilityLabel={diagram.label} style={{alignSelf:'center'}}>
+    <SvgXml xml={diagram.svg} width={width} height={width*diagram.height/diagram.width}/>
+  </View>;
 }
 
 function TenFrame({ first, second, third = 0 }: { first: number; second: number; third?: number }) {

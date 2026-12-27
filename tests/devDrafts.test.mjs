@@ -18,12 +18,20 @@ test('a draft that cannot be answered stops the build', () => {
   assert.throws(() => convertDraft(draft({}), 2), /Unexpected draft/);
 });
 
-test('titles cover the 50 adventure pins, drafts only the first thirty, and only in DEV', () => {
+test('titles cover the 50 adventure pins, drafts only the first forty, and only in DEV', () => {
   assert.equal(devDraftTitle('e1', 'normal', 0, true), '1〜5の かず');
   assert.equal(devDraftTitle('e1', 'normal', 49, true), 'えや ずから くらべて よみとる');
   assert.equal(devDraftTitle('e1', 'normal', 50, true), undefined);
-  assert.equal(hasDevDraftRound('e1', 'normal', 29, true), true);
-  assert.equal(hasDevDraftRound('e1', 'normal', 30, true), false);
+  assert.equal(hasDevDraftRound('e1', 'normal', 39, true), true);
+  assert.equal(hasDevDraftRound('e1', 'normal', 40, true), false);
   assert.equal(devDraftTitle('e2', 'normal', 0, true), undefined);
   assert.equal(devDraftTitle('e1', 'normal', 0), undefined);
+});
+
+test('a figure with data is drawn without writing the hidden number', () => {
+  const [result] = convertDraft(draft({ diagram: { kind: 'proposed', proposedKind: 'numberLineStep5', start: 0, end: 25, step: 5, hidden: 15 } }), 1).questions;
+  assert.equal(result.diagram.kind, 'devFigure');
+  assert.doesNotMatch(result.prompt, /図は まだ/);
+  assert.match(result.diagram.svg, />？</);
+  assert.doesNotMatch(result.diagram.svg, />15</);
 });

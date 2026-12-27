@@ -4,7 +4,7 @@ import type { BankQuestion } from './questionBank';
 
 export const devDraftsEnabled = process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS === '1';
 
-// Titles of n1–n50 in the approved grade-one curriculum. Only n1–n30 have drafts so far.
+// Titles of n1–n50 in the approved grade-one curriculum. Only n1–n40 have drafts so far.
 const titles = [
   '1〜5の かず', '6〜10の かず', 'いくつと いくつ', '0と なんばんめ', 'かずくらべと じゅんばん',
   'あわせて いくつ', 'ふえると いくつ', '10までの たしざん', '0の たしざんと しき', 'たしざんの おはなし',
@@ -26,7 +26,7 @@ export function devDraftUnit(order: number): string {
 }
 
 export function hasDevDraftRound(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): boolean {
-  return enabled && gradeId === 'e1' && kind === 'normal' && order < 30;
+  return enabled && gradeId === 'e1' && kind === 'normal' && order < 40;
 }
 
 export function devDraftTitle(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): string | undefined {
