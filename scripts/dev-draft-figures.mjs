@@ -124,7 +124,7 @@ function ordinalPositions(d) {
     : d.ask === 'between' ? [d.frontIndex, total - d.backIndex + 1] : [d.frontIndex];
   const gap = 270 / total, r = Math.min(10, gap / 2 - 1.5), y = 66;
   const x = i => 40 + gap * (i + 0.5);
-  let body = text(18, y + 5, 'まえ', 13) + (d.highlightB ? '' : text(298, y - 22, 'うしろ', 13))
+  let body = text(18, y + 5, 'まえ', 13) + (d.ask === 'between' ? '' : text(298, y - 22, 'うしろ', 13))
     + Array.from({ length: total }, (_, i) => circle(x(i), y, r, marks.includes(i + 1) ? RED : PAPER)).join('');
   const span = (from, to, label, up) => brace(x(from) - r, x(to) + r, up ? 50 : 82, label, up);
   if (d.ask === 'between') {
@@ -199,7 +199,7 @@ function unitBars(d) {
     const y = 8 + i * 58, w = step * size(item.unitSize);
     return text(38, y + 24, item.label, 12) + rect(76, y + 4, w * item.units, 14, /あお/.test(item.label) ? BLUE : /き/.test(item.label) ? YELLOW : RED)
       + Array.from({ length: item.units }, (_, n) => rect(76 + n * w, y + 24, w - 1.5, 16, PAPER)).join('')
-      + text(76 + w * item.units / 2, y + 53, `${d.unitName} ${item.units}こぶん`, 11);
+      + text(76 + w * item.units / 2, y + 53, d.unitName, 11);
   }).join('') };
 }
 
