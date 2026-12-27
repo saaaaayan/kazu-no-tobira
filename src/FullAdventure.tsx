@@ -1353,7 +1353,7 @@ const styles = StyleSheet.create({
   options: { gap: 8 },
   option: { backgroundColor: '#fff', borderWidth: 2, borderColor: '#c4cbe0', borderRadius: 12, padding: 12, minHeight: 50, justifyContent: 'center' },
   optionSelected: { backgroundColor: '#dfebff', borderColor: '#4763aa' },
-  optionText: { fontWeight: '800', fontSize: 17, color: '#344061' },
+  optionText: { fontWeight: '800', fontSize: 17, color: '#344061', textAlign: 'center' },
   optionTextSelected: { color: '#244b97' },
   // 幼児は問題のすぐ下で「すうじを1回さわる→採点」。右下の小さな回答欄は使わない。
   preschoolAnswerSection: { gap: 10, alignItems:'center', paddingTop: 4 },

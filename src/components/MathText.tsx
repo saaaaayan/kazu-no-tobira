@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } fr
 import { SvgXml } from 'react-native-svg';
 import { displayMathParts } from '../domain/mathDisplayParts';
 import { renderMathSvg } from '../domain/mathSvg';
+import { plainArithmetic } from '../domain/plainArithmetic';
 
 function Formula({ latex, fallback, fontSize, color, maxWidth }: {
   latex: string; fallback: string; fontSize: number; color?: TextStyle['color']; maxWidth: number;
@@ -24,6 +25,8 @@ function Formula({ latex, fallback, fontSize, color, maxWidth }: {
 
 export function MathDisplay({ latex }: { latex: string }) {
   const [width, setWidth] = useState<number | null>(null);
+  const plain = plainArithmetic(latex);
+  if (plain) return <View style={styles.display}><Text style={styles.equation}>{plain}</Text></View>;
   return <View style={styles.display}
     onLayout={({ nativeEvent }) => {
       if (nativeEvent.layout.width > 0) setWidth(nativeEvent.layout.width);
@@ -39,12 +42,16 @@ export function MathText({ value, style, prefix = '', format = true }: {
   const { color, fontSize = 16, marginTop, marginBottom, ...textStyle } = StyleSheet.flatten(style) ?? {};
   const parts=displayMathParts(value,format);
   if (!parts.some(part => part.kind !== 'text')) return <Text style={style}>{prefix}{value}</Text>;
+  const only=parts.length===1 && parts[0].kind==='math' ? plainArithmetic(parts[0].latex) : undefined;
+  // One plain formula: an ordinary text keeps the caller's font and alignment.
+  if (only) return <Text style={style}>{prefix}{only}</Text>;
+  const centered=textStyle.textAlign==='center';
   const squareSide=Math.max(19,Math.round(fontSize));
   const squareBorder=Math.max(2,Math.round(fontSize/10));
 
   return <View accessible accessibilityLabel={prefix + value}
     onLayout={({ nativeEvent }) => { if (nativeEvent.layout.width > 0) setWidth(nativeEvent.layout.width); }}
-    style={[styles.line, { marginTop, marginBottom }]}>
+    style={[styles.line, centered && styles.centered, { marginTop, marginBottom }]}>
     {prefix ? <Text accessible={false} style={{ ...textStyle, color, fontSize }}>{prefix}</Text> : null}
     {parts.map((part,index)=>part.kind==='square'
       ? <View key={index} testID="math-empty-square" accessible={false}
@@ -54,6 +61,8 @@ export function MathText({ value, style, prefix = '', format = true }: {
             alignSelf:'center',marginHorizontal:2,flexShrink:0}}/>
       : part.kind==='text'
       ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{part.text}</Text>
+      : plainArithmetic(part.latex,parts[index-1]?.kind==='square')
+      ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{plainArithmetic(part.latex,parts[index-1]?.kind==='square')}</Text>
       : <View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Formula latex={part.latex} fallback={part.text} fontSize={fontSize} color={color} maxWidth={width}/>
         </View>)}
@@ -62,6 +71,8 @@ export function MathText({ value, style, prefix = '', format = true }: {
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 4, alignSelf: 'stretch', minWidth: 0 },
+  centered: { justifyContent: 'center' },
   prose: { maxWidth: '100%', flexShrink: 1 },
+  equation: { fontSize: 19, fontWeight: '800', color: '#233859' },
   display: { alignSelf: 'stretch', minWidth: 0, paddingVertical: 3 },
 });
