@@ -197,7 +197,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {(wide || open) && <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {!wide && <button type="button" style={button} aria-expanded onClick={() => setOpen(false)}>▼ たたむ</button>}
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
-        <span>正しい答え：{String(playing.question.answer)}</span><span>いまの記録：{checkLabels[stateOf(playing.question)]}</span>
+        <span>正しい答え：{ruby(String(playing.question.answer))}</span><span>いまの記録：{checkLabels[stateOf(playing.question)]}</span>
         <span role="status" style={{ color: '#8a3a2f' }}>{notice}</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
