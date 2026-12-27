@@ -72,6 +72,8 @@ export const gradeOnePreviewUnits=units.map(unit=>({title:unit.title,domain:unit
 
 export function gradeOnePreviewStageInfo(stage:Pick<WorldStage,'gradeId'|'kind'|'order'>):
   {title:string;goal:string;unit:string;domain:string}|undefined {
+  const trial=stage.kind==='extra' ? devDraftTitle(stage.gradeId,stage.kind,stage.order) : undefined;
+  if(trial)return {title:trial,goal:'開発環境で確認する小1の試練の道',unit:'試練の道',domain:'下書き'};
   if(stage.gradeId!=='e1'||stage.kind!=='normal'||stage.order<0||stage.order>=50)return undefined;
   const unit=units[Math.floor(stage.order/5)];
   const [title,goal]=unit.stages[stage.order%5];

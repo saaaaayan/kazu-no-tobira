@@ -13,6 +13,7 @@ import { PRESCHOOL_MAP_TITLE_INSET, compactIslandStageMap, islandCheckpointLayou
 import { approvedWorldMapAreaNames } from '../domain/approvedWorldMap';
 import { responsiveWorldMapForWidth, responsiveWorldMapImageUrl, responsiveWorldMapGradeLabels } from '../domain/responsiveWorldMap';
 import { hasStageBank } from '../domain/questionBank';
+import { hasDevDraftRound } from '../domain/devDrafts';
 import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
 import { featureAccess } from '../domain/accessPlan';
@@ -530,7 +531,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const position=geometry.positions[index];
           const record=(testing && !learnerStartGrade ? undefined : progress.stages[stage.id]) as {clearedAt?:string;perfectAt?:string}|undefined;
           const action=worldStageAction(mode,progress,stage,access);
-          const unlocked=learnerStartGrade ? learnerReady(stage) : preview ? Boolean(uiPreviewSampleKind(stage)) || hasStageBank(stage.id) : action === 'play' || action === 'learn';
+          const unlocked=learnerStartGrade ? learnerReady(stage) : preview ? Boolean(uiPreviewSampleKind(stage)) || hasStageBank(stage.id) || hasDevDraftRound(stage.gradeId,stage.kind,stage.order) : action === 'play' || action === 'learn';
           const selectable=preview ? unlocked : unlocked || action === 'premium';
           const state=stageMapState(unlocked,record,!learnerStartGrade&&legacy.has(stage.id));
           const color=stageMapPalette[state];
@@ -565,7 +566,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const info=stageInfo(detailStage);
           const position=geometry.positions[detailStage.order];
           const playable=learnerStartGrade ? learnerReady(detailStage) : preview
-            ? Boolean(uiPreviewSampleKind(detailStage)) || hasStageBank(detailStage.id)
+            ? Boolean(uiPreviewSampleKind(detailStage)) || hasStageBank(detailStage.id) || hasDevDraftRound(detailStage.gradeId,detailStage.kind,detailStage.order)
             : ['play','learn'].includes(worldStageAction(mode,progress,detailStage,access));
           return <View testID={grade.id==='preschool'?'preschool-stage-info-card':
             grade.id==='e1'?'toy-stage-info-card':'island-stage-info-card-'+grade.id}

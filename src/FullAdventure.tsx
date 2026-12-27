@@ -691,7 +691,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const cleared = Boolean(round && !specialRound && round.correct >= Math.ceil(round.stage.questions * 0.8));
   const nextStage = round && !round.checkpoint && (!round.live || ['stage','test'].includes(round.live.mode)) && worldIslands.find(g=>g.id===round.stage.gradeId)?.stages[round.stage.order + 1];
   const canContinue = !trialRound && !review && nextStage && progress && (uiPreview
-    ? (learnerStart ? learnerStageAvailable(progress,learnerStart.grade.id,nextStage) : (hasStageBank(nextStage.id)||Boolean(uiPreviewRound(nextStage).length)))
+    ? (learnerStart ? learnerStageAvailable(progress,learnerStart.grade.id,nextStage) : (hasDevDraftRound(nextStage.gradeId,nextStage.kind,nextStage.order)||hasStageBank(nextStage.id)||Boolean(uiPreviewRound(nextStage).length)))
     : ['play', 'learn'].includes(worldStageAction(playMode, progress, nextStage, access)));
   const roundCheckpoint=round&&checkpointsFor(worldIslands.find(g=>g.id===round.stage.gradeId)??grade).find(c=>c.after.id===round.stage.id);
   const checkpointCleared=Boolean(round?.checkpoint&&round.correct>=8);

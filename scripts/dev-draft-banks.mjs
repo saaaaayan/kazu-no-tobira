@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { drawProposed } from './dev-draft-figures.mjs';
 
-export function convertDraft(draft, number) {
-  const stageId = 'toc.e1.n' + String(number).padStart(2, '0');
+export function convertDraft(draft, number, road = 'n') {
+  const stageId = 'toc.e1.' + road + String(number).padStart(2, '0');
   if (draft.stageId !== stageId || !Array.isArray(draft.questions) || !draft.questions.length) {
     throw new Error('Unexpected draft: ' + stageId);
   }
@@ -27,9 +27,10 @@ export function convertDraft(draft, number) {
 export function writeDevDrafts(draftsDir, target) {
   mkdirSync(resolve(target, 'dev-drafts'), { recursive: true });
   let count = 0;
-  for (let number = 1; number <= 40; number++) {
-    const name = 'e1.n' + String(number).padStart(2, '0') + '.json';
-    const bank = convertDraft(JSON.parse(readFileSync(resolve(draftsDir, 'toc.' + name), 'utf8')), number);
+  const stages = [...Array.from({ length: 40 }, (_, i) => ['n', i + 1]), ...Array.from({ length: 10 }, (_, i) => ['t', i + 1])];
+  for (const [road, number] of stages) {
+    const name = 'e1.' + road + String(number).padStart(2, '0') + '.json';
+    const bank = convertDraft(JSON.parse(readFileSync(resolve(draftsDir, 'toc.' + name), 'utf8')), number, road);
     writeFileSync(resolve(target, 'dev-drafts', name), JSON.stringify(bank) + '\n');
     count += bank.questions.length;
   }

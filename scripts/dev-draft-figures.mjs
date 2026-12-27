@@ -115,7 +115,96 @@ const brace = (x1, x2, y, label, up) => {
   return `<path d="M${x1} ${y}V${tip}H${x2}V${y}" fill="none" stroke="${INK}" stroke-width="2"/>` + text((x1 + x2) / 2, up ? tip - 6 : tip + 16, label, 13);
 };
 
+// Trial road variants: positions counted from either end, or numbers before and after one child.
+function ordinalPositions(d) {
+  const total = d.totalCount ?? (d.highlightB ? d.highlightB + 1
+    : d.beforeCount !== undefined ? d.beforeCount + d.afterCount + 1 : d.frontIndex + d.backIndex - 1);
+  const marks = d.highlightA ? [d.highlightA, d.highlightB]
+    : d.beforeCount !== undefined ? [d.beforeCount + 1]
+    : d.ask === 'between' ? [d.frontIndex, total - d.backIndex + 1] : [d.frontIndex];
+  const gap = 270 / total, r = Math.min(10, gap / 2 - 1.5), y = 66;
+  const x = i => 40 + gap * (i + 0.5);
+  let body = text(18, y + 5, 'まえ', 13) + (d.highlightB ? '' : text(298, y - 22, 'うしろ', 13))
+    + Array.from({ length: total }, (_, i) => circle(x(i), y, r, marks.includes(i + 1) ? RED : PAPER)).join('');
+  const span = (from, to, label, up) => brace(x(from) - r, x(to) + r, up ? 50 : 82, label, up);
+  if (d.ask === 'between') {
+    body += span(marks[0], marks[1] - 2, '？', false) + span(0, marks[0] - 1, `まえから ${marks[0]}ばんめ`, true)
+      + (d.highlightA ? '' : span(marks[1] - 1, total - 1, `うしろから ${d.backIndex}ばんめ`, true));
+    if (d.highlightA) body += text(x(marks[1] - 1), 30, `まえから ${marks[1]}ばんめ`, 12);
+  } else if (d.beforeCount !== undefined) {
+    body += span(0, d.beforeCount - 1, `まえに ${d.beforeCount}にん`, true)
+      + span(d.beforeCount + 1, total - 1, `うしろに ${d.afterCount}にん`, false);
+  } else {
+    body += span(0, d.frontIndex - 1, `まえから ${d.frontIndex}ばんめ`, true)
+      + span(d.frontIndex - 1, total - 1, d.backIndex ? `うしろから ${d.backIndex}ばんめ` : 'うしろから ？ばんめ', false);
+  }
+  return { height: 124, body: body + (d.totalCount ? text(160, 16, `ぜんぶで ${d.totalCount}にん`, 13) : '') };
+}
+
+function coinTray(d) {
+  const coin = (x, y, value) => circle(x, y, value === 1 ? 10 : 13, value === 100 ? '#d9dde6' : value === 10 ? '#d99a62' : '#eef0f4')
+    + text(x, y + 4, value, value === 100 ? 9 : 11);
+  const wide = d.groups.length === 1;
+  const perRow = wide ? 10 : 5, width = wide ? 312 : 154;
+  let bottom = 0;
+  const panels = d.groups.map((group, g) => {
+    const left = 4 + g * 158;
+    const coins = [...Array(group.coins100 ?? 0).fill(100), ...Array(group.coins10 ?? 0).fill(10), ...Array(group.coins1 ?? 0).fill(1)];
+    // Ten-yen and one-yen coins start on separate rows.
+    let row = 0, col = 0;
+    const drawn = coins.map((value, i) => {
+      if (i && (col === perRow || value !== coins[i - 1])) { row++; col = 0; }
+      return coin(left + 20 + col++ * 29, 40 + row * 30, value);
+    }).join('');
+    bottom = Math.max(bottom, 40 + row * 30 + 20);
+    return { left, label: group.label, drawn };
+  });
+  return { height: bottom + 4, body: panels.map(p => rect(p.left, 4, width, bottom - 4, PAPER) + text(p.left + width / 2, 20, p.label, 13) + p.drawn).join('') };
+}
+
+function clock(cx, cy, r, hour, minute) {
+  const at = (deg, length) => [cx + Math.sin(deg * Math.PI / 180) * length, cy - Math.cos(deg * Math.PI / 180) * length];
+  const [hx, hy] = at((hour % 12) * 30 + minute / 2, r * 0.45);
+  const [mx, my] = at(minute * 6, r * 0.66);
+  return circle(cx, cy, r, PAPER)
+    + Array.from({ length: 12 }, (_, i) => { const [x, y] = at((i + 1) * 30, r - 9); return text(x, y + 4, i + 1, 10); }).join('')
+    + line(cx, cy, hx, hy, 'style="stroke-width:5"') + line(cx, cy, mx, my, 'style="stroke:#c8452f;stroke-width:3"') + circle(cx, cy, 3, INK);
+}
+
+function clockShowcase(d) {
+  const columns = d.clocks.length === 1 ? 1 : d.clocks.length === 3 ? 3 : 2;
+  const cell = 312 / columns, r = columns === 3 ? 48 : 58, rowHeight = r * 2 + 30;
+  return { height: Math.ceil(d.clocks.length / columns) * rowHeight + 8, body: d.clocks.map((item, i) => {
+    const cx = 4 + cell * (i % columns) + cell / 2, top = 6 + Math.floor(i / columns) * rowHeight;
+    return clock(cx, top + r, r, item.hour, item.minute) + text(cx, top + r * 2 + 18, item.label ?? '', 13);
+  }).join('') };
+}
+
+function townMap(d) {
+  const ref = d.referenceCell;
+  return { height: d.rows * 92 + 8, body: d.cells.map(cell => {
+    const x = 10 + (cell.col - 1) * 101, y = 6 + (cell.row - 1) * 92;
+    const marked = ref && ref.row === cell.row && ref.col === cell.col;
+    return rect(x, y, 96, 88, marked ? YELLOW : PAPER)
+      + `<g transform="translate(${x + 20} ${y + 2}) scale(0.7)">${solid(cell.shape, 0, 0)}</g>` + text(x + 48, y + 80, cell.label, 12);
+  }).join('') };
+}
+
+// Units of the same size share one length, so longer strings really look longer.
+function unitBars(d) {
+  const size = unit => unit === 'large' ? 1.6 : unit === 'small' ? 0.95 : 1;
+  const longest = Math.max(...d.items.map(item => item.units * size(item.unitSize)));
+  const step = Math.min(26, 228 / longest);
+  return { height: d.items.length * 58 + 8, body: d.items.map((item, i) => {
+    const y = 8 + i * 58, w = step * size(item.unitSize);
+    return text(38, y + 24, item.label, 12) + rect(76, y + 4, w * item.units, 14, /あお/.test(item.label) ? BLUE : /き/.test(item.label) ? YELLOW : RED)
+      + Array.from({ length: item.units }, (_, n) => rect(76 + n * w, y + 24, w - 1.5, 16, PAPER)).join('')
+      + text(76 + w * item.units / 2, y + 53, `${d.unitName} ${item.units}こぶん`, 11);
+  }).join('') };
+}
+
 function ordinalLine(d) {
+  if (d.frontCount === undefined) return ordinalPositions(d);
   const total = d.totalCount ?? d.frontCount + d.backCount;
   const row = people(total, d.highlightIndex, 66);
   const front = brace(row.x(0) - 6, row.x(d.frontCount - 1) + 6, 50, `${d.frontCount}にん`, true);
@@ -163,6 +252,7 @@ const makers = {
   solidShapeShowcase: showcase, shapeBoard, positionGrid, numberLineStep5: numberLine, ordinalLine,
   ordinalAdditionLine: ordinalAddition, ringTossScore: ringToss, increaseUnknownGain: increase,
   compareBundlesAndOnes: bundles, threeStepStory: story,
+  coinTray, clockShowcase, townMapGrid: townMap, unitMeasureBar: unitBars,
 };
 
 /** Returns the app diagram for a proposed figure, or undefined when it cannot be drawn. */

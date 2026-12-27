@@ -35,3 +35,11 @@ test('a figure with data is drawn without writing the hidden number', () => {
   assert.match(result.diagram.svg, />？</);
   assert.doesNotMatch(result.diagram.svg, />15</);
 });
+
+test('the ten trial-road pins (order 50–59) load drafts only on a DEV export', () => {
+  assert.equal(hasDevDraftRound('e1', 'extra', 50, true), true);
+  assert.equal(hasDevDraftRound('e1', 'extra', 59, true), true);
+  assert.equal(hasDevDraftRound('e1', 'extra', 60, true), false);
+  assert.equal(hasDevDraftRound('e1', 'extra', 50), false);
+  assert.equal(devDraftTitle('e1', 'extra', 50, true), 'おもちゃの おかいもの');
+});
