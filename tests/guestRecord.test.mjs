@@ -52,3 +52,7 @@ test('only a signed-out visitor of the public build uses the device record',()=>
   assert.match(app,/window\.parent===window/);
   assert.match(app,/if \(guest && !testing\)/);
 });
+test('the treasure chest draws on islands that are not school grades',()=>{
+  const chest=readFileSync(new URL('../src/components/WorldMap780.tsx',import.meta.url),'utf8');
+  assert.match(chest,/const glow = \(colors\[gradeIndex\] \?\? colors\[0\]\)\[1\];/);
+});

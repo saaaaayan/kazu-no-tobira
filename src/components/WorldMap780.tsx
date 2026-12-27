@@ -202,7 +202,8 @@ export function TitleAlbum({ progress, onBack }: {progress:Progress;onBack:()=>v
 
 export function WorldChest({ opened, perfect, stage }: {opened:boolean;perfect:boolean;stage:WorldStage}) {
   const gradeIndex = worldGrades.findIndex(grade=>grade.id===stage.gradeId);
-  const glow = colors[gradeIndex][1];
+  // Preschool and the islands added after high school are not in worldGrades.
+  const glow = (colors[gradeIndex] ?? colors[0])[1];
   return (
     <View style={styles.chestWrap} accessible accessibilityLabel={opened?'たからばこがひらいた':'たからばこはまだとじている'}>
       <Svg width={180} height={138} viewBox="0 0 180 138" accessible={false}>
