@@ -25,6 +25,7 @@ function CountingBoard({ diagram, phase }: {
   // half wraps its own toys internally rather than stacking the two groups.
   const availableWidth=Math.min(viewportWidth,boardWidth??320);
   const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : availableWidth;
+  const boxedPlaces=diagram.rows.length>2 && diagram.rows.some(row=>row.tokens.includes('empty'));
   const stackedRows=!sideBySide && !verticalPosition && !positionRow && diagram.rows.length>1 && diagram.rows.every(row=>!row.label);
   const sizes=fitCountingBoardSizes(groupWidth,Boolean(diagram.guide)||verticalPosition,
     sideBySide?2:maxColumns);
@@ -76,7 +77,7 @@ function CountingBoard({ diagram, phase }: {
     {diagram.rows.map(({label,tokens},row) => <View key={row}
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
-        verticalPosition ? styles.verticalPositionCountingGroup : styles.stackedCountingGroup}>
+        verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox]}>
       {label && <Text style={{ color:'#293f61', fontSize:18, fontWeight:'700' }}>{label}</Text>}
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
         width:'100%', minWidth:0,
@@ -86,6 +87,8 @@ function CountingBoard({ diagram, phase }: {
           const id = row+':'+column;
           // 'empty' means an empty plate, not a mathematical circle or a
           // countable object. Show an actual plate with its empty surface.
+          if(token==='empty' && boxedPlaces)return <View key={id} accessible accessibilityLabel="なにも ない"
+            style={{height:sizes.tile}}/>;
           if(token==='empty')return <View key={id}
             testID="counting-empty-plate"
             accessible accessibilityLabel="なにも のっていない おさら"
@@ -188,8 +191,9 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
     const toy=tokenArt[diagram.token][0];
     const remaining=diagram.total-diagram.placedLeft;
     const solved=phase==='solution';
+    const shown=diagram.token==='square' ? '🟦' : toy;
     const toys=(count:number)=>Array.from({length:count},(_,i)=>(
-      <Text key={i} style={styles.splitToy}>{toy}</Text>
+      <Text key={i} style={styles.splitToy}>{shown}</Text>
     ));
     return <View testID="preschool-missing-part-scene"
       style={styles.splitScene}>
@@ -438,6 +442,7 @@ const styles = StyleSheet.create({
   magnitudeShape:{borderWidth:1,borderColor:'#243d65'},
   stackedCountingGroups:{gap:8},
   stackedCountingGroup:{gap:5},
+  placeBox:{borderWidth:2,borderColor:'#8297b0',borderRadius:10,backgroundColor:'#fff9e9',padding:8},
   sideBySideCountingGroups:{flexDirection:'row',alignItems:'stretch',gap:8},
   sideBySideCountingGroup:{flex:1,minWidth:0,gap:5,padding:5,borderRadius:9,
     backgroundColor:'#fff9e9',borderWidth:1,borderColor:'#c8d4e2'},
