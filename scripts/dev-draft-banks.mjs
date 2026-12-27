@@ -24,7 +24,7 @@ export function convertDraft(draft, number) {
 export function writeDevDrafts(draftsDir, target) {
   mkdirSync(resolve(target, 'dev-drafts'), { recursive: true });
   let count = 0;
-  for (let number = 1; number <= 10; number++) {
+  for (let number = 1; number <= 20; number++) {
     const name = 'e1.n' + String(number).padStart(2, '0') + '.json';
     const bank = convertDraft(JSON.parse(readFileSync(resolve(draftsDir, 'toc.' + name), 'utf8')), number);
     writeFileSync(resolve(target, 'dev-drafts', name), JSON.stringify(bank) + '\n');
