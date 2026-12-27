@@ -18,12 +18,12 @@ test('a draft that cannot be answered stops the build', () => {
   assert.throws(() => convertDraft(draft({}), 2), /Unexpected draft/);
 });
 
-test('titles cover the 50 adventure pins, drafts only the first forty, and only in DEV', () => {
+test('titles cover the 50 adventure pins, drafts all fifty, and only in DEV', () => {
   assert.equal(devDraftTitle('e1', 'normal', 0, true), '1〜5の かず');
   assert.equal(devDraftTitle('e1', 'normal', 49, true), 'えや ずから くらべて よみとる');
   assert.equal(devDraftTitle('e1', 'normal', 50, true), undefined);
-  assert.equal(hasDevDraftRound('e1', 'normal', 39, true), true);
-  assert.equal(hasDevDraftRound('e1', 'normal', 40, true), false);
+  assert.equal(hasDevDraftRound('e1', 'normal', 49, true), true);
+  assert.equal(hasDevDraftRound('e1', 'normal', 50, true), false);
   assert.equal(devDraftTitle('e2', 'normal', 0, true), undefined);
   assert.equal(devDraftTitle('e1', 'normal', 0), undefined);
 });

@@ -1,3 +1,4 @@
+import { FillableFigure } from './FillableFigure';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { type BankDiagram, type BankQuestion, mistakenReason } from '../domain/questionBank';
@@ -324,6 +325,7 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
 // Figures drawn at build time for DEV review of drafts (C37).
 function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) {
   const width=Math.min(400,useWindowDimensions().width-64);
+  if (diagram.slots) return <FillableFigure diagram={diagram} width={Math.min(width,360)}/>;
   return <View accessible accessibilityLabel={diagram.label} style={{alignSelf:'center'}}>
     <SvgXml xml={diagram.svg} width={width} height={width*diagram.height/diagram.width}/>
   </View>;

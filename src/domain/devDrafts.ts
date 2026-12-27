@@ -33,7 +33,7 @@ export function devDraftUnit(order: number): string {
 }
 
 export function hasDevDraftRound(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): boolean {
-  return enabled && gradeId === 'e1' && ((kind === 'normal' && order < 40) ||
+  return enabled && gradeId === 'e1' && ((kind === 'normal' && order < 50) ||
     (kind === 'extra' && order >= 50 && order < 70) || (kind === 'secret' && order >= 70 && order < 75));
 }
 

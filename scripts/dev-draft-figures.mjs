@@ -1,5 +1,7 @@
 // DEV only (C37): simple SVG drawings for K40's figures that the app has no component for.
 // A drawing shows only what the question states; it never writes the answer.
+import { toCells } from '../src/domain/matchstick.ts';
+
 const INK = '#29345d', BLUE = '#8fb8ee', YELLOW = '#f6d778', RED = '#ee9c8f', GREEN = '#a9d99a', PAPER = '#fffdf5';
 const EMOJI = { apple: '🍎', flower: '🌼', star: '⭐', cat: '🐱', dog: '🐶', bear: '🐻', car: '🚗', train: '🚃', balloon: '🎈', orange: '🍊', strawberry: '🍓', bird: '🐦', frog: '🐸' };
 const WIDTH = 320;
@@ -66,7 +68,9 @@ function tilePuzzle(d) {
       rect(left + 14 + col * size, top + row * size, size, size, YELLOW)).join('');
   }).join('');
   return { height: 66 + Math.ceil(d.options.length / 2) * 134, body: text(92, 34, `ながい いろいた ${d.count}まい`, 14)
-    + Array.from({ length: d.count }, (_, i) => rect(186 + i * 30, 6, 24, 48, BLUE)).join('') + body };
+    + // Each long tile is two squares: the middle line shows it.
+    Array.from({ length: d.count }, (_, i) => rect(186 + i * 30, 6, 24, 48, BLUE)
+      + line(186 + i * 30, 30, 210 + i * 30, 30, 'style="stroke-width:2"')).join('') + body };
 }
 
 function magicTriangle() {
@@ -75,8 +79,49 @@ function magicTriangle() {
     + points.map(([x, y]) => circle(x, y, 22, PAPER)).join('') };
 }
 
+const ROD_SHAPES = ['twoTriangles', 'house', 'threeSquaresRow', 'window2x2', 'fourSquaresRowPlusOne'];
+const TILE_SHAPES = ['threeSquaresRow', 'threeSquaresWithLeftover', 'largeSquare2x2Partial'];
+
+// Sticks laid end to end; each is drawn a little short so they can be counted.
+function rods(shape) {
+  const stick = ([a, b, c, e]) => {
+    const length = Math.hypot(c - a, e - b), dx = (c - a) / length * 6, dy = (e - b) / length * 6;
+    return line(a + dx, b + dy, c - dx, e - dy, 'style="stroke:#a9742f;stroke-width:6"');
+  };
+  const squares = (x, y, size, columns, rows) => {
+    const list = [];
+    for (let r = 0; r <= rows; r++) for (let c = 0; c < columns; c++) list.push([x + c * size, y + r * size, x + (c + 1) * size, y + r * size]);
+    for (let c = 0; c <= columns; c++) for (let r = 0; r < rows; r++) list.push([x + c * size, y + r * size, x + c * size, y + (r + 1) * size]);
+    return list;
+  };
+  if (shape === 'twoTriangles') return { height: 130, body: [[100, 100, 180, 100], [180, 100, 140, 31], [140, 31, 100, 100],
+    [140, 31, 220, 31], [220, 31, 180, 100]].map(stick).join('') };
+  if (shape === 'house') return { height: 190, body: [...squares(120, 90, 80, 1, 1), [120, 90, 160, 21], [160, 21, 200, 90]].map(stick).join('') };
+  if (shape === 'threeSquaresRow') return { height: 120, body: squares(55, 25, 70, 3, 1).map(stick).join('') };
+  if (shape === 'window2x2') return { height: 180, body: squares(90, 20, 70, 2, 2).map(stick).join('') };
+  return { height: 130, body: [...squares(20, 30, 60, 4, 1), [290, 30, 290, 90]].map(stick).join('') };
+}
+
+// Squares made of two right-triangle tiles.
+function tileShapes(shape) {
+  const tile = (points, i) => poly(points, i % 2 ? YELLOW : BLUE);
+  const half = (x, y, size, upper) => upper ? `${x},${y} ${x + size},${y} ${x},${y + size}` : `${x + size},${y} ${x + size},${y + size} ${x},${y + size}`;
+  const square = (x, y, size) => tile(half(x, y, size, true), 0) + tile(half(x, y, size, false), 1);
+  const row = x => [0, 1, 2].map(i => square(x + i * 60, 20, 60)).join('');
+  if (shape === 'threeSquaresRow') return { height: 100, body: row(70) };
+  if (shape === 'threeSquaresWithLeftover') return { height: 160, body: row(70)
+    + [0, 1, 2, 3].map(i => tile(half(54 + i * 60, 96, 46, true), i)).join('') };
+  return { height: 190, body: [0, 1, 2, 3].map(i => rect(90 + (i % 2) * 80, 15 + Math.floor(i / 2) * 80, 80, 80, PAPER, 'stroke-dasharray="5 5"')).join('')
+    + square(90, 15, 80) + tile(half(170, 15, 80, true), 0) };
+}
+
 function shapeBoard(d) {
   if (d.options && d.tileSize) return tilePuzzle(d);
+  if (d.mode === 'rods' && ROD_SHAPES.includes(d.shape)) return rods(d.shape);
+  if (d.mode === 'tiles' && TILE_SHAPES.includes(d.shape)) return tileShapes(d.shape);
+  // An unknown shape is better left out than drawn as something else.
+  const known = ['square', 'rectangle', 'triangle', 'twoSquares', 'largeTriangle', 'slantedSquare'];
+  if (d.shape && !known.includes(d.shape)) throw new Error('unknown shapeBoard shape: ' + d.shape);
   const dash = 'stroke-dasharray="6 6"';
   if (d.mode === 'rods') {
     const rod = (a, b, c, e) => line(a, b, c, e, `style="stroke:#a9742f;stroke-width:6"`);
@@ -405,18 +450,130 @@ function pictureGraphLayout(d) {
 }
 
 const makers = {
-  lengthCompare, capacityCompare, areaGridCompare, pictureGraphLayout,
+  hundredChart, indirectComparePair, lengthCompare, capacityCompare, areaGridCompare, pictureGraphLayout,
   solidShapeShowcase: showcase, shapeBoard, positionGrid, numberLineStep5: numberLine, ordinalLine,
   ordinalAdditionLine: ordinalAddition, ringTossScore: ringToss, increaseUnknownGain: increase,
   compareBundlesAndOnes: bundles, threeStepStory: story,
   magicTriangle, coinTray, clockShowcase, townMapGrid: townMap, unitMeasureBar: unitBars,
 };
 
+const PIECES = [BLUE, RED, GREEN, '#c9b3ee'];
+
+// Places 1x2 tiles on the cells; undefined when it cannot be done.
+function tiling(cells) {
+  if (!cells.length) return [];
+  const [first, ...rest] = [...cells].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (const [dr, dc] of [[0, 1], [1, 0]]) {
+    const i = rest.findIndex(([r, c]) => r === first[0] + dr && c === first[1] + dc);
+    if (i < 0) continue;
+    const others = tiling(rest.filter((_, k) => k !== i));
+    if (others) return [[first, rest[i]], ...others];
+  }
+  return undefined;
+}
+
+// How each shape is filled; a shape that cannot be filled is chequered to show why.
+function tileSolution(d) {
+  const size = 26;
+  const body = d.options.map((option, i) => {
+    const left = 34 + (i % 2) * 160, top = 12 + Math.floor(i / 2) * 140;
+    const pieces = tiling(option.cells);
+    let part = text(left - 18, top + 14, option.label, 16);
+    if (pieces) {
+      part += pieces.map(([[r1, c1], [r2, c2]], k) => rect(left + c1 * size + 1, top + r1 * size + 1,
+        (c2 - c1 + 1) * size - 2, (r2 - r1 + 1) * size - 2, PIECES[k % 4])).join('');
+      part += text(left + 40, top + 122, 'ならべられる', 12);
+    } else {
+      const dark = option.cells.filter(([r, c]) => (r + c) % 2 === 0).length;
+      part += option.cells.map(([r, c]) => rect(left + c * size, top + r * size, size, size, (r + c) % 2 ? PAPER : '#59628c')).join('');
+      part += text(left + 40, top + 122, `くろ ${dark}・しろ ${option.cells.length - dark}`, 12);
+    }
+    return part;
+  }).join('');
+  return { height: 12 + Math.ceil(d.options.length / 2) * 140, body };
+}
+
+// Where each circle of the triangle sits, clockwise from the top left side.
+const TRIANGLE = [[160, 34], [105, 116], [50, 198], [160, 198], [270, 198], [215, 116]];
+
+const INDIRECT = { 'あか': RED, 'あお': BLUE, 'きいろ': YELLOW, 'みどり': GREEN, 'しろ': PAPER, 'ももいろ': '#f4b9d0', 'みずいろ': '#b8e4f5', 'つくえ': '#c9a27e' };
+
+// Two comparisons side by side. Sizes come from the data; no number is written.
+function indirectComparePair(d) {
+  const full = /満杯/.test(d.description) ? 4 : 5;
+  const item = (cx, label, value) => {
+    const color = INDIRECT[label] || BLUE;
+    if (d.metric === 'area') { const side = 14 * value; return rect(cx - side / 2, 110 - side, side, side, color); }
+    const level = Math.min(value / full, 1) * 66;
+    return rect(cx - 22, 40, 44, 70, PAPER) + `<rect x="${cx - 20}" y="${108 - level}" width="40" height="${level}" fill="${WATER}"/>`
+      + (value > full ? text(cx - 30, 52, '💧', 14) + text(cx + 30, 52, '💧', 14) : '') + rect(cx - 22, 30, 44, 8, color);
+  };
+  if (d.metric === 'length') {
+    return { height: 196, body: d.panels.map((p, i) => [[p.leftLabel, p.leftValue], [p.rightLabel, p.rightValue]].map(([label, value], k) => {
+      const y = 20 + i * 92 + k * 34;
+      return `<text x="12" y="${y + 13}" font-size="12" font-weight="700" fill="${INK}">${esc(label)}</text>`
+        + rect(80, y, value * 40, 18, INDIRECT[label] || BLUE);
+    }).join('') + line(80, 12 + i * 92, 80, 80 + i * 92, 'style="stroke-width:1"')).join('') + line(8, 96, WIDTH - 8, 96, 'style="stroke-width:1"') };
+  }
+  return { height: 140, body: line(160, 10, 160, 130, 'style="stroke-width:1"') + d.panels.map((p, i) => {
+    const left = 45 + i * 160, right = 115 + i * 160;
+    return item(left, p.leftLabel, p.leftValue) + item(right, p.rightLabel, p.rightValue)
+      + text(left, 130, p.leftLabel, 12) + text(right, 130, p.rightLabel, 12);
+  }).join('') };
+}
+
+// A piece cut out of the table of numbers from 1 to 100.
+function hundredChart(d) {
+  const size = 48, cross = /十字/.test(d.description);
+  const x0 = (WIDTH - d.rows[0].length * size) / 2;
+  return { height: 20 + d.rows.length * size, body: d.rows.map((row, r) => row.map((value, c) =>
+    value === null && cross ? '' : rect(x0 + c * size, 10 + r * size, size, size, value === '?' ? YELLOW : PAPER)
+      + (value === null ? '' : text(x0 + c * size + size / 2, 10 + r * size + 31, value === '?' ? '？' : value, 20))).join('')).join('') };
+}
+
+// Each side adds up to 12 with 4, 5 and 6 in the corners.
+function magicSolution() {
+  const { height, body } = magicTriangle();
+  const numbers = [[160, 34, 4], [105, 116, 3], [50, 198, 5], [160, 198, 1], [270, 198, 6], [215, 116, 2]];
+  return { height, body: body + numbers.map(([x, y, n]) => text(x, y + 8, n, 22)).join('') };
+}
+
+// The equation after the move: the stick that moved is red, its old place dashed.
+function stickSolution(equation, answer) {
+  const start = toCells(equation), now = toCells(answer);
+  const digit = { a: [6, 0, 34, 0], b: [40, 4, 40, 34], c: [40, 42, 40, 72], d: [6, 76, 34, 76], e: [0, 42, 0, 72], f: [0, 4, 0, 34], g: [6, 38, 34, 38] };
+  const sign = { m: [4, 38, 36, 38], v: [20, 22, 20, 54], l: [4, 58, 36, 58] };
+  const step = 300 / now.length;
+  const body = now.map((cell, i) => {
+    const x = 10 + i * step + (step - 40) / 2;
+    const stick = (slot, style) => {
+      const [a, b, c, e] = (cell.sign ? sign : digit)[slot];
+      return line(x + a, 20 + b, x + c, 20 + e, style);
+    };
+    return [...cell.on].map(slot => stick(slot, `style="stroke:${start[i].on.includes(slot) ? '#d9822b' : '#d63a2f'};stroke-width:7"`)).join('')
+      + [...start[i].on].filter(slot => !cell.on.includes(slot)).map(slot => stick(slot, 'stroke-dasharray="4 5" style="stroke:#9aa0b8;stroke-width:4"')).join('');
+  }).join('');
+  return { height: 128, body: body + text(160, 118, 'あかい ぼうを うごかしたよ', 12) };
+}
+
+const asFigure = ({ height, body }, label) => ({ kind: 'devFigure', width: WIDTH, height, label,
+  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}">${rect(1, 1, WIDTH - 2, height - 2, '#eef3ff')}${body}</svg>` });
+
+/** A figure for the explanation of the questions whose answer is an arrangement. */
+export function solutionFor(question) {
+  const d = question.diagram;
+  if (d?.kind === 'matchstick') return asFigure(stickSolution(d.equation, question.answers?.[0] ?? question.answer), 'かいせつの え');
+  if (d?.proposedKind === 'magicTriangle') return asFigure(magicSolution(), 'かいせつの え');
+  if (d?.options && d.tileSize) return asFigure(tileSolution(d), 'かいせつの え');
+  return undefined;
+}
+
 /** Returns the app diagram for a proposed figure, or undefined when it cannot be drawn. */
 export function drawProposed(diagram) {
   const make = makers[diagram.proposedKind];
   if (!make) return undefined;
   const { height, body } = make(diagram);
-  return { kind: 'devFigure', width: WIDTH, height, label: 'もんだいの え',
+  const fill = diagram.proposedKind === 'magicTriangle' ? { slots: TRIANGLE, numbers: [1, 2, 3, 4, 5, 6] } : {};
+  return { kind: 'devFigure', ...fill, width: WIDTH, height, label: 'もんだいの え',
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}">${rect(1, 1, WIDTH - 2, height - 2, '#eef3ff')}${body}</svg>` };
 }

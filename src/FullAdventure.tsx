@@ -1096,6 +1096,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               <QuestionDiagram diagram={diagram} phase="solution"/>}
                             <MathText style={styles.explanation} value={question.explanation}/>
                             {preschoolStage && <QuestionReadAloud text={question.explanation}/>}
+                            {bankQuestion?.solutionFigure && <QuestionDiagram diagram={bankQuestion.solutionFigure} phase="solution"/>}
                             {(bankQuestion || question.steps) && <>
                               <GameButton secondary label={canReadWorkedSolution
                                 ? showWorkedSolution ? 'くわしい かいせつを とじる' : 'くわしい かいせつを みる'
