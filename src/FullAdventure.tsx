@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { createTapGuard } from './domain/tapGuard';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { worldGrades, worldIslands, type WorldGrade, type WorldStage } from './domain/worldCatalog';
@@ -105,6 +106,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const invalidLearnerFrame=!review && !preparation && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
     (!learnerStart || (new URLSearchParams(window.location.search).has('learner_release') && new URLSearchParams(window.location.search).get('learner_release')!==process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA));
   const uiPreview = publicPreview || Boolean(learnerStart);
+  const [tapGuard] = useState(createTapGuard);
   const isolated = uiPreview || Boolean(review) || Boolean(preparation);
   // A visitor playing the public build without signing in. The account and
   // preparation frames keep their own records and never read these.
@@ -356,6 +358,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   }
 
   function startCheckpoint(item:Checkpoint) {
+    if (tapGuard.blocks()) return;
     if(invalidLearnerFrame || (learnerStart && (!progress || !learnerIslandAvailable(progress,learnerStart.grade.id,grade.id)))) return;
     if (learnerStart && (!progress||!learnerCheckpointAvailable(progress,learnerStart.grade.id,item))) return;
     if (!review) playSound('walk');
@@ -388,6 +391,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   }
 
   async function start(stage: WorldStage) {
+    if (tapGuard.blocks()) return;
     if (invalidLearnerFrame || !progress || starting.current || submitting.current || lessonWrite.current) return;
     if (learnerStart && !learnerStageAvailable(progress,learnerStart.grade.id,stage)) return;
     if (!review) playSound('walk');
@@ -544,6 +548,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   }
 
   async function submit(selectedAnswer?: string) {
+    if (tapGuard.blocks()) return;
     if (!round || !progress || !question || (!isolated && !round.live && !canAccessStage(access, round.stage)) || round.feedback || submitting.current || saving ||
       (shownMode === 'handwriting' && (blockRef.current || drawing))) return;
     // 幼児の1タップ回答では、setStateの完了を待たず、押された数字をそのまま採点する。
@@ -614,6 +619,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         // Failing to write must not stop the game; the notice says so.
         await saveGuestRecord(next).then(()=>setGuestSaveFailed(false),()=>setGuestSaveFailed(true));
       }
+      tapGuard.mark();
       setRound({ ...round, problems, correct: newCorrect, results: [...round.results, result], feedback: result });
       if (!review) playSound(result);
     } catch (error) {
@@ -626,6 +632,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
 
   function advance() {
     if (!round || !round.feedback) return;
+    if (tapGuard.blocks()) return;
+    tapGuard.mark();
     resetAnswer();
     if (round.index === round.problems.length - 1) {
       setRound({ ...round, complete: true, hintLevel: 0 });
@@ -641,6 +649,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // question is always an explicit tap on the feedback screen's button.
 
   function startTrial(next: WorldGrade) {
+    if (tapGuard.blocks()) return;
     if (!uiPreview || learnerStart || review || starting.current || submitting.current || !progress) return;
     const stage = trialStageForGrade(next);
     if (!stage) return;
@@ -662,6 +671,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   }
 
   function goToIsland() {
+    if (tapGuard.blocks()) return;
     if (starting.current || submitting.current || lessonWrite.current) return;
     if(preparation){if(!saving)preparation.onStop();return;}
     if (review) { review.onClose(); return; }
