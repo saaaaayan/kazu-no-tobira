@@ -1006,6 +1006,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               disabled={saving} onPress={()=>void submit(option)}
                               style={({pressed})=>[styles.preschoolNumberButton,styles.inlineChoiceButton,
                                 question.choices && question.choices.length>3 && styles.inlineChoiceWrap,
+                                // Long choices get a row each, so words are not cut in the middle on phones.
+                                question.choices && question.choices.some(choice=>choice.length>(question.choices!.length===3?5:7)) && styles.inlineChoiceRowEach,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
                                 <View style={styles.verticalPictureChoice}>
@@ -1379,6 +1381,7 @@ const styles = StyleSheet.create({
   inlineChoiceRow:{maxWidth:560,flexWrap:'wrap'},
   inlineChoiceButton:{paddingHorizontal:4,paddingVertical:10},
   inlineChoiceWrap:{flexBasis:'40%'},
+  inlineChoiceRowEach:{flexBasis:'100%'},
   inlineChoiceMedium:{fontSize:26},
   inlineChoiceLong:{fontSize:17},
   inlineChoiceVeryLong:{fontSize:13},
