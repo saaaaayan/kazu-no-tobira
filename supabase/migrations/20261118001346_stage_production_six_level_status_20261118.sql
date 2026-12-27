@@ -38,6 +38,7 @@ revoke all on question_catalog.stage_production, question_catalog.stage_producti
 
 grant select, update on question_catalog.stage_production to kazu_catalog_review;
 grant select, insert on question_catalog.stage_production_history to kazu_catalog_review;
+grant select, usage on sequence question_catalog.stage_production_history_id_seq to kazu_catalog_review;
 create policy stage_production_review_select on question_catalog.stage_production
   for select to kazu_catalog_review using (true);
 create policy stage_production_review_update on question_catalog.stage_production
