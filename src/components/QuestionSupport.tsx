@@ -326,13 +326,14 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
 
 function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>}) {
   const most=Math.max(1,...diagram.rows.map(row=>row.count));
-  // Icon size from the row with the most pictures: 170 covers label and margins.
-  const size=Math.min(30,Math.floor((Math.min(useWindowDimensions().width,600)-170)/most/1.25));
+  const labelWidth=Math.max(...diagram.rows.map(row=>row.label.length))*19+4;
+  // Icon size from the row with the most pictures: 110 covers margins and gaps.
+  const size=Math.min(30,Math.floor((Math.min(useWindowDimensions().width,600)-110-labelWidth)/most/1.25));
   return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}>
     <Text style={styles.gradeOneVisualTitle}>えの かずを くらべよう</Text>
     {diagram.rows.map(row=><View key={row.label} style={styles.gradeOneGraphRow}
       accessible accessibilityLabel={row.label+'の え'}>
-      <Text style={styles.gradeOneGraphLabel}>{row.label}</Text>
+      <Text style={[styles.gradeOneGraphLabel,{width:labelWidth}]}>{row.label}</Text>
       <View style={styles.gradeOneGraphPictures}>
         {Array.from({length:row.count},(_,i)=>
           <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3)}}>{tokenArt[row.token][0]}</Text>)}
