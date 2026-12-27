@@ -1009,7 +1009,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               style={({pressed})=>[styles.preschoolNumberButton,styles.inlineChoiceButton,
                                 question.choices && question.choices.length>3 && styles.inlineChoiceWrap,
                                 // Long choices get a row each, so words are not cut in the middle on phones.
-                                question.choices && question.choices.some(choice=>choice.length>(question.choices!.length===3?5:7)) && styles.inlineChoiceRowEach,
+                                question.choices && question.choices.some(choice=>choice.length>(question.choices!.length===3?3:7)) && styles.inlineChoiceRowEach,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
                                 <View style={styles.verticalPictureChoice}>
