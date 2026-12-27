@@ -4,9 +4,30 @@ import type { BankQuestion } from './questionBank';
 
 export const devDraftsEnabled = process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS === '1';
 
-// Titles of toc.e1.n01–n10 in the approved curriculum, shown on the first ten pins.
-const titles = ['1〜5の かず', '6〜10の かず', 'いくつと いくつ', '0と なんばんめ', 'かずくらべと じゅんばん',
-  'あわせて いくつ', 'ふえると いくつ', '10までの たしざん', '0の たしざんと しき', 'たしざんの おはなし'];
+// Titles of n1–n50 in the approved grade-one curriculum. Only n1–n10 have drafts so far.
+const titles = [
+  '1〜5の かず', '6〜10の かず', 'いくつと いくつ', '0と なんばんめ', 'かずくらべと じゅんばん',
+  'あわせて いくつ', 'ふえると いくつ', '10までの たしざん', '0の たしざんと しき', 'たしざんの おはなし',
+  'のこりは いくつ', 'ちがいは いくつ', '10までの ひきざん', '0の ひきざんと しき', 'ひきざんの おはなし',
+  '10と いくつ', '20までの かず', 'おなじ かずずつ わけよう', '20までの くらべかた', '3つの かずの たしひき',
+  '10を つくろう', 'たす かずを わける', 'くりあがりの たしざん', 'しきと ずで せつめい', 'たしざんの もんだいづくり',
+  '10から ひく', 'ひく かずを わける', 'くりさがりの ひきざん', 'たしざんと ひきざん', 'ひきざんの もんだいづくり',
+  '2ずつ・5ずつ・10ずつ かぞえよう', '100までの かず', '100を こえる かず', 'かずの せんと じゅんばん', 'かんたんな 2けたの たしひき',
+  'はこ・つつ・たまの かたち', 'かたちの なかまわけ', 'かたちを うつす', 'かたちを つくる・わける', 'うえ・した・まえ・うしろ・みぎ・ひだり',
+  'ながさを くらべる', 'かさを くらべる', 'ひろさを くらべる', 'おなじ ものを つかって はかる', 'はかりかたを えらぶ',
+  'なんじ', 'なんじはん', 'なんじ なんぷん', 'えや ずで かずを あらわす', 'えや ずから くらべて よみとる'];
+// Unit names of each row of five pins, from the approved contents table.
+const rowUnits = [
+  '10までの数', 'たし算', 'ひき算', '20までの数', 'くりあがり',
+  'くりさがり', '大きな数', '形', '量の比較', '時刻とデータ'];
+
+export function devDraftUnit(order: number): string {
+  return rowUnits[Math.floor(order / 5)];
+}
+
+export function hasDevDraftRound(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): boolean {
+  return enabled && gradeId === 'e1' && kind === 'normal' && order < 10;
+}
 
 export function devDraftTitle(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): string | undefined {
   return enabled && gradeId === 'e1' && kind === 'normal' ? titles[order] : undefined;

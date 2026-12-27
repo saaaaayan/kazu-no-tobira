@@ -23,7 +23,7 @@ import { QuestionDiagram, WorkedSolution, WrittenSolution } from './components/Q
 import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
-import { devDraftTitle, loadDevDraftRound } from './domain/devDrafts';
+import { hasDevDraftRound, loadDevDraftRound } from './domain/devDrafts';
 import QuestionReadAloud from './components/QuestionReadAloud';
 import { canAccessFeature, canAccessStage, freeAccess, hasPremium, type Entitlement } from './domain/accessPlan';
 import { readServerEntitlement } from './domain/serverEntitlement';
@@ -390,7 +390,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     if (learnerStart && !learnerStageAvailable(progress,learnerStart.grade.id,stage)) return;
     if (!review) playSound('walk');
     if (uiPreview) {
-      if (devDraftTitle(stage.gradeId,stage.kind,stage.order)) {
+      if (hasDevDraftRound(stage.gradeId,stage.kind,stage.order)) {
         starting.current=true;
         setLoadingRound(true);
         setStartError('');
@@ -637,7 +637,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     const stage = trialStageForGrade(next);
     if (!stage) return;
     // The grade-one entry must show the same drafts as the map pin.
-    if (devDraftTitle(stage.gradeId,stage.kind,stage.order)) { setGrade(next); void start(stage); return; }
+    if (hasDevDraftRound(stage.gradeId,stage.kind,stage.order)) { setGrade(next); void start(stage); return; }
     const problems = uiPreviewRound(stage);
     if (problems.length !== 10) {
       setStartError('この がくねんは じゅんびちゅうだよ。');
