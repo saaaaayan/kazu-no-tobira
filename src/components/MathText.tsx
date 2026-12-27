@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } fr
 import { SvgXml } from 'react-native-svg';
 import { displayMathParts } from '../domain/mathDisplayParts';
 import { renderMathSvg } from '../domain/mathSvg';
-import { followsSquare, plainArithmetic } from '../domain/plainArithmetic';
+import { followsSquare, plainArithmetic, plainLine } from '../domain/plainArithmetic';
 
 function Formula({ latex, fallback, fontSize, color, maxWidth }: {
   latex: string; fallback: string; fontSize: number; color?: TextStyle['color']; maxWidth: number;
@@ -42,9 +42,10 @@ export function MathText({ value, style, prefix = '', format = true }: {
   const { color, fontSize = 16, marginTop, marginBottom, ...textStyle } = StyleSheet.flatten(style) ?? {};
   const parts=displayMathParts(value,format);
   if (!parts.some(part => part.kind !== 'text')) return <Text style={style}>{prefix}{value}</Text>;
-  const only=parts.length===1 && parts[0].kind==='math' ? plainArithmetic(parts[0].latex) : undefined;
-  // One plain formula: an ordinary text keeps the caller's font and alignment.
-  if (only) return <Text style={style}>{prefix}{only}</Text>;
+  const line=plainLine(parts);
+  // Only prose and plain arithmetic: one ordinary text wraps like a sentence and
+  // keeps the caller's font and alignment.
+  if (line!==undefined) return <Text style={style}>{prefix}{line}</Text>;
   const centered=textStyle.textAlign==='center';
   const squareSide=Math.max(19,Math.round(fontSize));
   const squareBorder=Math.max(2,Math.round(fontSize/10));

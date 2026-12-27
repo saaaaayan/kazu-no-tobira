@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { followsSquare, plainArithmetic } from '../src/domain/plainArithmetic.ts';
+import { followsSquare, plainArithmetic, plainLine } from '../src/domain/plainArithmetic.ts';
 import { displayMathParts } from '../src/domain/mathDisplayParts.ts';
 
 test('whole-number arithmetic uses the app font with even spacing', () => {
@@ -21,4 +21,10 @@ test('a formula after an empty square and a space is still plain arithmetic', ()
   const index = parts.findIndex(part => part.kind === 'math');
   assert.equal(followsSquare(parts, index), true);
   assert.equal(plainArithmetic(parts[index].latex, followsSquare(parts, index)), '− 4 ＝ 6');
+});
+
+test('prose with plain arithmetic stays one wrapping line', () => {
+  assert.equal(plainLine(displayMathParts('8+5 を けいさんします。')), '8 ＋ 5 を けいさんします。');
+  assert.equal(plainLine(displayMathParts('□ − 4 ＝ 6')), undefined);
+  assert.equal(plainLine(displayMathParts('1/2 は どれ')), undefined);
 });

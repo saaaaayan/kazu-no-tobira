@@ -16,3 +16,11 @@ export function plainArithmetic(source: string, afterOperand = false): string | 
 export function followsSquare(parts: readonly { kind: string; text: string }[], index: number): boolean {
   return parts.slice(0, index).reverse().find(part => part.kind !== 'text' || part.text.trim())?.kind === 'square';
 }
+
+/** The whole line as one string when nothing in it needs its own box (an empty
+ * square or a typeset formula), so that prose and arithmetic wrap together.
+ */
+export function plainLine(parts: readonly ({ kind: 'text' | 'square'; text: string } | { kind: 'math'; text: string; latex: string })[]): string | undefined {
+  const pieces = parts.map(part => part.kind === 'text' ? part.text : part.kind === 'math' ? plainArithmetic(part.latex) : undefined);
+  return pieces.includes(undefined) ? undefined : pieces.join('');
+}
