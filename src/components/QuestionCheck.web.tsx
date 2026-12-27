@@ -65,6 +65,13 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   useEffect(() => onPlaying(Boolean(playing)), [Boolean(playing)]);
   // On a phone the record strip starts folded so the question gets the same room as in the app.
   const [open, setOpen] = useState(() => window.innerWidth >= 640);
+  // A wide window keeps the record beside the question; a narrow one puts it below.
+  const [wide, setWide] = useState(() => window.innerWidth >= 900);
+  useEffect(() => {
+    const resize = () => setWide(window.innerWidth >= 900);
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
 
   const scope = useMemo(() => worldGrades.filter(item => !gradeId || item.id === gradeId)
     .flatMap(item => item.stages).filter(item => !kind || item.kind === kind), [gradeId, kind]);
@@ -175,18 +182,18 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   };
 
   // The question fills the window so it is laid out as in the app; the record is a strip below it.
-  if (playing) return <section style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: 'column', background: '#fff' }}>
+  if (playing) return <section style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
     <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>
     </div>
-    <div style={{ flex: '0 0 auto', maxHeight: '45%', overflowY: 'auto', borderTop: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13 }}>
-      {!open && <div style={{ display: 'flex', gap: 8 }}>
+    <div style={{ flex: wide ? '0 0 320px' : '0 0 auto', maxHeight: wide ? undefined : '45%', overflowY: 'auto', [wide ? 'borderLeft' : 'borderTop']: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13, boxSizing: 'border-box' }}>
+      {!wide && !open && <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" style={{ ...button, flex: 1 }} aria-expanded={false} onClick={() => setOpen(true)}>▲ 確認を記録する（{checkLabels[stateOf(playing.question)]}）</button>
         <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
       </div>}
-      {open && <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        <button type="button" style={button} aria-expanded onClick={() => setOpen(false)}>▼ たたむ</button>
+      {(wide || open) && <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        {!wide && <button type="button" style={button} aria-expanded onClick={() => setOpen(false)}>▼ たたむ</button>}
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
         <span>正しい答え：{String(playing.question.answer)}</span><span>いまの記録：{checkLabels[stateOf(playing.question)]}</span>
         <span role="status" style={{ color: '#8a3a2f' }}>{notice}</span>
@@ -197,8 +204,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
             onClick={() => setResult(value)} style={{ ...button, minWidth: 74, background: result === value ? stateColor[value] : '#fff',
               fontWeight: result === value ? 700 : 400, borderWidth: result === value ? 3 : 1 }}>{checkLabels[value]}</button>)}
         </div>
-        <textarea aria-label="直してほしいこと・メモ" placeholder="直してほしいこと・メモ" value={comment} maxLength={2000} rows={2}
-          onChange={event => setComment(event.target.value)} style={{ flex: '1 1 220px', font: 'inherit', boxSizing: 'border-box' }}/>
+        <textarea aria-label="直してほしいこと・メモ" placeholder="直してほしいこと・メモ" value={comment} maxLength={2000} rows={wide ? 6 : 2}
+          onChange={event => setComment(event.target.value)} style={{ flex: wide ? '1 1 100%' : '1 1 220px', font: 'inherit', boxSizing: 'border-box' }}/>
         <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void save(true)}>保存して次へ</button>
         <button type="button" style={button} disabled={busy} onClick={() => void save(false)}>保存だけ</button>
         {playing.random && <button type="button" style={button} disabled={busy} onClick={() => void playRandom(playing.question.id)}>とばす</button>}
