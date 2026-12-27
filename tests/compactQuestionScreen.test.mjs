@@ -18,7 +18,7 @@ test('compact rounds retain readable question, diagrams and explanation, with a 
   assert.match(app,/compactQuestion \|\| preschoolChildView/);
   assert.match(app,/styles.feedbackColumns/);
   assert.match(app,/value=\{question.explanation\}/);
-  assert.match(app,/collapsedByDefault=\{!wide\|\|youngest\|\|Boolean\(round.feedback\)\}/);
+  assert.match(app,/collapsedByDefault=\{!wide\|\|Boolean\(round.feedback\)\}/);
   const memo=read('../src/components/CalculationMemo.tsx');
   assert.match(memo,/collapsed\?styles.hidden:styles.memoBody/);
   assert.match(memo,/hidden: \{display:'none'\}/);

@@ -1185,7 +1185,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       )}
                     </View>
                     {!countingGuide && !numeralGuide && !bankQuestion?.preschoolTrace && question.type!=='choice' &&
-                      <CalculationMemo key={question.id} onDrawingChange={setDrawing} collapsedByDefault={!wide||youngest||Boolean(round.feedback)}/>}
+                      <CalculationMemo key={question.id} onDrawingChange={setDrawing} collapsedByDefault={!wide||Boolean(round.feedback)}/>}
                   </View>}
                 </View>
               )}
