@@ -176,7 +176,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
 
   // The question fills the window so it is laid out as in the app; the record is a strip below it.
   if (playing) return <section style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: 'column', background: '#fff' }}>
-    <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+    <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>
     </div>
