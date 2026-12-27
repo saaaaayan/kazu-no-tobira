@@ -725,7 +725,7 @@ const styles=StyleSheet.create({
   preschoolStageTopic:{position:'absolute',paddingHorizontal:0,paddingVertical:0,
     backgroundColor:'transparent',borderWidth:0,
     alignItems:'center',justifyContent:'flex-start'},
-  preschoolStageTopicText:{fontSize:12,lineHeight:16,color:'#283e55',
+  preschoolStageTopicText:{...wordKeep,fontSize:12,lineHeight:16,color:'#283e55',
     fontWeight:'900',textAlign:'center',alignSelf:'center',maxWidth:'100%',
     backgroundColor:'rgba(247,241,219,0.95)',borderWidth:1,borderColor:'#8d9f86',
     borderRadius:3,paddingHorizontal:2,paddingVertical:2,overflow:'hidden'},
