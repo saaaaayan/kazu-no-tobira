@@ -9,5 +9,5 @@ verify_jwt = false
 entrypoint = "./functions/guest-activity/index.mjs"
 
 [functions.learner-account]
-verify_jwt = true
+verify_jwt = false
 entrypoint = "./functions/learner-account/index.mjs"
