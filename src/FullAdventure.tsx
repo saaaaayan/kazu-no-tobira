@@ -846,7 +846,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                 <View style={[styles.questionFlow,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
                   <View style={[styles.questionPanel,styles.compactQuestionPanel,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
-                      <Text style={styles.stageTitle}>{preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)}</Text>
+                      <Text style={styles.stageTitle}>{label(preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage))}</Text>
                       {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                     </View>
@@ -858,8 +858,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     <CompanionMoment compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>
-                    {!preparation && !countingGuide && <Text style={styles.difficulty}>{round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][bankQuestion.difficulty - 1]
-                      : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう'}</Text>}
+                    {!preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][bankQuestion.difficulty - 1]
+                      : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>}
                     {preschoolStage && bankQuestion?.preschoolTwoRules && !round.feedback && (
                       <View testID="preschool-two-rule-conditions" style={styles.preschoolRulesPanel}>
                         <Text style={styles.preschoolRuleText}>① いろは　{bankQuestion.preschoolTwoRules.color}</Text>
