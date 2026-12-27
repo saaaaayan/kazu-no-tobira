@@ -23,6 +23,7 @@ import { QuestionDiagram, WorkedSolution, WrittenSolution } from './components/Q
 import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
+import { devDraftTitle, loadDevDraftRound } from './domain/devDrafts';
 import QuestionReadAloud from './components/QuestionReadAloud';
 import { canAccessFeature, canAccessStage, freeAccess, hasPremium, type Entitlement } from './domain/accessPlan';
 import { readServerEntitlement } from './domain/serverEntitlement';
@@ -389,6 +390,25 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     if (learnerStart && !learnerStageAvailable(progress,learnerStart.grade.id,stage)) return;
     if (!review) playSound('walk');
     if (uiPreview) {
+      if (devDraftTitle(stage.gradeId,stage.kind,stage.order)) {
+        starting.current=true;
+        setLoadingRound(true);
+        setStartError('');
+        try {
+          const problems=await loadDevDraftRound(stage.order);
+          resetAnswer();
+          setLearning(undefined);
+          setScreen('island');
+          setRound({stage,problems,index:0,correct:0,results:[],
+            dialogueOffset:0,usedHint:false,hintLevel:0});
+        } catch(error) {
+          setStartError(error instanceof Error ? error.message : '問題を読み込めませんでした。');
+        } finally {
+          starting.current=false;
+          setLoadingRound(false);
+        }
+        return;
+      }
       if (stage.gradeId==='e1' && stage.kind==='normal') {
         // Grade-one trial uses the newly reviewed scope of ten per stage.
         // Keep the archived 100-question banks intact for separate QA/migration.
