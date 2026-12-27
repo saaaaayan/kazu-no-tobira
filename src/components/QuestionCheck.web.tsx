@@ -153,7 +153,7 @@ export default function QuestionCheck({ api }: { api: AdminApi }) {
     <div style={{ flex: '1 1 340px', height: '82vh', minHeight: 520, display: 'flex', flexDirection: 'column', background: '#fff',
       border: '1px solid #8495b3', borderRadius: 12, overflow: 'hidden' }}>
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
-        phone={false} detailed onClose={() => setPlaying(current => current && { ...current, run: Date.now() })}/>
+        phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>
     </div>
     <div style={{ ...panel, flex: '1 1 260px', maxWidth: 420, margin: 0 }}>
       <p style={{ marginTop: 0 }}><strong>{stageName(playing.stage)}</strong><br/><small>{playing.question.id}</small></p>
