@@ -122,6 +122,7 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
 
 function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   const [section,setSection]=useState<'overview'|'stages'|'questions'|'activity'|'check'>(()=>new URLSearchParams(window.location.search).has('stage')?'stages':'overview');
+  const [checking,setChecking]=useState(false);
   const [stageGame,setStageGame]=useState<{stage:WorldStage;questions:BankQuestion[];mode:PreviewMode}>();
   const [listing, setListing] = useState<Listing>();
   const [selection, setSelection] = useState<Record<string, number>>({});
@@ -294,12 +295,13 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
         questions={stageGame?.questions ?? previewQuestions} detailed={detailed} onClose={closePreview}/>
     </div>
   </main>;
-  if (section==='check') return <main className="kazu-admin-shell" style={pageStyle}><AdminTheme/>
+  // While a question is shown the admin colors are off, so it looks exactly as in the app.
+  if (section==='check') return <main className={checking?undefined:'kazu-admin-shell'} style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 問題の確認</h1>
       <button type="button" style={button} onClick={() => void onLogout().catch(problem => setNotice(problem.message))}>ログアウト</button>
     </header>
     {menu}
-    <QuestionCheck api={api}/>
+    <QuestionCheck api={api} onPlaying={setChecking}/>
   </main>;
   if (section==='overview') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ダッシュボード</h1>

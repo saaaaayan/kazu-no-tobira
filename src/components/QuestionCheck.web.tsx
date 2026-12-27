@@ -45,7 +45,7 @@ const PAGE = 100;
 const readLocal = (): Check[] => { try { return JSON.parse(window.localStorage.getItem(LOCAL_KEY) ?? '[]') as Check[]; } catch { return []; } };
 const writeLocal = (list: Check[]) => window.localStorage.setItem(LOCAL_KEY, JSON.stringify(list));
 
-export default function QuestionCheck({ api }: { api: AdminApi }) {
+export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPlaying: (playing: boolean) => void }) {
   const [gradeId, setGradeId] = useState('e1');
   const [kind, setKind] = useState<'' | WorldStage['kind']>('');
   // '' means every grade, or every stage of the chosen range.
@@ -62,6 +62,7 @@ export default function QuestionCheck({ api }: { api: AdminApi }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const cache = useRef(new Map<string, BankQuestion[]>());
+  useEffect(() => onPlaying(Boolean(playing)), [Boolean(playing)]);
 
   const scope = useMemo(() => worldGrades.filter(item => !gradeId || item.id === gradeId)
     .flatMap(item => item.stages).filter(item => !kind || item.kind === kind), [gradeId, kind]);
@@ -171,27 +172,26 @@ export default function QuestionCheck({ api }: { api: AdminApi }) {
     return rows.length ? `［確認${rows.length}${fix ? '・要修正' + fix : ''}］` : '';
   };
 
-  if (playing) return <section style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' }}>
-    <div className="kazu-plain" style={{ flex: '1 1 340px', height: '82vh', minHeight: 520, display: 'flex', flexDirection: 'column', background: '#fff',
-      border: '1px solid #8495b3', borderRadius: 12, overflow: 'hidden' }}>
+  // The question fills the window so it is laid out as in the app; the record is a strip below it.
+  if (playing) return <section style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: 'column', background: '#fff' }}>
+    <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>
     </div>
-    <div style={{ ...panel, flex: '1 1 260px', maxWidth: 420, margin: 0 }}>
-      <p style={{ marginTop: 0 }}><strong>{stageName(playing.stage)}</strong><br/><small>{playing.question.id}</small></p>
-      <p>正しい答え：{String(playing.question.answer)}</p>
-      <p>いまの記録：{checkLabels[stateOf(playing.question)]}</p>
-      <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 8 }}>
-        {(['ok', 'fix'] as const).map(value => <button key={value} type="button" role="radio" aria-checked={result === value}
-          onClick={() => setResult(value)} style={{ ...button, flex: 1, background: result === value ? stateColor[value] : '#fff',
-            fontWeight: result === value ? 700 : 400 }}>{checkLabels[value]}</button>)}
+    <div style={{ flex: '0 0 auto', maxHeight: '45%', overflowY: 'auto', borderTop: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
+        <span>正しい答え：{String(playing.question.answer)}</span><span>いまの記録：{checkLabels[stateOf(playing.question)]}</span>
+        <span role="status" style={{ color: '#8a3a2f' }}>{notice}</span>
       </div>
-      <label style={{ display: 'block', marginTop: 10 }}>直してほしいこと・メモ
-        <textarea value={comment} maxLength={2000} rows={5} onChange={event => setComment(event.target.value)}
-          style={{ width: '100%', boxSizing: 'border-box', marginTop: 4, font: 'inherit' }}/>
-      </label>
-      <p role="status">{notice}</p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
+        <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 6 }}>
+          {(['ok', 'fix'] as const).map(value => <button key={value} type="button" role="radio" aria-checked={result === value}
+            onClick={() => setResult(value)} style={{ ...button, minWidth: 74, background: result === value ? stateColor[value] : '#fff',
+              fontWeight: result === value ? 700 : 400, borderWidth: result === value ? 3 : 1 }}>{checkLabels[value]}</button>)}
+        </div>
+        <textarea aria-label="直してほしいこと・メモ" placeholder="直してほしいこと・メモ" value={comment} maxLength={2000} rows={2}
+          onChange={event => setComment(event.target.value)} style={{ flex: '1 1 220px', font: 'inherit', boxSizing: 'border-box' }}/>
         <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void save(true)}>保存して次へ</button>
         <button type="button" style={button} disabled={busy} onClick={() => void save(false)}>保存だけ</button>
         {playing.random && <button type="button" style={button} disabled={busy} onClick={() => void playRandom(playing.question.id)}>とばす</button>}
