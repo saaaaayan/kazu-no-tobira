@@ -31,6 +31,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
     outputs:
       previous: ${{ steps.snapshot.outputs.version }}
       candidate-artifact: ${{ steps.candidate.outputs.artifact-id }}
@@ -146,3 +147,45 @@ jobs:
           PRODUCTION_CLOUDFLARE_MIGRATION_ENABLED: ${{ vars.PRODUCTION_CLOUDFLARE_MIGRATION_ENABLED }}
           PREVIOUS: ${{ needs.build-prototype.outputs.previous }}
         run: node scripts/cloudflare-production-release.mjs
+
+  report-production-result:
+    name: Record production release result
+    needs: [explain-publish-gate, build-prototype, deploy-prototype]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    env:
+      GATE_RESULT: ${{ needs.explain-publish-gate.result }}
+      BUILD_RESULT: ${{ needs.build-prototype.result }}
+      DEPLOY_RESULT: ${{ needs.deploy-prototype.result }}
+      PREVIOUS_SHA: ${{ needs.build-prototype.outputs.previous }}
+    steps:
+      - name: Summarize release and observed public version (read only)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          e = os.environ
+          expected = e['GITHUB_SHA']
+          checks = [e['GATE_RESULT'], e['BUILD_RESULT'], e['DEPLOY_RESULT']]
+          status = 'SUCCESS' if all(x == 'success' for x in checks) else 'NOT SUCCESSFUL'
+          version, observed = 'unknown', 'unknown'
+          try:
+              req = urllib.request.Request('https://game.kazu-no-tobira.com/version.json', headers={'Cache-Control': 'no-cache'})
+              with urllib.request.urlopen(req, timeout=10) as res:
+                  data = json.loads(res.read(65536))
+              candidate = data.get('releaseVersion', '')
+              sha = data.get('version', '')
+              if isinstance(candidate, str) and re.fullmatch(r'[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.+-]+)?', candidate): version = candidate
+              if isinstance(sha, str) and re.fullmatch(r'[0-9a-f]{40}', sha): observed = sha
+          except Exception:
+              pass
+          match = 'unknown' if observed == 'unknown' else ('yes' if observed == expected else 'no')
+          if status == 'SUCCESS' and match != 'yes': status = 'DEPLOY CHECKS PASSED; PUBLIC SHA NOT CONFIRMED BY REPORT'
+          previous = e.get('PREVIOUS_SHA', '')
+          if not re.fullmatch(r'[0-9a-f]{40}', previous): previous = 'unknown'
+          report = [f'## Production release: {status}', '', '| Check | Result |', '| --- | --- |', f'| Release gate | {checks[0]} |', f'| Build, validation and backup | {checks[1]} |', f'| Deployment and verification | {checks[2]} |', f'| Candidate SHA | `{expected}` |', f'| Previous snapshot SHA | `{previous}` |', f'| Observed public version | {version} |', f'| Observed public SHA | `{observed}` |', f'| Public SHA matches candidate | {match} |', '', 'This report is read-only; it never deploys, retries, or restores a release.']
+          with open(e['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f: f.write('\\n'.join(report) + '\\n')
+          print(status)
+          PY
