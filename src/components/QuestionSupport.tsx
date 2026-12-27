@@ -393,9 +393,9 @@ function TenFrame({ first, second, third = 0 }: { first: number; second: number;
   );
 }
 
-export function WrittenSolution({ steps }: { steps: readonly SolutionStep[] }) {
+export function WrittenSolution({ steps, kana }: { steps: readonly SolutionStep[]; kana?: boolean }) {
   return <View style={styles.details}>
-    {steps.some(step => step.equations?.length) && <Text accessibilityRole="header" style={styles.modelTitle}>記述式の模範解答</Text>}
+    {steps.some(step => step.equations?.length) && <Text accessibilityRole="header" style={styles.modelTitle}>{kana ? 'こたえの かきかた' : '記述式の模範解答'}</Text>}
     {steps.map((step, index) => (
     <View key={step.title} style={styles.step}>
       <Text accessibilityRole="header" style={styles.title}>{index + 1}．{step.title}</Text>
@@ -407,14 +407,14 @@ export function WrittenSolution({ steps }: { steps: readonly SolutionStep[] }) {
   ))}</View>;
 }
 
-export function WorkedSolution({ question, wrongAnswer }: { question: BankQuestion; wrongAnswer?: string }) {
+export function WorkedSolution({ question, wrongAnswer, kana }: { question: BankQuestion; wrongAnswer?: string; kana?: boolean }) {
   const reason = wrongAnswer === undefined ? undefined : mistakenReason(question, wrongAnswer);
   return (
     <View style={styles.details}>
       {reason && <MathText value={reason} style={styles.reason} />}
       {question.diagram && !(question.diagram.kind==='countingBoard' && question.diagram.guide) &&
         <QuestionDiagram diagram={question.diagram} phase="solution" />}
-      <WrittenSolution steps={question.steps} />
+      <WrittenSolution kana={kana} steps={question.steps} />
     </View>
   );
 }

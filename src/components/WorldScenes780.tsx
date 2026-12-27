@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { gradeOneKana } from '../domain/gradeOneKana';
 import { Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, {Circle,Defs,G,LinearGradient,Path,Rect,Stop,Text as SvgText} from 'react-native-svg';
 import { CompanionAvatar } from './AdventureCompanion';
@@ -165,8 +166,8 @@ function stageText(stage:WorldStage):string {
   if (stage.gradeId === 'sage' && stage.order === 49) return '♜50';
   if (stage.gradeId === 'sage' && stage.kind === 'normal' && (stage.order+1)%5 === 0) return '◇' + (stage.order+1);
   if(stage.kind==='normal') return String(stage.order+1).padStart(2,'0');
-  if(stage.kind==='extra') return '試'+String(stage.order-49);
-  return '伝'+Number(stage.id.slice(-2));
+  if(stage.kind==='extra') return (stage.gradeId==='e1'?'し':'試')+String(stage.order-49);
+  return (stage.gradeId==='e1'?'で':'伝')+Number(stage.id.slice(-2));
 }
 
 /** An embossed gold medal; the stage number is kept above this decoration. */
@@ -254,6 +255,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   const islandColors=islandPixelPalette(grade.id);
   const geometry=islandStageLayout(actual,grade.stages.length,
     standardPixelMap?PRESCHOOL_MAP_TITLE_INSET:0,standardPixelMap);
+  const label=(text:string)=>grade.id==='e1'?gradeOneKana(text):text;
   const detailStage=standardPixelMap ? grade.stages.find(stage=>stage.id===detailStageId) : undefined;
   const focusStage=focusStageId ? grade.stages.find(stage=>stage.id===focusStageId) : undefined;
   useEffect(() => {
@@ -300,7 +302,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
             style={({pressed})=>[styles.previewStart,pressed&&styles.pressed]}>
             <Text style={styles.previewStartText}>▶ ステージ {stageText(previewStage)} {hasStageBank(previewStage.id)?'を はじめる':'を はじめる'}</Text>
           </Pressable>
-          <Text style={styles.hintText}>{preview && grade.id==='e1' ? '50ステージ・各10問のカリキュラム試作版だよ。' : hasStageBank(previewStage.id)
+          <Text style={styles.hintText}>{preview && grade.id==='e1' ? '50ステージ・かく10もんの おためしばんだよ。' : hasStageBank(previewStage.id)
             ? '100問のなかから、10問ずつ ちょうせんできるよ！'
             : 'えを みて、さわって、かぞえてみよう。'}</Text>
         </> : <>
@@ -417,11 +419,11 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           <View testID="toy-map-top-title" pointerEvents="none"
             style={[styles.preschoolMapTopTitle,compactStageMap&&styles.preschoolMapTopTitleCompact,
               {backgroundColor:'#f8e9d2',borderColor:'#b98173'}]}>
-            <Text style={styles.preschoolMapTopGrade}>{standardTheme?.grade}</Text>
+            <Text style={styles.preschoolMapTopGrade}>{label(standardTheme?.grade??'')}</Text>
             <View style={styles.preschoolMapTopNameWithPaws}>
               <ToyBlockStamp compact={compactStageMap}/>
               <Text style={[styles.preschoolMapTopName,compactStageMap&&styles.preschoolMapTopNameCompact]}>
-                {standardTheme?.title}
+                {label(standardTheme?.title??'')}
               </Text>
               <ToyBlockStamp flipped compact={compactStageMap}/>
             </View>
@@ -464,7 +466,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
               ]}>
               <Text style={[
                 styles.zoneName,standardPixelMap&&styles.pixelZoneName,grade.id==='preschool'&&styles.fantasyZoneName,
-              ]}>{area.title}　{area.count}ステージ</Text>
+              ]}>{label(area.title)}　{area.count}ステージ</Text>
             </View>
           );
         })}
@@ -523,7 +525,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const checkpointLayout=islandCheckpointLayout(actual,end,marker,nextPoint,standardPixelMap);
           return <Pressable key={checkpoint.id} accessibilityRole="button"
             testID={'island-checkpoint-'+checkpoint.number}
-            accessibilityLabel={'確認テスト '+checkpoint.number+(perfect?' パーフェクトクリア済み':passed?' クリア済み':enabled?' を はじめる':' まだ とじている')} disabled={!enabled} onPress={()=>onCheckpoint(checkpoint)}
+            accessibilityLabel={label('確認テスト ')+checkpoint.number+(perfect?(grade.id==='e1'?' パーフェクト':' パーフェクトクリア済み'):passed?(grade.id==='e1'?' クリア':' クリア済み'):enabled?' を はじめる':' まだ とじている')} disabled={!enabled} onPress={()=>onCheckpoint(checkpoint)}
             style={[styles.checkpointPaperTarget,{left:checkpointLayout.left,top:checkpointLayout.top,
               width:checkpointLayout.width,height:checkpointLayout.height}]}>
             <CheckpointPaper state={state} number={checkpoint.number}/>
@@ -545,7 +547,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
             <Pressable key={stage.id} accessibilityRole="button" disabled={!selectable}
               testID={'stage-pin-'+stage.id}
               accessibilityState={{disabled:!selectable}}
-              accessibilityLabel={((preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.title : undefined) ?? stageDisplayTitle(stage))+'、単元 '+((preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.unit : undefined) ?? stageCategoryName(grade,stage))+'、'+(grade.id==='preschool'?'学習内容 '+preschoolStageMapInfo(stage).title+'、':'')+ (learnerStartGrade ? (perfect?'パーフェクト':cleared?'クリア済み':unlocked?'挑戦できる':uiPreviewSampleKind(stage)?'まだ とじている':'準備中') : preview ? (grade.id==='e1' && stage.kind==='normal' ? 'カリキュラム確認用10問' : hasStageBank(stage.id) ? '100問のなかから10問ずつ あそべる' : uiPreviewSampleKind(stage) ? 'サンプル問題' : hasDevDraftRound(stage.gradeId,stage.kind,stage.order) ? '開発環境の下書き' : '体験用問題は準備中') : action === 'premium' ? 'プレミアム限定' : perfect?'パーフェクト':cleared?'クリア済み':action === 'learn' ? 'まず まなぼう' : unlocked?'挑戦できる':!hasGeneratedWorldQuestions(stage.gradeId) && !hasStageBank(stage.id) ? '問題を準備中' : '未解放')}
+              accessibilityLabel={label(((preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.title : undefined) ?? stageDisplayTitle(stage))+'、単元 '+((preview && grade.id==='e1' ? gradeOnePreviewStageInfo(stage)?.unit : undefined) ?? stageCategoryName(grade,stage))+'、'+(grade.id==='preschool'?'学習内容 '+preschoolStageMapInfo(stage).title+'、':'')+ (learnerStartGrade ? (perfect?'パーフェクト':cleared?'クリア済み':unlocked?'挑戦できる':uiPreviewSampleKind(stage)?'まだ とじている':'準備中') : preview ? (grade.id==='e1' && stage.kind==='normal' ? 'カリキュラム確認用10問' : hasStageBank(stage.id) ? '100問のなかから10問ずつ あそべる' : uiPreviewSampleKind(stage) ? 'サンプル問題' : hasDevDraftRound(stage.gradeId,stage.kind,stage.order) ? '開発環境の下書き' : '体験用問題は準備中') : action === 'premium' ? 'プレミアム限定' : perfect?'パーフェクト':cleared?'クリア済み':action === 'learn' ? 'まず まなぼう' : unlocked?'挑戦できる':!hasGeneratedWorldQuestions(stage.gradeId) && !hasStageBank(stage.id) ? '問題を準備中' : '未解放'))}
               onPress={()=>onStart(stage)}
               style={({pressed})=>[
                 styles.stagePin,standardPixelMap&&styles.pixelStagePin,grade.id==='preschool'&&styles.fantasyPin,stage.kind==='extra'&&styles.extraPin,stage.kind==='secret'&&styles.secretPin,
@@ -601,9 +603,11 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
       </View>
       {standardPixelMap && supplementalPanels}
       {!testing && <View style={styles.footer}>
-        <Text style={styles.footerTitle}>✦ この島には {grade.stages.length}のステージ</Text>
-        <Text style={styles.footerInfo}>冒険の道 50こ → 試練の道 {grade.stages.length-55}こ → 伝説のトビラ 5こ。伝説のトビラは最初の{grade.stages.length-5}ステージをぜんぶパーフェクトにすると開くよ。</Text>
-        <Text style={styles.footerInfo}>伝説のトビラまで パーフェクト：{grade.stages.slice(0,60).filter(stage=>{
+        <Text style={styles.footerTitle}>✦ この{grade.id==='e1'?'しま':'島'}には {grade.stages.length}のステージ</Text>
+        <Text style={styles.footerInfo}>{grade.id==='e1'
+          ?'ぼうけんの みち 50こ → しれんの みち '+(grade.stages.length-55)+'こ → でんせつの トビラ 5こ。でんせつの トビラは さいしょの '+(grade.stages.length-5)+'ステージを ぜんぶ パーフェクトに すると ひらくよ。'
+          :'冒険の道 50こ → 試練の道 '+(grade.stages.length-55)+'こ → 伝説のトビラ 5こ。伝説のトビラは最初の'+(grade.stages.length-5)+'ステージをぜんぶパーフェクトにすると開くよ。'}</Text>
+        <Text style={styles.footerInfo}>{label('伝説のトビラ')}まで パーフェクト：{grade.stages.slice(0,60).filter(stage=>{
           const r=progress.stages[stage.id] as {perfectAt?:string;clearedAt?:string}|undefined;
           return Boolean(r?.perfectAt||(!learnerStartGrade&&legacy.has(stage.id)&&r?.clearedAt));
         }).length} / 60</Text>
