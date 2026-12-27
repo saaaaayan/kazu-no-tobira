@@ -29,7 +29,7 @@ async function stageQuestions(stage: WorldStage): Promise<BankQuestion[]> {
   if (hasDevDraftRound(stage.gradeId, stage.kind, stage.order)) {
     const order = stage.order;
     const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
-    return devDraftOrder(await file('dev-drafts/e1.' + road + String(number).padStart(2, '0') + '.json'));
+    return devDraftOrder(await file('dev-drafts/' + stage.gradeId + '.' + road + String(number).padStart(2, '0') + '.json'));
   }
   if (stage.gradeId === 'e1' && stage.kind === 'normal') return uiPreviewRound(stage, () => 0);
   if (hasStageBank(stage.id)) return file('question-banks/' + stage.id + '.v1.json');
@@ -244,7 +244,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {shown.slice(at * PAGE, (at + 1) * PAGE).map(({ stage: target, question }) => { const state = stateOf(question); return <button key={target.id + question.id} type="button"
         onClick={() => play(target, question, false)} style={{ ...button, display: 'flex', gap: 10, width: '100%', textAlign: 'left', marginBottom: 6, background: '#fff' }}>
         <span style={{ background: stateColor[state], color: '#172846', borderRadius: 6, padding: '2px 8px', whiteSpace: 'nowrap', alignSelf: 'flex-start' }}>{checkLabels[state]}</span>
-        <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{fullName(target)}</small>}{ruby(question.question)}
+        <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{ruby(fullName(target))}</small>}{ruby(question.question)}
           {checks[question.id]?.comment ? <small style={{ display: 'block', color: '#8a3a2f' }}>{checks[question.id].comment}</small> : null}</span>
       </button>; })}
       {pages > 1 && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

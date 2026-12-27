@@ -404,7 +404,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         setLoadingRound(true);
         setStartError('');
         try {
-          const problems=await loadDevDraftRound(stage.order);
+          const problems=await loadDevDraftRound(stage.order,stage.gradeId);
           resetAnswer();
           setLearning(undefined);
           setScreen('island');

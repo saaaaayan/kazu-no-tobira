@@ -28,23 +28,79 @@ const rowUnits = [
   '10までの数', 'たし算', 'ひき算', '20までの数', 'くりあがり',
   'くりさがり', '大きな数', '形', '量の比較', '時刻とデータ'];
 
+// Grade two, n1–n50. The draft unit names carry their furigana.
+const gradeTwoTitles = [
+  '100を こえる 数',
+  '1000までの 数',
+  '10000までの 数',
+  '数の線と 大きさくらべ',
+  '10や100の まとまり',
+  '2けたの たし算',
+  'くり上がりの ある ひっ算',
+  '3けたの かんたんな たし算',
+  'たし算の きまり',
+  '図で せつめいする たし算',
+  '2けたの ひき｜算《ざん》',
+  'くり｜下《さ》がりの ある ひっ｜算《ざん》',
+  '3けたの かんたんな ひき｜算《ざん》',
+  'たし｜算《ざん》と ひき｜算《ざん》の かんけい',
+  '□を つかう ｜図《ず》の もんだい',
+  'おなじ ｜数《かず》ずつの まとまり',
+  'かけ｜算《ざん》の しき',
+  '2の だんと 5の だん',
+  '3の だんと 4の だん',
+  'かけ｜算《ざん》の ｜図《ず》と きまり',
+  '6の だん',
+  '7の だん',
+  '8の だん',
+  '9の だんと 1の だん',
+  '九九の きまりと 大きな かけ算',
+  'cm と mm',
+  'm と 長さの 見当',
+  '長さを はかる',
+  '長さの たんいを 直す',
+  '長さの たし算と ひき算',
+  '｜時《じ》こくを ｜読《よ》む',
+  '｜分《ふん》と ｜時間《じかん》',
+  '｜午前《ごぜん》・｜午後《ごご》と 1｜日《にち》',
+  '｜時《じ》こくと ｜時間《じかん》',
+  '｜生活《せいかつ》の ｜中《なか》の ｜時間《じかん》',
+  'かさの たんい L',
+  'かさの たんい dL',
+  'かさの たんい mL',
+  'かさの たんいを ｜直《なお》す',
+  'かさを はかって ｜計算《けいさん》する',
+  '｜三角形《さんかくけい》と ｜四角形《しかくけい》',
+  '｜直角《ちょっかく》',
+  '｜長方形《ちょうほうけい》と ｜正方形《せいほうけい》',
+  '｜直角三角形《ちょっかくさんかくけい》',
+  'はこの ｜形《かたち》',
+  '｜半分《はんぶん》と 1/2',
+  '1/3や 1/4',
+  '｜分《わ》けて ひょうに する',
+  'かんたんな グラフを ｜読《よ》む',
+  'ひょうと グラフで くらべる',
+];
+
 export function devDraftUnit(order: number): string {
   return rowUnits[Math.floor(order / 5)];
 }
 
 export function hasDevDraftRound(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): boolean {
+  if (enabled && gradeId === 'e2') return kind === 'normal' && order < 50;
   return enabled && gradeId === 'e1' && ((kind === 'normal' && order < 50) ||
     (kind === 'extra' && order >= 50 && order < 70) || (kind === 'secret' && order >= 70 && order < 75));
 }
 
 export function devDraftTitle(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): string | undefined {
+  if (enabled && gradeId === 'e2') return kind === 'normal' ? gradeTwoTitles[order] : undefined;
   if (!enabled || gradeId !== 'e1') return undefined;
   return kind === 'normal' ? titles[order] : kind === 'extra' ? trialTitles[order - 50] : undefined;
 }
 
-export async function loadDevDraftRound(order: number): Promise<BankQuestion[]> {
+export async function loadDevDraftRound(order: number, gradeId = 'e1'): Promise<BankQuestion[]> {
   const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
-  const response = await fetch(new URL('dev-drafts/e1.' + road + String(number).padStart(2, '0') + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
+  const response = await fetch(new URL('dev-drafts/' + gradeId + '.' + road + String(number).padStart(2, '0') + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
   if (!response.ok) throw new Error('下書きの問題を読み込めませんでした。');
   const bank = await response.json() as { questions: BankQuestion[] };
   return devDraftOrder(bank.questions);

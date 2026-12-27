@@ -1,0 +1,420 @@
+// DEV only (C37): drawings for K40's grade-two figures. A drawing shows only what
+// the question states; unknown values are drawn as ？.
+export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BLUE, YELLOW, RED, GREEN, PAPER, WIDTH }) {
+  const FILL = { red: RED, blue: BLUE, yellow: YELLOW, green: GREEN };
+  const q = value => value === '?' ? '？' : value;
+  const known = value => typeof value === 'number';
+  const sum = list => list.reduce((a, b) => a + b, 0);
+  const thin = (x1, y1, x2, y2, extra = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width="1.5" ${extra}/>`;
+  const brace = (x1, x2, y, label, up) => {
+    const tip = up ? y - 7 : y + 7;
+    return `<path d="M${x1} ${y}V${tip}H${x2}V${y}" fill="none" stroke="${INK}" stroke-width="2"/>`
+      + text(Math.max(50, Math.min(WIDTH - 50, (x1 + x2) / 2)), up ? tip - 5 : tip + 15, label, 13);
+  };
+
+  function placeValueBlocks(d) {
+    const groups = d.groups ?? [d];
+    let y = 4, body = '';
+    for (const g of groups) {
+      if (g.label) { body += text(WIDTH / 2, y + 14, g.label, 13); y += 20; }
+      let x = 10, rowTop = y, rowHeight = 46;
+      const place = (w, h, draw) => {
+        if (x + w > WIDTH - 8) { x = 10; rowTop += rowHeight + 6; rowHeight = 46; }
+        body += draw(x, rowTop); rowHeight = Math.max(rowHeight, h); x += w + 5;
+      };
+      for (let i = 0; i < (g.thousands ?? 0); i++) place(48, 46, (a, b) => rect(a, b, 44, 44, '#c9b3ee') + text(a + 22, b + 27, '1000', 12));
+      for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => rect(a, b, 30, 34, GREEN) + text(a + 15, b + 21, '100', 11));
+      for (let i = 0; i < (g.tens ?? 0); i++) place(11, 46, (a, b) => rect(a, b, 11, 44, BLUE) + Array.from({ length: 9 }, (_, n) => thin(a, b + 4.4 * (n + 1), a + 11, b + 4.4 * (n + 1))).join(''));
+      for (let i = 0; i < (g.ones ?? 0); i++) place(9, 10, (a, b) => rect(a, b, 9, 9, YELLOW));
+      y = rowTop + rowHeight + 10;
+    }
+    return { height: y, body };
+  }
+
+  function numberLineScale(d) {
+    const x = v => 16 + (v - d.start) / (d.end - d.start) * 288;
+    const count = Math.round((d.end - d.start) / d.step);
+    const hidden = new Set((d.markers ?? []).filter(m => m.hideValue).map(m => m.value));
+    let body = thin(10, 44, 312, 44);
+    for (let i = 0; i <= count; i++) {
+      const v = d.start + i * d.step, major = v === d.start || v === d.end || (d.majorStep && v % d.majorStep === 0);
+      body += thin(x(v), major ? 34 : 38, x(v), 52);
+      if (major && !hidden.has(v)) body += text(Math.min(WIDTH - 20, Math.max(16, x(v))), 68, v, 12);
+    }
+    for (const m of d.markers ?? []) body += text(x(m.value), 18, m.label ?? q(m.value), 15) + thin(x(m.value), 22, x(m.value), 34, 'stroke-width="3"');
+    return { height: 76, body };
+  }
+
+  // Columns of a written calculation; the answer row stays empty.
+  function written(top, bottom, op, { highlight, borrow } = {}) {
+    const width = Math.max(String(top).length, String(bottom).length) + 1;
+    const x = place => 200 - place * 34;
+    let body = '';
+    if (highlight) body += rect(x({ ones: 0, tens: 1, hundreds: 2 }[highlight]) - 15, 26, 30, 78, '#ffeaa0', 'stroke="none"');
+    [...String(top)].reverse().forEach((c, i) => { body += text(x(i), 54, c, 28); if (borrow) body += rect(x(i) - 9, 4, 18, 18); });
+    [...String(bottom)].reverse().forEach((c, i) => { body += text(x(i), 92, c, 28); });
+    body += text(x(width - 1), 92, op, 26) + line(x(width - 1) - 16, 104, 218, 104);
+    return { height: 144, body };
+  }
+  const verticalAddition = d => written(d.top, d.bottom, '＋');
+  const hissanLayout = d => written(d.top, d.bottom, d.op === '-' ? '−' : '＋', { highlight: d.highlightPlace, borrow: d.showBorrowGuide });
+
+  function tapeDiagram(d) {
+    const parts = d.parts, total = d.whole ?? d.total;
+    const given = sum(parts.filter(p => known(p.value)).map(p => p.value));
+    const rest = known(total?.value) ? total.value - given : given / Math.max(1, parts.length);
+    const missing = parts.filter(p => !known(p.value)).length || 1;
+    const sizes = parts.map(p => known(p.value) ? p.value : Math.max(rest / missing, 1));
+    const all = sum(sizes);
+    const widths = sizes.map(v => Math.max(46, v / all * 290));
+    const scale = 290 / sum(widths);
+    let x = 15, body = '';
+    parts.forEach((p, i) => {
+      const w = widths[i] * scale;
+      body += rect(x, 44, w, 34, [BLUE, YELLOW, GREEN, RED][i % 4]) + text(x + w / 2, 66, q(p.value), 15) + text(x + w / 2, 96, p.label, 12);
+      x += w;
+    });
+    if (total) body += brace(15, 305, 40, `${total.label} ${q(total.value)}`, true);
+    return { height: 104, body };
+  }
+
+  function dots(x, y, rows, cols, gap, fill = BLUE) {
+    let out = '';
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out += circle(x + c * gap, y + r * gap, gap * 0.34, fill);
+    return out;
+  }
+
+  function multiplyVisual(d) {
+    if (d.mode === 'timesTape') {
+      const count = d.unknown === 'multiple' ? d.baseValue * d.multiple : d.baseValue * d.multiple;
+      const cell = Math.min(24, 292 / count);
+      const tape = (y, n, fill) => Array.from({ length: n }, (_, i) => rect(14 + i * cell, y, cell, 24, fill)).join('');
+      // When only the factor is given, the longer tape is one bar with a question mark.
+      const long = d.unknown === 'target'
+        ? rect(14, 82, count * cell, 24, BLUE) + text(14 + count * cell / 2, 99, '？', 15) + Array.from({ length: d.multiple - 1 }, (_, i) => thin(14 + (i + 1) * d.baseValue * cell, 82, 14 + (i + 1) * d.baseValue * cell, 106)).join('')
+        : tape(82, count, BLUE);
+      return { height: 116, body: text(60, 16, `${d.baseLabel} ${d.baseValue}こ分`, 13) + tape(22, d.baseValue, RED)
+        + text(90, 74, d.unknown === 'multiple' ? `${d.targetLabel} ${count}こ分` : d.targetLabel, 13) + long };
+    }
+    if (d.mode === 'tableStep') {
+      const gap = Math.min(20, 150 / d.dan), column = 300 / d.maxFactor;
+      return { height: d.dan * gap + 40, body: Array.from({ length: d.maxFactor }, (_, i) => {
+        const x = 10 + i * column;
+        return (i + 1 === d.highlightFactor ? rect(x, 2, column - 4, d.dan * gap + 8, '#ffeaa0') : '')
+          + dots(x + column / 2 - 2, 6 + gap / 2, d.dan, 1, gap) + text(x + column / 2, d.dan * gap + 30, `${d.dan}×${i + 1}`, 12);
+      }).join('') };
+    }
+    const gap = Math.min(30, 290 / d.cols, 180 / d.rows);
+    const x = (WIDTH - d.cols * gap) / 2, y = 10;
+    let body = dots(x + gap / 2, y + gap / 2, d.rows, d.cols, gap);
+    if (d.grouping === 'rows' || d.grouping === 'both') for (let r = 0; r < d.rows; r++) body += rect(x - 2, y + r * gap + 2, d.cols * gap + 4, gap - 4);
+    if (d.grouping === 'cols') for (let c = 0; c < d.cols; c++) body += rect(x + c * gap + 2, y - 2, gap - 4, d.rows * gap + 4,
+      d.highlightLastCol && c === d.cols - 1 ? 'rgba(246,215,120,0.45)' : 'none');
+    return { height: d.rows * gap + 20, body };
+  }
+
+  function multiplicationGrid(d) {
+    if (d.mode === 'tableRow') {
+      const w = 260 / d.multipliers.length;
+      return { height: 80, body: text(26, 30, 'かける', 10) + text(26, 62, 'こたえ', 10) + d.multipliers.map((m, i) =>
+        rect(50 + i * w, 10, w, 30, '#cfe0f8') + text(50 + i * w + w / 2, 30, m, 13)
+        + rect(50 + i * w, 42, w, 30, PAPER) + text(50 + i * w + w / 2, 62, q(d.values[i]), 13)).join('') };
+    }
+    const gap = Math.min(24, 290 / d.cols, 220 / d.rows);
+    const x = (WIDTH - d.cols * gap) / 2;
+    let body = dots(x + gap / 2, 8 + gap / 2, d.rows, d.cols, gap);
+    let at = 0;
+    for (const part of (d.splitCols ?? []).slice(0, -1)) { at += part; body += line(x + at * gap, 4, x + at * gap, 12 + d.rows * gap); }
+    at = 0;
+    for (const part of (d.splitRows ?? []).slice(0, -1)) { at += part; body += line(x - 4, 8 + at * gap, x + d.cols * gap + 4, 8 + at * gap); }
+    // A single split column means ten and the rest.
+    if (d.splitCols?.length === 1 && d.splitCols[0] < d.cols) body += line(x + d.splitCols[0] * gap, 4, x + d.splitCols[0] * gap, 12 + d.rows * gap);
+    return { height: d.rows * gap + 18, body };
+  }
+
+  function rulerMeasure(d) {
+    const mm = d.maxCm * 10, x = v => 14 + v / mm * 292;
+    let body = text(x((d.startMm + d.endMm) / 2), 18, d.objectLabel ?? '', 13)
+      + rect(x(d.startMm), 24, x(d.endMm) - x(d.startMm), 18, YELLOW)
+      + rect(8, 48, 304, 44, PAPER) + thin(x(d.startMm), 42, x(d.startMm), 48) + thin(x(d.endMm), 42, x(d.endMm), 48);
+    const every = d.maxCm > 16 ? 5 : d.maxCm > 10 ? 1 : 1;
+    for (let i = 0; i <= mm; i++) {
+      body += thin(x(i), 48, x(i), i % 10 === 0 ? 70 : i % 5 === 0 ? 64 : 58, mm > 200 ? 'stroke-width="0.5"' : 'stroke-width="1"');
+      if (i % 10 === 0 && (i / 10) % every === 0) body += text(x(i), 85, i / 10, d.maxCm > 20 ? 8 : 11);
+    }
+    return { height: 98, body };
+  }
+
+  function lengthTapeDiagram(d) {
+    if (d.mode === 'join') {
+      const sizes = d.parts.map(p => p.mm ?? p.cm);
+      let x = 15, body = '';
+      d.parts.forEach((p, i) => { const w = sizes[i] / sum(sizes) * 290; body += rect(x, 40, w, 30, [BLUE, YELLOW][i % 2]) + text(x + w / 2, 90, p.label, 12); x += w; });
+      return { height: 100, body: body + brace(15, 305, 36, d.totalLabel, true) };
+    }
+    if (d.mode === 'cut') {
+      const cut = (d.removedMm ?? d.removedCm) / (d.totalMm ?? d.totalCm) * 290;
+      return { height: 120, body: brace(15, 305, 36, d.totalLabel, true) + rect(15, 44, 290 - cut, 30, BLUE)
+        + rect(305 - cut, 44, cut, 30, PAPER, 'stroke-dasharray="5 4"')
+        + text(15 + (290 - cut) / 2, 92, d.remainingLabel, 13) + text(Math.min(250, 305 - cut / 2), 112, d.removedLabel, 13) };
+    }
+    const most = Math.max(...d.bars.map(b => b.cm ?? b.mm));
+    const widths = d.bars.map(b => (b.cm ?? b.mm) / most * 280);
+    const low = Math.min(...widths), high = Math.max(...widths);
+    return { height: 130, body: d.bars.map((b, i) => text(60, 14 + i * 46, b.label, 12) + rect(15, 20 + i * 46, widths[i], 22, [RED, BLUE][i % 2])).join('')
+      + thin(15 + low, 16, 15 + low, 100, 'stroke-dasharray="4 4"') + brace(15 + low, 15 + high, 100, d.diffLabel, false) };
+  }
+
+  function dayTimeline(d) {
+    if (d.mode === 'fullDay24h') return { height: 100, body: rect(10, 30, 150, 34, '#cfe0f8') + rect(160, 30, 150, 34, '#fbd9a8')
+      + text(85, 52, d.morningLabel, 11) + text(235, 52, d.afternoonLabel, 11) + line(160, 22, 160, 72) + text(160, 90, d.noonLabel, 11)
+      + text(16, 22, '0じ', 11) + text(300, 22, '12じ', 11) };
+    const axis = thin(14, 46, 306, 46) + line(160, 34, 160, 58) + text(160, 76, d.noonLabel, 11) + circle(60, 46, 7, BLUE) + text(60, 24, d.startLabel, 12);
+    if (d.mode === 'aroundNoon') {
+      const forward = d.direction !== 'backward';
+      return { height: 90, body: axis + `<path d="M60 40Q160 0 260 40" fill="none" stroke="${INK}" stroke-width="2"/>`
+        + poly(forward ? '260,40 248,36 255,28' : '60,40 72,36 65,28', INK) + text(160, 14, `${d.stepHours}じかん ${forward ? 'あと' : 'まえ'}`, 12) + text(260, 24, '？', 16) };
+    }
+    return { height: 90, body: axis + circle(260, 46, 7, RED) + text(260, 24, d.endLabel, 12) };
+  }
+
+  // A one-litre measure is a square cup; a decilitre is a small one.
+  function measures(c, x, y, unit) {
+    let body = '', n = 0;
+    const litres = c.fullLiters ?? (unit === 'L' ? c.value ?? 0 : 0);
+    const small = c.partialDeciliters ?? (unit === 'dL' ? c.value ?? 0 : 0);
+    for (let i = 0; i < litres; i++, n++) body += rect(x + (i % 5) * 30, y + Math.floor(i / 5) * 34, 26, 30, '#9fd0f5') + text(x + (i % 5) * 30 + 13, y + Math.floor(i / 5) * 34 + 20, '1L', 10);
+    const top = y + Math.ceil(litres / 5) * 34;
+    for (let i = 0; i < small; i++) body += rect(x + (i % 10) * 24, top, 20, 22, '#cfe8fb') + text(x + (i % 10) * 24 + 10, top + 15, '1dL', 7);
+    return { body, height: Math.ceil(litres / 5) * 34 + (small ? 28 : 0) };
+  }
+  function graduated(c, cx, max, step, unit, value) {
+    const top = 24, h = 150, y = v => top + h - v / max * h;
+    let body = rect(cx - 28, y(value), 56, top + h - y(value), '#9fd0f5') + rect(cx - 28, top, 56, h);
+    const count = Math.round(max / step);
+    // A full measure asks for the conversion itself, so its ticks carry no numbers.
+    const full = value === max;
+    for (let i = 1; i <= count; i++) body += thin(cx - 28, y(i * step), cx - (i * 2 === count ? 2 : 14), y(i * step))
+      + (!full && (count <= 10 || i % 5 === 0) ? text(cx - 42, y(i * step) + 4, i * step, 9) : '');
+    return body + text(cx, top + h + 16, c.label, 12) + text(cx + 42, top + 10, unit, 11);
+  }
+
+  function capacityMeasure(d) {
+    const list = d.containers, unit = d.unit;
+    const scaled = list.find(c => c.maxScale);
+    if (scaled) {
+      const max = scaled.maxScale, step = list.find(c => c.tickStep)?.tickStep ?? max / 10;
+      const body = list.map((c, i) => graduated(c, list.length === 1 ? 160 : 100 + i * 140, c.maxScale ?? max, step, unit,
+        c.value ?? 0) + (c.used ? text(list.length === 1 ? 250 : 0, 60, `${c.used}${unit} つかう`, 13) : '')).join('');
+      return { height: 196, body };
+    }
+    if (d.mode === 'estimateReference') return { height: 110, body: rect(60, 40, 40, 44, '#9fd0f5') + text(80, 102, list[0].label, 12) + text(80, 66, '1L', 11)
+      + rect(180, 8, 66, 76, '#e7eef8') + text(213, 56, '？', 22) + text(213, 102, list[1].label, 12) };
+    let y = 4, body = '';
+    list.forEach((c, i) => {
+      if (i && d.mode === 'addSubtractCapacity') { body += text(20, y + 8, d.operation === 'subtract' ? '−' : '＋', 22); }
+      body += text(WIDTH / 2, y + 14, c.label, 13);
+      const drawn = measures(c, 40, y + 20, unit === 'dL' ? 'dL' : 'L');
+      body += drawn.body; y += drawn.height + 30;
+    });
+    const used = list[0];
+    if (used.usedLiters !== undefined || (d.operation === 'subtract' && used.used !== undefined)) {
+      body += text(WIDTH / 2, y + 12, `つかう ${used.usedLiters !== undefined ? used.usedLiters + 'L ' : ''}${used.usedDeciliters ? used.usedDeciliters + 'dL' : used.used ? used.used + unit : ''}`, 13); y += 22;
+    }
+    return { height: y, body };
+  }
+
+  function planeShapeGrid(d) {
+    const figures = d.figures;
+    const points = f => [...(f.segments ?? []).flat(), ...(f.curves ?? []).flatMap(c => [c.from, c.to, c.control]),
+      ...(f.tiles ?? []).flatMap(t => t.points), ...(f.candidatePoints ?? []).map(p => p.coord), ...(f.circles ?? []).flatMap(c => [[c.center[0] - c.r, c.center[1] - c.r], [c.center[0] + c.r, c.center[1] + c.r]])];
+    const perRow = figures.length === 1 ? 1 : 2;
+    const cellW = 312 / perRow;
+    let body = '', height = 0, rowTop = 4, rowHeight = 0;
+    figures.forEach((f, i) => {
+      const all = points(f);
+      const gridded = d.grid?.showGrid;
+      const minX = gridded ? 0 : Math.min(...all.map(p => p[0])), maxX = gridded ? d.grid.cols : Math.max(...all.map(p => p[0]));
+      const minY = gridded ? 0 : Math.min(...all.map(p => p[1])), maxY = gridded ? d.grid.rows : Math.max(...all.map(p => p[1]));
+      const u = Math.min((cellW - 56) / Math.max(1, maxX - minX), 130 / Math.max(1, maxY - minY), 44);
+      const h = (maxY - minY) * u + 56;
+      if (i % perRow === 0 && i) { rowTop += rowHeight; rowHeight = 0; }
+      rowHeight = Math.max(rowHeight, h);
+      const left = 4 + (i % perRow) * cellW + (cellW - (maxX - minX) * u) / 2;
+      // y grows upwards, as on squared paper.
+      const X = v => left + (v - minX) * u, Y = v => rowTop + 28 + (maxY - v) * u;
+      const P = p => `${X(p[0])},${Y(p[1])}`;
+      if (gridded) {
+        for (let c = 0; c <= d.grid.cols; c++) body += thin(X(c), Y(0), X(c), Y(d.grid.rows), 'opacity="0.25"');
+        for (let r = 0; r <= d.grid.rows; r++) body += thin(X(0), Y(r), X(d.grid.cols), Y(r), 'opacity="0.25"');
+      }
+      for (const t of f.tiles ?? []) body += poly(t.points.map(P).join(' '), FILL[t.color] ?? BLUE);
+      for (const c of f.circles ?? []) body += circle(X(c.center[0]), Y(c.center[1]), (c.r ?? c.radius ?? 0.5) * u, FILL[c.color] ?? BLUE);
+      for (const [a, b] of f.segments ?? []) body += line(X(a[0]), Y(a[1]), X(b[0]), Y(b[1]));
+      for (const c of f.curves ?? []) body += `<path d="M${P(c.from)}Q${P(c.control)} ${P(c.to)}" fill="none" stroke="${INK}" stroke-width="3"/>`;
+      if (f.showVertices) for (const p of (f.segments ?? []).map(s => s[0])) body += circle(X(p[0]), Y(p[1]), 4, INK);
+      for (const p of f.rightAngleMarkers ?? []) {
+        const near = (f.segments ?? []).flatMap(([a, b]) => a[0] === p[0] && a[1] === p[1] ? [b] : b[0] === p[0] && b[1] === p[1] ? [a] : []);
+        if (near.length < 2) continue;
+        const [a, b] = near.map(n => { const len = Math.hypot(n[0] - p[0], n[1] - p[1]); return [(n[0] - p[0]) / len * 11, -(n[1] - p[1]) / len * 11]; });
+        body += `<path d="M${X(p[0]) + a[0]} ${Y(p[1]) + a[1]}l${b[0]} ${b[1]}l${-a[0]} ${-a[1]}" fill="none" stroke="#c0392b" stroke-width="2"/>`;
+      }
+      if (f.highlight?.coords) {
+        const [a, b] = f.highlight.coords;
+        body += `<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="${f.highlight.type === 'cutLine' ? INK : '#d9381e'}" stroke-width="${f.highlight.type === 'cutLine' ? 2 : 6}" ${f.highlight.type === 'cutLine' ? 'stroke-dasharray="6 5"' : 'stroke-linecap="round"'}/>`;
+      }
+      if (f.highlight?.coord) body += circle(X(f.highlight.coord[0]), Y(f.highlight.coord[1]), 8, '#d9381e');
+      if (f.setSquare) {
+        const s = f.setSquare;
+        body += `<polygon points="${P(s.vertex)} ${P(s.leg1)} ${P(s.leg2)}" fill="rgba(246,215,120,0.55)" stroke="#8a6d1d" stroke-width="2"/>`;
+      }
+      const centreX = (minX + maxX) / 2, centreY = (minY + maxY) / 2;
+      for (const p of f.candidatePoints ?? []) body += circle(X(p.coord[0]), Y(p.coord[1]), 5, '#d9381e')
+        + text(X(p.coord[0]) + (p.coord[0] < centreX ? -11 : 11), Y(p.coord[1]) + (p.coord[1] < centreY ? 16 : -7), p.label, 14);
+      for (const s of f.sideLabels ?? []) {
+        const mx = (s.from[0] + s.to[0]) / 2, my = (s.from[1] + s.to[1]) / 2;
+        const flat = s.from[1] === s.to[1];
+        body += text(X(mx) + (flat ? 0 : mx < centreX ? -20 : 20), Y(my) + (flat ? (my < centreY ? 18 : -8) : 4), s.text, 13);
+      }
+      if (f.id) body += text(4 + (i % perRow) * cellW + (f.id.length > 1 ? 34 : 14), rowTop + 16, f.id, 14);
+    });
+    height = rowTop + rowHeight + 4;
+    return { height, body };
+  }
+
+  function boxSolidNet(d) {
+    const unit = d.dims?.unit ?? 'cm';
+    if (d.mode === 'unfoldedNet') {
+      const size = Math.min(46, 280 / Math.max(...d.netCells.map(c => c.col + c.w)));
+      const x0 = (WIDTH - Math.max(...d.netCells.map(c => c.col + c.w)) * size) / 2;
+      return { height: Math.max(...d.netCells.map(c => c.row + c.h)) * size + 12, body: d.netCells.map(c =>
+        rect(x0 + c.col * size, 6 + c.row * size, c.w * size, c.h * size, FILL[c.color] ?? PAPER)
+        + text(x0 + (c.col + c.w / 2) * size, 6 + (c.row + c.h / 2) * size + 5, c.id, 15)).join('') };
+    }
+    if (d.mode === 'faceCards') {
+      const u = 14;
+      return { height: Math.ceil(d.cards.length / 3) * 86 + 4, body: d.cards.map((c, i) => {
+        const x = 12 + (i % 3) * 104, y = 6 + Math.floor(i / 3) * 86;
+        return rect(x, y, c.w * u, c.h * u, '#cfe0f8') + text(x + c.w * u / 2, y + c.h * u + 16, c.label, 11);
+      }).join('') };
+    }
+    const { width: w, depth, height: h } = d.dims;
+    const u = Math.min(30, 200 / (w + depth * 0.5), 130 / (h + depth * 0.4));
+    const x = 50, y = 26 + depth * 0.4 * u, dx = depth * 0.5 * u, dy = -depth * 0.4 * u;
+    const F = [[x, y], [x + w * u, y], [x + w * u, y + h * u], [x, y + h * u]];
+    const B = F.map(([a, b]) => [a + dx, b + dy]);
+    const P = list => list.map(p => p.join(',')).join(' ');
+    const frame = d.mode === 'frameBuild';
+    const faces = { front: F, top: [F[0], B[0], B[1], F[1]], side: [F[1], B[1], B[2], F[2]], right: [F[1], B[1], B[2], F[2]] };
+    let body = frame ? '' : poly(P(faces.top), '#dbe8fb') + poly(P(faces.side), '#9dbbe6') + poly(P(F), BLUE);
+    if (!frame && d.highlight?.type === 'face' && faces[d.highlight.target]) body += poly(P(faces[d.highlight.target]), FILL[d.highlight.color] ?? RED);
+    if (frame || d.showHiddenEdges) {
+      const hidden = [[B[3], B[0]], [B[3], B[2]], [B[3], F[3]]];
+      for (const [a, b] of hidden) body += thin(a[0], a[1], b[0], b[1], frame ? 'stroke-width="3"' : 'stroke-dasharray="4 4"');
+    }
+    if (frame) {
+      for (let i = 0; i < 4; i++) body += line(...F[i], ...F[(i + 1) % 4]) + line(...F[i], ...B[i]);
+      body += line(...B[0], ...B[1]) + line(...B[1], ...B[2]);
+      if (d.highlight?.type === 'vertices') for (const p of [...F, ...B]) body += circle(p[0], p[1], 6, '#d9381e');
+    }
+    if (d.highlight?.type === 'vertex') body += circle(F[1][0], F[1][1], 7, '#d9381e');
+    if (d.highlight?.type === 'edgeLength') {
+      const long = (a, b, size) => size === d.highlight.length ? `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1f6fd0" stroke-width="6" stroke-linecap="round"/>` : '';
+      for (const [a, b] of [[F[0], F[1]], [F[3], F[2]], [B[0], B[1]], [B[3], B[2]]]) body += long(a, b, w);
+      for (const [a, b] of [[F[0], F[3]], [F[1], F[2]], [B[0], B[3]], [B[1], B[2]]]) body += long(a, b, h);
+      for (let i = 0; i < 4; i++) body += long(F[i], B[i], depth);
+    }
+    body += text(x + w * u / 2, y + h * u + 18, `${w}${unit}`, 12) + text(x - 20, y + h * u / 2 + 4, `${h}${unit}`, 12)
+      + text(F[2][0] + dx / 2 + 22, F[2][1] + dy / 2 + 8, `${depth}${unit}`, 12);
+    return { height: y + h * u + 28, body };
+  }
+
+  function fractionVisual(d) {
+    const rows = d.items.length;
+    const longest = Math.max(...d.items.map(i => i.totalLength ?? 1));
+    let body = '';
+    d.items.forEach((item, i) => {
+      const height = d.shape === 'tape' ? 26 : d.foldSteps ? 90 : 34;
+      const y = 8 + i * (height + 30);
+      const width = 250 * ((item.totalLength ?? longest) / longest);
+      const ratios = item.partRatios ?? Array(item.parts).fill(1);
+      let x = 46;
+      ratios.forEach((r, k) => {
+        const w = r / sum(ratios) * width;
+        body += rect(x, y, w, height, item.shadedIndices?.includes(k) ? FILL[item.color] ?? YELLOW : PAPER);
+        x += w;
+      });
+      if (item.id) body += text(22, y + height / 2 + 5, item.id, 14);
+      if (item.label) body += text(22, y + height / 2 + 5, item.label, 12);
+      const first = ratios[0] / sum(ratios) * width;
+      if (item.shadedLabel) body += text(46 + first / 2, y + height + 16, item.shadedLabel, 13);
+      if (item.lengthLabel) body += text(46 + width - 20, y + height + 16, item.lengthLabel, 12);
+    });
+    const height = d.shape === 'tape' ? 26 : d.foldSteps ? 90 : 34;
+    return { height: rows * (height + 30) + 4, body };
+  }
+
+  function table(categories, x, y, width, unit, total) {
+    const all = total === undefined ? categories : [...categories, { label: 'ごうけい', count: total }];
+    const w = width / all.length;
+    return all.map((c, i) => rect(x + i * w, y, w, 30, '#cfe0f8') + text(x + i * w + w / 2, y + 19, c.label, Math.min(11, Math.floor(w / c.label.length)))
+      + rect(x + i * w, y + 30, w, 30, PAPER) + text(x + i * w + w / 2, y + 50, c.count, 14)).join('') + text(x + width - 30, y + 76, `（${unit}）`, 11);
+  }
+  // Circles stacked from a common base line, with a guide line every few.
+  function stacks(categories, x, width, guide, baseOffsets = true) {
+    const most = Math.max(...categories.map(c => (c.drawnCount ?? c.count) + (c.startOffset ?? 0)), guide ?? 0);
+    const gap = Math.min(13, 150 / most), column = width / categories.length, base = 8 + most * gap;
+    let body = categories.map((c, i) => {
+      const cx = x + i * column + column / 2, lift = baseOffsets ? (c.startOffset ?? 0) : 0;
+      const size = gap * (c.dotScale ?? 1);
+      return Array.from({ length: c.drawnCount ?? c.count }, (_, n) => circle(cx, base - size / 2 - n * size - lift * gap, size * 0.4, BLUE)).join('')
+        + text(cx, base + 14, c.label, Math.min(11, Math.floor(column / c.label.length)));
+    }).join('') + thin(x, base, x + width, base);
+    if (guide) for (let g = guide; g <= most; g += guide) body += thin(x, base - g * gap, x + width, base - g * gap, 'stroke-dasharray="3 3"') + text(x - 8, base - g * gap + 4, g, 9);
+    return { body, height: base + 20 };
+  }
+
+  // The same graph lying down: one row per kind, circles from a common left line.
+  function rows(categories, guide) {
+    const most = Math.max(...categories.map(c => c.count), guide ?? 0);
+    const gap = Math.min(16, 220 / most), left = 84, row = 24;
+    const end = categories.length * row + 4;
+    let body = categories.map((c, i) => text(42, i * row + 18, c.label, 11)
+      + Array.from({ length: c.count }, (_, n) => circle(left + gap / 2 + n * gap, i * row + 14, gap * 0.4, BLUE)).join('')).join('')
+      + thin(left, 0, left, end);
+    if (guide) for (let g = guide; g <= most; g += guide) body += thin(left + g * gap, 0, left + g * gap, end, 'stroke-dasharray="3 3"') + text(left + g * gap, end + 14, g, 10);
+    return { body, height: end + 20 };
+  }
+
+  function dataTableGraph(d) {
+    const total = categories => d.totalHidden ? '？' : sum(categories.map(c => c.count));
+    if (d.mode === 'table') return { height: 110, body: text(160, 18, d.title, 14) + table(d.categories, 6, 26, 308, d.unit, d.showTotal ? total(d.categories) : undefined) };
+    if (d.mode === 'codeGuide') return { height: 40 + (d.examples.length + 1) * 30, body: text(160, 18, d.title, 14)
+      + [...d.examples, d.target].map((e, i) => rect(30, 28 + i * 30, 260, 28, i === d.examples.length ? '#ffeaa0' : PAPER)
+        + text(160, 47 + i * 30, `${e.group}の ${e.item} → ${e.code}`, 13)).join('') };
+    if (d.mode === 'twoViewTables') {
+      let body = '';
+      d.views.forEach((v, i) => { const y = i * 108; body += text(160, y + 18, `${v.id} ${v.title}`, 13) + table(v.categories, 6, y + 26, 308, d.unit, v.showTotal ? total(v.categories) : undefined); });
+      return { height: d.views.length * 108 + 4, body };
+    }
+    if (d.mode === 'twoViewGraphs') {
+      let body = '', y = 0;
+      for (const v of d.views) { const s = stacks(v.categories, 24, 286, d.guideStep); body += text(160, y + 16, `${v.id} ${v.title}`, 13) + `<g transform="translate(0 ${y + 20})">${s.body}</g>`; y += s.height + 28; }
+      return { height: y, body };
+    }
+    if (d.mode === 'compareDotLayouts') {
+      let body = '';
+      d.layouts.forEach((l, i) => {
+        const s = stacks(l.categories, 8, 140, 0);
+        body += `<g transform="translate(${(i % 2) * 160} ${Math.floor(i / 2) * 150 + 18}) scale(1 0.75)">${s.body}</g>` + text((i % 2) * 160 + 14, Math.floor(i / 2) * 150 + 16, l.id, 14);
+      });
+      return { height: Math.ceil(d.layouts.length / 2) * 150 + 8, body };
+    }
+    const graph = d.orientation === 'horizontal' ? rows(d.categories, d.guideStep) : stacks(d.categories, 24, 286, d.guideStep);
+    if (d.mode === 'tableAndDotGraph') return { height: 108 + graph.height, body: text(160, 16, d.title, 14) + table(d.categories, 6, 22, 308, d.unit) + `<g transform="translate(0 104)">${graph.body}</g>` };
+    return { height: graph.height + 24, body: text(160, 16, d.title, 14) + `<g transform="translate(0 20)">${graph.body}</g>` };
+  }
+
+  return { placeValueBlocks, numberLineScale, verticalAddition, hissanLayout, tapeDiagram, multiplyVisual, multiplicationGrid,
+    rulerMeasure, lengthTapeDiagram, dayTimeline, capacityMeasure, planeShapeGrid, boxSolidNet, fractionVisual, dataTableGraph };
+}

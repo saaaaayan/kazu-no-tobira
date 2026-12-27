@@ -1,4 +1,5 @@
 import {ruby} from './Ruby';
+import {rubyReading} from '../domain/ruby';
 import {useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {islandCurriculum,stageCategoryName} from '../domain/islandCurriculumView';
@@ -30,7 +31,7 @@ function StageCurriculumRow({grade,stage,onStart,availability,preview}:Props&{st
   const categoryName=previewInfo?.unit??stageCategoryName(grade,stage);
   return <Pressable testID={'curriculum-stage-'+stage.id} accessibilityRole="button"
       accessibilityState={{disabled:!state.enabled}}
-      accessibilityLabel={label(prefix+' '+stageNumber(stage)+'、単元 '+categoryName+'、'+stageName+'、'+state.label)}
+      accessibilityLabel={rubyReading(label(prefix+' '+stageNumber(stage)+'、単元 '+categoryName+'、'+stageName+'、'+state.label))}
       onPress={()=>onStart(stage)} disabled={!state.enabled}
       style={({pressed})=>[styles.stageRow,!state.enabled&&styles.stageDisabled,pressed&&styles.pressed]}>
     <View style={styles.stageCopy}>

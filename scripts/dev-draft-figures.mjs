@@ -1,6 +1,7 @@
 // DEV only (C37): simple SVG drawings for K40's figures that the app has no component for.
 // A drawing shows only what the question states; it never writes the answer.
 import { toCells } from '../src/domain/matchstick.ts';
+import { gradeTwoFigures } from './dev-draft-figures-e2.mjs';
 
 const INK = '#29345d', BLUE = '#8fb8ee', YELLOW = '#f6d778', RED = '#ee9c8f', GREEN = '#a9d99a', PAPER = '#fffdf5';
 const EMOJI = { apple: '🍎', flower: '🌼', star: '⭐', cat: '🐱', dog: '🐶', bear: '🐻', car: '🚗', train: '🚃', balloon: '🎈', orange: '🍊', strawberry: '🍓', bird: '🐦', frog: '🐸' };
@@ -450,12 +451,15 @@ function pictureGraphLayout(d) {
   return { height: y + 4, body };
 }
 
+const gradeTwoMakers = gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BLUE, YELLOW, RED, GREEN, PAPER, WIDTH });
+
 const makers = {
   hundredChart, indirectComparePair, lengthCompare, capacityCompare, areaGridCompare, pictureGraphLayout,
   solidShapeShowcase: showcase, shapeBoard, positionGrid, numberLineStep5: numberLine, ordinalLine,
   ordinalAdditionLine: ordinalAddition, ringTossScore: ringToss, increaseUnknownGain: increase,
   compareBundlesAndOnes: bundles, threeStepStory: story,
   magicTriangle, coinTray, clockShowcase, townMapGrid: townMap, unitMeasureBar: unitBars,
+  ...gradeTwoMakers,
 };
 
 const PIECES = [BLUE, RED, GREEN, '#c9b3ee'];
