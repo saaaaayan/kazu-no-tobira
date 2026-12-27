@@ -563,6 +563,7 @@ const asFigure = ({ height, body }, label) => ({ kind: 'devFigure', width: WIDTH
 export function solutionFor(question) {
   const d = question.diagram;
   if (d?.kind === 'matchstick') return asFigure(stickSolution(d.equation, question.answers?.[0] ?? question.answer), 'かいせつの え');
+  if (d?.proposedKind === 'numberLineStep5') return asFigure(numberLine({ ...d, hidden: undefined }), 'かいせつの え');
   if (d?.proposedKind === 'magicTriangle') return asFigure(magicSolution(), 'かいせつの え');
   if (d?.options && d.tileSize) return asFigure(tileSolution(d), 'かいせつの え');
   return undefined;
@@ -574,6 +575,10 @@ export function drawProposed(diagram) {
   if (!make) return undefined;
   const { height, body } = make(diagram);
   const fill = diagram.proposedKind === 'magicTriangle' ? { slots: TRIANGLE, numbers: [1, 2, 3, 4, 5, 6] } : {};
-  return { kind: 'devFigure', ...fill, width: WIDTH, height, label: 'もんだいの え',
+  // The pictured story is read aloud with its counts; other figures keep a short name.
+  const label = diagram.proposedKind === 'threeStepStory'
+    ? `はじめ ${diagram.initial}。${[diagram.step1, diagram.step2].map(v => v < 0 ? `${-v} いなくなる` : `${v} くる`).join('。')}`
+    : 'もんだいの え';
+  return { kind: 'devFigure', ...fill, width: WIDTH, height, label,
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}">${rect(1, 1, WIDTH - 2, height - 2, '#eef3ff')}${body}</svg>` };
 }

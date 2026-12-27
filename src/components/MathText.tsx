@@ -47,7 +47,8 @@ export function MathText({ value, style, prefix = '', format = true }: {
   const line=plainLine(parts);
   // Only prose and plain arithmetic: one ordinary text wraps like a sentence and
   // keeps the caller's font and alignment.
-  if (line!==undefined) return <Text style={style}>{prefix}{line}</Text>;
+  // An equation such as 9 − 3 ＝ 6 does not break in the middle.
+  if (line!==undefined) return <Text style={style}>{prefix}{line.replace(/ ([−＋×÷＝]) /g,'\u00a0$1\u00a0')}</Text>;
   const centered=textStyle.textAlign==='center';
   const squareSide=Math.max(19,Math.round(fontSize));
   const squareBorder=Math.max(2,Math.round(fontSize/10));

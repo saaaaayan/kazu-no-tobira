@@ -28,10 +28,14 @@ function CountingBoard({ diagram, phase }: {
   const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : availableWidth;
   const boxedPlaces=diagram.rows.length>2 && diagram.rows.some(row=>row.tokens.includes('empty'));
   const stackedRows=!sideBySide && !verticalPosition && !positionRow && diagram.rows.length>1 && diagram.rows.every(row=>!row.label);
+  // Large groups wrap in tens (fives on a phone) so none is left alone on a line.
+  const perRow=!diagram.guide && !sideBySide && !positionRow && !verticalPosition && maxColumns>10
+    ? (availableWidth>=600?10:5) : undefined;
   const sizes=fitCountingBoardSizes(groupWidth,Boolean(diagram.guide)||verticalPosition,
-    sideBySide?2:maxColumns);
-  const interactive=!positionRow && !verticalPosition &&
-    (phase==='question' || (diagram.guide && phase==='hint'));
+    sideBySide?2:perRow??maxColumns);
+  const looseGap=diagram.spacing==='wide'?20:8;
+  // Counting by touch stays available while a hint is open.
+  const interactive=!positionRow && !verticalPosition && phase!=='solution';
   const numbered=diagram.guide && phase==='solution';
   const [taps,setTaps] = useState<{ forDiagram:BankDiagram; ids:Set<string> }>();
   const selected = taps?.forDiagram===diagram ? taps.ids : new Set<string>();
@@ -81,9 +85,10 @@ function CountingBoard({ diagram, phase }: {
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox]}>
       {label && <Text style={{ color:'#293f61', fontSize:18, fontWeight:'700' }}>{label}</Text>}
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
-        width:'100%', minWidth:0,
+        width:'100%', minWidth:0, alignSelf:'center',
+        maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : '100%',
         justifyContent:verticalPosition?'center':comparison?.after==='left-packed'||stackedRows?'flex-start':diagram.guide?'center':'flex-start',
-        gap:comparison?.after==='wide-gaps'?Math.max(10,sizes.gap+7):comparison?.after==='small'?2:diagram.guide ? sizes.gap : diagram.spacing==='wide'?20:8 }}>
+        gap:comparison?.after==='wide-gaps'?Math.max(10,sizes.gap+7):comparison?.after==='small'?2:diagram.guide ? sizes.gap : looseGap }}>
         {tokens.map((token,column) => {
           const id = row+':'+column;
           // 'empty' means an empty plate, not a mathematical circle or a
@@ -148,9 +153,9 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       <Text style={styles.gradeOneVisualTitle}>かずの ならび</Text>
       <View style={styles.gradeOneNumberLine}>
         {values.map(value=><View key={value} style={styles.gradeOneNumberCell}
-          accessible accessibilityLabel={value===diagram.hidden?'はてなの ばしょ':value+'の ところ'}>
+          accessible accessibilityLabel={value===diagram.hidden&&phase!=='solution'?'はてなの ばしょ':value+'の ところ'}>
           <Text style={[styles.gradeOneNumberText,value===diagram.hidden&&styles.gradeOneUnknown]}>
-            {value===diagram.hidden?'？':value}
+            {value===diagram.hidden&&phase!=='solution'?'？':value}
           </Text>
         </View>)}
       </View>
@@ -297,7 +302,7 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
   if (diagram.kind === 'takeAway') {
     return solved ? (
       <View style={styles.group}>
-        <Text style={styles.groupLabel}>あおは のこり、きいろは とりだした ぶん</Text>
+        <Text style={styles.groupLabel}>{diagram.used ? 'あおは のこり、きいろは ひいた ぶん' : 'ひくのは 0こ。ぜんぶ のこるよ'}</Text>
         <TenFrame first={diagram.total - diagram.used} second={diagram.used}/>
       </View>
     ) : <TenFrame first={diagram.total} second={0}/>;
@@ -334,9 +339,17 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
 function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>}) {
   const most=Math.max(1,...diagram.rows.map(row=>row.count));
   const labelWidth=Math.max(...diagram.rows.map(row=>row.label.length))*19+4;
-  // Icon size from the row with the most pictures: 110 covers margins and gaps.
-  const size=Math.min(30,Math.floor((Math.min(useWindowDimensions().width,600)-110-labelWidth)/most/1.25));
-  return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}>
+  const viewport=useWindowDimensions().width;
+  const [measured,setMeasured]=useState<number>();
+  // Icon size from the row with the most pictures, fitted to the card itself:
+  // 28 is the card padding, 12 the gap after the label, 3 the gap between icons.
+  const card=measured??Math.min(viewport,600)-110;
+  const size=Math.max(8,Math.min(30,Math.floor((card-28-12-labelWidth-(most-1)*3)/most/1.35)));
+  return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}
+    onLayout={event=>{
+      const width=Math.round(event.nativeEvent.layout.width);
+      if(width>0 && width!==measured) setMeasured(width);
+    }}>
     <Text style={styles.gradeOneVisualTitle}>えの かずを くらべよう</Text>
     {diagram.rows.map(row=><View key={row.label} style={styles.gradeOneGraphRow}
       accessible accessibilityLabel={row.label+'の え'}>

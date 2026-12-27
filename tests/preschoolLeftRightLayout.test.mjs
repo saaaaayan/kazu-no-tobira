@@ -57,7 +57,7 @@ test('counting diagram rendering preserves left-right order and never stacks com
   assert.match(support,/style=\{sideBySide \? styles.sideBySideCountingGroups :\s*verticalPosition \? styles.verticalPositionCountingGroups : \[styles.stackedCountingGroups,/u);
   assert.match(support,/sideBySideCountingGroups:\{flexDirection:'row',alignItems:'stretch',gap:8\}/u);
   assert.match(support,/sideBySideCountingGroup:\{flex:1,minWidth:0/g);
-  assert.match(support,/sideBySide\?2:maxColumns/u);
+  assert.match(support,/sideBySide\?2:perRow\?\?maxColumns/u);
   assert.match(support,/const interactive=!positionRow && !verticalPosition/u);
   assert.match(support,/flexWrap:\(diagram.guide\|\|positionRow\|\|verticalPosition\)\?'nowrap':'wrap'/u);
 });
