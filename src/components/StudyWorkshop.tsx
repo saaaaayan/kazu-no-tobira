@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { createTapGuard } from '../domain/tapGuard';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { canAccessFeature, type Entitlement } from '../domain/accessPlan';
 import type { SkillId } from '../domain/curriculum';
@@ -14,6 +15,7 @@ export function StudyWorkshop({ access, progress, busy, error, onAnswer, onBack,
 }) {
   const [session,setSession] = useState<Session>();
   const [answer,setAnswer] = useState('');
+  const [tapGuard] = useState(createTapGuard);
   const evidence = skillEvidence(progress);
   const enabled = canAccessFeature(access,'weakPointAnalysis');
   const item = session?.questions[session.results.length];
@@ -27,11 +29,12 @@ export function StudyWorkshop({ access, progress, busy, error, onAnswer, onBack,
     setSession({purpose,questions,results:[]});
   }
   async function submit() {
-    if (!session || !item || busy || session.checked!==undefined) return;
+    if (tapGuard.blocks() || !session || !item || busy || session.checked!==undefined) return;
     const value = answer.trim().normalize('NFKC').replaceAll('−','-');
     if (!/^[+-]?\d+$/.test(value)) return;
     const submitted = Number(value);
     if (!await onAnswer(item,submitted)) return;
+    tapGuard.mark();
     setSession({...session,checked:submitted});
   }
   return <View style={styles.layout}>
@@ -55,7 +58,7 @@ export function StudyWorkshop({ access, progress, busy, error, onAnswer, onBack,
                 <Text style={styles.body}>{session.checked===item.answer?'正解！':'正しい答えは '+item.answer+' です。'}</Text>
                 <MathText value={item.explanation} style={styles.body}/>
                 <Button label={session.results.length+1===session.questions.length?'練習の結果をみる':'次の練習問題へ'}
-                  onPress={()=>{setAnswer('');setSession({...session,checked:undefined,results:[...session.results,session.checked!]});}}/>
+                  onPress={()=>{if(tapGuard.blocks())return;tapGuard.mark();setAnswer('');setSession({...session,checked:undefined,results:[...session.results,session.checked!]});}}/>
               </>}
           </>}
         </> : <>

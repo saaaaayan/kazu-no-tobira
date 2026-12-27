@@ -26,9 +26,12 @@ function TitleButtonFrame({gold=false,small=false}:{gold?:boolean;small?:boolean
     const x=inset,y=inset,r=w-inset,b=h-inset,c=small?6:10,k=c/2;
     return `M${x+c} ${y}H${r-c}V${y+k}H${r-k}V${y+c}H${r}V${b-c}H${r-k}V${b-k}H${r-c}V${b}H${x+c}V${b-k}H${x+k}V${b-c}H${x}V${y+c}H${x+k}V${y+k}H${x+c}Z`;
   };
-  return <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}
+  // The SVG needs a measured size. Until (or unless) the layout event arrives the
+  // plain colours keep the button and its label visible.
+  const drawn=w>30&&h>25;
+  return <View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,!drawn&&(gold?styles.frameFallbackGold:styles.frameFallback)]}
     onLayout={event=>{const {width,height}=event.nativeEvent.layout;setSize(previous=>previous.width===width&&previous.height===height?previous:{width,height});}}>
-    {w>30&&h>25&&<Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+    {drawn&&<Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
       <Defs><LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
         <Stop offset="0" stopColor={gold?'#ffecae':'#193a60'}/>
         <Stop offset=".45" stopColor={gold?'#f6d778':'#142c4c'}/>
@@ -357,6 +360,8 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
 }
 
 const styles = StyleSheet.create({
+  frameFallback:{backgroundColor:'#142c4c',borderWidth:2,borderColor:'#f3d184',borderRadius:6},
+  frameFallbackGold:{backgroundColor:'#f6d778',borderWidth:2,borderColor:'#74501e',borderRadius:6},
   hero: {
     width: '100%', maxWidth: 1050, alignSelf: 'center',
     backgroundColor: '#0c2140', borderRadius: 22, overflow: 'hidden',
