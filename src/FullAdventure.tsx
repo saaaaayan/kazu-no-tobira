@@ -636,6 +636,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     if (!uiPreview || learnerStart || review || starting.current || submitting.current || !progress) return;
     const stage = trialStageForGrade(next);
     if (!stage) return;
+    // The grade-one entry must show the same drafts as the map pin.
+    if (devDraftTitle(stage.gradeId,stage.kind,stage.order)) { setGrade(next); void start(stage); return; }
     const problems = uiPreviewRound(stage);
     if (problems.length !== 10) {
       setStartError('この がくねんは じゅんびちゅうだよ。');
