@@ -63,6 +63,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [busy, setBusy] = useState(false);
   const cache = useRef(new Map<string, BankQuestion[]>());
   useEffect(() => onPlaying(Boolean(playing)), [Boolean(playing)]);
+  // On a phone the record strip starts folded so the question gets the same room as in the app.
+  const [open, setOpen] = useState(() => window.innerWidth >= 640);
 
   const scope = useMemo(() => worldGrades.filter(item => !gradeId || item.id === gradeId)
     .flatMap(item => item.stages).filter(item => !kind || item.kind === kind), [gradeId, kind]);
@@ -179,7 +181,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>
     </div>
     <div style={{ flex: '0 0 auto', maxHeight: '45%', overflowY: 'auto', borderTop: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+      {!open && <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" style={{ ...button, flex: 1 }} aria-expanded={false} onClick={() => setOpen(true)}>▲ 確認を記録する（{checkLabels[stateOf(playing.question)]}）</button>
+        <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
+      </div>}
+      {open && <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <button type="button" style={button} aria-expanded onClick={() => setOpen(false)}>▼ たたむ</button>
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
         <span>正しい答え：{String(playing.question.answer)}</span><span>いまの記録：{checkLabels[stateOf(playing.question)]}</span>
         <span role="status" style={{ color: '#8a3a2f' }}>{notice}</span>
@@ -197,7 +204,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         {playing.random && <button type="button" style={button} disabled={busy} onClick={() => void playRandom(playing.question.id)}>とばす</button>}
         <button type="button" style={button} onClick={() => play(playing.stage, playing.question, playing.random)}>最初から</button>
         <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
-      </div>
+      </div></>}
     </div>
   </section>;
 
