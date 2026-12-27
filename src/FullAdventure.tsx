@@ -24,6 +24,8 @@ import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
 import { hasDevDraftRound, loadDevDraftRound } from './domain/devDrafts';
+import { MatchstickBoard } from './components/MatchstickBoard';
+import { isMatchstickSolution } from './domain/matchstick';
 import QuestionReadAloud from './components/QuestionReadAloud';
 import { canAccessFeature, canAccessStage, freeAccess, hasPremium, type Entitlement } from './domain/accessPlan';
 import { readServerEntitlement } from './domain/serverEntitlement';
@@ -546,7 +548,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     if (!review) unlockSound();
     const submittedAnswer = selectedAnswer ?? answer;
     if (selectedAnswer !== undefined) setAnswer(selectedAnswer);
-    if (!isValidMathAnswer(question, submittedAnswer)) {
+    const sticks=bankQuestion?.diagram?.kind==='matchstick' ? bankQuestion.diagram : undefined;
+    if (sticks && !submittedAnswer) { setMessage('ぼうを 1ぽん うごかしてね。'); return; }
+    if (!sticks && !isValidMathAnswer(question, submittedAnswer)) {
       setMessage(question.type === 'choice' ? 'こたえを ひとつ えらんでね。' : 'こたえを 数字で いれてね。');
       if (shownMode === 'keyboard') keyboard.current?.focus();
       return;
@@ -558,12 +562,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     submitting.current = true;
     setSaving(true);
     setMessage('');
-    const submitted = question.type === 'choice'
+    const submitted = sticks ? Number(isMatchstickSolution(sticks,submittedAnswer)) : question.type === 'choice'
       ? question.choices?.indexOf(submittedAnswer) ?? -1
       : Number(submittedAnswer.normalize('NFKC').replaceAll('−', '-'));
     try {
       const graded=round.live ? await requestLiveGrade(round.live.origin,round.live.round.token,question.id,submittedAnswer) : undefined;
-      const correctAnswer=graded?.correct ?? checkMathAnswer(question,submittedAnswer);
+      const correctAnswer=graded?.correct ?? (sticks ? isMatchstickSolution(sticks,submittedAnswer) : checkMathAnswer(question,submittedAnswer));
       const newCorrect=round.correct+Number(correctAnswer);
       const result:Feedback=correctAnswer?'correct':'incorrect';
       const attempt = {
@@ -688,7 +692,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
 
   const perfect = Boolean(round && round.correct === round.problems.length && !round.usedHint);
   const specialRound=Boolean(round?.checkpoint || (round?.live && !['stage','test'].includes(round.live.mode)));
-  const cleared = Boolean(round && !specialRound && round.correct >= Math.ceil(round.stage.questions * 0.8));
+  const cleared = Boolean(round && !specialRound && round.correct >= Math.ceil(Math.min(round.stage.questions,round.problems.length) * 0.8));
   const nextStage = round && !round.checkpoint && (!round.live || ['stage','test'].includes(round.live.mode)) && worldIslands.find(g=>g.id===round.stage.gradeId)?.stages[round.stage.order + 1];
   const canContinue = !trialRound && !review && nextStage && progress && (uiPreview
     ? (learnerStart ? learnerStageAvailable(progress,learnerStart.grade.id,nextStage) : (hasDevDraftRound(nextStage.gradeId,nextStage.kind,nextStage.order)||hasStageBank(nextStage.id)||Boolean(uiPreviewRound(nextStage).length)))
@@ -1070,7 +1074,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             {pictureMatching ? (
                               <Text style={styles.yourAnswer}>きみが つないだ すうじ：{answer.split('-').join('・')}</Text>
                             ) : (
-                              <MathText style={styles.yourAnswer} prefix="きみの こたえ：" value={answer} format={question.type === 'choice'}/>
+                              <MathText style={styles.yourAnswer} prefix="きみの こたえ：" value={answer==='?' ? 'すうじの かたちに なって いないよ' : answer} format={question.type === 'choice'}/>
                             )}
                             {round.feedback==='incorrect' && (pictureMatching ? (
                               <Text style={styles.answerHint}>ただしい つなぎかた：{question.answer.split('-').join('・')}</Text>
@@ -1127,6 +1131,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                 </Pressable>
                               ))}
                             </View>
+                          ) : bankQuestion?.diagram?.kind==='matchstick' ? (
+                            <MatchstickBoard key={question.id} equation={bankQuestion.diagram.equation} moves={bankQuestion.diagram.moves}
+                              disabled={saving} onChange={value=>{setAnswer(value);setMessage('');}}/>
                           ) : (
                             <>
                               <View style={styles.modes}>

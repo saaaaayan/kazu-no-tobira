@@ -20,6 +20,7 @@ export type BankDiagram = { kind:'gradeOneNumberLine'; start:number; end:number;
   | { kind: 'takeAway'; total: number; used: number }
   | { kind: 'borrowTen'; total: number; used: number }
   | { kind: 'bundlesAndOnes'; tens: number; ones: number }
+  | { kind: 'matchstick'; equation: string; moves: number }
   | { kind: 'devFigure'; svg: string; width: number; height: number; label: string }; // DEV drafts only (C37).
 export type BankQuestion = MathQuestion & {
   format: 'tracing' | 'numeral' | 'counting' | 'calculation' | 'missingPart' | 'story' | 'decomposition' | 'comparison' | 'position' | 'interval' | 'sequence' | 'line' | 'reverseTransfer'

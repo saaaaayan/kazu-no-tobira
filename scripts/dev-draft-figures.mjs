@@ -57,7 +57,26 @@ function showcase(d) {
   return { height: items.length > 2 ? 190 : 100, body: items.map((item, i) => named(item, 60 + (i % 2) * 120, 4 + Math.floor(i / 2) * 94)).join('') };
 }
 
+// Which of four shapes cannot be covered by long tiles: the shapes and one tile.
+function tilePuzzle(d) {
+  const size = 26;
+  const body = d.options.map((option, i) => {
+    const left = 20 + (i % 2) * 160, top = 66 + Math.floor(i / 2) * 134;
+    return text(left - 4, top + 14, option.label, 16) + option.cells.map(([row, col]) =>
+      rect(left + 14 + col * size, top + row * size, size, size, YELLOW)).join('');
+  }).join('');
+  return { height: 66 + Math.ceil(d.options.length / 2) * 134, body: text(92, 34, `ながい いろいた ${d.count}まい`, 14)
+    + Array.from({ length: d.count }, (_, i) => rect(186 + i * 30, 6, 24, 48, BLUE)).join('') + body };
+}
+
+function magicTriangle() {
+  const points = [[160, 34], [105, 116], [50, 198], [160, 198], [270, 198], [215, 116]];
+  return { height: 232, body: line(160, 34, 50, 198) + line(50, 198, 270, 198) + line(270, 198, 160, 34)
+    + points.map(([x, y]) => circle(x, y, 22, PAPER)).join('') };
+}
+
 function shapeBoard(d) {
+  if (d.options && d.tileSize) return tilePuzzle(d);
   const dash = 'stroke-dasharray="6 6"';
   if (d.mode === 'rods') {
     const rod = (a, b, c, e) => line(a, b, c, e, `style="stroke:#a9742f;stroke-width:6"`);
@@ -253,7 +272,7 @@ const makers = {
   solidShapeShowcase: showcase, shapeBoard, positionGrid, numberLineStep5: numberLine, ordinalLine,
   ordinalAdditionLine: ordinalAddition, ringTossScore: ringToss, increaseUnknownGain: increase,
   compareBundlesAndOnes: bundles, threeStepStory: story,
-  coinTray, clockShowcase, townMapGrid: townMap, unitMeasureBar: unitBars,
+  magicTriangle, coinTray, clockShowcase, townMapGrid: townMap, unitMeasureBar: unitBars,
 };
 
 /** Returns the app diagram for a proposed figure, or undefined when it cannot be drawn. */

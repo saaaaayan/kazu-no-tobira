@@ -16,10 +16,12 @@ const titles = [
   'はこ・つつ・たまの かたち', 'かたちの なかまわけ', 'かたちを うつす', 'かたちを つくる・わける', 'うえ・した・まえ・うしろ・みぎ・ひだり',
   'ながさを くらべる', 'かさを くらべる', 'ひろさを くらべる', 'おなじ ものを つかって はかる', 'はかりかたを えらぶ',
   'なんじ', 'なんじはん', 'なんじ なんぷん', 'えや ずで かずを あらわす', 'えや ずから くらべて よみとる'];
-// Themes of the ten trial-road stages (t01–t10), shown on the extra pins (order 50–59).
+// Themes of the twenty trial-road stages (t01–t20), shown on the extra pins (order 50–69).
+// The legend pins follow them (order 70–74).
 const trialTitles = [
   'おもちゃの おかいもの', 'かずと たしざんの たからさがし', 'たしひきで おつかい', '10の まとまりと おかね', 'とけいの よみかたと いちにち',
-  'かたちと かずの まち', 'ながさと かずの くらべっこ', 'えの ずと たしひき', 'ずで かんがえる おはなし', 'おもちゃのしまの そうごうもんだい'];
+  'かたちと かずの まち', 'ながさと かずの くらべっこ', 'えの ずと たしひき', 'ずで かんがえる おはなし', 'おもちゃのしまの そうごうもんだい',
+  '10の わかれかたで ぴったり パズル', '3つのかずと まとまり さがし', 'ちがいを つくる カードえらび', 'おなじ かずずつ わけて くらべよう', 'くりあがりの ひみつと まちがいさがし', 'ひきかた くらべ', '100までの かずひょう たんけん', 'いろいた パズルと ぼうの かず', 'みず・ながさ・ひろさ 3つのかんせつ くらべ', 'とけいの おやくそくと えグラフ ニュース'];
 // Unit names of each row of five pins, from the approved contents table.
 const rowUnits = [
   '10までの数', 'たし算', 'ひき算', '20までの数', 'くりあがり',
@@ -31,7 +33,7 @@ export function devDraftUnit(order: number): string {
 
 export function hasDevDraftRound(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): boolean {
   return enabled && gradeId === 'e1' && ((kind === 'normal' && order < 40) ||
-    (kind === 'extra' && order >= 50 && order < 60));
+    (kind === 'extra' && order >= 50 && order < 70) || (kind === 'secret' && order >= 70 && order < 75));
 }
 
 export function devDraftTitle(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): string | undefined {
@@ -40,7 +42,7 @@ export function devDraftTitle(gradeId: string, kind: string, order: number, enab
 }
 
 export async function loadDevDraftRound(order: number): Promise<BankQuestion[]> {
-  const [road, number] = order < 50 ? ['n', order + 1] : ['t', order - 49];
+  const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
   const response = await fetch(new URL('dev-drafts/e1.' + road + String(number).padStart(2, '0') + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
   if (!response.ok) throw new Error('下書きの問題を読み込めませんでした。');
   const bank = await response.json() as { questions: BankQuestion[] };

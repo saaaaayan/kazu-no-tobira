@@ -1,3 +1,4 @@
+import { devDraftsEnabled } from './devDrafts.ts';
 import { gradeIds, plannedIslandIds, type GradeId, type IslandId } from './curriculum.ts';
 export type { IslandId } from './curriculum.ts';
 
@@ -250,11 +251,13 @@ function createStages(def: Omit<WorldGrade, 'stages'>): WorldStage[] {
       });
     }
   }
-  for (let i = 0; i < 10; i++) {
-    const unit = def.units[i];
+  // DEV drafts (C37): the grade-one trial road has twenty stages there.
+  const trialCount = def.id === 'e1' && devDraftsEnabled ? 20 : 10;
+  for (let i = 0; i < trialCount; i++) {
+    const unit = def.units[i % 10];
     stages.push({
       id: `${def.id}.x${String(i + 1).padStart(2, '0')}`, gradeId: def.id,
-      kind: 'extra', order: 50 + i, unitIndex: i, part: 5,
+      kind: 'extra', order: 50 + i, unitIndex: i % 10, part: 5,
       title: sage ? `EX・分野融合 ${i + 1}` : `EX・${unit.title}`, subtitle: 'おうよう もんだい',
       family: unit.family, questions: 10,
     });
@@ -262,7 +265,7 @@ function createStages(def: Omit<WorldGrade, 'stages'>): WorldStage[] {
   for (let i = 0; i < 5; i++) {
     stages.push({
       id: `${def.id}.s${String(i + 1).padStart(2, '0')}`, gradeId: def.id,
-      kind: 'secret', order: 60 + i, unitIndex: i, part: 6,
+      kind: 'secret', order: 50 + trialCount + i, unitIndex: i, part: 6,
       title: `ひみつ・${secretNames[i]}`, subtitle: '数の ふしぎを たんけん',
       family: sage ? 'sageMixed' : 'discovery', questions: 10,
     });

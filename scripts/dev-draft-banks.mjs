@@ -14,6 +14,7 @@ export function convertDraft(draft, number, road = 'n') {
       [1, 2, 3].includes(question.difficulty) &&
       (question.type === 'number' || (question.type === 'choice' && question.choices?.includes(question.answer)));
     if (!ok) throw new Error('Draft question cannot be shown: ' + question.id);
+    if (question.diagram?.kind === 'matchstick') return { ...question, prompt: 'ぼうを タップして うごかしてね' };
     if (question.diagram?.kind !== 'proposed') return question;
     const figure = drawProposed(question.diagram);
     if (figure) return { ...question, diagram: figure };
@@ -27,7 +28,8 @@ export function convertDraft(draft, number, road = 'n') {
 export function writeDevDrafts(draftsDir, target) {
   mkdirSync(resolve(target, 'dev-drafts'), { recursive: true });
   let count = 0;
-  const stages = [...Array.from({ length: 40 }, (_, i) => ['n', i + 1]), ...Array.from({ length: 10 }, (_, i) => ['t', i + 1])];
+  const stages = [...Array.from({ length: 40 }, (_, i) => ['n', i + 1]), ...Array.from({ length: 20 }, (_, i) => ['t', i + 1]),
+    ...Array.from({ length: 5 }, (_, i) => ['s', i + 1])];
   for (const [road, number] of stages) {
     const name = 'e1.' + road + String(number).padStart(2, '0') + '.json';
     const bank = convertDraft(JSON.parse(readFileSync(resolve(draftsDir, 'toc.' + name), 'utf8')), number, road);

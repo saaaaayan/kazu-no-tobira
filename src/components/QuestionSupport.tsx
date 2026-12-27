@@ -301,6 +301,7 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       </View>
     ) : <TenFrame first={diagram.total} second={0}/>;
   }
+  if (diagram.kind !== 'transferToTen') return null; // matchstick is drawn in the answer area
   const moved = solved ? 10 - diagram.inside : 0;
   const outside = diagram.outside - moved;
   return (

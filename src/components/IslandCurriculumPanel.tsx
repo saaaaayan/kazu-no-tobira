@@ -16,7 +16,7 @@ type Props={
 function stageNumber(stage:WorldStage):string {
   return stage.kind==='normal'?String(stage.order+1).padStart(2,'0')
     :stage.kind==='extra'?String(stage.order-49).padStart(2,'0')
-      :String(stage.order-59).padStart(2,'0');
+      :stage.id.slice(-2);
 }
 
 function StageCurriculumRow({grade,stage,onStart,availability,preview}:Props&{stage:WorldStage}){
