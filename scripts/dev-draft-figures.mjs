@@ -112,7 +112,8 @@ function people(total, mark, y) {
 }
 const brace = (x1, x2, y, label, up) => {
   const tip = up ? y - 8 : y + 8;
-  return `<path d="M${x1} ${y}V${tip}H${x2}V${y}" fill="none" stroke="${INK}" stroke-width="2"/>` + text((x1 + x2) / 2, up ? tip - 6 : tip + 16, label, 13);
+  const half = label.length * 6.5 + 3;
+  return `<path d="M${x1} ${y}V${tip}H${x2}V${y}" fill="none" stroke="${INK}" stroke-width="2"/>` + text(Math.min(WIDTH - half, Math.max(half, (x1 + x2) / 2)), up ? tip - 6 : tip + 16, label, 13);
 };
 
 // Trial road variants: positions counted from either end, or numbers before and after one child.

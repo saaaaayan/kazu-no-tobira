@@ -479,7 +479,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
             disabled={Boolean(learnerStartGrade)&&!learnerReady(stage)} accessibilityState={{disabled:Boolean(learnerStartGrade)&&!learnerReady(stage)}}
             onPress={()=>setDetailStageId(stage.id)}
             style={[styles.preschoolStageTopic,labelLayout]}>
-            <Text numberOfLines={compactStageMap?3:2}
+            <Text numberOfLines={compactStageMap?3:2} {...(stage.kind==='extra'?{numberOfLines:4}:{})}
               style={[styles.preschoolStageTopicText,compactStageMap&&styles.preschoolStageTopicSmall,grade.id==='preschool'&&styles.fantasyTopic]}>
               {info.title}
             </Text>
