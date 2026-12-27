@@ -1080,13 +1080,13 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             ) : (
                               <MathText style={styles.yourAnswer} prefix="きみの こたえ：" value={answer==='?' ? 'すうじの かたちに なって いないよ' : answer} format={question.type === 'choice'}/>
                             )}
-                            {round.feedback==='incorrect' && !hideAnswer && (pictureMatching ? (
+                            {hideAnswer && <Text style={styles.answerHint}>こたえは まだ ないしょ。もういちど ちょうせんしてね。</Text>}
+                            {!hideAnswer && <>
+                            {round.feedback==='incorrect' && (pictureMatching ? (
                               <Text style={styles.answerHint}>ただしい つなぎかた：{question.answer.split('-').join('・')}</Text>
                             ) : (
                               <MathText style={styles.answerHint} prefix="ただしい こたえ：" value={question.answer}/>
                             ))}
-                            {hideAnswer && <Text style={styles.answerHint}>こたえは まだ ないしょ。もういちど ちょうせんしてね。</Text>}
-                            {!hideAnswer && <>
                             {question.clock && <View style={{flexDirection:'row', flexWrap:'wrap', gap:8}}>
                               <ClockFace time={question.clock.start} caption={question.clock.read ? 'よみとった じこく' : 'はじめ'}/>
                               {!question.clock.read && <ClockFace time={question.clock.end} caption="はりを うごかした あと"/>}
