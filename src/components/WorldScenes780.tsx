@@ -1,3 +1,5 @@
+import { ruby } from './Ruby';
+import { rubyReading } from '../domain/ruby';
 import { useEffect, useState } from 'react';
 import { gradeOneKana } from '../domain/gradeOneKana';
 import { Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -478,7 +480,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const info=stageInfo(stage);
           const labelLayout=preschoolStageLabelLayout(actual,position,marker);
           return <Pressable key={'stage-topic-'+stage.id}
-            accessibilityRole="button" accessibilityLabel={label('ステージ '+String(index+1)+' の ないようを みる '+info.title)}
+            accessibilityRole="button" accessibilityLabel={rubyReading(label('ステージ '+String(index+1)+' の ないようを みる '+info.title))}
             testID={(grade.id==='preschool'?'preschool-stage-topic-':
               grade.id==='e1'?'toy-stage-topic-':'island-stage-topic-'+grade.id+'-')+String(index+1)}
             disabled={Boolean(learnerStartGrade)&&!learnerReady(stage)} accessibilityState={{disabled:Boolean(learnerStartGrade)&&!learnerReady(stage)}}
@@ -486,7 +488,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
             style={[styles.preschoolStageTopic,labelLayout]}>
             <Text numberOfLines={compactStageMap?3:2} {...(stage.kind==='extra'?{numberOfLines:4}:{})}
               style={[styles.preschoolStageTopicText,compactStageMap&&styles.preschoolStageTopicSmall,grade.id==='preschool'&&styles.fantasyTopic]}>
-              {label(info.title)}
+              {ruby(label(info.title))}
             </Text>
           </Pressable>;
         })}
@@ -581,7 +583,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
               right:compactStageMap?12:Math.max(30,Math.round(actual*.2)),
             }]}>
             <Text style={styles.preschoolStageInfoTitle}>
-              {String(detailStage.order+1).padStart(2,'0')}　{label(info.title)}
+              {String(detailStage.order+1).padStart(2,'0')}　{ruby(label(info.title))}
             </Text>
             <Text style={styles.preschoolStageInfoGoal}>{info.goal}</Text>
             <Text style={styles.preschoolStageInfoNotice}>がくしゅうないよう（あん）</Text>

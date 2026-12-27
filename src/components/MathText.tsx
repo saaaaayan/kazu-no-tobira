@@ -1,3 +1,5 @@
+import { hasRuby, rubyReading } from '../domain/ruby';
+import { ruby } from './Ruby';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -40,20 +42,22 @@ export function MathText({ value, style, prefix = '', format = true }: {
 }) {
   // Text written with spaces between words breaks only at those spaces (web).
   if (value.includes(' ')) style=[style,{wordBreak:'keep-all',overflowWrap:'anywhere'} as TextStyle];
+  // Leave room for the readings above the line.
+  if (hasRuby(value)) style=[style,{lineHeight:Math.round((StyleSheet.flatten(style)?.fontSize??16)*1.9)}];
   const [width, setWidth] = useState(Infinity);
   const { color, fontSize = 16, marginTop, marginBottom, ...textStyle } = StyleSheet.flatten(style) ?? {};
   const parts=displayMathParts(value,format);
-  if (!parts.some(part => part.kind !== 'text')) return <Text style={style}>{prefix}{value}</Text>;
+  if (!parts.some(part => part.kind !== 'text')) return <Text style={style}>{prefix}{ruby(value)}</Text>;
   const line=plainLine(parts);
   // Only prose and plain arithmetic: one ordinary text wraps like a sentence and
   // keeps the caller's font and alignment.
   // An equation such as 9 − 3 ＝ 6 does not break in the middle.
-  if (line!==undefined) return <Text style={style}>{prefix}{line.replace(/ ([−＋×÷＝]) /g,'\u00a0$1\u00a0')}</Text>;
+  if (line!==undefined) return <Text style={style}>{prefix}{ruby(line.replace(/ ([−＋×÷＝]) /g,'\u00a0$1\u00a0'))}</Text>;
   const centered=textStyle.textAlign==='center';
   const squareSide=Math.max(19,Math.round(fontSize));
   const squareBorder=Math.max(2,Math.round(fontSize/10));
 
-  return <View accessible accessibilityLabel={prefix + value}
+  return <View accessible accessibilityLabel={prefix + rubyReading(value)}
     onLayout={({ nativeEvent }) => { if (nativeEvent.layout.width > 0) setWidth(nativeEvent.layout.width); }}
     style={[styles.line, centered && styles.centered, { marginTop, marginBottom }]}>
     {prefix ? <Text accessible={false} style={{ ...textStyle, color, fontSize }}>{prefix}</Text> : null}
@@ -65,7 +69,7 @@ export function MathText({ value, style, prefix = '', format = true }: {
             alignSelf:'center',marginHorizontal:2,flexShrink:0}}/>
       : part.kind==='text'
       // One item per word, so the sentence continues beside a square or formula.
-      ? part.text.split(/(?<=[ 　])/).map((word,i)=><Text key={index+'-'+i} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{word}</Text>)
+      ? part.text.split(/(?<=[ 　])/).map((word,i)=><Text key={index+'-'+i} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{ruby(word)}</Text>)
       : plainArithmetic(part.latex,followsSquare(parts,index))
       ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{plainArithmetic(part.latex,followsSquare(parts,index))}</Text>
       : <View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

@@ -1,3 +1,4 @@
+import {ruby} from './Ruby';
 import {useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {islandCurriculum,stageCategoryName} from '../domain/islandCurriculumView';
@@ -33,8 +34,8 @@ function StageCurriculumRow({grade,stage,onStart,availability,preview}:Props&{st
       onPress={()=>onStart(stage)} disabled={!state.enabled}
       style={({pressed})=>[styles.stageRow,!state.enabled&&styles.stageDisabled,pressed&&styles.pressed]}>
     <View style={styles.stageCopy}>
-      <Text style={styles.stageTitle}>{label(prefix)} {stageNumber(stage)}　{label(stageName)}</Text>
-      <Text style={styles.stageSubject}>{label((stage.kind==='secret'?'探究テーマ':'単元・カテゴリ')+'：'+categoryName)}</Text>
+      <Text style={styles.stageTitle}>{label(prefix)} {stageNumber(stage)}　{ruby(label(stageName))}</Text>
+      <Text style={styles.stageSubject}>{ruby(label((stage.kind==='secret'?'探究テーマ':'単元・カテゴリ')+'：'+categoryName))}</Text>
     </View>
     <Text style={[styles.stageAction,!state.enabled&&styles.stageActionDisabled]}>{label(state.label)}</Text>
   </Pressable>;
@@ -72,7 +73,7 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
           accessibilityLabel={kids?label(number+'ばんめの 単元 '+unit.title)+' の ステージを みる':number+'番目の単元 '+unit.title+' のステージを表示'}
           onPress={()=>{setOpen(true);setSection('unit-'+(number-1));}}
           style={({pressed})=>[styles.overviewChip,pressed&&styles.pressed]}>
-          <Text style={styles.overviewChipText}>{String(number).padStart(2,'0')}　{label(unit.title)}</Text>
+          <Text style={styles.overviewChipText}>{String(number).padStart(2,'0')}　{ruby(label(unit.title))}</Text>
         </Pressable>
       )}
     </View>
@@ -85,7 +86,7 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
           <Pressable testID={'curriculum-unit-'+number} accessibilityRole="button"
             accessibilityState={{expanded}} onPress={()=>expand(key)}
             style={({pressed})=>[styles.sectionButton,pressed&&styles.pressed]}>
-            <Text style={styles.sectionTitle}>{String(number).padStart(2,'0')}　{label(unit.title)}</Text>
+            <Text style={styles.sectionTitle}>{String(number).padStart(2,'0')}　{ruby(label(unit.title))}</Text>
             <Text style={styles.sectionMeta}>{kids?'ぼうけん '+stages.length+'ステージ':'冒険 '+stages.length+'地点'}　{expanded?'▲':'▼'}</Text>
           </Pressable>
           {expanded&&<View style={styles.sectionDetails}>

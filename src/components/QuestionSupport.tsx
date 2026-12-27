@@ -1,3 +1,5 @@
+import { ruby } from './Ruby';
+import { rubyBase, rubyReading } from '../domain/ruby';
 import { FillableFigure } from './FillableFigure';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -83,7 +85,7 @@ function CountingBoard({ diagram, phase }: {
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox]}>
-      {label && <Text style={{ color:'#293f61', fontSize:18, fontWeight:'700' }}>{label}</Text>}
+      {label && <Text style={{ color:'#293f61', fontSize:18, fontWeight:'700' }}>{ruby(label)}</Text>}
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
         width:'100%', minWidth:0, alignSelf:'center',
         maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : '100%',
@@ -338,7 +340,7 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
 
 function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>}) {
   const most=Math.max(1,...diagram.rows.map(row=>row.count));
-  const labelWidth=Math.max(...diagram.rows.map(row=>row.label.length))*19+4;
+  const labelWidth=Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*19+4;
   const viewport=useWindowDimensions().width;
   const [measured,setMeasured]=useState<number>();
   // Icon size from the row with the most pictures, fitted to the card itself:
@@ -352,8 +354,8 @@ function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePict
     }}>
     <Text style={styles.gradeOneVisualTitle}>えの かずを くらべよう</Text>
     {diagram.rows.map(row=><View key={row.label} style={styles.gradeOneGraphRow}
-      accessible accessibilityLabel={row.label+'の え'}>
-      <Text style={[styles.gradeOneGraphLabel,{width:labelWidth}]}>{row.label}</Text>
+      accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
+      <Text style={[styles.gradeOneGraphLabel,{width:labelWidth}]}>{ruby(row.label)}</Text>
       <View style={styles.gradeOneGraphPictures}>
         {Array.from({length:row.count},(_,i)=>
           <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3)}}>{tokenArt[row.token][0]}</Text>)}
@@ -398,7 +400,7 @@ export function WrittenSolution({ steps, kana }: { steps: readonly SolutionStep[
     {steps.some(step => step.equations?.length) && <Text accessibilityRole="header" style={styles.modelTitle}>{kana ? 'こたえの かきかた' : '記述式の模範解答'}</Text>}
     {steps.map((step, index) => (
     <View key={step.title} style={styles.step}>
-      <Text accessibilityRole="header" style={styles.title}>{index + 1}．{step.title}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{index + 1}．{ruby(step.title)}</Text>
       <MathText value={step.body} style={styles.body} />
       {!!step.equations?.length && <View style={styles.equations}>
         {step.equations.map((latex, i) => <MathDisplay key={i} latex={latex} />)}

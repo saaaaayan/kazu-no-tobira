@@ -1,3 +1,5 @@
+import { ruby } from './Ruby';
+import { rubyBase } from '../domain/ruby';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BankQuestion } from '../domain/questionBank';
 import { hasStageBank } from '../domain/questionBank';
@@ -225,7 +227,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <label>道<br/><select value={kind} onChange={event => { setKind(event.target.value as typeof kind); setStageId(''); }}>
           <option value="">すべて</option>{(['normal', 'extra', 'secret'] as const).map(value => <option key={value} value={value}>{stageLabels[value]}</option>)}</select></label>
         <label>地点<br/><select value={stage?.id ?? ''} onChange={event => setStageId(event.target.value)}>
-          <option value="">すべての地点</option>{gradeId && scope.map(item => <option key={item.id} value={item.id}>{stageName(item)}{counts(item.id)}</option>)}</select></label>
+          <option value="">すべての地点</option>{gradeId && scope.map(item => <option key={item.id} value={item.id}>{rubyBase(stageName(item))}{counts(item.id)}</option>)}</select></label>
         <label>状態<br/><select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
           <option value="">すべて</option>{(Object.keys(checkLabels) as CheckState[]).map(value => <option key={value} value={value}>{checkLabels[value]}</option>)}</select></label>
       </div>
@@ -242,7 +244,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {shown.slice(at * PAGE, (at + 1) * PAGE).map(({ stage: target, question }) => { const state = stateOf(question); return <button key={target.id + question.id} type="button"
         onClick={() => play(target, question, false)} style={{ ...button, display: 'flex', gap: 10, width: '100%', textAlign: 'left', marginBottom: 6, background: '#fff' }}>
         <span style={{ background: stateColor[state], color: '#172846', borderRadius: 6, padding: '2px 8px', whiteSpace: 'nowrap', alignSelf: 'flex-start' }}>{checkLabels[state]}</span>
-        <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{fullName(target)}</small>}{question.question}
+        <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{fullName(target)}</small>}{ruby(question.question)}
           {checks[question.id]?.comment ? <small style={{ display: 'block', color: '#8a3a2f' }}>{checks[question.id].comment}</small> : null}</span>
       </button>; })}
       {pages > 1 && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

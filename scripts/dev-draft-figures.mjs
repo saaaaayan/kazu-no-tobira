@@ -6,7 +6,8 @@ const INK = '#29345d', BLUE = '#8fb8ee', YELLOW = '#f6d778', RED = '#ee9c8f', GR
 const EMOJI = { apple: '🍎', flower: '🌼', star: '⭐', cat: '🐱', dog: '🐶', bear: '🐻', car: '🚗', train: '🚃', balloon: '🎈', orange: '🍊', strawberry: '🍓', bird: '🐦', frog: '🐸' };
 const WIDTH = 320;
 
-const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Figure labels have no room for ruby: furigana words are drawn by their reading.
+const esc = text => String(text).replace(/｜[^｜《》]+《([^｜《》]+)》/g, '$1').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const text = (x, y, value, size = 14, extra = '') =>
   `<text x="${x}" y="${y}" font-size="${size}" font-weight="700" text-anchor="middle" fill="${INK}" ${extra}>${esc(value)}</text>`;
 const rect = (x, y, w, h, fill = 'none', extra = '') =>

@@ -1,3 +1,5 @@
+import { ruby } from './components/Ruby';
+import { rubyBase, rubyReading } from './domain/ruby';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { createTapGuard } from './domain/tapGuard';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -525,7 +527,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // Toy-identity questions should show the SAME toy picture as the scene,
   // whether it is laid out vertically or left-to-right.
   const youngest=round?.stage.gradeId==='e1' || round?.stage.gradeId==='preschool';
-  const longestChoice=Math.max(0,...(question?.choices??[]).map(choice=>choice.length));
+  const longestChoice=Math.max(0,...(question?.choices??[]).map(choice=>rubyBase(choice).length));
   const spatialPictureChoices=Boolean(diagram?.kind==='countingBoard' &&
     (diagram.arrangement==='vertical-position' || diagram.arrangement==='position-row'));
   const hints = preparation ? [] : liveCard ? round?.liveHints ?? [] : bankQuestion?.hints ?? question?.guidedHints ?? (question ? [question.hint] : []);
@@ -821,7 +823,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                   <View style={styles.finishHero}>
                     {!testing && cleared && <SparkleBurst big/>}
                     {!testing && <Text style={styles.finishEmoji}>{perfect?'🌟':cleared?'✨':'🌱'}</Text>}
-                    <Text style={styles.finishStage}>{label(uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage))}</Text>
+                    <Text style={styles.finishStage}>{ruby(label(uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
                     <Text accessibilityRole="header" style={styles.finishTitle}>
                       {round.checkpoint&&learnerStart?(checkpointCleared?'かくにんテスト クリア！':'もういちど ちょうせんしよう！'):(testing && !learnerStart) || specialRound ? 'けっか' : perfect?'パーフェクト！':cleared?'ステージ クリア！':'おつかれさま！'}
                     </Text>
@@ -846,14 +848,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                 <View style={[styles.questionFlow,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
                   <View style={[styles.questionPanel,styles.compactQuestionPanel,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
-                      <Text style={styles.stageTitle}>{label(preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage))}</Text>
+                      <Text style={styles.stageTitle}>{ruby(label(preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
                       {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                     </View>
-                    <Text style={styles.stageCategory}>{label(preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
+                    <Text style={styles.stageCategory}>{ruby(label(preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
                       ? '学習範囲：直前の冒険5ステージ'
                       : '単元・カテゴリ：'+(uiPreview && gradeOnePreviewStageInfo(round.stage)?.unit ||
-                          stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage)))}</Text>
+                          stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))))}</Text>
                     {!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
                     <CompanionMoment compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
@@ -974,7 +976,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               disabled={saving} onPress={()=>void submit(option)}
                               style={({pressed})=>[styles.preschoolNumeralOption,(saving||pressed)&&styles.dim]}>
                               <Text numberOfLines={2} adjustsFontSizeToFit
-                                style={[styles.preschoolNumeralOptionText,option.length>8&&styles.preschoolNumeralOptionTextLong]}>
+                                style={[styles.preschoolNumeralOptionText,rubyBase(option).length>8&&styles.preschoolNumeralOptionTextLong]}>
                                 {option}
                               </Text>
                             </Pressable>
@@ -1029,7 +1031,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               style={({pressed})=>[styles.preschoolNumberButton,styles.inlineChoiceButton,
                                 question.choices && question.choices.length>3 && styles.inlineChoiceWrap,
                                 // Long choices get a row each, so words are not cut in the middle on phones.
-                                question.choices && question.choices.some(choice=>choice.length>(question.choices!.length===3?3:7)) && styles.inlineChoiceRowEach,
+                                question.choices && question.choices.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7)) && styles.inlineChoiceRowEach,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
                                 <View style={styles.verticalPictureChoice}>
@@ -1137,7 +1139,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                           ) : question.type==='choice' ? (
                             <View style={styles.options}>
                               {question.choices?.map(option => (
-                                <Pressable key={option} accessibilityRole="button" accessibilityLabel={option}
+                                <Pressable key={option} accessibilityRole="button" accessibilityLabel={rubyReading(option)}
                                   accessibilityState={{selected:answer===option,disabled:saving}}
                                   disabled={saving} onPress={()=>{
                                     if(autoGradePreschoolChoice){
