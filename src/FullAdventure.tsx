@@ -493,6 +493,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const diagram=preparation?.diagram ?? bankQuestion?.diagram ?? liveCard?.diagram;
   const preschoolStage=Boolean(round?.stage.gradeId==='preschool' && (preschoolGuideTitles[round.stage.id] || uiPreview));
   const countingGuide=Boolean(preschoolStage && diagram?.kind==='countingBoard' && diagram.guide);
+  // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
+  const hideAnswer=Boolean(!review && round?.stage.kind==='secret' && round.feedback==='incorrect');
   const numeralGuide=Boolean(preschoolStage && bankQuestion?.preschoolNumberActivity);
   const pictureMatching=Boolean(preschoolStage && bankQuestion?.preschoolNumberMatch);
   const sequenceFill=Boolean(preschoolStage && bankQuestion?.preschoolSequenceFill && !review && !round?.live);
@@ -878,7 +880,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     {question.figure && <StudyFigureView figure={question.figure}/>}
                     {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                     {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
-                      <QuestionDiagram diagram={diagram} phase={round.hintLevel && !round.feedback ? 'hint' : round.feedback ? 'solution' : 'question'} key={question.id} />
+                      <QuestionDiagram diagram={diagram} phase={round.hintLevel && !round.feedback ? 'hint' : round.feedback && !hideAnswer ? 'solution' : 'question'} key={question.id} />
                     )}
                     <MathText style={styles.prompt} value={question.prompt}/>
                     {traceActivity && bankQuestion?.preschoolTrace && <PreschoolTracePad key={question.id}
@@ -1078,11 +1080,13 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             ) : (
                               <MathText style={styles.yourAnswer} prefix="きみの こたえ：" value={answer==='?' ? 'すうじの かたちに なって いないよ' : answer} format={question.type === 'choice'}/>
                             )}
-                            {round.feedback==='incorrect' && (pictureMatching ? (
+                            {round.feedback==='incorrect' && !hideAnswer && (pictureMatching ? (
                               <Text style={styles.answerHint}>ただしい つなぎかた：{question.answer.split('-').join('・')}</Text>
                             ) : (
                               <MathText style={styles.answerHint} prefix="ただしい こたえ：" value={question.answer}/>
                             ))}
+                            {hideAnswer && <Text style={styles.answerHint}>こたえは まだ ないしょ。もういちど ちょうせんしてね。</Text>}
+                            {!hideAnswer && <>
                             {question.clock && <View style={{flexDirection:'row', flexWrap:'wrap', gap:8}}>
                               <ClockFace time={question.clock.start} caption={question.clock.read ? 'よみとった じこく' : 'はじめ'}/>
                               {!question.clock.read && <ClockFace time={question.clock.end} caption="はりを うごかした あと"/>}
@@ -1103,6 +1107,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               {showWorkedSolution && canReadWorkedSolution && (bankQuestion
                                 ? <WorkedSolution question={bankQuestion} wrongAnswer={round.feedback === 'incorrect' ? answer : undefined}/>
                                 : question.steps ? <WrittenSolution steps={question.steps}/> : null)}
+                            </>}
                             </>}
                           </View>
                           {round.feedback==='correct'&&<ComboBadge results={round.results}/>}

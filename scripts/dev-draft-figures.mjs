@@ -1,7 +1,7 @@
 // DEV only (C37): simple SVG drawings for K40's figures that the app has no component for.
 // A drawing shows only what the question states; it never writes the answer.
 const INK = '#29345d', BLUE = '#8fb8ee', YELLOW = '#f6d778', RED = '#ee9c8f', GREEN = '#a9d99a', PAPER = '#fffdf5';
-const EMOJI = { apple: '🍎', flower: '🌼', star: '⭐', cat: '🐱', dog: '🐶', bear: '🐻', car: '🚗', train: '🚃', balloon: '🎈', bird: '🐦', frog: '🐸' };
+const EMOJI = { apple: '🍎', flower: '🌼', star: '⭐', cat: '🐱', dog: '🐶', bear: '🐻', car: '🚗', train: '🚃', balloon: '🎈', orange: '🍊', strawberry: '🍓', bird: '🐦', frog: '🐸' };
 const WIDTH = 320;
 
 const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -268,7 +268,144 @@ function story(d) {
   return { height: 106, body: panel(0, 'はじめ', d.initial) + panel(1, step(d.step1), Math.abs(d.step1)) + panel(2, step(d.step2), Math.abs(d.step2)) };
 }
 
+const FILL = { red: RED, blue: BLUE, yellow: YELLOW, green: GREEN, orange: '#f5b36b', brown: '#c9a27e' };
+const WATER = '#9fd0f5';
+
+// A sine-shaped string over `span` pixels whose arc length is about `length` pixels.
+function wave(x, y, span, length) {
+  const points = amp => Array.from({ length: 61 }, (_, i) => [x + span * i / 60, y + amp * Math.sin(Math.PI * 6 * i / 60)]);
+  const arc = ps => ps.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - ps[i][0], p[1] - ps[i][1]), 0);
+  let lo = 0, hi = 60;
+  for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (arc(points(mid)) < length) lo = mid; else hi = mid; }
+  return points(lo).map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ');
+}
+
+function lengthCompare(d) {
+  const items = d.items;
+  if (d.orientation === 'vertical') {
+    const unit = 22, ground = 150, gap = WIDTH / (items.length + 1);
+    return { height: 180, body: line(20, ground, WIDTH - 20, ground) + items.map((item, i) => {
+      const x = gap * (i + 1) - 22, base = (item.baseOffset || 0) * unit;
+      return (base ? rect(x - 8, ground - base, 60, base, '#d9d9e3') : '')
+        + rect(x, ground - base - item.length * unit, 44, item.length * unit, FILL[item.color] || BLUE)
+        + text(x + 22, ground + 20, item.label, 13);
+    }).join('') };
+  }
+  const span = item => (item.offset || 0) + (item.visualSpan || item.actualUnits || item.unitCount * (item.unitScale || 1) || item.length);
+  const reference = d.referenceLength || 0;
+  const unit = Math.min(30, 270 / Math.max(reference, ...items.map(span)));
+  const left = 25;
+  let y = 12, body = '';
+  if (d.originLabel) body += text(left, 20, '🏠', 18) + text(left + 26, 20, d.originLabel, 13);
+  if (d.originLabel) y = 30;
+  if (d.referenceLabel) {
+    body += text(WIDTH / 2, y + 8, d.referenceLabel, 13);
+    if (reference) body += rect(left, y + 14, reference * unit, 10, '#c9a27e');
+    y += reference ? 34 : 18;
+  }
+  for (const item of items) {
+    const x = left + (item.offset || 0) * unit, color = FILL[item.color] || BLUE;
+    const units = item.actualUnits || item.unitCount;
+    body += `<text x="${left}" y="${y + 12}" font-size="13" font-weight="700" fill="${INK}">${esc(item.label)}</text>`;
+    y += 18;
+    if (item.curved !== undefined) {
+      body += item.curved
+        ? `<polyline points="${wave(x, y + 14, item.visualSpan * unit, item.length * unit)}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>`
+        : line(x, y + 14, x + item.visualSpan * unit, y + 14, `style="stroke:${color};stroke-width:6"`);
+      body += line(left, y - 2, left, y + 30, 'stroke-dasharray="3 4" style="stroke-width:1"')
+        + line(left + item.visualSpan * unit, y - 2, left + item.visualSpan * unit, y + 30, 'stroke-dasharray="3 4" style="stroke-width:1"');
+      y += 40;
+    } else if (units) {
+      const scale = item.unitScale || 1;
+      body += rect(x, y, (item.actualUnits || item.unitCount * scale) * unit, 14, color)
+        + Array.from({ length: item.unitCount }, (_, i) => rect(x + i * scale * unit, y + 18, scale * unit, 16, PAPER)).join('');
+      y += 46;
+    } else {
+      body += rect(x, y, item.length * unit, 16, color);
+      y += 26;
+    }
+  }
+  if (d.unitName) { body += rect(left, y, 16, 14, PAPER) + text(left + 70, y + 12, d.unitName + ' 1こ', 12); y += 22; }
+  return { height: y + 6, body };
+}
+
+// [width, height] of each vessel; the drawing keeps the same baseline.
+const VESSEL = { bottleWide: [70, 80], bottleNarrow: [34, 80], bottleSmall: [40, 56], bottleLarge: [66, 96], bottleTall: [36, 100],
+  kettle: [66, 56], pot: [80, 44], bucket: [58, 66], pitcher: [50, 80], cupNarrow: [32, 70], cupWide: [66, 50] };
+
+function vessel(cx, base, c) {
+  const [w, h] = VESSEL[c.shape] || [50, 70];
+  const x = cx - w / 2, y = base - h, level = c.fillLevel === undefined ? 0 : c.fillLevel * (h - 4);
+  let body = rect(x, y, w, h, PAPER);
+  if (level) body += `<rect x="${x + 2}" y="${base - 2 - level}" width="${w - 4}" height="${level}" fill="${WATER}"/>`;
+  if (c.shape === 'kettle') body += line(x + w, y + 18, x + w + 16, y + 4) + line(x + 10, y - 10, x + w - 10, y - 10);
+  if (c.shape === 'pot') body += line(x - 10, y + 10, x, y + 10) + line(x + w, y + 10, x + w + 10, y + 10);
+  if (c.shape === 'bucket') body += `<path d="M${x} ${y}q${w / 2} -24 ${w} 0" fill="none" stroke="${INK}" stroke-width="2"/>`;
+  if (c.shape === 'pitcher') body += `<path d="M${x + w} ${y + 16}q22 18 0 36" fill="none" stroke="${INK}" stroke-width="3"/>`;
+  if (c.overflow) body += text(x - 9, y + 12, '💧', 15) + text(x + w + 9, y + 12, '💧', 15) + text(x + w + 14, base - 4, '💧', 15);
+  return body;
+}
+
+function capacityCompare(d) {
+  const list = d.containers;
+  if (d.mode === 'pourDirect') {
+    const [a, b] = list;
+    return { height: 150, body: vessel(70, 122, a) + arrow(148, 80) + vessel(240, 122, b)
+      + text(70, 142, a.label + '（いれる まえ）', 12) + text(240, 142, b.label + '（うつした あと）', 12) };
+  }
+  const cell = WIDTH / list.length;
+  if (list.every(c => c.cupCount === undefined)) {
+    return { height: 140, body: list.map((c, i) => vessel(cell * (i + 0.5), 112, c) + text(cell * (i + 0.5), 130, c.label, 12)).join('') };
+  }
+  const rows = Math.ceil(Math.max(...list.map(c => c.cupCount)) / 5);
+  return { height: 130 + rows * 26, body: list.map((c, i) => {
+    const cx = cell * (i + 0.5);
+    return vessel(cx, 92, c) + text(cx, 108, c.label, 12) + Array.from({ length: c.cupCount }, (_, n) =>
+      rect(cx - 62 + (n % 5) * 26, 118 + Math.floor(n / 5) * 26, 18, 20, WATER)).join('');
+  }).join('') };
+}
+
+function areaGridCompare(d) {
+  const shapes = d.shapes;
+  const cellsOf = s => s.rowCounts || Array.from({ length: s.height }, () => s.width);
+  const widthOf = s => Math.max(...cellsOf(s)), heightOf = s => cellsOf(s).length;
+  const grid = d.mode === 'gridCount' || d.mode === 'gridCompare';
+  const draw = (s, x, base, unit, fill) => grid
+    ? cellsOf(s).map((n, row) => Array.from({ length: n }, (_, col) =>
+      rect(x + col * unit, base - (heightOf(s) - row) * unit, unit, unit, fill)).join('')).join('')
+    : rect(x, base - s.height * unit, s.width * unit, s.height * unit, fill, 'fill-opacity="0.65"');
+  if (d.mode === 'overlap' && !/並べ/.test(d.description)) {
+    const unit = 28, x = 90, base = 12 + Math.max(...shapes.map(heightOf)) * unit;
+    return { height: base + 34, body: shapes.map(s => draw(s, x, base, unit, FILL[s.color] || BLUE)).join('')
+      + shapes.map((s, i) => rect(20 + i * 150, base + 12, 14, 14, FILL[s.color] || BLUE)
+        + `<text x="${40 + i * 150}" y="${base + 24}" font-size="12" font-weight="700" fill="${INK}">${esc(s.label)}</text>`).join('') };
+  }
+  const cell = WIDTH / shapes.length;
+  const unit = Math.min(28, (cell - 20) / Math.max(...shapes.map(widthOf)));
+  const base = 12 + Math.max(...shapes.map(heightOf)) * unit;
+  return { height: base + 28, body: shapes.map((s, i) => draw(s, cell * i + (cell - widthOf(s) * unit) / 2, base, unit, FILL[s.color] || BLUE)
+    + text(cell * (i + 0.5), base + 20, s.label, 12)).join('') };
+}
+
+function pictureGraphLayout(d) {
+  const layouts = d.layouts || [{ rows: d.rows }];
+  let y = 8, body = '';
+  for (const layout of layouts) {
+    if (layout.id) { body += text(16, y + 14, layout.id, 16); y += 4; }
+    for (const row of layout.rows) {
+      body += `<text x="32" y="${y + 24}" font-size="12" font-weight="700" fill="${INK}">${esc(row.label)}</text>`
+        + Array.from({ length: row.count }, (_, i) => text(96 + ((row.startOffset || 0) + i * (row.gap || 1)) * 24,
+          y + 26, EMOJI[row.token] || '●', Math.round(18 * (row.iconScale || 1)))).join('');
+      y += 36;
+    }
+    y += 6;
+    if (layout.id && layout !== layouts.at(-1)) body += line(8, y - 3, WIDTH - 8, y - 3, 'style="stroke-width:1"');
+  }
+  return { height: y + 4, body };
+}
+
 const makers = {
+  lengthCompare, capacityCompare, areaGridCompare, pictureGraphLayout,
   solidShapeShowcase: showcase, shapeBoard, positionGrid, numberLineStep5: numberLine, ordinalLine,
   ordinalAdditionLine: ordinalAddition, ringTossScore: ringToss, increaseUnknownGain: increase,
   compareBundlesAndOnes: bundles, threeStepStory: story,
