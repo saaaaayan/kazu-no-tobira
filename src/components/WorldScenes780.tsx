@@ -65,9 +65,9 @@ function ToyBlockStamp({flipped=false,compact=false}:{flipped?:boolean;compact?:
   </Svg>;
 }
 
-export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome, preview = false, learnerStartGrade }: {
+export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome, preview = false, learnerStartGrade, hideTitles = false }: {
   progress: Progress; mode: PlayMode; access: Entitlement;
-  onGrade: (grade: WorldGrade) => void; onTitles: () => void; onHome:()=>void; preview?: boolean; learnerStartGrade?:string;
+  onGrade: (grade: WorldGrade) => void; onTitles: () => void; onHome:()=>void; preview?: boolean; learnerStartGrade?:string; hideTitles?: boolean;
 }) {
   const [width,setWidth]=useState(0);
   const {width:viewportWidth,height:viewportHeight}=useWindowDimensions();
@@ -136,7 +136,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
         </View>
       </WorldMapViewport>
     </View>
-    {!testing&&<Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
+    {!testing&&!hideTitles&&<Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
       <Text style={styles.bookText}>しょうごう ずかんを みる</Text>
     </Pressable>}
   </View>;
@@ -231,7 +231,8 @@ function CheckpointPaper({state,number}:{state:keyof typeof stageMapPalette;numb
   </View>;
 }
 
-export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart,onTitles,onLearn,onCheckpoint,preview=false,learnerStartGrade,focusStageId,onFocusStagePosition,onMapLayout}: {
+export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart,onTitles,onLearn,onCheckpoint,preview=false,learnerStartGrade,focusStageId,onFocusStagePosition,onMapLayout,hideTitles=false}: {
+  hideTitles?:boolean;
   grade:WorldGrade;progress:Progress;mode:PlayMode;access:Entitlement;onBack:()=>void;onHome:()=>void;onStart:(stage:WorldStage)=>void;onTitles:()=>void;
   onLearn:(lesson:UnitLesson)=>void;
   onCheckpoint:(item:Checkpoint)=>void;
@@ -603,7 +604,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           return Boolean(r?.perfectAt||(!learnerStartGrade&&legacy.has(stage.id)&&r?.clearedAt));
         }).length} / 60</Text>
       </View>}
-      {!testing && <Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
+      {!testing && !hideTitles && <Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
         <Text style={styles.bookText}>🏅 しょうごう ずかんを みる</Text>
       </Pressable>}
     </View>
