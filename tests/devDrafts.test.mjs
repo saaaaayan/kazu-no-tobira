@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { convertDraft } from '../scripts/dev-draft-banks.mjs';
-import { devDraftTitle, hasDevDraftRound } from '../src/domain/devDrafts.ts';
+import { devDraftOrder, devDraftTitle, hasDevDraftRound } from '../src/domain/devDrafts.ts';
 
 const question = { id: 'd:1', type: 'choice', prompt: 'えらんでね', question: 'どれ？', answer: '2', choices: ['1', '2'],
   explanation: '2です。', hints: ['a', 'b', 'c'], steps: [], mistakes: [], difficulty: 1 };
@@ -43,4 +43,10 @@ test('the twenty trial-road pins and the five legend pins load drafts only on a 
   assert.equal(hasDevDraftRound('e1', 'secret', 75, true), false);
   assert.equal(hasDevDraftRound('e1', 'extra', 50), false);
   assert.equal(devDraftTitle('e1', 'extra', 69, true), 'とけいと えグラフ');
+});
+
+test('choice questions come before number input, easy to hard inside each', () => {
+  const q = (id, type, difficulty) => ({ id, type, difficulty });
+  const ordered = devDraftOrder([q('n2', 'number', 2), q('c2', 'choice', 2), q('n1', 'number', 1), q('c1', 'choice', 1)]);
+  assert.deepEqual(ordered.map(item => item.id), ['c1', 'c2', 'n1', 'n2']);
 });

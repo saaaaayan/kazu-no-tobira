@@ -47,6 +47,11 @@ export async function loadDevDraftRound(order: number): Promise<BankQuestion[]> 
   const response = await fetch(new URL('dev-drafts/e1.' + road + String(number).padStart(2, '0') + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
   if (!response.ok) throw new Error('下書きの問題を読み込めませんでした。');
   const bank = await response.json() as { questions: BankQuestion[] };
-  // Stable sort: picture and story questions (lower difficulty) come first.
-  return [...bank.questions].sort((a, b) => a.difficulty - b.difficulty);
+  return devDraftOrder(bank.questions);
+}
+
+// Choice questions come first, then number input; each group from easy to hard (stable).
+export function devDraftOrder(questions: readonly BankQuestion[]): BankQuestion[] {
+  return [...questions].sort((a, b) =>
+    Number(a.type !== 'choice') - Number(b.type !== 'choice') || a.difficulty - b.difficulty);
 }
