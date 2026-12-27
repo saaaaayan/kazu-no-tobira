@@ -38,6 +38,8 @@ export function MathDisplay({ latex }: { latex: string }) {
 export function MathText({ value, style, prefix = '', format = true }: {
   value: string; style?: StyleProp<TextStyle>; prefix?: string; format?: boolean;
 }) {
+  // Text written with spaces between words breaks only at those spaces (web).
+  if (value.includes(' ')) style=[style,{wordBreak:'keep-all'} as TextStyle];
   const [width, setWidth] = useState(Infinity);
   const { color, fontSize = 16, marginTop, marginBottom, ...textStyle } = StyleSheet.flatten(style) ?? {};
   const parts=displayMathParts(value,format);

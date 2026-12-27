@@ -25,6 +25,7 @@ function CountingBoard({ diagram, phase }: {
   // half wraps its own toys internally rather than stacking the two groups.
   const availableWidth=Math.min(viewportWidth,boardWidth??320);
   const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : availableWidth;
+  const stackedRows=!sideBySide && !verticalPosition && !positionRow && diagram.rows.length>1 && diagram.rows.every(row=>!row.label);
   const sizes=fitCountingBoardSizes(groupWidth,Boolean(diagram.guide)||verticalPosition,
     sideBySide?2:maxColumns);
   const interactive=!positionRow && !verticalPosition &&
@@ -70,7 +71,8 @@ function CountingBoard({ diagram, phase }: {
     </View>}
     <View testID={sideBySide?'counting-left-right-layout':verticalPosition?'counting-up-down-layout':undefined}
       style={sideBySide ? styles.sideBySideCountingGroups :
-        verticalPosition ? styles.verticalPositionCountingGroups : styles.stackedCountingGroups}>
+        verticalPosition ? styles.verticalPositionCountingGroups : [styles.stackedCountingGroups,
+          stackedRows && diagram.guide && {alignSelf:'center',width:maxColumns*sizes.tile+(maxColumns-1)*sizes.gap}]}>
     {diagram.rows.map(({label,tokens},row) => <View key={row}
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
@@ -78,7 +80,7 @@ function CountingBoard({ diagram, phase }: {
       {label && <Text style={{ color:'#293f61', fontSize:18, fontWeight:'700' }}>{label}</Text>}
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
         width:'100%', minWidth:0,
-        justifyContent:verticalPosition?'center':comparison?.after==='left-packed'?'flex-start':diagram.guide?'center':'flex-start',
+        justifyContent:verticalPosition?'center':comparison?.after==='left-packed'||stackedRows?'flex-start':diagram.guide?'center':'flex-start',
         gap:comparison?.after==='wide-gaps'?Math.max(10,sizes.gap+7):comparison?.after==='small'?2:diagram.guide ? sizes.gap : diagram.spacing==='wide'?20:8 }}>
         {tokens.map((token,column) => {
           const id = row+':'+column;
@@ -86,7 +88,7 @@ function CountingBoard({ diagram, phase }: {
           // countable object. Show an actual plate with its empty surface.
           if(token==='empty')return <View key={id}
             testID="counting-empty-plate"
-            accessible accessibilityLabel="なにも のっていない おさら。りんごは ないよ"
+            accessible accessibilityLabel="なにも のっていない おさら"
             style={styles.emptyPlateScene}>
             <View pointerEvents="none" style={styles.emptyPlateOuter}>
               <View style={styles.emptyPlateInner}/>
@@ -181,19 +183,7 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       </View>
     </View>;
   }
-  if (diagram.kind === 'gradeOnePictureGraph') {
-    return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}>
-      <Text style={styles.gradeOneVisualTitle}>えの かずを くらべよう</Text>
-      {diagram.rows.map(row=><View key={row.label} style={styles.gradeOneGraphRow}
-        accessible accessibilityLabel={row.label+'の え'}>
-        <Text style={styles.gradeOneGraphLabel}>{row.label}</Text>
-        <View style={styles.gradeOneGraphPictures}>
-          {Array.from({length:row.count},(_,i)=>
-            <Text key={i} style={styles.gradeOneGraphIcon}>{tokenArt[row.token][0]}</Text>)}
-        </View>
-      </View>)}
-    </View>;
-  }
+  if (diagram.kind === 'gradeOnePictureGraph') return <PictureGraph diagram={diagram}/>;
   if (diagram.kind === 'preschoolSplit') {
     const toy=tokenArt[diagram.token][0];
     const remaining=diagram.total-diagram.placedLeft;
@@ -334,14 +324,32 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
   </View>;
 }
 
+function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>}) {
+  const most=Math.max(1,...diagram.rows.map(row=>row.count));
+  // Icon size from the row with the most pictures: 170 covers label and margins.
+  const size=Math.min(30,Math.floor((Math.min(useWindowDimensions().width,600)-170)/most/1.25));
+  return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}>
+    <Text style={styles.gradeOneVisualTitle}>えの かずを くらべよう</Text>
+    {diagram.rows.map(row=><View key={row.label} style={styles.gradeOneGraphRow}
+      accessible accessibilityLabel={row.label+'の え'}>
+      <Text style={styles.gradeOneGraphLabel}>{row.label}</Text>
+      <View style={styles.gradeOneGraphPictures}>
+        {Array.from({length:row.count},(_,i)=>
+          <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3)}}>{tokenArt[row.token][0]}</Text>)}
+      </View>
+    </View>)}
+  </View>;
+}
+
 function TenFrame({ first, second, third = 0 }: { first: number; second: number; third?: number }) {
   const count = first + second + third;
+  const dot = useWindowDimensions().width >= 700 ? 28 : 21;
   const label = third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
     : second > 0
     ? 'あおの まる ' + first + 'こ、きいろの まる ' + second + 'こ。1つの わくは 10こ。'
     : 'あおの まる ' + first + 'こ。1つの わくは 10こ。';
   return (
-    <View accessible accessibilityLabel={label} style={styles.frames}>
+    <View accessible accessibilityLabel={label} style={[styles.frames,{alignSelf:'center'}]}>
       {Array.from({ length: count > 10 ? 2 : 1 }, (_, frame) => (
         <View key={frame} style={styles.frame}>
           {[0, 1].map(row => (
@@ -350,6 +358,7 @@ function TenFrame({ first, second, third = 0 }: { first: number; second: number;
                 const index = frame * 10 + row * 5 + col;
                 return <View key={col} style={[
                   styles.cell,
+                  {width:dot,height:dot,borderRadius:dot/2},
                   index < first ? (third ? styles.red : styles.blue)
                     : index < first + second ? (third ? styles.blue : styles.gold)
                       : index < count ? styles.gold : undefined,
@@ -407,8 +416,8 @@ const styles = StyleSheet.create({
     borderTopWidth:0,borderBottomLeftRadius:13,borderBottomRightRadius:13,
     backgroundColor:'#fffefa',justifyContent:'flex-end',overflow:'hidden'},
   gradeOneGraphRow:{flexDirection:'row',alignItems:'center',gap:12},
-  gradeOneGraphLabel:{width:70,fontSize:18,fontWeight:'900',color:'#233f68'},
-  gradeOneGraphPictures:{flexDirection:'row',flexWrap:'wrap',gap:7,flex:1},
+  gradeOneGraphLabel:{width:60,fontSize:18,fontWeight:'900',color:'#233f68'},
+  gradeOneGraphPictures:{flexDirection:'row',flexWrap:'nowrap',gap:3,flex:1},
   gradeOneGraphIcon:{fontSize:30,lineHeight:39},
   splitScene:{width:'100%',padding:12,borderRadius:14,backgroundColor:'#edf4ff',gap:8},
   splitWhole:{gap:6,alignItems:'center',padding:10,borderRadius:11,backgroundColor:'#fff9e9'},
@@ -444,9 +453,9 @@ const styles = StyleSheet.create({
     justifyContent:'center',alignItems:'center',gap:8},
   plateCountToy:{fontSize:40,lineHeight:55,textAlign:'center'},
   emptyPlateScene:{width:'100%',minHeight:152,alignItems:'center',justifyContent:'center',gap:8,paddingVertical:10},
-  emptyPlateOuter:{width:158,height:95,borderWidth:5,borderRadius:65,borderColor:'#8297b0',
+  emptyPlateOuter:{width:'100%',maxWidth:158,height:95,borderWidth:5,borderRadius:65,borderColor:'#8297b0',
     backgroundColor:'#e3edf7',justifyContent:'center',alignItems:'center'},
-  emptyPlateInner:{width:114,height:60,borderWidth:3,borderRadius:50,
+  emptyPlateInner:{width:'72%',height:60,borderWidth:3,borderRadius:50,
     borderColor:'#b2c5d9',backgroundColor:'#fff8e8'},
   emptyPlateCaption:{fontSize:17,lineHeight:23,color:'#293f61',fontWeight:'900',textAlign:'center'},
   transfer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
