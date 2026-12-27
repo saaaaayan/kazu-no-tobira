@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { createTapGuard } from '../domain/tapGuard';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { MathText } from './MathText';
@@ -134,7 +135,8 @@ export function UnitLearning(props: LessonProps) {
 
 function LessonContent({ lesson, progress, busy, onChange, onChallenge }: LessonProps) {
   const [revealed, setRevealed] = useState(0);
-  const goNext = () => onChange(advanceLesson(lesson, progress));
+  const [tapGuard] = useState(createTapGuard);
+  const goNext = () => { if (tapGuard.blocks()) return; tapGuard.mark(); onChange(advanceLesson(lesson, progress)); };
   const page = progress.page;
   const chapter = lesson.steps[page - 1];
   const example = lesson.workedExamples[page - 1 - lesson.steps.length];
@@ -176,7 +178,7 @@ function LessonContent({ lesson, progress, busy, onChange, onChallenge }: Lesson
       <View style={styles.options}>{check.choices.map(choice => <Pressable key={choice} accessibilityRole="button"
         accessibilityLabel={choice + ' を えらぶ'} disabled={busy || progress.checks[check.id]?.correct}
         style={[styles.choice, progress.checks[check.id]?.lastAnswer === choice && styles.visited]}
-        onPress={() => onChange(answerLessonCheck(lesson, progress, choice, new Date().toISOString()))}>
+        onPress={() => { if (tapGuard.blocks()) return; tapGuard.mark(); onChange(answerLessonCheck(lesson, progress, choice, new Date().toISOString())); }}>
         <Text style={styles.choiceText}>{choice}</Text>
       </Pressable>)}</View>
       {progress.checks[check.id] && (progress.checks[check.id].correct
