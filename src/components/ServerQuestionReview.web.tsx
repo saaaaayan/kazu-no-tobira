@@ -3,6 +3,8 @@ import type { BankQuestion } from '../domain/questionBank';
 import { allWorldStages,worldIslands,type WorldStage } from '../domain/worldCatalog';
 import StageProductionDashboard, {type PreviewMode} from './StageProductionDashboard.web';
 import AdminOverview from './AdminOverview.web';
+import QuestionCheck from './QuestionCheck.web';
+import { environmentAdmins, environmentOf } from '../domain/questionChecks';
 import {Image} from 'react-native';
 import {adminAdventureTheme} from './adminAdventureTheme';
 const ADMIN_HERO_ART = require('../../assets/euler-math-title.png');
@@ -119,7 +121,7 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
 }
 
 function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
-  const [section,setSection]=useState<'overview'|'stages'|'questions'|'activity'>(()=>new URLSearchParams(window.location.search).has('stage')?'stages':'overview');
+  const [section,setSection]=useState<'overview'|'stages'|'questions'|'activity'|'check'>(()=>new URLSearchParams(window.location.search).has('stage')?'stages':'overview');
   const [stageGame,setStageGame]=useState<{stage:WorldStage;questions:BankQuestion[];mode:PreviewMode}>();
   const [listing, setListing] = useState<Listing>();
   const [selection, setSelection] = useState<Record<string, number>>({});
@@ -261,7 +263,13 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     setStageGame({stage,questions,mode});
     setPreviewReset(n=>n+1);
   }
+  const here=environmentOf(window.location.hostname);
   const menu=<nav aria-label="管理者メニュー" style={{...line,margin:'12px 0',alignItems:'center'}}>
+    <strong style={{background:here.color,color:'#fff',borderRadius:8,padding:'10px 16px',fontSize:18}}>{here.label}</strong>
+    {environmentAdmins.filter(([id])=>id!==here.id).map(([id,label,url])=>
+      <a key={id} href={url} style={{...button,boxSizing:'border-box',textDecoration:'none'}}>{label}の管理画面へ</a>)}
+    <button type="button" style={{...button,background:section==='check'?'#cadbf9':'#f4f7fc'}} aria-current={section==='check'?'page':undefined}
+      onClick={()=>setSection('check')}>問題の確認</button>
     <button type="button" style={{...button,background:section==='overview'?'#cadbf9':'#f4f7fc'}} aria-current={section==='overview'?'page':undefined} onClick={()=>setSection('overview')}>全体概要</button>
     <button type="button" style={{...button,background:section==='stages'?'#cadbf9':'#f4f7fc'}} aria-current={section==='stages'?'page':undefined}
       onClick={()=>setSection('stages')}>制作状況・ステージ管理</button>
@@ -287,6 +295,13 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
       <ReviewQuestionPreview key={String(previewReset)} stage={stageGame?.stage ?? stage!} phone={phone}
         questions={stageGame?.questions ?? previewQuestions} detailed={detailed} onClose={closePreview}/>
     </div>
+  </main>;
+  if (section==='check') return <main className="kazu-admin-shell" style={pageStyle}><AdminTheme/>
+    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 問題の確認</h1>
+      <button type="button" style={button} onClick={() => void onLogout().catch(problem => setNotice(problem.message))}>ログアウト</button>
+    </header>
+    {menu}
+    <QuestionCheck api={api}/>
   </main>;
   if (section==='overview') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ダッシュボード</h1>

@@ -1,0 +1,216 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { BankQuestion } from '../domain/questionBank';
+import { hasStageBank } from '../domain/questionBank';
+import { worldGrades, type WorldStage } from '../domain/worldCatalog';
+import { hasDevDraftRound, devDraftTitle } from '../domain/devDrafts';
+import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
+import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
+import { checkLabels, checkState, fingerprint, fixReport, type Check, type CheckResult, type CheckState } from '../domain/questionChecks';
+import { ReviewQuestionPreview } from '../FullAdventure';
+
+type AdminApi = <T>(path: string, body?: unknown, signal?: AbortSignal) => Promise<T>;
+const LOCAL_KEY = 'kazu-no-tobira:question-checks:v1';
+const panel = { background: '#fff', color: '#172846', border: '1px solid #cbd5e1', borderRadius: 12, padding: 14, margin: '12px 0' };
+const button = { border: '1px solid #8495b3', borderRadius: 8, background: '#f4f7fc', color: '#172846', minHeight: 42, padding: '8px 14px', cursor: 'pointer' };
+const stateColor: Record<CheckState, string> = { unchecked: '#e2e8f0', ok: '#c8ecd5', fix: '#ffd4cc', changed: '#ffe9b0' };
+
+// The admin page sits at <game>/admin/; the question files sit at <game>/.
+const gameRoot = () => new URL(window.location.pathname.replace(/admin\/?$/, ''), window.location.origin);
+async function file(path: string): Promise<BankQuestion[]> {
+  const response = await fetch(new URL(path, gameRoot()), { cache: 'no-cache' });
+  if (!response.ok) throw new Error('問題を読み込めませんでした。');
+  return (await response.json() as { questions: BankQuestion[] }).questions;
+}
+
+/** The questions the game in this environment serves for a stage. */
+async function stageQuestions(stage: WorldStage): Promise<BankQuestion[]> {
+  if (hasDevDraftRound(stage.gradeId, stage.kind, stage.order)) {
+    const order = stage.order;
+    const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
+    return file('dev-drafts/e1.' + road + String(number).padStart(2, '0') + '.json');
+  }
+  if (stage.gradeId === 'e1' && stage.kind === 'normal') return uiPreviewRound(stage, () => 0);
+  if (hasStageBank(stage.id)) return file('question-banks/' + stage.id + '.v1.json');
+  return uiPreviewBank(stage);
+}
+
+const stageName = (stage: WorldStage) => {
+  const number = stage.kind === 'normal' ? String(stage.order + 1).padStart(2, '0')
+    : stage.kind === 'extra' ? '試' + (stage.order - 49) : '伝' + Number(stage.id.slice(-2));
+  return number + ' ' + (devDraftTitle(stage.gradeId, stage.kind, stage.order) ?? stageDisplayTitle(stage));
+};
+
+const readLocal = (): Check[] => { try { return JSON.parse(window.localStorage.getItem(LOCAL_KEY) ?? '[]') as Check[]; } catch { return []; } };
+const writeLocal = (list: Check[]) => window.localStorage.setItem(LOCAL_KEY, JSON.stringify(list));
+
+export default function QuestionCheck({ api }: { api: AdminApi }) {
+  const [gradeId, setGradeId] = useState('e1');
+  const [kind, setKind] = useState<'' | WorldStage['kind']>('');
+  const [stageId, setStageId] = useState('');
+  const [filter, setFilter] = useState<'' | CheckState>('');
+  const [checks, setChecks] = useState<Record<string, Check>>({});
+  const [shared, setShared] = useState<boolean>();
+  const [questions, setQuestions] = useState<BankQuestion[]>([]);
+  const [playing, setPlaying] = useState<{ stage: WorldStage; question: BankQuestion; random: boolean; run: number }>();
+  const [result, setResult] = useState<CheckResult>('ok');
+  const [comment, setComment] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const cache = useRef(new Map<string, BankQuestion[]>());
+
+  const grade = worldGrades.find(item => item.id === gradeId)!;
+  const scope = useMemo(() => grade.stages.filter(stage => !kind || stage.kind === kind), [grade, kind]);
+  const stage = scope.find(item => item.id === stageId) ?? scope[0];
+
+  const load = async (target: WorldStage) => {
+    let list = cache.current.get(target.id);
+    if (!list) { list = await stageQuestions(target); cache.current.set(target.id, list); }
+    return list;
+  };
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const rows = await api<Check[]>('checks');
+        const byId = Object.fromEntries(rows.map(row => [row.questionId, row]));
+        // Results typed before the database was ready are moved there once.
+        for (const local of readLocal()) {
+          if (!byId[local.questionId]) byId[local.questionId] = await api<Check>('checks', local);
+        }
+        writeLocal([]);
+        if (live) { setChecks(byId); setShared(true); }
+      } catch {
+        if (live) { setChecks(Object.fromEntries(readLocal().map(row => [row.questionId, row]))); setShared(false); }
+      }
+    })();
+    return () => { live = false; };
+  }, [api]);
+
+  useEffect(() => {
+    let live = true;
+    setQuestions([]);
+    if (stage) void load(stage).then(list => { if (live) setQuestions(list); })
+      .catch(problem => { if (live) setNotice(problem.message); });
+    return () => { live = false; };
+  }, [stage?.id]);
+
+  const stateOf = (question: BankQuestion) => checkState(checks[question.id], fingerprint(question));
+  const shown = questions.filter(question => !filter || stateOf(question) === filter);
+
+  function play(target: WorldStage, question: BankQuestion, random: boolean) {
+    const previous = checks[question.id];
+    setResult(previous?.result ?? 'ok');
+    setComment(previous?.comment ?? '');
+    setNotice('');
+    setPlaying({ stage: target, question, random, run: Date.now() });
+  }
+
+  // Picks a stage in the chosen range first, so only the needed files are read.
+  async function playRandom(skip?: string) {
+    setBusy(true); setNotice('');
+    try {
+      const order = [...(stageId && !skip ? [stage] : scope)].sort(() => Math.random() - 0.5);
+      for (const target of order) {
+        const list = (await load(target).catch(() => [] as BankQuestion[]))
+          .filter(question => question.id !== skip && checkState(checks[question.id], fingerprint(question)) === (filter || 'unchecked'));
+        if (list.length) { play(target, list[Math.floor(Math.random() * list.length)], true); return; }
+      }
+      setPlaying(undefined);
+      setNotice('この範囲に「' + checkLabels[filter || 'unchecked'] + '」の問題はありません。');
+    } finally { setBusy(false); }
+  }
+
+  async function save(next: boolean) {
+    if (!playing) return;
+    if (result === 'fix' && !comment.trim()) { setNotice('要修正のときは、直してほしいことを書いてください。'); return; }
+    const value: Check = { questionId: playing.question.id, stageId: playing.stage.id, fingerprint: fingerprint(playing.question),
+      result, comment, updatedAt: new Date().toISOString() };
+    setBusy(true);
+    try {
+      const saved = shared ? await api<Check>('checks', value) : value;
+      if (!shared) writeLocal([...readLocal().filter(row => row.questionId !== value.questionId), value]);
+      setChecks(current => ({ ...current, [saved.questionId]: saved }));
+      setNotice('保存しました。');
+      if (!next) return;
+      if (playing.random) { await playRandom(playing.question.id); return; }
+      const following = questions[questions.findIndex(question => question.id === playing.question.id) + 1];
+      if (following) play(playing.stage, following, false);
+      else { setPlaying(undefined); setNotice('この地点の最後の問題まで保存しました。'); }
+    } catch (problem) {
+      setNotice((problem as Error).message);
+    } finally { setBusy(false); }
+  }
+
+  const fixes = Object.values(checks).filter(check => check.result === 'fix');
+  const counts = (id: string) => {
+    const rows = Object.values(checks).filter(check => check.stageId === id);
+    const fix = rows.filter(check => check.result === 'fix').length;
+    return rows.length ? `［確認${rows.length}${fix ? '・要修正' + fix : ''}］` : '';
+  };
+
+  if (playing) return <section style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' }}>
+    <div style={{ flex: '1 1 340px', height: '82vh', minHeight: 520, display: 'flex', flexDirection: 'column', background: '#fff',
+      border: '1px solid #8495b3', borderRadius: 12, overflow: 'hidden' }}>
+      <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
+        phone={false} detailed onClose={() => setPlaying(current => current && { ...current, run: Date.now() })}/>
+    </div>
+    <div style={{ ...panel, flex: '1 1 260px', maxWidth: 420, margin: 0 }}>
+      <p style={{ marginTop: 0 }}><strong>{stageName(playing.stage)}</strong><br/><small>{playing.question.id}</small></p>
+      <p>正しい答え：{String(playing.question.answer)}</p>
+      <p>いまの記録：{checkLabels[stateOf(playing.question)]}</p>
+      <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 8 }}>
+        {(['ok', 'fix'] as const).map(value => <button key={value} type="button" role="radio" aria-checked={result === value}
+          onClick={() => setResult(value)} style={{ ...button, flex: 1, background: result === value ? stateColor[value] : '#fff',
+            fontWeight: result === value ? 700 : 400 }}>{checkLabels[value]}</button>)}
+      </div>
+      <label style={{ display: 'block', marginTop: 10 }}>直してほしいこと・メモ
+        <textarea value={comment} maxLength={2000} rows={5} onChange={event => setComment(event.target.value)}
+          style={{ width: '100%', boxSizing: 'border-box', marginTop: 4, font: 'inherit' }}/>
+      </label>
+      <p role="status">{notice}</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void save(true)}>保存して次へ</button>
+        <button type="button" style={button} disabled={busy} onClick={() => void save(false)}>保存だけ</button>
+        {playing.random && <button type="button" style={button} disabled={busy} onClick={() => void playRandom(playing.question.id)}>とばす</button>}
+        <button type="button" style={button} onClick={() => play(playing.stage, playing.question, playing.random)}>最初から</button>
+        <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
+      </div>
+    </div>
+  </section>;
+
+  return <section>
+    <div style={panel}>
+      <h2 style={{ marginTop: 0 }}>問題の確認</h2>
+      {shared === false && <p role="alert">この環境のデータベースは準備前です。記録はこの端末のブラウザーにだけ保存されます。</p>}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <label>学年・島<br/><select value={gradeId} onChange={event => { setGradeId(event.target.value); setStageId(''); }}>
+          {worldGrades.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+        <label>道<br/><select value={kind} onChange={event => { setKind(event.target.value as typeof kind); setStageId(''); }}>
+          <option value="">すべて</option>{(['normal', 'extra', 'secret'] as const).map(value => <option key={value} value={value}>{stageLabels[value]}</option>)}</select></label>
+        <label>地点<br/><select value={stage?.id ?? ''} onChange={event => setStageId(event.target.value)}>
+          {scope.map(item => <option key={item.id} value={item.id}>{stageName(item)}{counts(item.id)}</option>)}</select></label>
+        <label>状態<br/><select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
+          <option value="">すべて</option>{(Object.keys(checkLabels) as CheckState[]).map(value => <option key={value} value={value}>{checkLabels[value]}</option>)}</select></label>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+        <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void playRandom()}>
+          ランダムで出題（{stageId ? 'この地点' : 'この学年' + (kind ? '・' + stageLabels[kind] : '')}の{checkLabels[filter || 'unchecked']}）</button>
+        {stageId && <button type="button" style={button} onClick={() => setStageId('')}>ランダムの範囲を広げる</button>}
+        <button type="button" style={button} disabled={!fixes.length}
+          onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>要修正の一覧をコピー（{fixes.length}件）</button>
+      </div>
+      <p role="status">{notice}</p>
+    </div>
+    <div style={panel}>
+      <p style={{ marginTop: 0 }}>{stage ? stageName(stage) : ''}　{shown.length} / {questions.length}問。問題を押すと、実際の出題画面が開きます。</p>
+      {shown.map(question => { const state = stateOf(question); return <button key={question.id} type="button"
+        onClick={() => play(stage, question, false)} style={{ ...button, display: 'flex', gap: 10, width: '100%', textAlign: 'left', marginBottom: 6, background: '#fff' }}>
+        <span style={{ background: stateColor[state], borderRadius: 6, padding: '2px 8px', whiteSpace: 'nowrap', alignSelf: 'flex-start' }}>{checkLabels[state]}</span>
+        <span>{questions.indexOf(question) + 1}. {question.question}
+          {checks[question.id]?.comment ? <small style={{ display: 'block', color: '#8a3a2f' }}>{checks[question.id].comment}</small> : null}</span>
+      </button>; })}
+      {!questions.length && <p>この地点の問題を読み込んでいるか、まだありません。</p>}
+    </div>
+  </section>;
+}

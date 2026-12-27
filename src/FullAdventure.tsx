@@ -494,7 +494,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const preschoolStage=Boolean(round?.stage.gradeId==='preschool' && (preschoolGuideTitles[round.stage.id] || uiPreview));
   const countingGuide=Boolean(preschoolStage && diagram?.kind==='countingBoard' && diagram.guide);
   // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
-  const hideAnswer=Boolean(!review && round?.stage.kind==='secret' && round.feedback==='incorrect');
+  const hideAnswer=Boolean(round?.stage.kind==='secret' && round.feedback==='incorrect');
   const numeralGuide=Boolean(preschoolStage && bankQuestion?.preschoolNumberActivity);
   const pictureMatching=Boolean(preschoolStage && bankQuestion?.preschoolNumberMatch);
   const sequenceFill=Boolean(preschoolStage && bankQuestion?.preschoolSequenceFill && !review && !round?.live);
