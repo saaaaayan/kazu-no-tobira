@@ -27,15 +27,13 @@ export function fixReport(checks: readonly Check[]): string {
     .map(check => `- ${check.questionId}（${check.stageId}）：${check.comment.replace(/\s+/g, ' ').trim()}`).join('\n');
 }
 
+/** Which environment this screen belongs to, from the first label of the host name.
+ * Links to the other environments are left out: a development export may not carry their addresses.
+ */
 export function environmentOf(hostname: string): { id: 'dev' | 'test' | 'prod' | 'local'; label: string; color: string } {
-  if (hostname === 'dev-game.kazu-no-tobira.com') return { id: 'dev', label: '開発環境', color: '#1f7a4d' };
-  if (hostname === 'test-game.kazu-no-tobira.com') return { id: 'test', label: 'テスト環境', color: '#a35c00' };
-  if (hostname === 'game.kazu-no-tobira.com') return { id: 'prod', label: '本番環境', color: '#a4262c' };
+  const first = hostname.split('.')[0];
+  if (first === 'dev-game') return { id: 'dev', label: '開発環境', color: '#1f7a4d' };
+  if (first === 'test-game') return { id: 'test', label: 'テスト環境', color: '#a35c00' };
+  if (first === 'game') return { id: 'prod', label: '本番環境', color: '#a4262c' };
   return { id: 'local', label: '手元の確認用', color: '#475569' };
 }
-
-export const environmentAdmins = [
-  ['dev', '開発', 'https://dev-game.kazu-no-tobira.com/admin/'],
-  ['test', 'テスト', 'https://test-game.kazu-no-tobira.com/admin/'],
-  ['prod', '本番', 'https://game.kazu-no-tobira.com/admin/'],
-] as const;
