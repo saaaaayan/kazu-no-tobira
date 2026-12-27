@@ -11,3 +11,8 @@ export function plainArithmetic(source: string, afterOperand = false): string | 
   return text.replace(/\s*([+＋\-−=＝×÷])\s*/g, (_, sign: string) =>
     ' ' + ({ '+': '＋', '-': '−', '=': '＝' }[sign] ?? sign) + ' ').trim();
 }
+
+/** Whether a formula follows an empty square, ignoring the spaces between them. */
+export function followsSquare(parts: readonly { kind: string; text: string }[], index: number): boolean {
+  return parts.slice(0, index).reverse().find(part => part.kind !== 'text' || part.text.trim())?.kind === 'square';
+}

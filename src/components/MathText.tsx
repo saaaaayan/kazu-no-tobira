@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } fr
 import { SvgXml } from 'react-native-svg';
 import { displayMathParts } from '../domain/mathDisplayParts';
 import { renderMathSvg } from '../domain/mathSvg';
-import { plainArithmetic } from '../domain/plainArithmetic';
+import { followsSquare, plainArithmetic } from '../domain/plainArithmetic';
 
 function Formula({ latex, fallback, fontSize, color, maxWidth }: {
   latex: string; fallback: string; fontSize: number; color?: TextStyle['color']; maxWidth: number;
@@ -61,8 +61,8 @@ export function MathText({ value, style, prefix = '', format = true }: {
             alignSelf:'center',marginHorizontal:2,flexShrink:0}}/>
       : part.kind==='text'
       ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{part.text}</Text>
-      : plainArithmetic(part.latex,parts[index-1]?.kind==='square')
-      ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{plainArithmetic(part.latex,parts[index-1]?.kind==='square')}</Text>
+      : plainArithmetic(part.latex,followsSquare(parts,index))
+      ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{plainArithmetic(part.latex,followsSquare(parts,index))}</Text>
       : <View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Formula latex={part.latex} fallback={part.text} fontSize={fontSize} color={color} maxWidth={width}/>
         </View>)}

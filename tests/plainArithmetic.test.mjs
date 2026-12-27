@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { plainArithmetic } from '../src/domain/plainArithmetic.ts';
+import { followsSquare, plainArithmetic } from '../src/domain/plainArithmetic.ts';
+import { displayMathParts } from '../src/domain/mathDisplayParts.ts';
 
 test('whole-number arithmetic uses the app font with even spacing', () => {
   assert.equal(plainArithmetic('4+4=8'), '4 ＋ 4 ＝ 8');
@@ -13,4 +14,11 @@ test('other mathematics keeps its typesetting', () => {
   for (const value of ['-3+5', '2×-3', '1/2', 'x+1=2', '\\frac{1}{2}', '2^3', '3.5', '=']) {
     assert.equal(plainArithmetic(value), undefined, value);
   }
+});
+
+test('a formula after an empty square and a space is still plain arithmetic', () => {
+  const parts = displayMathParts('□ − 4 ＝ 6。');
+  const index = parts.findIndex(part => part.kind === 'math');
+  assert.equal(followsSquare(parts, index), true);
+  assert.equal(plainArithmetic(parts[index].latex, followsSquare(parts, index)), '− 4 ＝ 6');
 });
