@@ -603,7 +603,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   }
 
   function advance() {
-    if (!round || !round.feedback || tapGuard.blocks()) return;
+    if (!round || !round.feedback) return;
+    if (tapGuard.blocks()) return;
     tapGuard.mark();
     resetAnswer();
     if (round.index === round.problems.length - 1) {
