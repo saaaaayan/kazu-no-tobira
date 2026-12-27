@@ -23,11 +23,17 @@ const WORDS: readonly (readonly [string, string])[] = [
   ['試練', 'しれん'],
   ['伝説', 'でんせつ'],
   ['の島', 'の しま'],
+  ['開発環境のしたがき', 'かいはつようの したがき'],
+  ['たんげん 形', 'たんげん かたち'],
+  ['たんげん：形', 'たんげん：かたち'],
+  ['量の比較', 'りょうの くらべかた'],
+  ['時刻とデータ', 'とけいと データ'],
   ['準備中', 'じゅんびちゅう'],
   ['未解放', 'まだ とじている'],
   ['まず学ぶ', 'まず まなぶ'],
 ];
 
 export function gradeOneKana(text: string): string {
+  if (text === '形') return 'かたち';
   return WORDS.reduce((result, [from, to]) => result.replaceAll(from, to), text);
 }
