@@ -61,7 +61,8 @@ export function MathText({ value, style, prefix = '', format = true }: {
             borderColor:color??'#29345d',borderRadius:2,
             alignSelf:'center',marginHorizontal:2,flexShrink:0}}/>
       : part.kind==='text'
-      ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{part.text}</Text>
+      // One item per word, so the sentence continues beside a square or formula.
+      ? part.text.split(/(?<=[ 　])/).map((word,i)=><Text key={index+'-'+i} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{word}</Text>)
       : plainArithmetic(part.latex,followsSquare(parts,index))
       ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{plainArithmetic(part.latex,followsSquare(parts,index))}</Text>
       : <View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
