@@ -1052,10 +1052,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                   </View>
                   {((!countingGuide && !numeralGuide && !inlineChoice && !sequenceFill) || round.feedback) && <View testID={choiceFeedback?'choice-feedback-centered':undefined}
                     style={[styles.workArea,wide&&!countingGuide&&!numeralGuide&&question.type!=='choice'&&styles.workWide,
-                      choiceFeedback&&styles.choiceFeedbackWork,round.feedback&&styles.feedbackWork,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
+                      choiceFeedback&&styles.choiceFeedbackWork,round.feedback&&styles.feedbackWork,wide&&Boolean(round.feedback)&&styles.feedbackColumn,
+                      bankQuestion?.diagram?.kind==='matchstick'&&styles.feedbackColumn]}>
                     <View style={[styles.answerArea,
                       wide&&!countingGuide&&!numeralGuide&&question.type!=='choice'&&styles.answerWide,
-                      choiceFeedback&&styles.choiceFeedbackArea,round.feedback&&styles.feedbackAnswerFull,styles.compactAnswerArea]}>
+                      choiceFeedback&&styles.choiceFeedbackArea,round.feedback&&styles.feedbackAnswerFull,styles.compactAnswerArea,
+                      bankQuestion?.diagram?.kind==='matchstick'&&styles.feedbackAnswerFull]}>
                       {round.feedback ? (
                         <>
                           <View accessibilityLiveRegion="polite" style={[styles.feedbackBox,
@@ -1191,7 +1193,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         </>
                       )}
                     </View>
-                    {!countingGuide && !numeralGuide && !bankQuestion?.preschoolTrace && question.type!=='choice' &&
+                    {bankQuestion?.diagram?.kind!=='matchstick' && !countingGuide && !numeralGuide && !bankQuestion?.preschoolTrace && question.type!=='choice' &&
                       <CalculationMemo key={question.id} onDrawingChange={setDrawing} collapsedByDefault={!wide||Boolean(round.feedback)}/>}
                   </View>}
                 </View>
