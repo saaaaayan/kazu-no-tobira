@@ -611,6 +611,8 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   );
 }
 
+// Names written with spaces break at the spaces (web).
+const wordKeep={wordBreak:'keep-all',overflowWrap:'anywhere',} as object;
 const styles=StyleSheet.create({
   screen:{gap:13},
   preschoolScreen:{gap:5},
@@ -711,10 +713,10 @@ const styles=StyleSheet.create({
     paddingVertical:3,paddingHorizontal:9,overflow:'hidden'},
   pinCategoryBox:{position:'absolute',borderRadius:5,paddingHorizontal:2,paddingVertical:1,
     backgroundColor:'rgba(255,250,228,0.92)',alignItems:'center',justifyContent:'center'},
-  pinCategoryText:{fontSize:10,fontWeight:'800',color:'#314661',textAlign:'center',lineHeight:12},
+  pinCategoryText:{...wordKeep,fontSize:10,fontWeight:'800',color:'#314661',textAlign:'center',lineHeight:12},
   compactRowTopic:{position:'absolute',alignItems:'center',justifyContent:'center',
     paddingHorizontal:4,paddingVertical:4,borderRadius:4,backgroundColor:'rgba(248,239,211,0.96)'},
-  compactRowTopicText:{color:'#344454',fontWeight:'900',fontSize:13,lineHeight:17,textAlign:'center'},
+  compactRowTopicText:{...wordKeep,color:'#344454',fontWeight:'900',fontSize:13,lineHeight:17,textAlign:'center'},
   pixelCategoryBox:{borderRadius:1,backgroundColor:'rgba(247,238,207,0.94)'},
   pixelCategoryText:{color:'#344454'},
   // The full tappable target stays transparent. Only each title's actual
