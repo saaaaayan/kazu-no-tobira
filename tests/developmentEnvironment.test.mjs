@@ -73,3 +73,24 @@ test('local preview updates all CSP entries and both account copies', t => {
     assert.ok(client.includes(key) && client.includes(url) && client.includes(origin));
   }
 });
+
+test('関数は自分のプロジェクトとDBが一致しないと起動しない', async () => {
+  const { assertOwnProject } = await import('../server/environment.mjs');
+  const ref = 'a'.repeat(20);
+  const env = (over = {}) => new Map(Object.entries({
+    SUPABASE_URL: `https://${ref}.supabase.co`,
+    DENO_DEPLOYMENT_ID: `${ref}_fn_1`,
+    SUPABASE_DB_URL: `postgresql://postgres:x@db.${ref}.supabase.co:5432/postgres`,
+    ...over,
+  }));
+  assertOwnProject(env());
+  assertOwnProject(env({ SUPABASE_DB_URL: `postgresql://postgres.${ref}:x@aws-0-x.pooler.supabase.com:6543/postgres` }));
+  const other = 'b'.repeat(20);
+  for (const over of [
+    { DENO_DEPLOYMENT_ID: `${other}_fn_1` },
+    { SUPABASE_DB_URL: `postgresql://postgres:x@db.${other}.supabase.co:5432/postgres` },
+    { SUPABASE_DB_URL: `postgresql://postgres.${other}:x@aws-0-x.pooler.supabase.com:6543/postgres` },
+    { SUPABASE_DB_URL: 'not a url' },
+    { SUPABASE_URL: 'http://localhost:54321' },
+  ]) assert.throws(() => assertOwnProject(env(over)));
+});

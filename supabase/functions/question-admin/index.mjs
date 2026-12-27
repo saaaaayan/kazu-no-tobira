@@ -1,9 +1,11 @@
+import { assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { createSupabaseOwnerAuth } from '../../../server/supabase-owner-auth.mjs';
 import { createSupabaseQuestionReview } from '../../../server/supabase-question-review.mjs';
 import { createStageProductionService } from '../../../server/stage-production-service.mjs';
 import { onlineQuestionReview } from '../../../server/online-question-review.mjs';
 import { restrictedReviewPool } from '../../../server/restricted-review-pool.mjs';
+assertOwnProject(Deno.env);
 
 const connectionString = Deno.env.get('SUPABASE_DB_URL');
 if (!connectionString) throw new Error('Missing hosted database configuration.');
