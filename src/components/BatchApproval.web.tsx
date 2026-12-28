@@ -90,7 +90,7 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
   }
 
   async function judge(result: 'ok' | 'fix') {
-    if (!run || playing === undefined) return;
+    if (!run || playing === undefined || busy) return;
     const item = run.sample[playing];
     if (result === 'fix' && !comment.trim()) { setNotice('要修正のときは、直してほしいことを書いてください。'); return; }
     setBusy(true); setNotice('');
@@ -127,14 +127,14 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
     const wide = window.innerWidth >= 900;
     return <section style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
       <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
-        <ReviewQuestionPreview key={item.id} stage={item.stage} questions={[item.question]} phone={window.innerWidth < 640} detailed onClose={() => setNotice('まだ記録していません。OK か 要修正 を押すと、次の問題へ進みます。')}/>
+        <ReviewQuestionPreview key={item.id} stage={item.stage} questions={[item.question]} phone={window.innerWidth < 640} detailed onClose={() => comment.trim() ? setNotice('コメントがあります。要修正 か OK を押してください。') : void judge('ok')}/>
       </div>
       <div style={{ flex: wide ? '0 0 320px' : '0 0 auto', maxHeight: wide ? undefined : '45%', overflowY: 'auto', [wide ? 'borderLeft' : 'borderTop']: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <strong>抜き取り {playing + 1} / {run.sample.length}</strong><span>{run.trial ? '時間を測る試し' : '正式な承認'}・{minutes(seconds)}</span>
           <small>{item.id}</small><span>正しい答え：{ruby(String(item.question.answer))}</span><span>{reviewLabels[item.status]}</span>
         </div>
-        <p style={{ margin: '8px 0 0', fontWeight: 700, fontSize: 14 }}>見たら、下の OK か 要修正 を押してください。次の問題へ進みます（答えを入れなくてもよい）。</p>
+        <p style={{ margin: '8px 0 0', fontWeight: 700, fontSize: 14 }}>問題の「審査に戻る」か下の OK で、OK にして次の問題へ進みます。直したいときだけ、書いてから 要修正 を押します。</p>
         <textarea aria-label="直してほしいこと" placeholder="要修正のときは、直してほしいことを書く" value={comment} maxLength={2000} rows={wide ? 5 : 2}
           onChange={event => setComment(event.target.value)} style={{ width: '100%', font: 'inherit', boxSizing: 'border-box', margin: '8px 0' }}/>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
