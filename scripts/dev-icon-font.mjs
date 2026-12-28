@@ -34,7 +34,7 @@ export function buildIconFont(png) {
   const cmap = cat([u16(0, 1, 3, 10), u32(12), format12]);
   const advance = i => i === 1 ? 0 : 1100;
   const head = cat([u32(0x00010000, 0x00010000, 0, 0x5f0f3cf5), u16(11, 1024), Buffer.alloc(16),
-    u16(0, -224, 1100, 900, 0, 8, 2, 1, 0)]);
+    u16(0, -224, 1100, 900, 0, 8, 2, 0, 0)]);
   const hhea = cat([u32(0x00010000), u16(900, -224, 0, 1100, 0, 0, 1100, 1, 0, 0, 0, 0, 0, 0, 0, count)]);
   const hmtx = cat(images.map((_, i) => u16(advance(i), 0)));
   const maxp = cat([u32(0x00010000), u16(count, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0)]);
