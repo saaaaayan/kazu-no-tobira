@@ -640,7 +640,6 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   function advance() {
     if (!round || !round.feedback) return;
     if (tapGuard.blocks()) return;
-    if (review?.onDone && round.index + 1 === round.problems.length) { review.onDone(); return; }
     tapGuard.mark();
     resetAnswer();
     if (round.index === round.problems.length - 1) {
@@ -1236,7 +1235,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                 {round.feedback==='correct'?'〇 せいかい！':'✕ ちがうよ'}
               </Text>
               <View style={styles.dockButton}>
-                <GameButton gold label={round.index+1===round.problems.length&&!review?.onDone?'けっかを みる':'つぎの もんだいへ'} onPress={advance}/>
+                {review?.onDone?<GameButton gold label="つぎの もんだいへ" onPress={review.onDone}/>:<GameButton gold label={round.index+1===round.problems.length?'けっかを みる':'つぎの もんだいへ'} onPress={advance}/>}
               </View>
             </> : <View style={styles.dockButton}>
               {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton label={saving?(preparation?'かくにんしているよ…':'きろくしているよ…'):'こたえあわせ'} onPress={()=>void submit()}
