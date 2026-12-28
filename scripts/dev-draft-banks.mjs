@@ -1,7 +1,17 @@
 // DEV only (C37): copy K40's grade-one drafts into a development export.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
 import { drawProposed, solutionFor } from './dev-draft-figures.mjs';
+
+// Version marks for the bundled approval (C47): SHA-256 of the question with sorted keys.
+// The shape mark `pattern` is not part of the content.
+const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
+  ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
+export function versionOf(question) {
+  const { pattern, ...content } = question;
+  return createHash('sha256').update(JSON.stringify(canonical(content))).digest('hex');
+}
 
 export function convertDraft(draft, number, road = 'n', grade = 'e1') {
   const stageId = 'toc.' + grade + '.' + road + String(number).padStart(2, '0');
@@ -24,7 +34,9 @@ export function convertDraft(draft, number, road = 'n', grade = 'e1') {
     const { diagram, ...rest } = question;
     return { ...rest, prompt: question.prompt + '（図は まだ ありません）' };
   });
-  return { stageId, unit: draft.unit, questions };
+  // The review mark is taken from the draft itself, the screen mark from what is shown.
+  return { stageId, unit: draft.unit, questions: questions.map((question, i) =>
+    ({ ...question, reviewVersion: versionOf(draft.questions[i]), screenVersion: versionOf(question) })) };
 }
 
 // Extra questions and shape marks come in a separate add/ folder.
@@ -41,6 +53,7 @@ export function writeDevDrafts(draftsDir, target) {
   const optional = path => existsSync(resolve(draftsDir, path)) ? read(path) : undefined;
   const road = (letter, length) => Array.from({ length }, (_, i) => [letter, i + 1]);
   let count = 0;
+  const versions = [];
   const grades = [['e1', [...road('n', 50), ...road('t', 20), ...road('s', 5)]]];
   // Grade two has the route and the trial road, no legend questions yet.
   if (existsSync(resolve(draftsDir, 'toc.e2.n01.json'))) grades.push(['e2',
@@ -53,7 +66,13 @@ export function writeDevDrafts(draftsDir, target) {
       const bank = convertDraft(draft, number, letter, grade);
       writeFileSync(resolve(target, 'dev-drafts', name), JSON.stringify(bank) + '\n');
       count += bank.questions.length;
+      versions.push(...bank.questions.map(question => ({ id: question.id, stageId: bank.stageId,
+        review: question.reviewVersion, screen: question.screenVersion })));
     }
   }
+  // For the reviewers: the marks their results must name, and the results gathered so far.
+  writeFileSync(resolve(target, 'dev-drafts', 'question-versions.json'), JSON.stringify(versions) + '\n');
+  writeFileSync(resolve(target, 'dev-drafts', 'question-reviews.json'),
+    JSON.stringify(optional('question-reviews.json') ?? { schema: 1, reviews: [], responses: [] }) + '\n');
   return count;
 }

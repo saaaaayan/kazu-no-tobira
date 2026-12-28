@@ -9,6 +9,7 @@ import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { checkLabels, checkState, fingerprint, fixReport, type Check, type CheckResult, type CheckState } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
+import BatchApproval from './BatchApproval.web';
 
 type AdminApi = <T>(path: string, body?: unknown, signal?: AbortSignal) => Promise<T>;
 const LOCAL_KEY = 'kazu-no-tobira:question-checks:v1';
@@ -63,6 +64,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [comment, setComment] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [approving, setApproving] = useState(false);
   const cache = useRef(new Map<string, BankQuestion[]>());
   useEffect(() => onPlaying(Boolean(playing)), [Boolean(playing)]);
   // On a phone the record strip starts folded so the question gets the same room as in the app.
@@ -176,6 +178,22 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     } finally { setBusy(false); }
   }
 
+  // A sample looked at during a bundled approval is recorded like any other check.
+  async function recordCheck(target: WorldStage, question: BankQuestion, value: CheckResult, note: string) {
+    const check: Check = { questionId: question.id, stageId: target.id, fingerprint: fingerprint(question),
+      result: value, comment: note, updatedAt: new Date().toISOString() };
+    const saved = await api<Check>('checks', check);
+    setChecks(current => ({ ...current, [saved.questionId]: saved }));
+  }
+
+  // Bundles exist for the draft roads; their questions carry the version marks.
+  const roads = useMemo(() => {
+    const stages = worldGrades.find(item => item.id === gradeId)?.stages ?? [];
+    return (['normal', 'extra', 'secret'] as const).map(value => ({ label: stageLabels[value],
+      stages: stages.filter(item => item.kind === value && hasDevDraftRound(item.gradeId, item.kind, item.order)),
+      perStage: value === 'normal' ? 20 : value === 'extra' ? 10 : 1 })).filter(item => item.stages.length);
+  }, [gradeId]);
+
   const fixes = Object.values(checks).filter(check => check.result === 'fix');
   const counts = (id: string) => {
     const rows = Object.values(checks).filter(check => check.stageId === id);
@@ -217,6 +235,10 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     </div>
   </section>;
 
+  if (approving && roads.length) return <BatchApproval api={api} gradeId={gradeId} roads={roads} load={load}
+    stageName={target => rubyBase(stageName(target))} saveCheck={recordCheck} onPlaying={onPlaying}
+    reviewsUrl={new URL('dev-drafts/question-reviews.json', gameRoot())} onClose={() => setApproving(false)}/>;
+
   return <section>
     <div style={panel}>
       <h2 style={{ marginTop: 0 }}>問題の確認</h2>
@@ -236,6 +258,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
           ランダムで出題（{stage ? 'この地点' : (gradeId ? 'この学年' : '全学年') + (kind ? '・' + stageLabels[kind] : '')}の{checkLabels[filter || 'unchecked']}）</button>
         <button type="button" style={button} disabled={!fixes.length}
           onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>要修正の一覧をコピー（{fixes.length}件）</button>
+        <button type="button" style={button} disabled={!roads.length} onClick={() => { setNotice(''); setApproving(true); }}>まとめて承認（学年を選んで）</button>
       </div>
       <p role="status">{notice}</p>
     </div>

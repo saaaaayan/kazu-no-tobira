@@ -6,7 +6,8 @@ export const checkLabels: Record<CheckState, string> = { unchecked: '未確認',
 
 /** Changes whenever the question (text, answer, figure) changes. */
 export function fingerprint(question: unknown): string {
-  const value = JSON.stringify(question);
+  // The two approval marks are about the question, not part of it.
+  const value = JSON.stringify(question, (key, item) => key === 'reviewVersion' || key === 'screenVersion' ? undefined : item);
   let a = 0x811c9dc5, b = 0x01000193;
   for (let i = 0; i < value.length; i++) {
     a = Math.imul(a ^ value.charCodeAt(i), 0x01000193) >>> 0;

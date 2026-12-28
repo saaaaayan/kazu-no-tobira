@@ -103,6 +103,7 @@ export function onlineQuestionReview({ store, auth, webOrigin }) {
         if (path === 'questions') return json(200, await store.list(params));
         if (path === 'stages') return json(200, await store.stageTotals());
         if (path === 'checks') return json(200, await store.listChecks());
+        if (path === 'approvals') return json(200, await store.listApprovals());
         if (path === 'stage-production') return json(200, await store.stageProduction());
         if (path === 'stage-questions') return json(200, await store.stageQuestions(params.get('id')));
         if (path === 'preschool-model') return json(200, await store.preschoolModelPreview());
@@ -121,6 +122,7 @@ export function onlineQuestionReview({ store, auth, webOrigin }) {
           return json(200, { signedOut: true });
         }
         if (path === 'checks') return json(200, await store.saveCheck(await readJson(request), identity.subject));
+        if (path === 'approvals') return json(200, await store.saveApproval(await readJson(request), identity.subject));
         if (path === 'reviews') return json(200, await store.review(await readJson(request), identity.subject));
         if (path === 'stage-production') return json(200, await store.updateStageProduction(await readJson(request), identity.subject));
         if (path === 'revisions') return json(200, await store.editQuestion(await readJson(request), identity.subject));
