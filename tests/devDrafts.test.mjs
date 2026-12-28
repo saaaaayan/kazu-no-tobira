@@ -27,7 +27,8 @@ test('titles cover the 50 adventure pins, drafts all fifty, and only in DEV', ()
   assert.equal(devDraftTitle('e2', 'normal', 0, true), '100を こえる 数');
   assert.equal(hasDevDraftRound('e2', 'normal', 49, true), true);
   assert.equal(hasDevDraftRound('e2', 'extra', 69, true), true);
-  assert.equal(hasDevDraftRound('e2', 'secret', 70, true), false);
+  assert.equal(hasDevDraftRound('e2', 'secret', 74, true), true);
+  assert.equal(devDraftTitle('e2', 'secret', 72, true), '100｜時間《じかん》 たつと');
   assert.equal(devDraftTitle('e2', 'normal', 0), undefined);
   assert.equal(devDraftTitle('e3', 'normal', 0, true), undefined);
   assert.equal(devDraftTitle('e1', 'normal', 0), undefined);

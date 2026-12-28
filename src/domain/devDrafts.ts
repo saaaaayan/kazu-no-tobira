@@ -105,19 +105,28 @@ const gradeTwoTrialTitles = [
   '｜半分《はんぶん》と ひょうの きまり',
 ];
 
+const gradeTwoSecretTitles = [
+  '｜九九《くく》の ひょうの かくれた きまり',
+  '｜少《すく》ない こうかで ｜同《おな》じ お｜金《かね》',
+  '100｜時間《じかん》 たつと',
+  'ひょうから きえた ｜数《かず》',
+  'くりかえしの ならび',
+];
+
 export function devDraftUnit(order: number): string {
   return rowUnits[Math.floor(order / 5)];
 }
 
 export function hasDevDraftRound(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): boolean {
-  if (enabled && gradeId === 'e2') return (kind === 'normal' && order < 50) || (kind === 'extra' && order >= 50 && order < 70);
+  if (enabled && gradeId === 'e2') return (kind === 'normal' && order < 50) ||
+    (kind === 'extra' && order >= 50 && order < 70) || (kind === 'secret' && order >= 70 && order < 75);
   return enabled && gradeId === 'e1' && ((kind === 'normal' && order < 50) ||
     (kind === 'extra' && order >= 50 && order < 70) || (kind === 'secret' && order >= 70 && order < 75));
 }
 
 export function devDraftTitle(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): string | undefined {
   if (enabled && gradeId === 'e2') return kind === 'normal' ? gradeTwoTitles[order]
-    : kind === 'extra' ? gradeTwoTrialTitles[order - 50] : undefined;
+    : kind === 'extra' ? gradeTwoTrialTitles[order - 50] : gradeTwoSecretTitles[order - 70];
   if (!enabled || gradeId !== 'e1') return undefined;
   return kind === 'normal' ? titles[order] : kind === 'extra' ? trialTitles[order - 50] : undefined;
 }

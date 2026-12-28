@@ -273,6 +273,24 @@ function clockShowcase(d) {
   }).join('') };
 }
 
+// Grade-two legend figures: one clock, one coin of each kind, and a row that goes on.
+function analogClock(d) {
+  return { height: 140, body: clock(160, 70, 62, d.hour, d.minute) };
+}
+
+function coinTypes(d) {
+  return { height: 56, body: d.coins.map((value, i) => {
+    const x = 160 + (i - (d.coins.length - 1) / 2) * 64;
+    return circle(x, 28, 24, value === 10 ? '#d99a62' : value === 5 ? '#e8cf6a' : '#eef0f4') + text(x, 33, value + '円', 14);
+  }).join('') };
+}
+
+function numberSequence(d) {
+  const step = 312 / (d.values.length + 1);
+  return { height: 52, body: d.values.map((value, i) => rect(4 + i * step + 1, 8, step - 3, 36, PAPER) + text(4 + i * step + step / 2, 32, value, 16)).join('')
+    + text(4 + d.values.length * step + step / 2, 32, '……', 14) };
+}
+
 function townMap(d) {
   const ref = d.referenceCell;
   return { height: d.rows * 92 + 8, body: d.cells.map(cell => {
@@ -490,7 +508,7 @@ const makers = {
   solidShapeShowcase: showcase, shapeBoard, positionGrid, numberLineStep5: numberLine, ordinalLine,
   ordinalAdditionLine: ordinalAddition, ringTossScore: ringToss, increaseUnknownGain: increase,
   compareBundlesAndOnes: bundles, threeStepStory: story,
-  magicTriangle, coinTray, clockShowcase, townMapGrid: townMap, unitMeasureBar: unitBars,
+  magicTriangle, coinTray, clockShowcase, analogClock, coinTypes, numberSequence, townMapGrid: townMap, unitMeasureBar: unitBars,
   ...gradeTwoMakers,
 };
 

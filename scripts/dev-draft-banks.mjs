@@ -55,9 +55,10 @@ export function writeDevDrafts(draftsDir, target) {
   let count = 0;
   const versions = [];
   const grades = [['e1', [...road('n', 50), ...road('t', 20), ...road('s', 5)]]];
-  // Grade two has the route and the trial road, no legend questions yet.
+  // Grade two: the trial and legend roads are added as their drafts arrive.
   if (existsSync(resolve(draftsDir, 'toc.e2.n01.json'))) grades.push(['e2',
-    [...road('n', 50), ...(existsSync(resolve(draftsDir, 'toc.e2.t01.json')) ? road('t', 20) : [])]]);
+    [...road('n', 50), ...(existsSync(resolve(draftsDir, 'toc.e2.t01.json')) ? road('t', 20) : []),
+      ...(existsSync(resolve(draftsDir, 'toc.e2.s01.json')) ? road('s', 5) : [])]]);
   for (const [grade, stages] of grades) {
     const patterns = optional('add/patterns.' + grade + '.json') ?? {};
     for (const [letter, number] of stages) {

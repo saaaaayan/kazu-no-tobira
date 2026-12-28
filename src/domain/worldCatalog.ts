@@ -277,7 +277,7 @@ function createStages(def: Omit<WorldGrade, 'stages'>): WorldStage[] {
   // DEV drafts (C37): grade two shows the draft stage names.
   if (def.id === 'e2' && devDraftsEnabled) return stages.map(stage => {
     const title = devDraftTitle(stage.gradeId, stage.kind, stage.order);
-    return title ? { ...stage, title, subtitle: title } : stage;
+    return title ? { ...stage, title: stage.kind === 'secret' ? `ひみつ・${title}` : title, subtitle: title } : stage;
   });
   if (def.id !== 'e1') return stages;
   // These are the original positions, not new stage IDs. Keep the original banks and saves.
