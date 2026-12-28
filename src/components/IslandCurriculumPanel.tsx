@@ -63,7 +63,7 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
       style={({pressed})=>[styles.headingButton,pressed&&styles.pressed]}>
       <View style={styles.headingText}>
         <Text accessibilityRole="header" style={styles.heading}>{kids?'📚 この しまの がくしゅう':'📚 この島のカリキュラム'}</Text>
-        <Text style={styles.description}>{kids?'10の たんげん・'+grade.stages.length+'ステージ':'全10単元・'+grade.stages.length+'ステージ（冒険50／試練10／伝説5）'}</Text>
+        <Text style={styles.description}>{kids?'10の たんげん・'+grade.stages.length+'ステージ':'全10単元・'+grade.stages.length+'ステージ（冒険50／試練'+grade.stages.filter(stage=>stage.kind==='extra').length+'／伝説5）'}</Text>
       </View>
       <Text style={styles.toggle}>{open?'とじる ▲':'くわしく ▼'}</Text>
     </Pressable>
