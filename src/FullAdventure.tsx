@@ -643,7 +643,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     resetAnswer();
     if (round.index === round.problems.length - 1) {
       setRound({ ...round, complete: true, hintLevel: 0 });
-      if (!review && !round.checkpoint && (!round.live || ['stage','test'].includes(round.live.mode)) && round.correct >= Math.ceil(round.stage.questions * 0.8)) playSound('clear');
+      if (!review && !round.checkpoint && (!round.live || ['stage','test'].includes(round.live.mode)) && round.correct >= Math.ceil(Math.min(round.stage.questions,round.problems.length) * 0.8)) playSound('clear');
       else if (!review) playSound('tap');
     } else {
       setRound({ ...round, index: round.index + 1, feedback: undefined, hintLevel: 0, liveHints:undefined, noMoreHints:false });

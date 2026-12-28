@@ -82,18 +82,42 @@ const gradeTwoTitles = [
   'ひょうと グラフで くらべる',
 ];
 
+const gradeTwoTrialTitles = [
+  'どうぶつ｜園《えん》の ｜人数《にんずう》と ひっ｜算《さん》',
+  'えさの まとまりと ｜九九《くく》',
+  '｜時《じ》こくと せわの しごと',
+  '｜長《なが》さと ｜形《かたち》の かこいづくり',
+  '｜水《みず》の かさと ｜入《い》れものの ｜数《かず》',
+  '｜半分《はんぶん》ずつの おやつ',
+  'ひょうと ｜九九《くく》で しらべる',
+  'お｜金《かね》を つかう ｜買《か》いもの',
+  'たす・ひく・かける',
+  'どうぶつの ｜森《もり》の 1｜日《にち》',
+  '｜数《かず》カードで ｜数《かず》づくり',
+  '｜虫《むし》くい ひっ｜算《ざん》',
+  '｜図《ず》と □で ぎゃくに ｜考《かんが》える',
+  'ぬけた ｜丸《まる》の ならび',
+  '｜九九《くく》の ひょうの はっけん',
+  'テープの つなぎ｜目《め》',
+  'のりものの のりつぎ',
+  '｜水《みず》を はかる 2つの ます',
+  '｜直角三角形《ちょっかくさんかくけい》と はこの ひみつ',
+  '｜半分《はんぶん》と ひょうの きまり',
+];
+
 export function devDraftUnit(order: number): string {
   return rowUnits[Math.floor(order / 5)];
 }
 
 export function hasDevDraftRound(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): boolean {
-  if (enabled && gradeId === 'e2') return kind === 'normal' && order < 50;
+  if (enabled && gradeId === 'e2') return (kind === 'normal' && order < 50) || (kind === 'extra' && order >= 50 && order < 70);
   return enabled && gradeId === 'e1' && ((kind === 'normal' && order < 50) ||
     (kind === 'extra' && order >= 50 && order < 70) || (kind === 'secret' && order >= 70 && order < 75));
 }
 
 export function devDraftTitle(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): string | undefined {
-  if (enabled && gradeId === 'e2') return kind === 'normal' ? gradeTwoTitles[order] : undefined;
+  if (enabled && gradeId === 'e2') return kind === 'normal' ? gradeTwoTitles[order]
+    : kind === 'extra' ? gradeTwoTrialTitles[order - 50] : undefined;
   if (!enabled || gradeId !== 'e1') return undefined;
   return kind === 'normal' ? titles[order] : kind === 'extra' ? trialTitles[order - 50] : undefined;
 }
@@ -103,11 +127,43 @@ export async function loadDevDraftRound(order: number, gradeId = 'e1'): Promise<
   const response = await fetch(new URL('dev-drafts/' + gradeId + '.' + road + String(number).padStart(2, '0') + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
   if (!response.ok) throw new Error('下書きの問題を読み込めませんでした。');
   const bank = await response.json() as { questions: BankQuestion[] };
-  return devDraftOrder(bank.questions);
+  // Legend pins play what they hold.
+  return pickDevDraftRound(bank.questions, order < 50 ? 10 : order < 70 ? 5 : bank.questions.length);
 }
 
-// Choice questions come first, then number input; each group from easy to hard (stable).
+// Order within one round (DD_QUIZ 4.3): easy to hard; inside one difficulty, worded or
+// pictured questions before bare calculations, then choice before number input.
 export function devDraftOrder(questions: readonly BankQuestion[]): BankQuestion[] {
-  return [...questions].sort((a, b) =>
-    Number(a.type !== 'choice') - Number(b.type !== 'choice') || a.difficulty - b.difficulty);
+  return [...questions].sort((a, b) => a.difficulty - b.difficulty ||
+    Number(bareCalculation(a)) - Number(bareCalculation(b)) ||
+    Number(a.type !== 'choice') - Number(b.type !== 'choice'));
+}
+
+function bareCalculation(item: BankQuestion): boolean {
+  if (item.diagram) return false;
+  const text = (item.question ?? '').replace(/｜([^｜《》]+)《[^《》]+》/g, '$1').replace(/\s/g, '');
+  return !text.replace(/(の)?(答え|こたえ)は|を(計算|けいさん)しましょう|は(いくつ|どれ|なん)(ですか)?|いくつですか/g, '')
+    .replace(/[0-9０-９\s＋－−×÷+\-*=＝□（）()？?。、]/g, '');
+}
+
+// Ten questions a round (five on the trial road), picked at random with at most three
+// (two) of one shape; the cap gives way only when the bank cannot fill the round.
+export function pickDevDraftRound(questions: readonly BankQuestion[], size: number,
+  random: () => number = Math.random): BankQuestion[] {
+  const cap = size >= 10 ? 3 : 2;
+  const shuffled = [...questions];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  const used = new Map<string, number>(), picked: BankQuestion[] = [], over: BankQuestion[] = [];
+  for (const item of shuffled) {
+    const shape = (item as BankQuestion & { pattern?: string }).pattern;
+    const count = shape ? used.get(shape) ?? 0 : 0;
+    if (picked.length >= size) break;
+    if (shape && count >= cap) { over.push(item); continue; }
+    if (shape) used.set(shape, count + 1);
+    picked.push(item);
+  }
+  return devDraftOrder([...picked, ...over.slice(0, size - picked.length)]);
 }

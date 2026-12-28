@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { convertDraft } from '../scripts/dev-draft-banks.mjs';
-import { devDraftOrder, devDraftTitle, hasDevDraftRound } from '../src/domain/devDrafts.ts';
+import { devDraftOrder, devDraftTitle, hasDevDraftRound, pickDevDraftRound } from '../src/domain/devDrafts.ts';
 
 const question = { id: 'd:1', type: 'choice', prompt: 'えらんでね', question: 'どれ？', answer: '2', choices: ['1', '2'],
   explanation: '2です。', hints: ['a', 'b', 'c'], steps: [], mistakes: [], difficulty: 1 };
@@ -26,7 +26,8 @@ test('titles cover the 50 adventure pins, drafts all fifty, and only in DEV', ()
   assert.equal(hasDevDraftRound('e1', 'normal', 50, true), false);
   assert.equal(devDraftTitle('e2', 'normal', 0, true), '100を こえる 数');
   assert.equal(hasDevDraftRound('e2', 'normal', 49, true), true);
-  assert.equal(hasDevDraftRound('e2', 'extra', 50, true), false);
+  assert.equal(hasDevDraftRound('e2', 'extra', 69, true), true);
+  assert.equal(hasDevDraftRound('e2', 'secret', 70, true), false);
   assert.equal(devDraftTitle('e2', 'normal', 0), undefined);
   assert.equal(devDraftTitle('e3', 'normal', 0, true), undefined);
   assert.equal(devDraftTitle('e1', 'normal', 0), undefined);
@@ -49,8 +50,22 @@ test('the twenty trial-road pins and the five legend pins load drafts only on a 
   assert.equal(devDraftTitle('e1', 'extra', 69, true), 'とけいと えグラフ');
 });
 
-test('choice questions come before number input, easy to hard inside each', () => {
-  const q = (id, type, difficulty) => ({ id, type, difficulty });
-  const ordered = devDraftOrder([q('n2', 'number', 2), q('c2', 'choice', 2), q('n1', 'number', 1), q('c1', 'choice', 1)]);
-  assert.deepEqual(ordered.map(item => item.id), ['c1', 'c2', 'n1', 'n2']);
+test('a round goes easy to hard, worded before bare sums, choice before number', () => {
+  const q = (id, type, difficulty, question = 'りんごは なんこ？') => ({ id, type, difficulty, question });
+  const ordered = devDraftOrder([q('hard', 'choice', 2), q('sum', 'choice', 1, '3＋4は いくつですか？'),
+    q('typed', 'number', 1), q('picked', 'choice', 1)]);
+  assert.deepEqual(ordered.map(item => item.id), ['picked', 'typed', 'sum', 'hard']);
 });
+
+test('a round holds ten or five questions with at most three or two of one shape', () => {
+  const bank = Array.from({ length: 20 }, (_, i) => ({ id: 'q' + i, type: 'number', difficulty: 1, question: 'りんご', pattern: 'p' + i % 5 }));
+  for (const [size, cap] of [[10, 3], [5, 2]]) for (let k = 0; k < 50; k++) {
+    const round = pickDevDraftRound(bank, size);
+    assert.equal(round.length, size);
+    assert.equal(new Set(round.map(item => item.id)).size, size);
+    for (let p = 0; p < 5; p++) assert.ok(round.filter(item => item.pattern === 'p' + p).length <= cap);
+  }
+  // Too few shapes to keep the cap: the round is still full.
+  assert.equal(pickDevDraftRound(bank.map(item => ({ ...item, pattern: 'one' })), 10).length, 10);
+});
+

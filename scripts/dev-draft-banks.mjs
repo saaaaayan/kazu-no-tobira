@@ -27,23 +27,33 @@ export function convertDraft(draft, number, road = 'n', grade = 'e1') {
   return { stageId, unit: draft.unit, questions };
 }
 
+// Extra questions and shape marks come in a separate add/ folder.
+export function mergeAdditions(draft, added, patterns) {
+  const questions = [...draft.questions, ...(added?.questions ?? [])];
+  if (new Set(questions.map(question => question.id)).size !== questions.length) throw new Error('Duplicate draft id: ' + draft.stageId);
+  return { ...draft, questions: questions.map(question => patterns[question.id] && !question.pattern
+    ? { ...question, pattern: patterns[question.id] } : question) };
+}
+
 export function writeDevDrafts(draftsDir, target) {
   mkdirSync(resolve(target, 'dev-drafts'), { recursive: true });
+  const read = path => JSON.parse(readFileSync(resolve(draftsDir, path), 'utf8'));
+  const optional = path => existsSync(resolve(draftsDir, path)) ? read(path) : undefined;
+  const road = (letter, length) => Array.from({ length }, (_, i) => [letter, i + 1]);
   let count = 0;
-  const stages = [...Array.from({ length: 50 }, (_, i) => ['n', i + 1]), ...Array.from({ length: 20 }, (_, i) => ['t', i + 1]),
-    ...Array.from({ length: 5 }, (_, i) => ['s', i + 1])];
-  for (const [road, number] of stages) {
-    const name = 'e1.' + road + String(number).padStart(2, '0') + '.json';
-    const bank = convertDraft(JSON.parse(readFileSync(resolve(draftsDir, 'toc.' + name), 'utf8')), number, road);
-    writeFileSync(resolve(target, 'dev-drafts', name), JSON.stringify(bank) + '\n');
-    count += bank.questions.length;
-  }
-  // Grade two has the fifty route stages so far.
-  if (existsSync(resolve(draftsDir, 'toc.e2.n01.json'))) for (let number = 1; number <= 50; number++) {
-    const name = 'e2.n' + String(number).padStart(2, '0') + '.json';
-    const bank = convertDraft(JSON.parse(readFileSync(resolve(draftsDir, 'toc.' + name), 'utf8')), number, 'n', 'e2');
-    writeFileSync(resolve(target, 'dev-drafts', name), JSON.stringify(bank) + '\n');
-    count += bank.questions.length;
+  const grades = [['e1', [...road('n', 50), ...road('t', 20), ...road('s', 5)]]];
+  // Grade two has the route and the trial road, no legend questions yet.
+  if (existsSync(resolve(draftsDir, 'toc.e2.n01.json'))) grades.push(['e2',
+    [...road('n', 50), ...(existsSync(resolve(draftsDir, 'toc.e2.t01.json')) ? road('t', 20) : [])]]);
+  for (const [grade, stages] of grades) {
+    const patterns = optional('add/patterns.' + grade + '.json') ?? {};
+    for (const [letter, number] of stages) {
+      const name = grade + '.' + letter + String(number).padStart(2, '0') + '.json';
+      const draft = mergeAdditions(read('toc.' + name), optional('add/toc.' + name), patterns);
+      const bank = convertDraft(draft, number, letter, grade);
+      writeFileSync(resolve(target, 'dev-drafts', name), JSON.stringify(bank) + '\n');
+      count += bank.questions.length;
+    }
   }
   return count;
 }

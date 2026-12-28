@@ -46,18 +46,19 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   }
 
   // Columns of a written calculation; the answer row stays empty.
-  function written(top, bottom, op, { highlight, borrow } = {}) {
-    const width = Math.max(String(top).length, String(bottom).length) + 1;
+  function written(top, bottom, op, { highlight, borrow, result } = {}) {
+    const width = Math.max(String(top).length, String(bottom).length, String(result ?? '').length) + 1;
     const x = place => 200 - place * 34;
     let body = '';
     if (highlight) body += rect(x({ ones: 0, tens: 1, hundreds: 2 }[highlight]) - 15, 26, 30, 78, '#ffeaa0', 'stroke="none"');
     [...String(top)].reverse().forEach((c, i) => { body += text(x(i), 54, c, 28); if (borrow) body += rect(x(i) - 9, 4, 18, 18); });
     [...String(bottom)].reverse().forEach((c, i) => { body += text(x(i), 92, c, 28); });
     body += text(x(width - 1), 92, op, 26) + line(x(width - 1) - 16, 104, 218, 104);
+    [...String(result ?? '')].reverse().forEach((c, i) => { body += text(x(i), 134, c, 28); });
     return { height: 144, body };
   }
   const verticalAddition = d => written(d.top, d.bottom, '＋');
-  const hissanLayout = d => written(d.top, d.bottom, d.op === '-' ? '−' : '＋', { highlight: d.highlightPlace, borrow: d.showBorrowGuide });
+  const hissanLayout = d => written(d.top, d.bottom, d.op === '-' ? '−' : '＋', { highlight: d.highlightPlace, borrow: d.showBorrowGuide, result: d.result });
 
   function tapeDiagram(d) {
     const parts = d.parts, total = d.whole ?? d.total;
@@ -114,6 +115,10 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   }
 
   function multiplicationGrid(d) {
+    if (d.mode === 'partialGrid') {
+      return { height: d.rows.length * 44 + 12, body: d.rows.map((row, r) => row.map((value, c) =>
+        rect(160 - row.length * 32 + c * 64, 6 + r * 44, 64, 44, PAPER) + text(160 - row.length * 32 + c * 64 + 32, 6 + r * 44 + 29, q(value), 18)).join('')).join('') };
+    }
     if (d.mode === 'tableRow') {
       const w = 260 / d.multipliers.length;
       return { height: 80, body: text(26, 30, 'かける', 10) + text(26, 62, 'こたえ', 10) + d.multipliers.map((m, i) =>
@@ -122,7 +127,9 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     }
     const gap = Math.min(24, 290 / d.cols, 220 / d.rows);
     const x = (WIDTH - d.cols * gap) / 2;
-    let body = dots(x + gap / 2, 8 + gap / 2, d.rows, d.cols, gap);
+    const gone = new Set((d.missingCells ?? []).map(([r, c]) => r + ',' + c));
+    let body = '';
+    for (let r = 0; r < d.rows; r++) for (let c = 0; c < d.cols; c++) if (!gone.has(r + ',' + c)) body += circle(x + gap / 2 + c * gap, 8 + gap / 2 + r * gap, gap * 0.34, BLUE);
     let at = 0;
     for (const part of (d.splitCols ?? []).slice(0, -1)) { at += part; body += line(x + at * gap, 4, x + at * gap, 12 + d.rows * gap); }
     at = 0;
@@ -146,6 +153,13 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   }
 
   function lengthTapeDiagram(d) {
+    if (d.mode === 'join' && d.overlapCount) {
+      const shared = 34, w = (290 + shared * (d.parts.length - 1)) / d.parts.length;
+      let body = '';
+      d.parts.forEach((p, i) => { const x = 15 + i * (w - shared); body += rect(x, 44 + (i % 2) * 12, w, 26, [BLUE, YELLOW][i % 2], 'fill-opacity="0.85"') + text(x + w / 2, 102, p.label, 12); });
+      for (let i = 1; i < d.parts.length; i++) body += rect(15 + i * (w - shared), 40, shared, 46, 'none', 'stroke-dasharray="4 4"');
+      return { height: 134, body: body + brace(15, 305, 36, d.totalLabel, true) + text(WIDTH / 2, 124, d.overlapLabel, 13) };
+    }
     if (d.mode === 'join') {
       const sizes = d.parts.map(p => p.mm ?? p.cm);
       let x = 15, body = '';
@@ -201,6 +215,15 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
 
   function capacityMeasure(d) {
     const list = d.containers, unit = d.unit;
+    if (d.rules) {
+      const most = Math.max(...list.map(c => c.capacity));
+      const body = list.map((c, i) => {
+        const h = c.capacity / most * 110, x = 90 + i * 140;
+        return rect(x - 30, 126 - h, 60, h, PAPER) + Array.from({ length: c.capacity - 1 }, (_, n) => thin(x - 30, 126 - (n + 1) / c.capacity * h, x - 18, 126 - (n + 1) / c.capacity * h)).join('')
+          + text(x, 144, c.label, 13);
+      }).join('');
+      return { height: 176, body: body + text(WIDTH / 2, 166, `できること：${d.rules.join('・')}`, 11) };
+    }
     const scaled = list.find(c => c.maxScale);
     if (scaled) {
       const max = scaled.maxScale, step = list.find(c => c.tickStep)?.tickStep ?? max / 10;
@@ -259,7 +282,9 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
         const [a, b] = near.map(n => { const len = Math.hypot(n[0] - p[0], n[1] - p[1]); return [(n[0] - p[0]) / len * 11, -(n[1] - p[1]) / len * 11]; });
         body += `<path d="M${X(p[0]) + a[0]} ${Y(p[1]) + a[1]}l${b[0]} ${b[1]}l${-a[0]} ${-a[1]}" fill="none" stroke="#c0392b" stroke-width="2"/>`;
       }
-      if (f.highlight?.coords) {
+      if (f.highlight?.type === 'vertex') body += circle(X(f.highlight.coords[0]), Y(f.highlight.coords[1]), 8, '#d9381e');
+      else if (f.highlight?.type === 'face') body += poly((f.highlight.coords ?? (f.segments ?? []).map(side => side[0])).map(P).join(' '), FILL[f.highlight.color] ?? RED);
+      else if (f.highlight?.coords) {
         const [a, b] = f.highlight.coords;
         body += `<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="${f.highlight.type === 'cutLine' ? INK : '#d9381e'}" stroke-width="${f.highlight.type === 'cutLine' ? 2 : 6}" ${f.highlight.type === 'cutLine' ? 'stroke-dasharray="6 5"' : 'stroke-linecap="round"'}/>`;
       }
@@ -318,6 +343,16 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       if (d.highlight?.type === 'vertices') for (const p of [...F, ...B]) body += circle(p[0], p[1], 6, '#d9381e');
     }
     if (d.highlight?.type === 'vertex') body += circle(F[1][0], F[1][1], 7, '#d9381e');
+    const paint = (a, b) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#d9381e" stroke-width="6" stroke-linecap="round"/>`;
+    if (d.highlight?.type === 'edge' && d.highlight.target === 'topFront') body += paint(F[0], F[1]);
+    if (d.highlight?.type === 'edgeGroup') {
+      const pairs = d.highlight.axis === 'width' ? [[F[0], F[1]], [F[3], F[2]], [B[0], B[1]], [B[3], B[2]]]
+        : d.highlight.axis === 'height' ? [[F[0], F[3]], [F[1], F[2]], [B[0], B[3]], [B[1], B[2]]] : F.map((p, i) => [p, B[i]]);
+      for (const [a, b] of pairs) body += paint(a, b);
+    }
+    // The faces asked about are the top and the one under the box.
+    if (d.highlight?.type === 'oppositeFaces') for (const points of [faces.top, [F[3], B[3], B[2], F[2]]]) body += poly(P(points), 'rgba(37,99,200,0.45)');
+    if (d.highlight?.type === 'vertices' && !frame) for (const p of [...F, ...B]) body += circle(p[0], p[1], 6, '#d9381e');
     if (d.highlight?.type === 'edgeLength') {
       const long = (a, b, size) => size === d.highlight.length ? `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1f6fd0" stroke-width="6" stroke-linecap="round"/>` : '';
       for (const [a, b] of [[F[0], F[1]], [F[3], F[2]], [B[0], B[1]], [B[3], B[2]]]) body += long(a, b, w);

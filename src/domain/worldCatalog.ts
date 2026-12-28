@@ -256,7 +256,7 @@ function createStages(def: Omit<WorldGrade, 'stages'>): WorldStage[] {
     }
   }
   // DEV drafts (C37): the grade-one trial road has twenty stages there.
-  const trialCount = def.id === 'e1' && devDraftsEnabled ? 20 : 10;
+  const trialCount = (def.id === 'e1' || def.id === 'e2') && devDraftsEnabled ? 20 : 10;
   for (let i = 0; i < trialCount; i++) {
     const unit = def.units[i % 10];
     stages.push({

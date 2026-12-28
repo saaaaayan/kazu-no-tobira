@@ -81,8 +81,8 @@ function magicTriangle() {
     + points.map(([x, y]) => circle(x, y, 22, PAPER)).join('') };
 }
 
-const ROD_SHAPES = ['twoTriangles', 'house', 'threeSquaresRow', 'window2x2', 'fourSquaresRowPlusOne'];
-const TILE_SHAPES = ['threeSquaresRow', 'threeSquaresWithLeftover', 'largeSquare2x2Partial'];
+const ROD_SHAPES = ['twoTriangles', 'house', 'threeSquaresRow', 'window2x2', 'fourSquaresRowPlusOne', 'twoSeparateTriangles', 'threeSquares'];
+const TILE_SHAPES = ['threeSquaresRow', 'threeSquaresWithLeftover', 'largeSquare2x2Partial', 'house', 'bigSquare', 'rocket', 'ribbon'];
 
 // Sticks laid end to end; each is drawn a little short so they can be counted.
 function rods(shape) {
@@ -99,7 +99,8 @@ function rods(shape) {
   if (shape === 'twoTriangles') return { height: 130, body: [[100, 100, 180, 100], [180, 100, 140, 31], [140, 31, 100, 100],
     [140, 31, 220, 31], [220, 31, 180, 100]].map(stick).join('') };
   if (shape === 'house') return { height: 190, body: [...squares(120, 90, 80, 1, 1), [120, 90, 160, 21], [160, 21, 200, 90]].map(stick).join('') };
-  if (shape === 'threeSquaresRow') return { height: 120, body: squares(55, 25, 70, 3, 1).map(stick).join('') };
+  if (shape === 'threeSquaresRow' || shape === 'threeSquares') return { height: 120, body: squares(55, 25, 70, 3, 1).map(stick).join('') };
+  if (shape === 'twoSeparateTriangles') return { height: 110, body: [50, 180].flatMap(x => [[x, 90, x + 90, 90], [x + 90, 90, x + 45, 12], [x + 45, 12, x, 90]]).map(stick).join('') };
   if (shape === 'window2x2') return { height: 180, body: squares(90, 20, 70, 2, 2).map(stick).join('') };
   return { height: 130, body: [...squares(20, 30, 60, 4, 1), [290, 30, 290, 90]].map(stick).join('') };
 }
@@ -110,6 +111,13 @@ function tileShapes(shape) {
   const half = (x, y, size, upper) => upper ? `${x},${y} ${x + size},${y} ${x},${y + size}` : `${x + size},${y} ${x + size},${y + size} ${x},${y + size}`;
   const square = (x, y, size) => tile(half(x, y, size, true), 0) + tile(half(x, y, size, false), 1);
   const row = x => [0, 1, 2].map(i => square(x + i * 60, 20, 60)).join('');
+  if (shape === 'house') return { height: 180, body: square(120, 90, 80) + tile('120,90 200,90 160,30', 0) };
+  if (shape === 'bigSquare') return { height: 180, body: [0, 1, 2, 3].map(i => square(90 + (i % 2) * 70, 20 + Math.floor(i / 2) * 70, 70)).join('') };
+  // A tip, a body cut into four and one tail fin.
+  if (shape === 'rocket') return { height: 220, body: tile('120,70 200,70 160,20', 0)
+    + ['120,70 200,70 160,110', '200,70 200,150 160,110', '200,150 120,150 160,110', '120,150 120,70 160,110'].map((points, i) => tile(points, i + 1)).join('')
+    + tile('120,150 200,150 160,200', 1) };
+  if (shape === 'ribbon') return { height: 130, body: tile('90,25 90,105 160,65', 0) + tile('230,25 230,105 160,65', 1) };
   if (shape === 'threeSquaresRow') return { height: 100, body: row(70) };
   if (shape === 'threeSquaresWithLeftover') return { height: 160, body: row(70)
     + [0, 1, 2, 3].map(i => tile(half(54 + i * 60, 96, 46, true), i)).join('') };
@@ -117,7 +125,25 @@ function tileShapes(shape) {
     + square(90, 15, 80) + tile(half(170, 15, 80, true), 0) };
 }
 
+// Sticks or tiles given by their points, with y growing upwards.
+function latticeBoard(d) {
+  const slanted = d.coordinateSystem === 'triangularLattice';
+  const place = ([x, y]) => slanted ? [x + y / 2, y * Math.sqrt(3) / 2] : [x, y];
+  const shapes = (d.segments ?? d.tiles).map(shape => shape.map(place));
+  const all = shapes.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const u = Math.min(280 / (Math.max(...xs) - Math.min(...xs)), 180 / (Math.max(...ys) - Math.min(...ys)), 100);
+  const left = (WIDTH - (Math.max(...xs) - Math.min(...xs)) * u) / 2, height = (Math.max(...ys) - Math.min(...ys)) * u + 30;
+  const at = ([x, y]) => [left + (x - Math.min(...xs)) * u, 15 + (Math.max(...ys) - y) * u];
+  const body = d.segments ? shapes.map(([a, b]) => {
+    const [x1, y1] = at(a), [x2, y2] = at(b), length = Math.hypot(x2 - x1, y2 - y1);
+    const dx = (x2 - x1) / length * 6, dy = (y2 - y1) / length * 6;
+    return line(x1 + dx, y1 + dy, x2 - dx, y2 - dy, 'style="stroke:#a9742f;stroke-width:6"');
+  }).join('') : shapes.map((tile, i) => poly(tile.map(p => at(p).join(',')).join(' '), i % 2 ? YELLOW : BLUE)).join('');
+  return { height, body };
+}
+
 function shapeBoard(d) {
+  if (d.segments || (d.mode === 'tiles' && d.tiles)) return latticeBoard(d);
   if (d.options && d.tileSize) return tilePuzzle(d);
   if (d.mode === 'rods' && ROD_SHAPES.includes(d.shape)) return rods(d.shape);
   if (d.mode === 'tiles' && TILE_SHAPES.includes(d.shape)) return tileShapes(d.shape);
@@ -281,6 +307,10 @@ function ordinalLine(d) {
 }
 
 function ordinalAddition(d) {
+  if (d.frontCount) {
+    const line = people(d.frontCount + d.behindCount, d.frontCount, 36);
+    return { height: 76, body: line.body + text(line.x(d.frontCount - 1), 66, `まえから ${d.frontCount}ばんめ`, 12) };
+  }
   const row = people(d.frontInclusive + d.behind, d.frontInclusive, 36);
   return { height: 76, body: row.body + text(row.x(d.frontInclusive - 1), 66, 'はなさん', 12) };
 }
@@ -293,6 +323,8 @@ function ringToss(d) {
 }
 
 function increase(d) {
+  if (d.total && d.initial === undefined) return { height: 76, body: tokens('●', d.start, 24, 46, 5, 28) + arrow(122, 40) + text(133, 24, '＋？', 13)
+    + rect(164, 8, 148, 60, PAPER) + text(238, 44, `ぜんぶで ${d.total}`, 15) };
   const emoji = EMOJI[d.token] ?? '●';
   return { height: 76, body: tokens(emoji, d.initial, 24, 46, 5, 28) + arrow(122, 40) + text(133, 24, '＋？だい', 13)
     + rect(164, 8, 148, 60, PAPER) + text(238, 44, `ぜんぶで ${d.total}だい`, 15) };
