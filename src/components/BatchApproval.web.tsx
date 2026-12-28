@@ -133,7 +133,6 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <strong>抜き取り {playing + 1} / {run.sample.length}</strong><span>{run.trial ? '時間を測る試し' : '正式な承認'}・{minutes(seconds)}</span>
           <small>{item.id}</small><span>正しい答え：{ruby(String(item.question.answer))}</span><span>{reviewLabels[item.status]}</span>
-          <span role="status" style={{ color: '#8a3a2f' }}>{notice}</span>
         </div>
         <textarea aria-label="直してほしいこと" placeholder="要修正のときは、直してほしいことを書く" value={comment} maxLength={2000} rows={wide ? 5 : 2}
           onChange={event => setComment(event.target.value)} style={{ width: '100%', font: 'inherit', boxSizing: 'border-box', margin: '8px 0' }}/>
@@ -142,6 +141,7 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
           <button type="button" style={{ ...button, background: '#ffd4cc', minWidth: 90 }} disabled={busy} onClick={() => void judge('fix')}>要修正</button>
           <button type="button" style={button} onClick={() => setPlaying(undefined)}>一覧へ</button>
         </div>
+        <p role="status" style={{ color: '#8a3a2f', margin: '8px 0 0' }}>{notice}</p>
       </div>
     </section>;
   }

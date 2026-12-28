@@ -216,7 +216,6 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         {!wide && <button type="button" style={button} aria-expanded onClick={() => setOpen(false)}>▼ たたむ</button>}
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
         <span>正しい答え：{ruby(String(playing.question.answer))}</span><span>いまの記録：{checkLabels[stateOf(playing.question)]}</span>
-        <span role="status" style={{ color: '#8a3a2f' }}>{notice}</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
         <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 6 }}>
@@ -231,7 +230,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         {playing.random && <button type="button" style={button} disabled={busy} onClick={() => void playRandom(playing.question.id)}>とばす</button>}
         <button type="button" style={button} onClick={() => play(playing.stage, playing.question, playing.random)}>最初から</button>
         <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
-      </div></>}
+      </div>
+      <p role="status" style={{ color: '#8a3a2f', margin: '8px 0 0' }}>{notice}</p></>}
     </div>
   </section>;
 
