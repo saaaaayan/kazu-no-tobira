@@ -258,7 +258,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
           ランダムで出題（{stage ? 'この地点' : (gradeId ? 'この学年' : '全学年') + (kind ? '・' + stageLabels[kind] : '')}の{checkLabels[filter || 'unchecked']}）</button>
         <button type="button" style={button} disabled={!fixes.length}
           onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>要修正の一覧をコピー（{fixes.length}件）</button>
-        <button type="button" style={button} disabled={!roads.length} onClick={() => { setNotice(''); setApproving(true); }}>まとめて承認（学年を選んで）</button>
+        <button type="button" style={button} disabled={!roads.length} onClick={() => { setNotice(''); setApproving(true); }}>まとめて承認{roads.length ? '' : '（学年を選んで）'}</button>
       </div>
       <p role="status">{notice}</p>
     </div>

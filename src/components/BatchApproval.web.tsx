@@ -127,13 +127,14 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
     const wide = window.innerWidth >= 900;
     return <section style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
       <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
-        <ReviewQuestionPreview key={item.id} stage={item.stage} questions={[item.question]} phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>
+        <ReviewQuestionPreview key={item.id} stage={item.stage} questions={[item.question]} phone={window.innerWidth < 640} detailed onClose={() => setNotice('まだ記録していません。OK か 要修正 を押すと、次の問題へ進みます。')}/>
       </div>
       <div style={{ flex: wide ? '0 0 320px' : '0 0 auto', maxHeight: wide ? undefined : '45%', overflowY: 'auto', [wide ? 'borderLeft' : 'borderTop']: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <strong>抜き取り {playing + 1} / {run.sample.length}</strong><span>{run.trial ? '時間を測る試し' : '正式な承認'}・{minutes(seconds)}</span>
           <small>{item.id}</small><span>正しい答え：{ruby(String(item.question.answer))}</span><span>{reviewLabels[item.status]}</span>
         </div>
+        <p style={{ margin: '8px 0 0', fontWeight: 700, fontSize: 14 }}>見たら、下の OK か 要修正 を押してください。次の問題へ進みます（答えを入れなくてもよい）。</p>
         <textarea aria-label="直してほしいこと" placeholder="要修正のときは、直してほしいことを書く" value={comment} maxLength={2000} rows={wide ? 5 : 2}
           onChange={event => setComment(event.target.value)} style={{ width: '100%', font: 'inherit', boxSizing: 'border-box', margin: '8px 0' }}/>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -153,7 +154,7 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button type="button" style={primary} disabled={busy || !seen || !rest.length || !ready} onClick={() => void approve()}>
           {run.trial ? `残り${rest.length}問で試しを終える` : `残り${rest.length}問を承認する`}</button>
-        {!seen && <button type="button" style={button} onClick={() => setPlaying(Math.max(0, run.sample.findIndex(item => !results[item.id])))}>抜き取りの確認を続ける</button>}
+        {!seen && <button type="button" style={button} onClick={() => setPlaying(Math.max(0, run.sample.findIndex(item => !results[item.id])))}>抜き取りの確認を続ける（{run.sample.findIndex(item => !results[item.id]) + 1}問目）</button>}
         <button type="button" style={button} onClick={() => { setRun(undefined); setNotice(''); }}>やめる</button>
       </div>
       {!seen && <p>抜き取りをすべて確認すると押せます。</p>}
