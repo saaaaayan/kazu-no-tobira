@@ -98,7 +98,8 @@ type Round = {
   checkpoint?: {id:string; number:number};
 };
 
-type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: boolean; detailed: boolean; onClose: () => void };
+// onDone, when given, takes the place of the result screen: the reviewer goes straight on.
+type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: boolean; detailed: boolean; onClose: () => void; onDone?: () => void };
 
 type PreparationPlay = PreparationPresentation & {
   round:Round;pending:boolean;error:string;onAnswer:(answer:string|null)=>void;onStop:()=>void;
@@ -639,6 +640,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   function advance() {
     if (!round || !round.feedback) return;
     if (tapGuard.blocks()) return;
+    if (review?.onDone && round.index + 1 === round.problems.length) { review.onDone(); return; }
     tapGuard.mark();
     resetAnswer();
     if (round.index === round.problems.length - 1) {
@@ -1234,7 +1236,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                 {round.feedback==='correct'?'〇 せいかい！':'✕ ちがうよ'}
               </Text>
               <View style={styles.dockButton}>
-                <GameButton gold label={round.index+1===round.problems.length?'けっかを みる':'つぎの もんだいへ'} onPress={advance}/>
+                <GameButton gold label={round.index+1===round.problems.length&&!review?.onDone?'けっかを みる':'つぎの もんだいへ'} onPress={advance}/>
               </View>
             </> : <View style={styles.dockButton}>
               {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton label={saving?(preparation?'かくにんしているよ…':'きろくしているよ…'):'こたえあわせ'} onPress={()=>void submit()}
