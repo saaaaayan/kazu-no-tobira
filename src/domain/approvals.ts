@@ -1,5 +1,6 @@
 /** Bundled approval (C47): which questions may be approved, and which ones the owner looks at. */
-export type Review = { id: string; version: string; company: string; role: 'author' | 'independent'; result: 'pass' | 'fail' };
+export type Review = { id: string; version: string; ai: string; company: string; role: 'author' | 'independent'; result: 'pass' | 'fail';
+  codexChecked?: string };
 export type ReviewFile = { schema: 1; reviews: Review[]; responses: { id: string; action: string }[] };
 export type ReviewStatus = 'passed' | 'failed' | 'unreviewed' | 'dropped';
 export const reviewLabels: Record<ReviewStatus, string> = { passed: '審査合格', failed: '審査不合格', unreviewed: '未審査', dropped: '使わない' };
@@ -7,14 +8,24 @@ export type Versioned = { id: string; review: string; screen: string };
 export type Approval = { id: string; trial: boolean; gradeId: string; label: string; items: Versioned[];
   excluded: { id: string; reason: string }[]; sample: { id: string; result: 'ok' | 'fix' }[]; seconds: number; approvedAt?: string };
 
-/** Passed: no fail, and the author and two independent reviewers of three companies passed this version. */
+const isCodex = (item: Review) => /^codex/i.test(item.ai);
+
+/** Passed: no fail on this version, and the author and two independent reviewers of three companies passed it.
+ * Codex reviews a question only once (SR-D09, C03): after a fix, the author and another independent reviewer
+ * pass the new version, and where Codex had failed the old one, both say they checked that fix (codexChecked
+ * names the version Codex reviewed). */
 export function reviewStatus(id: string, version: string, file: ReviewFile): ReviewStatus {
   if (file.responses.some(item => item.id === id && item.action === 'dropped')) return 'dropped';
   const rows = file.reviews.filter(item => item.id === id && item.version === version);
   if (rows.some(item => item.result === 'fail')) return 'failed';
-  return rows.some(author => author.role === 'author' &&
-    new Set(rows.filter(item => item.role === 'independent' && item.company !== author.company).map(item => item.company)).size >= 2)
-    ? 'passed' : 'unreviewed';
+  const earlier = file.reviews.filter(item => item.id === id && item.version !== version && isCodex(item));
+  return rows.some(author => {
+    if (author.role !== 'author') return false;
+    const others = rows.filter(item => item.role === 'independent' && item.company !== author.company);
+    if (new Set(others.map(item => item.company)).size >= 2) return true;
+    return earlier.length > 0 && others.some(other => !isCodex(other) && earlier.every(codex =>
+      codex.result === 'pass' || (author.codexChecked === codex.version && other.codexChecked === codex.version)));
+  }) ? 'passed' : 'unreviewed';
 }
 
 /** A formal approval of exactly this version; a changed question is not covered. */

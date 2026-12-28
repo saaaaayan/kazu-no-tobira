@@ -5,7 +5,7 @@ import { validateApproval } from '../server/question-approvals.mjs';
 import { fingerprint } from '../src/domain/questionChecks.ts';
 import { versionOf } from '../scripts/dev-draft-banks.mjs';
 
-const review = (company, role, result = 'pass', version = 'v1') => ({ id: 'q', version, company, role, result });
+const review = (company, role, result = 'pass', version = 'v1') => ({ id: 'q', version, ai: company === 'C' ? 'Codex' : company, company, role, result });
 const file = (reviews, responses = []) => ({ schema: 1, reviews, responses });
 const three = [review('A', 'author'), review('B', 'independent'), review('C', 'independent')];
 
@@ -16,6 +16,19 @@ test('a question passes only with the author and two other companies, on this ve
   assert.equal(reviewStatus('q', 'v1', file([review('A', 'author'), review('A', 'independent'), review('B', 'independent')])), 'unreviewed');
   assert.equal(reviewStatus('q', 'v1', file([...three, review('D', 'independent', 'fail')])), 'failed');
   assert.equal(reviewStatus('q', 'v1', file(three, [{ id: 'q', action: 'dropped' }])), 'dropped');
+});
+
+test('Codex reviews once: a fixed version passes when two others pass it and saw the Codex points fixed', () => {
+  const fixed = rows => file([review('C', 'independent', 'fail'), ...rows]);
+  const author = review('A', 'author', 'pass', 'v2'), other = review('B', 'independent', 'pass', 'v2');
+  const checked = row => ({ ...row, codexChecked: 'v1' });
+  assert.equal(reviewStatus('q', 'v2', fixed([checked(author), checked(other)])), 'passed');
+  assert.equal(reviewStatus('q', 'v2', fixed([author, checked(other)])), 'unreviewed');
+  assert.equal(reviewStatus('q', 'v2', fixed([checked(author), other])), 'unreviewed');
+  assert.equal(reviewStatus('q', 'v2', fixed([checked(author)])), 'unreviewed');
+  assert.equal(reviewStatus('q', 'v1', fixed([checked(author), checked(other)])), 'failed');
+  assert.equal(reviewStatus('q', 'v2', file([review('C', 'independent'), author, other])), 'passed');
+  assert.equal(reviewStatus('q', 'v2', file([author, other])), 'unreviewed');
 });
 
 const question = { id: 'q', review: 'a'.repeat(64), screen: 'b'.repeat(64) };
