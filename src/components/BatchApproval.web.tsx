@@ -64,9 +64,11 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
     return () => { live = false; };
   }, [road, at, gradeId, reviews, roads.length]);
 
+  const done = Boolean(run && run.sample.every(item => results[item.id]));
+
   // Working time: counted while the page is shown and something was touched in the last two minutes.
   useEffect(() => {
-    if (!run) return;
+    if (!run || done) return;
     const touched = () => { lastInput.current = Date.now(); };
     const events = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'pointermove'];
     events.forEach(name => window.addEventListener(name, touched, true));
@@ -75,7 +77,7 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
       spent.current += 1; setSeconds(spent.current);
     }, 1000);
     return () => { window.clearInterval(timer); events.forEach(name => window.removeEventListener(name, touched, true)); };
-  }, [run]);
+  }, [run, done]);
 
   const waiting = (targets ?? []).filter(item => !isApproved(item, approvals));
   const passed = waiting.filter(item => item.status === 'passed');
@@ -98,17 +100,26 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
       await saveCheck(item.stage, item.question, result, comment);
       setResults(current => ({ ...current, [item.id]: result }));
       setComment('');
-      setPlaying(playing + 1 < run.sample.length ? playing + 1 : undefined);
+      const next = { ...results, [item.id]: result };
+      const following = run.sample.findIndex(value => !next[value.id]);
+      setPlaying(following < 0 ? undefined : following);
+      if (following < 0 && run.trial) await record(run, next, {});
     } catch (problem) { setNotice((problem as Error).message); } finally { setBusy(false); }
   }
 
-  const seen = run ? run.sample.every(item => results[item.id]) : false;
-  const rest = run ? run.targets.filter(item => !excluded[item.id] && results[item.id] !== 'fix') : [];
+  const restOf = (current: Run, marks: Record<string, 'ok' | 'fix'>, left: Record<string, boolean>) =>
+    current.targets.filter(item => !left[item.id] && marks[item.id] !== 'fix');
+  const rest = run ? restOf(run, results, excluded) : [];
 
   async function approve() {
-    if (!run || !seen || !rest.length) return;
+    if (!run || !done || !rest.length) return;
     setBusy(true); setNotice('');
-    try {
+    try { await record(run, results, excluded); }
+    catch (problem) { setNotice((problem as Error).message); } finally { setBusy(false); }
+  }
+
+  async function record(run: Run, results: Record<string, 'ok' | 'fix'>, excluded: Record<string, boolean>) {
+      const rest = restOf(run, results, excluded);
       const saved = await api<Approval>('approvals', {
         id: approvalId.current, trial: run.trial, gradeId, label: run.label, seconds: spent.current,
         items: rest.map(({ id, review, screen }) => ({ id, review, screen })),
@@ -118,8 +129,8 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
       } satisfies Approval);
       setApprovals(current => [saved, ...current]);
       setRun(undefined);
-      setNotice(`${run.trial ? '試しとして記録しました（承認ではありません）' : '承認を記録しました'}：${saved.items.length}問、${minutes(saved.seconds)}。`);
-    } catch (problem) { setNotice((problem as Error).message); } finally { setBusy(false); }
+      setNotice(run.trial ? `抜き取り${run.sample.length}問の確認にかかった時間：${minutes(saved.seconds)}。試しとして記録しました（承認ではありません）。`
+        : `承認を記録しました：${saved.items.length}問、${minutes(saved.seconds)}。`);
   }
 
   if (run && playing !== undefined) {
@@ -151,14 +162,14 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
   if (run) return <section>
     <div style={panel}>
       <h2 style={{ marginTop: 0 }}>{run.trial ? '時間を測る試し' : 'まとめて承認'}：{run.label}</h2>
-      <p>対象 {run.targets.length}問。抜き取り {run.sample.filter(item => results[item.id]).length} / {run.sample.length}問を確認。対象外 {run.left.length}問。かかった時間 {minutes(seconds)}。</p>
+      <p>対象 {run.targets.length}問。抜き取り {run.sample.filter(item => results[item.id]).length} / {run.sample.length}問を確認。対象外 {run.left.length}問。かかった時間 {minutes(seconds)}{done ? '（抜き取りを終えて計測終了）' : ''}。</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button type="button" style={primary} disabled={busy || !seen || !rest.length || !ready} onClick={() => void approve()}>
+        <button type="button" style={primary} disabled={busy || !done || !rest.length || !ready} onClick={() => void approve()}>
           {run.trial ? `残り${rest.length}問で試しを終える` : `残り${rest.length}問を承認する`}</button>
-        {!seen && <button type="button" style={button} onClick={() => setPlaying(Math.max(0, run.sample.findIndex(item => !results[item.id])))}>抜き取りの確認を続ける（{run.sample.findIndex(item => !results[item.id]) + 1}問目）</button>}
+        {!done && <button type="button" style={button} onClick={() => setPlaying(Math.max(0, run.sample.findIndex(item => !results[item.id])))}>抜き取りの確認を続ける（{run.sample.findIndex(item => !results[item.id]) + 1}問目）</button>}
         <button type="button" style={button} onClick={() => { setRun(undefined); setNotice(''); }}>やめる</button>
       </div>
-      {!seen && <p>抜き取りをすべて確認すると押せます。</p>}
+      {!done && <p>抜き取りをすべて確認すると押せます。</p>}
       <p role="status" style={{ color: '#8a3a2f' }}>{notice}</p>
     </div>
     <div className="kazu-plain" style={panel}>
