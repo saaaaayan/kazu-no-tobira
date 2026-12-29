@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {elementaryFollowupBanks} from '../src/domain/elementaryFollowupBanks.ts';
-import {allWorldStages} from '../src/domain/worldCatalog.ts';
+import {templateStages as allWorldStages} from '../src/domain/worldCatalog.ts';
 import {uiPreviewRound,uiPreviewSampleKind} from '../src/domain/uiPreviewRound.ts';
 import {checkMathAnswer} from '../src/domain/mathAnswer.ts';
 

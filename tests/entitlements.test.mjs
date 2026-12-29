@@ -9,7 +9,7 @@ import { worldIslands, worldGrades } from '../src/domain/worldCatalog.ts';
 
 const premium = { plan: 'premium', verifiedUntil: Infinity };
 
-test('通常の600地点は全学年でEXを攻略せずに進める', () => {
+test('通常の750地点は全学年でEXを攻略せずに進める', () => {
   const progress = { ...emptyProgress, stages:{}, lessons:Object.fromEntries(unitLessons.map(lesson =>
     [lesson.id,{ completedAt:'2026-11-16', page:0, checks:{} }])) };
   let count = 0;
@@ -20,14 +20,14 @@ test('通常の600地点は全学年でEXを攻略せずに進める', () => {
       count++;
     }
   }
-  assert.equal(count, 600);
+  assert.equal(count, 750);
 });
 
 test('有料地点と機能をテストモードや旧クリアで解放できない', () => {
   const all = worldIslands.flatMap(island => island.stages);
-  assert.equal(all.length,1040);
-  assert.equal(all.filter(stage => canAccessStage(freeAccess, stage)).length, 600);
-  assert.equal(all.filter(stage => canAccessStage(premium, stage)).length, 845);
+  assert.equal(all.length,1350);
+  assert.equal(all.filter(stage => canAccessStage(freeAccess, stage)).length, 750);
+  assert.equal(all.filter(stage => canAccessStage(premium, stage)).length, 1155);
   for (const stage of all.filter(stage => stageAccessPlan(stage) === 'premium')) {
     const progress = { ...emptyProgress, stages:{ [stage.id]:{ clearedAt:'2026-11-16' } } };
     for (const mode of ['normal','test']) assert.equal(worldStageAction(mode,progress,stage,freeAccess),'premium',stage.id);

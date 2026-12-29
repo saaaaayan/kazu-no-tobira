@@ -7,7 +7,7 @@ import Svg, {Circle,Defs,G,LinearGradient,Path,Rect,Stop,Text as SvgText} from '
 import { CompanionAvatar } from './AdventureCompanion';
 import { WorldMapViewport } from './WorldMapViewport';
 import { ProgressiveWorldMapArt } from './ProgressiveWorldMapArt';
-import { hasGeneratedWorldQuestions, isPlannedIsland, worldIslands, type WorldGrade, type WorldStage } from '../domain/worldCatalog';
+import { hasGeneratedWorldQuestions, isPlannedIsland, stageCounts, worldIslands, type WorldGrade, type WorldStage } from '../domain/worldCatalog';
 import { hasPremium, type Entitlement } from '../domain/accessPlan';
 import { gradeProgress, isIslandUnlocked } from '../domain/worldProgress';
 import { worldStageAction, type PlayMode } from '../domain/playMode';
@@ -168,7 +168,7 @@ function stageText(stage:WorldStage):string {
   if (stage.gradeId === 'sage' && stage.order === 49) return '♜50';
   if (stage.gradeId === 'sage' && stage.kind === 'normal' && (stage.order+1)%5 === 0) return '◇' + (stage.order+1);
   if(stage.kind==='normal') return String(stage.order+1).padStart(2,'0');
-  if(stage.kind==='extra') return (stage.gradeId==='e1'?'し':'試')+String(stage.order-49);
+  if(stage.kind==='extra') return (stage.gradeId==='e1'?'し':'試')+Number(stage.id.slice(stage.id.lastIndexOf('.')+2));
   return (stage.gradeId==='e1'?'で':'伝')+Number(stage.id.slice(-2));
 }
 
@@ -256,7 +256,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   const standardTheme=standardPixelIslandConfig(grade.id);
   const islandColors=islandPixelPalette(grade.id);
   const geometry=islandStageLayout(actual,grade.stages.length,
-    standardPixelMap?PRESCHOOL_MAP_TITLE_INSET:0,standardPixelMap);
+    standardPixelMap?PRESCHOOL_MAP_TITLE_INSET:0,standardPixelMap,stageCounts(grade).normal);
   const label=(text:string)=>grade.id==='e1'?gradeOneKana(text):text;
   const detailStage=standardPixelMap ? grade.stages.find(stage=>stage.id===detailStageId) : undefined;
   const focusStage=focusStageId ? grade.stages.find(stage=>stage.id===focusStageId) : undefined;
@@ -380,8 +380,8 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           <Text style={styles.bannerDescription}>{grade.theme}</Text>
           <Text style={styles.islandBannerCount}>{preview ? (grade.id==='e1' ? '冒険の道50ステージ・確認テスト10を あそべるよ' : grade.stages.some(stage=>hasStageBank(stage.id))
             ? '問題がある '+grade.stages.filter(stage=>hasStageBank(stage.id)).length+'ステージを あそべるよ'
-            : '65ステージと10か所の確認テスト · サンプル表示') : isPlannedIsland(grade.id) ? '教材を準備中 · 65地点' : grade.id === 'sage' ? (testing || isIslandUnlocked(progress, grade.id)
-            ? `${grade.stages.filter(stage => hasStageBank(stage.id)).length} / 65 地点で出題中` : '高校3年生の冒険の道50・試練の道10をクリアすると解放') : testing ? (hasPremium(access) ? "65ステージ すべてプレイできるよ" : "冒険の道50ステージを 自由に あそべるよ") : `✦ ${stats.cleared} / 65 クリア　★ ${stats.perfect} パーフェクト`}</Text>
+            : grade.stages.length+'ステージと'+checkpointsFor(grade).length+'か所の確認テスト · サンプル表示') : isPlannedIsland(grade.id) ? '教材を準備中 · 65地点' : grade.id === 'sage' ? (testing || isIslandUnlocked(progress, grade.id)
+            ? `${grade.stages.filter(stage => hasStageBank(stage.id)).length} / ${grade.stages.length} 地点で出題中` : '高校3年生の冒険の道50・試練の道10をクリアすると解放') : testing ? (hasPremium(access) ? grade.stages.length+"ステージ すべてプレイできるよ" : "冒険の道"+stageCounts(grade).normal+"ステージを 自由に あそべるよ") : `✦ ${stats.cleared} / ${grade.stages.length} クリア　★ ${stats.perfect} パーフェクト`}</Text>
         </View>
         <CompanionAvatar size={88} mood={stats.mainPerfect?'clear':'ready'}/>
       </View>}
@@ -452,9 +452,10 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           {row:10,title:stageLabels.extra,count:10,kind:'extra'},
           {row:12,title:stageLabels.secret,count:5,kind:'secret'},
         ] as const).map(base=>{
-          // A longer trial road (DEV drafts) pushes the legend banner down.
-          const area=grade.stages.length===65||base.kind==='normal' ? base
-            : {...base,row:base.kind==='secret'?(grade.stages.length-5)/5:base.row,count:base.kind==='extra'?grade.stages.length-55:base.count};
+          // The three roads differ in length between grades.
+          const counts=stageCounts(grade);
+          const area={...base,count:counts[base.kind],
+            row:base.kind==='normal'?0:base.kind==='extra'?counts.normal/5:counts.main/5};
           const y=geometry.positions[area.row*5]?.y??0;
           const inset=Math.min(78,Math.max(20,Math.round(actual*.06)));
           return (
@@ -607,12 +608,12 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
       {!testing && <View style={styles.footer}>
         <Text style={styles.footerTitle}>✦ この{grade.id==='e1'?'しま':'島'}には {grade.stages.length}のステージ</Text>
         <Text style={styles.footerInfo}>{grade.id==='e1'
-          ?'ぼうけんの みち 50こ → しれんの みち '+(grade.stages.length-55)+'こ → でんせつの トビラ 5こ。でんせつの トビラは さいしょの '+(grade.stages.length-5)+'ステージを ぜんぶ パーフェクトに すると ひらくよ。'
-          :'冒険の道 50こ → 試練の道 '+(grade.stages.length-55)+'こ → 伝説のトビラ 5こ。伝説のトビラは最初の'+(grade.stages.length-5)+'ステージをぜんぶパーフェクトにすると開くよ。'}</Text>
-        <Text style={styles.footerInfo}>{label('伝説のトビラ')}まで パーフェクト：{grade.stages.slice(0,60).filter(stage=>{
+          ?'ぼうけんの みち 50こ → しれんの みち '+stageCounts(grade).extra+'こ → でんせつの トビラ 5こ。でんせつの トビラは さいしょの '+(grade.stages.length-5)+'ステージを ぜんぶ パーフェクトに すると ひらくよ。'
+          :'冒険の道 '+stageCounts(grade).normal+'こ → 試練の道 '+stageCounts(grade).extra+'こ → 伝説のトビラ 5こ。伝説のトビラは最初の'+(grade.stages.length-5)+'ステージをぜんぶパーフェクトにすると開くよ。'}</Text>
+        <Text style={styles.footerInfo}>{label('伝説のトビラ')}まで パーフェクト：{grade.stages.slice(0,stageCounts(grade).main).filter(stage=>{
           const r=progress.stages[stage.id] as {perfectAt?:string;clearedAt?:string}|undefined;
           return Boolean(r?.perfectAt||(!learnerStartGrade&&legacy.has(stage.id)&&r?.clearedAt));
-        }).length} / 60</Text>
+        }).length} / {stageCounts(grade).main}</Text>
       </View>}
       {!testing && !hideTitles && <Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
         <Text style={styles.bookText}>🏅 しょうごう ずかんを みる</Text>

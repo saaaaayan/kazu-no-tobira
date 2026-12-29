@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {worldIslands,allWorldStages} from '../src/domain/worldCatalog.ts';
+import {templateIslands,templateStages} from '../src/domain/worldCatalog.ts';
 import {bankStageIds} from '../src/domain/bankStageIds.ts';
 import {checkpointsFor} from '../src/domain/stageStructure.ts';
 
-test('all 16 islands have 50 ordinary + 10 EX + 5 hidden stages and ten independent checkpoints',()=>{
+test('the original layout of all 16 islands has 50 ordinary + 10 EX + 5 hidden stages and ten independent checkpoints',()=>{
+  const worldIslands=templateIslands,allWorldStages=templateStages;
   assert.equal(worldIslands.length,16);
   assert.equal(allWorldStages.length,1040);
   assert.equal(new Set(allWorldStages.map(s=>s.id)).size,1040);
@@ -63,7 +64,7 @@ test('frozen full-stage production inventory covers exactly the declared curricu
   assert.equal(new Set(records.map(x=>x[column('ステージID')])).size,1040);
   const byId=new Map(records.map(fields=>[fields[column('ステージID')],fields]));
   let shortage=0;
-  for(const stage of allWorldStages){
+  for(const stage of templateStages){
     const fields=byId.get(stage.id);
     assert.ok(fields,stage.id);
     assert.equal(fields[column('島ID')],stage.gradeId);

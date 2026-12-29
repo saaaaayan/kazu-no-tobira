@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { allWorldStages } from '../src/domain/worldCatalog.ts';
+import { templateStages as allWorldStages } from '../src/domain/worldCatalog.ts';
 import { firstStageLessonBanks,uiPreviewRound,uiPreviewSampleKind } from '../src/domain/uiPreviewRound.ts';
 import { checkMathAnswer,isValidMathAnswer } from '../src/domain/mathAnswer.ts';
 

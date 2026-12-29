@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {liveQuestionService} from '../server/live-question-service.mjs';
 import {checkpointsFor,stageLabels} from '../src/domain/stageStructure.ts';
-import {worldIslands} from '../src/domain/worldCatalog.ts';
+import {worldIslands,stageCounts} from '../src/domain/worldCatalog.ts';
 
 test('checkpoints are separate and cover the preceding five real routes including legacy IDs',()=>{
   assert.deepEqual(Object.values(stageLabels),['冒険の道','試練の道','伝説のトビラ']);
-  assert.equal(worldIslands.flatMap(checkpointsFor).length,160);
+  assert.equal(worldIslands.flatMap(checkpointsFor).length,190);
   for (const island of worldIslands) {
     const points=checkpointsFor(island);
-    assert.equal(points.length,10);
-    assert.deepEqual(points.flatMap(item=>item.sourceStageIds),island.stages.slice(0,50).map(stage=>stage.id));
+    assert.equal(points.length,stageCounts(island).normal/5);
+    assert.deepEqual(points.flatMap(item=>item.sourceStageIds),island.stages.slice(0,stageCounts(island).normal).map(stage=>stage.id));
     assert.ok(points.every(item=>item.sourceStageIds.at(-1)===item.after.id));
     assert.ok(points.every(item=>!island.stages.some(stage=>stage.id===item.id)));
   }

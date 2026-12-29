@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkMathAnswer } from '../src/domain/mathAnswer.ts';
 import { uiPreviewBank, uiPreviewRound } from '../src/domain/uiPreviewRound.ts';
-import { allWorldStages } from '../src/domain/worldCatalog.ts';
+import { templateStages as allWorldStages } from '../src/domain/worldCatalog.ts';
 
 const expected = [...allWorldStages.filter(stage=>stage.gradeId==='e1'&&stage.kind==='normal').map(stage=>stage.id),'preschool.n01','preschool.n02','preschool.n03','preschool.n04','preschool.n05',
   'e2.n01','e3.n01','e4.n01','e5.n01','e6.n01','j1.n01','j2.n01','j3.n01',

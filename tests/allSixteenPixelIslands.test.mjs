@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ISLAND_SPRITES} from '../src/domain/islandPixelSprites.ts';
 import {ISLAND_ART_SETS} from '../src/domain/islandArtSets.ts';
-import {worldIslands} from '../src/domain/worldCatalog.ts';
+import {worldIslands,stageCounts} from '../src/domain/worldCatalog.ts';
 import {
   isStandardPixelIsland,standardPixelIslandConfig,ISLAND_PIXEL_PALETTES,islandPixelPalette
 } from '../src/domain/standardPixelIslandMap.ts';
@@ -18,18 +18,17 @@ import {sharedIslandStageMapInfo} from '../src/domain/sharedIslandStageMapInfo.t
 
 const read=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
-test('every island is registered and shares the identical 65-node preschool map geometry',()=>{
+test('every island is registered and shares the preschool map geometry',()=>{
   assert.equal(worldIslands.length,16);
   assert.equal(Object.keys(ISLAND_PIXEL_PALETTES).length,16);
   const ids=new Set();
   for(const island of worldIslands){
     assert.ok(isStandardPixelIsland(island.id),island.id);
     assert.ok(standardPixelIslandConfig(island.id),island.id);
-    assert.equal(island.stages.length,65,island.id);
-    assert.equal(island.stages.filter(s=>s.kind==='normal').length,50,island.id);
-    assert.equal(island.stages.filter(s=>s.kind==='extra').length,10,island.id);
-    assert.equal(island.stages.filter(s=>s.kind==='secret').length,5,island.id);
-    assert.equal(checkpointsFor(island).length,10,island.id);
+    const counts=stageCounts(island);
+    assert.equal(island.stages.length,counts.normal+counts.extra+counts.secret,island.id);
+    assert.equal(counts.secret,5,island.id);
+    assert.equal(checkpointsFor(island).length,counts.normal/5,island.id);
     assert.ok(!ids.has(island.id));ids.add(island.id);
     assert.equal(standardPixelIslandConfig(island.id).title,island.island);
   }
@@ -37,6 +36,8 @@ test('every island is registered and shares the identical 65-node preschool map 
   for(const width of [244,320,375,430,610,620,920,1220]){
     const baseline=islandStageLayout(width,65,PRESCHOOL_MAP_TITLE_INSET,true);
     for(const island of worldIslands){
+      // Islands with a longer curriculum have more rows; compare the 65-stage ones.
+      if(island.stages.length!==65)continue;
       const layout=islandStageLayout(width,island.stages.length,PRESCHOOL_MAP_TITLE_INSET,true);
       assert.deepEqual(layout,baseline,island.id+' width '+width);
       for(let i=0;i<65;i++)
@@ -141,18 +142,18 @@ test('all sixteen islands show the child-first map and preserve tap navigation a
   assert.match(map,/label:ready\?'▶ あそぶ':'準備中'/u);
 });
 
-test('every island preserves 65 stage learning descriptions without writing unreviewed problems',()=>{
+test('every island preserves every stage learning descriptions without writing unreviewed problems',()=>{
   for(const island of worldIslands){
     const items=island.stages.map(stage=>sharedIslandStageMapInfo(island,stage));
-    assert.equal(items.length,65);
+    assert.equal(items.length,island.stages.length);
     assert.ok(items.every(item=>item.title.trim().length>0&&item.goal.trim().length>0));
-    if(island.id!=='preschool')
+    if(island.id!=='preschool'&&!island.stages[0].curriculum)
       assert.ok(items.slice(50).every(item=>item.provisional),
         'premium drafts are provisional '+island.id);
     assert.ok(items.every((item,i)=>
       item.title.length<=48),island.id+' stage title should remain short');
     const ordered=island.stages.map(x=>x.order);
-    assert.deepEqual(ordered,Array.from({length:65},(_,i)=>i),'no stage IDs or order changed '+island.id);
+    assert.deepEqual(ordered,Array.from({length:island.stages.length},(_,i)=>i),'no stage IDs or order changed '+island.id);
   }
 });
 
