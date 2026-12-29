@@ -92,7 +92,7 @@ for (const bank of banks.values()) {
 
 const block = (data, body) => {
   const json = JSON.stringify(data);
-  if (json.includes('$qdb$') || body.includes('$imp$')) throw new Error('Unsafe text for SQL.');
+  if (json.includes('$qdb$') || json.includes('$imp$') || body.includes('$imp$')) throw new Error('Unsafe text for SQL.');
   return 'do $imp$\ndeclare d jsonb := $qdb$' + json + '$qdb$;\nbegin\n' + body + '\nend $imp$;\n';
 };
 const files = [];
