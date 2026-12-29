@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { worldStageById } from '../src/domain/worldCatalog.ts';
+import { templateStageById as worldStageById } from '../src/domain/worldCatalog.ts';
 import { checkMathAnswer, generateWorldQuestions } from '../src/domain/worldQuestions.ts';
 import { inspectQuestion } from '../scripts/question-audit-rules.mjs';
 

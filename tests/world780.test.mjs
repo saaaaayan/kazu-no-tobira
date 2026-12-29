@@ -1,33 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gradeIds } from '../src/domain/curriculum.ts';
-import { worldGrades, worldStages, worldStageById, stageClearThreshold } from '../src/domain/worldCatalog.ts';
+import { worldGrades, worldStages, worldStageById, stageClearThreshold, stageCounts, templateGrades } from '../src/domain/worldCatalog.ts';
 import { generateWorldQuestions, checkMathAnswer, isValidMathAnswer } from '../src/domain/worldQuestions.ts';
 import { emptyProgress } from '../src/domain/progress.ts';
 import { adventureTitles } from '../src/domain/titles.ts';
 import { finishWorldStage, gradeProgress, isWorldStageUnlocked } from '../src/domain/worldProgress.ts';
 
-test('全12学年・各65ステージ（50通常＋10EX＋5隠し）＝780を定義', () => {
+test('全12学年の地点数（冒険・試練・伝説）はカリキュラムに合わせる', () => {
   assert.equal(worldGrades.length, 12);
   assert.deepEqual(worldGrades.map(g=>g.id), gradeIds);
-  assert.equal(worldStages.length, 780);
-  assert.equal(worldStageById.size, 780);
-  assert.equal(new Set(worldStages.map(s=>s.id)).size, 780);
+  assert.equal(worldStages.length, 1090);
+  assert.equal(worldStageById.size, 1090);
+  assert.equal(new Set(worldStages.map(s=>s.id)).size, 1090);
   for (const grade of worldGrades) {
-    assert.equal(grade.units.length,10,grade.id);
-    assert.equal(grade.stages.length,65,grade.id);
-    assert.equal(grade.stages.filter(s=>s.kind==='normal').length,50,grade.id);
-    assert.equal(grade.stages.filter(s=>s.kind==='extra').length,10,grade.id);
-    assert.equal(grade.stages.filter(s=>s.kind==='secret').length,5,grade.id);
+    const expected = /^h/.test(grade.id) ? [100,40,5] : /^e[12]$/.test(grade.id) ? [50,10,5] : [50,20,5];
+    const counts = stageCounts(grade);
+    assert.deepEqual([counts.normal,counts.extra,counts.secret], expected, grade.id);
+    assert.equal(grade.stages.length,expected[0]+expected[1]+expected[2],grade.id);
     assert.ok(grade.stages.every(stage => stage.questions === 10), grade.id);
     assert.ok(grade.stages.every((s,i)=>s.order===i && s.gradeId===grade.id));
   }
   assert.deepEqual(worldGrades[0].stages.slice(0,3).map(s=>s.id),['e1.n04','e1.n05','e1.forest']);
 });
 
-test('すべての780ステージに実際に解ける問題・答え・解説がある', () => {
+test('元の780地点の並びのすべてに実際に解ける問題・答え・解説がある', () => {
   let questions = 0, numeric = 0, choice = 0;
-  for(const stage of worldStages) {
+  for(const stage of templateGrades.flatMap(g=>g.stages)) {
     for (const seed of [0,1217]) {
       const problems = generateWorldQuestions(stage,seed);
       assert.equal(problems.length,stage.questions,stage.id);
@@ -63,16 +62,17 @@ test('すべての780ステージに実際に解ける問題・答え・解説�
 
 test('全学年の隠しは通常とEXすべてのパーフェクトでのみ解放', () => {
   for(const grade of worldGrades) {
-    const all = grade.stages.slice(0,60);
+    const main = stageCounts(grade).main;
+    const all = grade.stages.slice(0,main);
     const stages = Object.fromEntries(all.map(s=>[s.id,{clearedAt:'2026-11-15',perfectAt:'2026-11-15'}]));
     const priorGrades=worldGrades.slice(0,worldGrades.findIndex(g=>g.id===grade.id));
-    for(const g of priorGrades)for(const s of g.stages.slice(0,60)) stages[s.id]={clearedAt:'2026-11-15',perfectAt:'2026-11-15'};
+    for(const g of priorGrades)for(const s of g.stages.slice(0,stageCounts(g).main)) stages[s.id]={clearedAt:'2026-11-15',perfectAt:'2026-11-15'};
     const done = {...emptyProgress,stages};
     assert.equal(gradeProgress(done,grade.id).mainPerfect,true,grade.id);
-    assert.equal(isWorldStageUnlocked(done,grade.stages[60]),true,grade.id);
+    assert.equal(isWorldStageUnlocked(done,grade.stages[main]),true,grade.id);
     const without = {...done, stages: {...done.stages}};
-    delete without.stages[all[59].id];
-    assert.equal(isWorldStageUnlocked(without,grade.stages[60]),false,grade.id);
+    delete without.stages[all[main-1].id];
+    assert.equal(isWorldStageUnlocked(without,grade.stages[main]),false,grade.id);
   }
 });
 

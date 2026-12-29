@@ -1,38 +1,40 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {allWorldStages,worldIslands} from '../src/domain/worldCatalog.ts';
+import {allWorldStages,worldIslands,stageCounts} from '../src/domain/worldCatalog.ts';
 import {islandCurriculum,stageCategoryName} from '../src/domain/islandCurriculumView.ts';
 import {stageDisplayTitle} from '../src/domain/stageStructure.ts';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
-test('16 island curricula cover all 65 distinct stages with exact subject labels and 10 checkpoints',()=>{
+test('16 island curricula cover all distinct stages with exact subject labels and 10 checkpoints',()=>{
   assert.equal(worldIslands.length,16);
-  assert.equal(allWorldStages.length,1040);
+  assert.equal(allWorldStages.length,1350);
   let total=0;
   for(const grade of worldIslands){
     const catalog=islandCurriculum(grade);
-    assert.equal(catalog.units.length,10,grade.id);
-    assert.equal(catalog.trials.length,10,grade.id);
+    const counts=stageCounts(grade);
+    assert.equal(catalog.units.length,grade.units.length,grade.id);
+    assert.equal(catalog.trials.length,counts.extra,grade.id);
     assert.equal(catalog.legends.length,5,grade.id);
-    assert.equal(catalog.checkpoints.length,10,grade.id);
+    assert.equal(catalog.checkpoints.length,counts.normal/5,grade.id);
     const mapped=catalog.units.flatMap(item=>item.stages);
-    assert.equal(mapped.length,50,grade.id);
-    assert.equal(new Set(mapped.map(s=>s.id)).size,50,grade.id);
+    assert.equal(mapped.length,counts.normal,grade.id);
+    assert.equal(new Set(mapped.map(s=>s.id)).size,counts.normal,grade.id);
     assert.deepEqual([...mapped.map(s=>s.id)].sort(),
       grade.stages.filter(s=>s.kind==='normal').map(s=>s.id).sort(),grade.id);
     const extraByUnit=catalog.units.flatMap(item=>item.trial?[item.trial]:[]);
-    assert.equal(extraByUnit.length,10,grade.id);
+    if(!grade.stages[0].curriculum)assert.equal(extraByUnit.length,10,grade.id);
     for(const [index,item] of catalog.units.entries()){
       assert.equal(item.unit.title,grade.units[index].title);
-      assert.equal(item.trial?.unitIndex,index);
+      if(item.trial)assert.equal(item.trial.unitIndex,index);
       for(const stage of item.stages){
         assert.equal(stage.unitIndex,index,stage.id);
         assert.equal(stage.gradeId,grade.id,stage.id);
         assert.equal(stageCategoryName(grade,stage),stage.subtitle,stage.id);
       }
-      assert.equal(stageCategoryName(grade,item.trial),
+      if(item.trial)assert.equal(stageCategoryName(grade,item.trial),
+        item.trial.curriculum?item.trial.subtitle:
         grade.id==='sage'?item.trial.title.replace(/^EX・/,''):item.unit.title,item.trial.id);
     }
     for(const stage of catalog.legends){
@@ -45,7 +47,7 @@ test('16 island curricula cover all 65 distinct stages with exact subject labels
     }
     total+=mapped.length+catalog.trials.length+catalog.legends.length;
   }
-  assert.equal(total,1040);
+  assert.equal(total,1350);
 });
 
 test('first-grade relocated legacy problems retain their true subject instead of a misleading 5-stage row label',()=>{

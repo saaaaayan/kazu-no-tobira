@@ -1,5 +1,5 @@
 import type { Progress, StageProgress } from './progress.ts';
-import { worldIslands, worldGrades, allWorldStagesById, isPlannedIsland, type WorldStage } from './worldCatalog.ts';
+import { worldIslands, worldGrades, allWorldStagesById, isPlannedIsland, stageCounts, type WorldStage } from './worldCatalog.ts';
 
 export type FullStageProgress = StageProgress & {
   perfectAt?: string;
@@ -13,7 +13,8 @@ const legacyPerfect = new Set(['e1.forest', 'e1.bridge', 'e1.tower']);
 export function gradeProgress(progress: Progress, gradeId: string) {
   const grade = worldIslands.find(item => item.id === gradeId);
   if (!grade) return { cleared: 0, perfect: 0, regularCleared: 0, extrasCleared: 0, mainPerfect: false };
-  const main = grade.stages.slice(0, 60);
+  const counts = stageCounts(grade);
+  const main = grade.stages.slice(0, counts.main);
   const isPerfect = (stage: WorldStage) => {
     const item = progress.stages[stage.id] as FullStageProgress | undefined;
     return Boolean(item?.perfectAt || (item?.clearedAt && legacyPerfect.has(stage.id)));
@@ -21,8 +22,8 @@ export function gradeProgress(progress: Progress, gradeId: string) {
   return {
     cleared: grade.stages.filter(stage => Boolean(progress.stages[stage.id])).length,
     perfect: grade.stages.filter(isPerfect).length,
-    regularCleared: main.slice(0, 50).filter(stage => Boolean(progress.stages[stage.id])).length,
-    extrasCleared: main.slice(50).filter(stage => Boolean(progress.stages[stage.id])).length,
+    regularCleared: main.slice(0, counts.normal).filter(stage => Boolean(progress.stages[stage.id])).length,
+    extrasCleared: main.slice(counts.normal).filter(stage => Boolean(progress.stages[stage.id])).length,
     mainPerfect: main.every(isPerfect),
   };
 }
@@ -32,9 +33,10 @@ export function isIslandUnlocked(progress: Progress, islandId: string): boolean 
   if (index < 0 || isPlannedIsland(worldIslands[index].id)) return false;
   if (islandId === 'e1') return true;
   const previous = gradeProgress(progress, worldIslands[index - 1].id);
+  const counts = stageCounts(worldIslands[index - 1]);
   // Earlier releases unlocked ordinary islands via EX clears. Honor those saves.
-  return islandId === 'sage' ? previous.regularCleared === 50 && previous.extrasCleared === 10
-    : previous.regularCleared === 50 || previous.extrasCleared === 10;
+  return islandId === 'sage' ? previous.regularCleared === counts.normal && previous.extrasCleared === counts.extra
+    : previous.regularCleared === counts.normal || previous.extrasCleared === counts.extra;
 }
 
 export function isWorldStageUnlocked(progress: Progress, stage: WorldStage): boolean {
@@ -44,7 +46,7 @@ export function isWorldStageUnlocked(progress: Progress, stage: WorldStage): boo
   if (!isIslandUnlocked(progress, stage.gradeId)) return false;
   if (stage.kind === 'secret') {
     if (!gradeProgress(progress, stage.gradeId).mainPerfect) return false;
-    const previousSecret = stage.order > 60 ? grade.stages[stage.order - 1] : undefined;
+    const previousSecret = stage.order > stageCounts(grade).main ? grade.stages[stage.order - 1] : undefined;
     return !previousSecret || Boolean(progress.stages[previousSecret.id]?.clearedAt);
   }
   if (stage.order === 0) return true;
@@ -56,7 +58,7 @@ export function isWorldStageUnlocked(progress: Progress, stage: WorldStage): boo
 }
 
 export function firstUnclearedWorldStage(progress: Progress): WorldStage | undefined {
-  return worldGrades.flatMap(grade => grade.stages.slice(0, 60))
+  return worldGrades.flatMap(grade => grade.stages.slice(0, stageCounts(grade).main))
     .find(stage => isWorldStageUnlocked(progress, stage) && !progress.stages[stage.id]?.clearedAt);
 }
 
@@ -94,7 +96,7 @@ export function unlockSummary(progress: Progress) {
     cleared: gradeClear.reduce((sum, item) => sum + item.cleared, 0),
     perfect: gradeClear.reduce((sum, item) => sum + item.perfect, 0),
     hiddenUnlocked: gradeClear.filter(item => item.mainPerfect).length,
-    allPerfect: gradeClear.every(item => item.perfect === 65),
+    allPerfect: gradeClear.every((item, index) => item.perfect === worldGrades[index].stages.length),
   };
 }
 

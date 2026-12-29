@@ -1,7 +1,7 @@
 import {WILDLIFE_COLORS} from '../domain/wildlifePixelSprites';
 import {useMemo} from 'react';
 import Svg,{G,Rect,Path} from 'react-native-svg';
-import type {WorldGrade} from '../domain/worldCatalog';
+import {stageCounts,type WorldGrade} from '../domain/worldCatalog';
 import {ISLAND_PIXEL_PALETTES,type StandardPixelIslandId,type IslandPixelPalette} from '../domain/standardPixelIslandMap';
 import {islandScenery,type GroundDecoration,type IslandScene} from '../domain/islandScenery';
 import {ISLAND_ART_SETS} from '../domain/islandArtSets';
@@ -185,17 +185,18 @@ export function SharedThemedPixelTerrain({width,height,positions,grade,next}:{
       fill={theme.land} stroke={theme.shore} strokeWidth={7}/>
     <Rect x={18} y={18} width={width-36} height={height-36} rx={3}
       fill="none" stroke={theme.stripe} strokeWidth={2}/>
-    {Array.from({length:13},(_,row)=>{
+    {Array.from({length:positions.length/5},(_,row)=>{
       const y=positions[row*5].y;
+      const counts=stageCounts(grade),trialRow=counts.normal/5,legendRow=counts.main/5;
       return <G key={row}>
         <Rect x={26} y={y-50} width={width-52} height={75}
-          fill={row<10?(row%2===0?theme.bandA:theme.bandB):row<12?theme.trialBand:theme.legendBand}/>
+          fill={row<trialRow?(row%2===0?theme.bandA:theme.bandB):row<legendRow?theme.trialBand:theme.legendBand}/>
         {id==='j3'&&<Rect x={width/2} y={y-45} width={width/2-26} height={200} fill={theme.ink} opacity={.1}/>}
       </G>;
     })}
     <IslandSceneryLayer id={id} scene={scene} layer="ground"/>
     <IslandSceneryLayer id={id} scene={scene} layer="objects"/>
-    {[50,60].map((order,index)=><Rect key={order} x={24} y={positions[order].y-65}
+    {[stageCounts(grade).normal,stageCounts(grade).main].map((order,index)=><Rect key={order} x={24} y={positions[order].y-65}
       width={width-48} height={4} fill={index===0?theme.trialBand:theme.legendBand}/>)}
     <Path d={routeThrough(routes.normal)} fill="none" stroke={theme.pathBorder} strokeWidth={12} strokeLinejoin="miter"/>
     <Path d={routeThrough(routes.normal)} fill="none" stroke={theme.path} strokeWidth={8} strokeLinejoin="miter"/>

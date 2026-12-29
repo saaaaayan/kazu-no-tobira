@@ -1,4 +1,5 @@
 import { devDraftsEnabled, devDraftTitle } from './devDrafts.ts';
+import { gradeCurricula, type GradeCurriculum } from './curriculumStages.ts';
 import { gradeIds, plannedIslandIds, type GradeId, type IslandId } from './curriculum.ts';
 export type { IslandId } from './curriculum.ts';
 
@@ -33,6 +34,11 @@ export interface WorldStage {
   kind: StageKind;
   order: number;
   unitIndex: number;
+  /** Set on stages that come from an approved curriculum. */
+  curriculum?: boolean;
+  goal?: string;
+  /** The trial-play sample: never recorded as progress. */
+  sampleOnly?: boolean;
   part: number;
   title: string;
   subtitle: string;
@@ -228,6 +234,33 @@ const devGradeOneSecretNames: Record<number, string> = {
   1: '□に はいる かず', 2: '●と▲の ひみつ', 4: 'ぼう1ぽんの なぞ',
 };
 
+/** Stage counts of an island: the three roads can differ between grades. */
+export function stageCounts(grade: Pick<WorldGrade, 'stages'>) {
+  const count = (kind: StageKind) => grade.stages.filter(stage => stage.kind === kind).length;
+  const normal = count('normal'), extra = count('extra'), secret = count('secret');
+  return { normal, extra, secret, main: normal + extra };
+}
+
+// Grades with an approved curriculum. Stage IDs keep the n/x/s form; the units
+// keep the original codes for the first ten so lesson IDs do not change.
+function curriculumStages(def: Omit<WorldGrade, 'stages'>, plan: GradeCurriculum): WorldStage[] {
+  const stages: WorldStage[] = [];
+  const roads = [['normal', 'n', '', plan.normal], ['extra', 'x', 'EX・', plan.trial], ['secret', 's', 'ひみつ・', plan.legend]] as const;
+  for (const [kind, letter, prefix, rows] of roads) rows.forEach(([unit, title, goal], index) => {
+    const found = plan.units.indexOf(unit);
+    const unitIndex = found >= 0 ? found : Math.floor(index * plan.units.length / rows.length);
+    const label = found >= 0 ? unit : stageRoadNames[kind];
+    stages.push({
+      id: `${def.id}.${letter}${String(index + 1).padStart(2, '0')}`, gradeId: def.id,
+      kind, order: stages.length, unitIndex, part: kind === 'normal' ? index % 5 : kind === 'extra' ? 5 : 6,
+      title: prefix + title, subtitle: label, goal, curriculum: true,
+      family: def.units[unitIndex % def.units.length].family, questions: 10,
+    });
+  });
+  return stages;
+}
+const stageRoadNames = { normal: '冒険の道', extra: '試練の道', secret: '伝説' } as const;
+
 function createStages(def: Omit<WorldGrade, 'stages'>): WorldStage[] {
   const stages: WorldStage[] = [];
   const sage = def.id === 'sage';
@@ -290,10 +323,15 @@ function createStages(def: Omit<WorldGrade, 'stages'>): WorldStage[] {
   return route.map((stage, order) => ({ ...stage, order }));
 }
 
-export const worldGrades: readonly WorldGrade[] = gradeDefinitions.map(def => ({
-  ...def,
-  stages: createStages(def),
-}));
+export const worldGrades: readonly WorldGrade[] = gradeDefinitions.map(def => {
+  const plan = gradeCurricula[def.id];
+  if (!plan) return { ...def, stages: createStages(def) };
+  const units = plan.units.map((title, index) => ({
+    code: def.units[index]?.code ?? `${def.id}-unit${index + 1}`,
+    title, family: def.units[index % def.units.length].family,
+  }));
+  return { ...def, units, stages: curriculumStages(def, plan) };
+});
 
 const sageDefinition: Omit<WorldGrade, 'stages'> = {
   id: 'sage',
@@ -361,6 +399,15 @@ export const worldIslands: readonly WorldGrade[] = [
 export const allWorldStages: readonly WorldStage[] = worldIslands.flatMap(island => island.stages);
 
 export const worldStages: readonly WorldStage[] = worldGrades.flatMap(grade => grade.stages);
+/** The original 65-stage layout of every island. The trial-play samples and the
+ * practice question generator were written against it. */
+export const templateIslands: readonly WorldGrade[] = worldIslands.map(island => gradeCurricula[island.id]
+  ? { ...island, ...gradeDefinitions.find(def => def.id === island.id)!,
+      stages: createStages(gradeDefinitions.find(def => def.id === island.id)!) }
+  : island);
+export const templateGrades: readonly WorldGrade[] = templateIslands.filter(island => worldGrades.some(grade => grade.id === island.id));
+export const templateStages: readonly WorldStage[] = templateIslands.flatMap(island => island.stages);
+export const templateStageById: ReadonlyMap<string, WorldStage> = new Map(templateStages.map(stage => [stage.id, stage]));
 export const worldStageById: ReadonlyMap<string, WorldStage> = new Map(worldStages.map(stage => [stage.id, stage]));
 export const allWorldStagesById: ReadonlyMap<string, WorldStage> = new Map(allWorldStages.map(stage => [stage.id, stage]));
 

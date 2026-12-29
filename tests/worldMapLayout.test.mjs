@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import { worldMapLayout, islandStageLayout, routeThrough, islandRouteByKind, compactIslandStageMap, islandCheckpointLayout, PRESCHOOL_MAP_TITLE_INSET } from '../src/domain/worldMapLayout.ts';
-import { worldGrades } from '../src/domain/worldCatalog.ts';
+import { worldGrades,stageCounts,templateGrades } from '../src/domain/worldCatalog.ts';
 
 test('世界地図の16島は格子に揃わず、狭い画面でも島ラベルが地図内に収まる', () => {
   for (const width of [288, 340, 430, 699, 700, 820, 1000]) {
@@ -43,7 +43,7 @@ test('各島の65地点は5列×13行のジグザグの航路となる', () => {
       assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<maxStep,
         JSON.stringify({width,a,b}));
     }
-    for(const grade of worldGrades) {
+    for(const grade of templateGrades) {
       const routes=islandRouteByKind(grade.stages,map.positions);
       assert.equal(routes.normal.length,50);
       assert.equal(routes.extra.length,10);
@@ -161,15 +161,15 @@ test('island paths and stage targets share the measured inner canvas without fra
  assert.match(canvas,/left:position.x-marker\/2,top:position.y-marker\/2/);
  assert.match(ui,/onFocusStagePosition\(oceanTop \+ canvasTop \+ position.y\)/);
  for(const width of [244,282,360,390.5,620,1000,1300]){
-  const g=islandStageLayout(width,65,PRESCHOOL_MAP_TITLE_INSET,true);
   for(const grade of worldGrades){
+   const g=islandStageLayout(width,grade.stages.length,PRESCHOOL_MAP_TITLE_INSET,true,stageCounts(grade).normal);
    const groups=islandRouteByKind(grade.stages,g.positions);
    for(const points of Object.values(groups)){
     const road=routeThrough(points);
     assert.ok(road.startsWith('M'+points[0].x+' '+points[0].y));
     for(const p of points.slice(1))assert.ok(road.includes(' '+p.x+' '+p.y));
    }
-   for(let n=1;n<=10;n++){
+   for(let n=1;n<stageCounts(grade).normal/5;n++){
     const p=g.positions[n*5-1],q=g.positions[n*5];
     const box=islandCheckpointLayout(width,p,46,q,true);
     assert.equal(p.x,q.x);

@@ -16,9 +16,9 @@ test('all 16 island names reflect the previously confirmed themes without alteri
   assert.deepEqual(worldIslands.map(grade=>grade.island),confirmedNames);
   assert.deepEqual(atlasIslandSymbols.map(art=>art.name),confirmedNames);
   assert.equal(worldIslands.length,16);
-  assert.equal(allWorldStages.length,1040);
-  assert.equal(new Set(allWorldStages.map(stage=>stage.id)).size,1040);
-  assert.ok(worldIslands.every(grade=>grade.stages.length===65));
+  assert.equal(allWorldStages.length,1350);
+  assert.equal(new Set(allWorldStages.map(stage=>stage.id)).size,1350);
+  assert.ok(worldIslands.every(grade=>grade.stages.length>=65));
 });
 
 test('all 16 theme icons are unique, single-color, restrained SVG symbols',()=>{

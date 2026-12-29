@@ -1,5 +1,5 @@
 import type { Progress } from './progress.ts';
-import { worldGrades } from './worldCatalog.ts';
+import { worldGrades, stageCounts } from './worldCatalog.ts';
 import { gradeProgress, unlockSummary } from './worldProgress.ts';
 
 export type AdventureTitle = {
@@ -33,7 +33,7 @@ const worldMilestones = [
 export function adventureTitles(progress: Progress): AdventureTitle[] {
   const local = worldGrades.flatMap(grade => {
     const status = gradeProgress(progress, grade.id);
-    const secret = grade.stages.slice(60).filter(stage => Boolean(progress.stages[stage.id]?.clearedAt)).length;
+    const secret = grade.stages.slice(stageCounts(grade).main).filter(stage => Boolean(progress.stages[stage.id]?.clearedAt)).length;
     return gradeMilestones.map(award => {
       const score = award.key === 'secret' ? secret
         : award.key === 'mainPerfect' ? Number(status.mainPerfect)
@@ -41,7 +41,7 @@ export function adventureTitles(progress: Progress): AdventureTitle[] {
       return {
         id: `${grade.id}-${award.id}`,
         name: `${grade.island}の${award.name}`,
-        description: `${grade.title}：${award.description}`,
+        description: `${grade.title}：${award.description.replace('60ステージ', stageCounts(grade).main + 'ステージ')}`,
         unlocked: score >= award.min,
         category: award.category,
       } satisfies AdventureTitle;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { worldGrades } from '../src/domain/worldCatalog.ts';
+import { templateGrades as worldGrades } from '../src/domain/worldCatalog.ts';
 import { generateWorldQuestions, checkMathAnswer } from '../src/domain/worldQuestions.ts';
 import { formatMathText } from '../src/domain/mathNotation.ts';
 import { renderMathSvg } from '../src/domain/mathSvg.ts';

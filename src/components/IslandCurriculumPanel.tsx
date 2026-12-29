@@ -4,7 +4,7 @@ import {useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {islandCurriculum,stageCategoryName} from '../domain/islandCurriculumView';
 import {stageDisplayTitle,stageLabels} from '../domain/stageStructure';
-import type {WorldGrade,WorldStage} from '../domain/worldCatalog';
+import {stageCounts,type WorldGrade,type WorldStage} from '../domain/worldCatalog';
 import {gradeOnePreviewStageInfo,gradeOnePreviewUnits} from '../domain/gradeOnePreviewCurriculum';
 import {gradeOneKana} from '../domain/gradeOneKana';
 
@@ -18,7 +18,7 @@ type Props={
 
 function stageNumber(stage:WorldStage):string {
   return stage.kind==='normal'?String(stage.order+1).padStart(2,'0')
-    :stage.kind==='extra'?String(stage.order-49).padStart(2,'0')
+    :stage.kind==='extra'?stage.id.slice(stage.id.lastIndexOf('.')+2)
       :stage.id.slice(-2);
 }
 
@@ -63,11 +63,11 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
       style={({pressed})=>[styles.headingButton,pressed&&styles.pressed]}>
       <View style={styles.headingText}>
         <Text accessibilityRole="header" style={styles.heading}>{kids?'📚 この しまの がくしゅう':'📚 この島のカリキュラム'}</Text>
-        <Text style={styles.description}>{kids?'10の たんげん・'+grade.stages.length+'ステージ':'全10単元・'+grade.stages.length+'ステージ（冒険50／試練'+grade.stages.filter(stage=>stage.kind==='extra').length+'／伝説5）'}</Text>
+        <Text style={styles.description}>{kids?data.units.length+'の たんげん・'+grade.stages.length+'ステージ':'全'+data.units.length+'単元・'+grade.stages.length+'ステージ（冒険'+stageCounts(grade).normal+'／試練'+stageCounts(grade).extra+'／伝説'+stageCounts(grade).secret+'）'}</Text>
       </View>
       <Text style={styles.toggle}>{open?'とじる ▲':'くわしく ▼'}</Text>
     </Pressable>
-    <Text style={styles.overviewLabel}>{kids?'この しまで まなぶ 10の たんげん':'この島で まなぶ10の単元'}</Text>
+    <Text style={styles.overviewLabel}>{kids?'この しまで まなぶ '+data.units.length+'の たんげん':'この島で まなぶ'+data.units.length+'の単元'}</Text>
     <View style={styles.overview}>
       {data.units.map(({number,unit})=>
         <Pressable key={unit.code} accessibilityRole="button"
@@ -80,7 +80,7 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
     </View>
     <Text style={styles.overviewFootnote}>{kids?'たんげんを タップすると、ステージが みられるよ。':'単元をタップすると、学ぶステージと問題の状況を確認できるよ。'}</Text>
     {open&&<View testID="kazu-curriculum-sections" style={styles.sections}>
-      <Text style={styles.sectionGroupTitle}>{label('冒険の道')}：50ステージ</Text>
+      <Text style={styles.sectionGroupTitle}>{label('冒険の道')}：{stageCounts(grade).normal}ステージ</Text>
       {data.units.map(({number,unit,stages,trial})=>{
         const key='unit-'+(number-1),expanded=section===key;
         return <View key={unit.code} style={styles.unitBlock}>
@@ -113,7 +113,7 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
         <Pressable testID="curriculum-secrets-toggle" accessibilityRole="button"
           accessibilityState={{expanded:section==='legends'}} onPress={()=>expand('legends')}
           style={styles.sectionButton}>
-          <Text style={styles.sectionTitle}>✨ {label('伝説のトビラ')}：5ステージ</Text>
+          <Text style={styles.sectionTitle}>✨ {label('伝説のトビラ')}：{stageCounts(grade).secret}ステージ</Text>
           <Text style={styles.sectionMeta}>{section==='legends'?'▲':'▼'}</Text>
         </Pressable>
         {section==='legends'&&<View style={styles.sectionDetails}>
@@ -122,7 +122,7 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
         </View>}
       </View>
       <View style={styles.checkpoints}>
-        <Text style={styles.sectionGroupTitle}>📝 {label('確認テスト')}：{kids?'10かい':'10回'}</Text>
+        <Text style={styles.sectionGroupTitle}>📝 {label('確認テスト')}：{data.checkpoints.length}{kids?'かい':'回'}</Text>
         <Text style={styles.description}>{kids?'ぼうけんの みちの 5ステージごとに、まえの 5ステージから 10もん だすよ。':'冒険の道5ステージごとに、直前の5ステージから10問を出題するよ。'}</Text>
         {data.checkpoints.map(item=><Text key={item.id} style={styles.checkpointEntry}>
           {label('確認テスト')}{item.number}　{label('冒険')}{String(item.after.order-3).padStart(2,'0')}〜{String(item.after.order+1).padStart(2,'0')}のあと

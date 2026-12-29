@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 import { islandRouteByKind, routeThrough } from '../domain/worldMapLayout';
 import {preschoolDecorationLayout, PRESCHOOL_PLUSH_ANIMALS, type PreschoolPlushAnimal} from '../domain/preschoolDecorLayout';
-import type { WorldGrade } from '../domain/worldCatalog';
+import { stageCounts, type WorldGrade } from '../domain/worldCatalog';
 
 // The preschool island is an actual interactive map. This artwork is drawn
 // behind the existing accessible stage/checkpoint Pressables, not over them.
@@ -312,8 +312,9 @@ export function PreschoolPixelTerrain({width,height,positions,grade,next,theme='
       rx={3} fill="none" stroke={theme==='toys'?'#b98173':'#7a9d6d'} strokeWidth={2}/>
     {Array.from({length:positions.length/5},(_,index)=>{
       const y=positions[index*5].y;
-      // Band colour by area; a longer trial road (DEV drafts) keeps its colour.
-      const row=positions.length===65||index<12 ? index : index<positions.length/5-1 ? 11 : 12;
+      // Band colour by area; 0–9 adventure, 10–11 trial, 12 legend.
+      const counts=stageCounts(grade);
+      const row=index<counts.normal/5 ? 0+index%2 : index<counts.main/5 ? 11 : 12;
       return <G key={index}>
         <Rect x={26} y={y-50} width={width-52} height={75}
           fill={theme==='toys'
@@ -361,9 +362,9 @@ export function PreschoolPixelTerrain({width,height,positions,grade,next,theme='
           : <Flower key={'flower-'+i} x={item.x} y={item.y} scale={item.scale}/>)}
     {/* Quiet separators mark the trial and legendary zones without
         interrupting the stage path or covering the clickable nodes. */}
-    {[50,60].map((order,index)=>
+    {[stageCounts(grade).normal,stageCounts(grade).main].map((order,index)=>
       <Rect key={'area-divider-'+order}
-        x={24} y={positions[order===60?positions.length-5:order].y-65} width={width-48} height={4}
+        x={24} y={positions[order].y-65} width={width-48} height={4}
         fill={theme==='toys'?(index===0?'#ac8fa2':'#ba8ba3'):
           index===0?'#759c8c':'#9a8495'} />
     )}

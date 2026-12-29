@@ -623,10 +623,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       const problems=graded ? round.problems.map((item,index)=>index===round.index
         ? {...item,answer:graded.answer,explanation:graded.explanation,steps:graded.steps,clock:graded.clock??item.clock}
         : item) : round.problems;
-      if (accountProgress && last) {
+      if (accountProgress && last && !round.stage.sampleOnly) {
         const restored=await requestLearnerProgress({action:'save',stageId:round.checkpoint?.id??round.stage.id,correct:newCorrect,perfect:newCorrect===10&&!round.usedHint&&!round.checkpoint});
         setProgress(restored);
-      } else if (learnerStart && last && !round.checkpoint) {
+      } else if (learnerStart && last && !round.checkpoint && !round.stage.sampleOnly) {
         setProgress(previous=>previous ? finishWorldStage(previous,round.stage,newCorrect,round.usedHint,now) : previous);
       }
       if (saved) {

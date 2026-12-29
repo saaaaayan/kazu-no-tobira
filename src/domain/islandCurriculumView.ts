@@ -9,6 +9,7 @@ import {checkpointsFor} from './stageStructure.ts';
 export function stageCategoryName(grade:WorldGrade,stage:WorldStage):string {
   if(stage.gradeId!==grade.id)throw new Error('Stage and island do not match: '+stage.id);
   if(stage.kind==='secret')return stage.title.replace(/^ひみつ・/,'');
+  if(stage.curriculum)return stage.subtitle;
   if(stage.kind==='normal'&&stage.subtitle.trim()&&
     stage.subtitle!=='おうよう もんだい')return stage.subtitle;
   if(grade.id==='sage'&&stage.kind==='extra')return stage.title.replace(/^EX・/,'');

@@ -38,7 +38,13 @@ export function verifyLearnerAccountMode(account,mode){
   }else throw new Error('Unknown learner account mode.');
 }
 
-export function releaseClient(address,{accessCredentials}={}) {
+// Only a timeout, a dropped connection or a temporary server status is tried again.
+// A wrong status, wrong bytes or a redirect fails at once.
+const temporaryStatus=new Set([429,500,502,503,504]);
+const fetchReason=error=>error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout'
+  :error?.name==='TypeError'&&!/redirect/i.test(String(error.cause?.message))?'network':undefined;
+
+export function releaseClient(address,{accessCredentials,retryDelays=[1000,3000]}={}) {
   const base=new URL(address);
   // Machine credentials must never be sent to production, previews, loopback,
   // third-party origins, or a redirected request. No ambient credential lookup.
@@ -59,10 +65,25 @@ export function releaseClient(address,{accessCredentials}={}) {
     const url=new URL(path,base);
     if (url.origin!==base.origin || !url.pathname.startsWith(base.pathname)) throw new Error('Entry escaped the site base.');
     if(bust)url.searchParams.set('release',cacheBust);
-    let response;
-    try{response=await fetch(url,{cache:'no-store',headers,redirect:'error',signal:AbortSignal.timeout(7000)});}catch(error){if(accessCredentials!==undefined)throw new Error('Authenticated staging fetch failed for '+url.pathname);throw new Error('Fetch failed for '+url.pathname+': '+(error.cause?.message??error.message),{cause:error});}
-    if (!response.ok) throw new Error('HTTP '+response.status+' for '+url.pathname);
-    return response;
+    for(let attempt=0;;attempt++){
+      let failure;
+      try{
+        const response=await fetch(url,{cache:'no-store',headers,redirect:'error',signal:AbortSignal.timeout(7000)});
+        if(response.ok){
+          // Read the body here so that a timeout while downloading is tried again too.
+          const body=await response.arrayBuffer();
+          return new Response(body,{status:response.status,headers:response.headers});
+        }
+        failure=Object.assign(new Error('HTTP '+response.status+' for '+url.pathname),{reason:'http '+Number(response.status),temporary:temporaryStatus.has(response.status)});
+      }catch(error){
+        const reason=fetchReason(error);
+        const message=accessCredentials!==undefined?'Authenticated staging fetch failed for '+url.pathname
+          :'Fetch failed for '+url.pathname+': '+(error.cause?.message??error.message);
+        failure=Object.assign(new Error(message,accessCredentials!==undefined?undefined:{cause:error}),{reason:reason??'fetch',temporary:Boolean(reason)});
+      }
+      if(!failure.temporary||attempt>=retryDelays.length)throw failure;
+      await new Promise(resolve=>setTimeout(resolve,retryDelays[attempt]));
+    }
   }
   let manifestHeaders={};
   const rawManifest=async()=>{
@@ -72,9 +93,12 @@ export function releaseClient(address,{accessCredentials}={}) {
   };
   // Authenticated responses are untrusted. Never propagate their text, paths,
   // headers, parser errors or causes into diagnostics in this mode.
+  // The step and the reason are fixed words of this file, never anything received.
+  let step='manifest';
   const safe=async(label,operation)=>{
+    step='manifest';
     try{return await operation();}
-    catch(error){if(accessCredentials!==undefined)throw Error('Authenticated staging '+label+' failed');throw error;}
+    catch(error){if(accessCredentials!==undefined)throw Error('Authenticated staging '+label+' failed (step: '+step+', reason: '+(error?.reason??'check')+')');throw error;}
   };
   const manifest=()=>safe('manifest verification',rawManifest);
   const verify=async(sha,profile,expectedReleaseVersion)=>{
@@ -88,6 +112,7 @@ export function releaseClient(address,{accessCredentials}={}) {
     }
     if(version.releaseVersion!==undefined&&!isReleaseVersion(version.releaseVersion))throw new Error('Invalid public Semantic Version.');
     if(expectedReleaseVersion!==undefined&&version.releaseVersion!==expectedReleaseVersion)throw new Error('Public Semantic Version differs from expected release.');
+    step='page';
     const index=Buffer.from(await (await get('')).arrayBuffer());
     const html=index.toString('utf8');
     if (!html.includes('<title>数のトビラ</title>')) throw new Error('The site entry has the wrong title.');
@@ -97,6 +122,7 @@ export function releaseClient(address,{accessCredentials}={}) {
     const rawEntryPath=entry.pathname.slice(base.pathname.length);
     const entryPath=base.pathname==='/' ? rawEntryPath.replace(/^kazu-no-tobira\//,'') : rawEntryPath;
     if (!/^_expo\/static\/js\/web\/[A-Za-z0-9._-]+\.js$/.test(entryPath)) throw new Error('Unexpected path for the Expo entry.');
+    step='app-script';
     const bundle=Buffer.from(await (await get(script)).arrayBuffer());
     const js=bundle.toString('utf8');
     if (!js.includes(sha) || (profile && !js.includes('kazu-sample-only-preview'))) throw new Error('The served app bundle differs from the requested release.');
@@ -117,6 +143,7 @@ export function releaseClient(address,{accessCredentials}={}) {
     if (profile && (version.indexSha256!==digest(index) || version.entrySha256!==digest(bundle))) {
       throw new Error('The sample HTML or JavaScript differs from the verified build.');
     }
+    step='art-review';
     let artReview;
     if(version.wildlifeReviewSha256!==undefined){
       const review=Buffer.from(await (await get('art-review/')).arrayBuffer());
@@ -126,6 +153,7 @@ export function releaseClient(address,{accessCredentials}={}) {
     // The currently approved title illustrations are content-addressed Expo assets.
     // Older manifests list only the desktop illustration hash; retain the exact
     // approved portrait and the legacy world maps as well in recovery snapshots.
+    step='title-assets';
     const extraAssets=[];
     if(version.approvedEulerHeroSha256!==undefined){
       const approvedDesktop='1cc48410896328e54df0af7b3ab857cfa465d3894695c79b05269353d525eeef';
@@ -159,6 +187,7 @@ export function releaseClient(address,{accessCredentials}={}) {
     }
     // Validate the original AVIF on previous releases, and the new exact PNG
     // on updated releases. This also allows recovery snapshots during migration.
+    step='world-map';
     let approvedMap;
     if(version.approvedWorldMapSha256!==undefined){
       if(!/^[a-f0-9]{64}$/.test(version.approvedWorldMapSha256))
@@ -176,6 +205,7 @@ export function releaseClient(address,{accessCredentials}={}) {
         throw new Error('The published 16-island world map differs from the approved asset.');
       approvedMap={file:imageFile,data:art};
     }
+    step='responsive-maps';
     const responsiveMaps=[];
     if(version.responsiveWorldMapSha256!==undefined){
       const hashes=version.responsiveWorldMapSha256;
@@ -193,6 +223,7 @@ export function releaseClient(address,{accessCredentials}={}) {
         (!js.includes('island-scenery-') || !js.includes('labyrinth-stone-walls'))) {
       throw new Error('The public bundle is missing the new themed scenery.');
     }
+    step='title-music';
     let approvedTitleMusic;
     if(version.approvedTitleMusicSha256!==undefined){
       const file='title-infinity-v3.flac';
@@ -203,6 +234,7 @@ export function releaseClient(address,{accessCredentials}={}) {
         throw new Error('Published title BGM differs from approved asset.');
       approvedTitleMusic={file,data};
     }
+    step='question-banks';
     const publishedBanks=[];
     if (version.bankSha256 !== undefined) {
       const entries=Object.entries(version.bankSha256);
@@ -227,6 +259,7 @@ export function releaseClient(address,{accessCredentials}={}) {
         }));
       }
     }
+    step='app-icons';
     const appIcons=[];
     if(version.approvedAppIconSha256!==undefined){
       const hashes=version.approvedAppIconSha256;
@@ -246,6 +279,7 @@ export function releaseClient(address,{accessCredentials}={}) {
       const webManifest=JSON.parse(appIcons.find(item=>item.file==='manifest.webmanifest').data.toString('utf8'));
       if(webManifest.name!=='数のトビラ'||webManifest.start_url!=='./'||!['192x192','512x512'].every(size=>webManifest.icons.some(icon=>icon.sizes===size&&icon.src==='icon-'+size.split('x')[0]+'.png')))throw new Error('Invalid web app manifest');
     }
+    step='admin';
     let admin;
     if (version.adminSha256 !== undefined) {
       admin = Buffer.from(await (await get('admin/')).arrayBuffer());
@@ -253,6 +287,7 @@ export function releaseClient(address,{accessCredentials}={}) {
           !admin.toString('utf8').includes('src="' + script + '"') ||
           !js.includes('/kazu-no-tobira/admin')) throw new Error('The admin route differs from the verified build.');
     }
+    step='account';
     const learnerAccountFiles=[];
     if(version.learnerAccountSha256!==undefined){
       const names=['index.html','account.css','screen.mjs','client.mjs'];
