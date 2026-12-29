@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import AdminOverview from './AdminOverview.web';
 import QuestionCheck from './QuestionCheck.web';
+import LearnerList from './LearnerList.web';
 import { environmentOf } from '../domain/questionChecks';
 import {Image} from 'react-native';
 import {adminAdventureTheme} from './adminAdventureTheme';
@@ -51,21 +52,21 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   const menu=<nav aria-label="管理者メニュー" style={{...line,margin:'12px 0',alignItems:'center'}}>
     <strong style={{background:here.color,color:'#fff',borderRadius:8,padding:'10px 16px',fontSize:18}}>{here.label}</strong>
     {tab('overview','全体概要')}
-    {tab('check','問題の確認')}
-    {onlineReview && tab('activity','利用状況・ゲスト履歴')}
+    {tab('check','問題制作・確認')}
+    {onlineReview && tab('activity','利用者情報・利用履歴')}
     <a href="/kazu-no-tobira/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>ゲーム本体</a>
     <a href="https://kazu-no-tobira.pages.dev/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>公式HP</a>
   </nav>;
   // While a question is shown the admin colors are off, so it looks exactly as in the app.
   if (section==='check') return <main className={checking?undefined:'kazu-admin-shell'} style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 問題の確認</h1>{logout}</header>
+    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 問題制作・確認</h1>{logout}</header>
     {menu}
     <QuestionCheck api={api} onPlaying={setChecking}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   if (section==='activity') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 利用状況</h1>{logout}</header>
-    {menu}<GuestActivityPanel/>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 利用者情報・利用履歴</h1>{logout}</header>
+    {menu}<LearnerList api={api}/><h2>ゲストの利用履歴</h2><GuestActivityPanel/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>

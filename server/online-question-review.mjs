@@ -109,6 +109,8 @@ export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
         if (path === 'progress') return json(200, await store.questionProgress());
         if (path === 'check-history') return json(200, await store.checkHistory(params.get('id')));
         if (path === 'approvals') return json(200, await store.listApprovals());
+        if (path === 'learners') return json(200, await store.listLearners());
+        if (path === 'learner') return json(200, await store.learnerDetail(params.get('id')));
         if (path === 'stage-production') return json(200, await store.stageProduction());
         if (path === 'stage-questions') return json(200, await store.stageQuestions(params.get('id')));
         if (path === 'preschool-model') return json(200, await store.preschoolModelPreview());

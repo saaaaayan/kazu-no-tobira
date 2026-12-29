@@ -58,7 +58,7 @@ export default function AdminOverview({api,online,onOpen}:Props){
       </div>{updated&&<p style={{fontSize:12,marginBottom:0}}>{new Date(updated).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})}（日本時間）に取得</p>}
     </section>
     <section style={panel}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}><h2 style={{margin:'0 0 10px'}}>問題の制作状況</h2><button type="button" style={btn} onClick={()=>onOpen('check')}>問題の確認を開く</button></div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}><h2 style={{margin:'0 0 10px'}}>問題の制作状況</h2><button type="button" style={btn} onClick={()=>onOpen('check')}>問題制作・確認を開く</button></div>
       {error?<p role="alert">{error}</p>:!rows?<p>読み込み中…</p>:<>
         <div style={grid}>
           <Metric label="問題数" value={num(total.questions)+'問'}/>
@@ -75,11 +75,11 @@ export default function AdminOverview({api,online,onOpen}:Props){
             <td style={{padding:8}}><strong>{islandName(g.id)}</strong></td><td style={cell}>{num(g.filled)} / {num(g.stages)}</td>
             {columns.map(([label,value])=><td key={label} style={cell}>{num(value(g))}</td>)}</tr>)}</tbody>
         </table></div>
-        <p style={{fontSize:12,color:'#526382'}}>直した問題の「再確認」は、「問題の確認」で分かります。本番に公開しているかは、ここでは分かりません。</p>
+        <p style={{fontSize:12,color:'#526382'}}>直した問題の「再確認」は、「問題制作・確認」で分かります。本番に公開しているかは、ここでは分かりません。</p>
       </>}
     </section>
     {online&&<section style={panel}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}><h2 style={{margin:'0 0 10px'}}>ゲスト利用状況</h2><button type="button" style={btn} onClick={()=>onOpen('activity')}>利用状況を開く</button></div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}><h2 style={{margin:'0 0 10px'}}>ゲスト利用状況</h2><button type="button" style={btn} onClick={()=>onOpen('activity')}>利用者情報・利用履歴を開く</button></div>
       {activityError?<p role="alert">{activityError}</p>:!activity?<p>読み込み中…</p>:<div style={grid}>
         <Metric label="ゲスト数（90日）" value={num(activity.summary.guests)}/>
         <Metric label="本日のゲスト数" value={num(activity.summary.today_guests)}/>
