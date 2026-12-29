@@ -54,8 +54,10 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     {tab('overview','全体概要')}
     {tab('check','問題制作・確認')}
     {onlineReview && tab('activity','利用者情報・利用履歴')}
-    <a href="/kazu-no-tobira/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>ゲーム本体</a>
-    <a href="https://kazu-no-tobira.pages.dev/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>公式HP</a>
+    <span style={{marginLeft:'auto',display:'flex',gap:12}}>
+      <a href="/kazu-no-tobira/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>ゲーム本体</a>
+      <a href="https://kazu-no-tobira.pages.dev/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>公式HP</a>
+    </span>
   </nav>;
   // While a question is shown the admin colors are off, so it looks exactly as in the app.
   if (section==='check') return <main className={checking?undefined:'kazu-admin-shell'} style={pageStyle}><AdminTheme/>
