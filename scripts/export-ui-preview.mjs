@@ -1,6 +1,7 @@
 import { writeDevDrafts } from './dev-draft-banks.mjs';
 import { writeDevIcons } from './dev-icon-font.mjs';
 import { developmentText, localizePreview } from './development-preview.mjs';
+import { addDevelopmentBanner } from './development-banner.mjs';
 import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
 import {materializeTitleMenu} from './materialize-title-menu.mjs';
 import { buildLearnerAccount } from './build-learner-account.mjs';
@@ -165,7 +166,10 @@ else writeFileSync(index,readFileSync(index,'utf8').replace('<head>',
 const learnerAccountSha256={};
 if(pages){
   buildLearnerAccount(target,{enabled:true,registrationTest:true,version});
-  if (local) localizePreview(target,entry,version,local);
+  if (local) {
+    localizePreview(target,entry,version,local);
+    addDevelopmentBanner(target,version,RELEASE_VERSION);
+  }
   for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
 }
