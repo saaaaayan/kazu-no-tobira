@@ -8,7 +8,7 @@ test('each mapped emoji has a picture, and unmapped marks stay as text', () => {
   assert.equal(asked.length, new Set(Object.values(iconOf)).size);
   assert.equal(font.readUInt32BE(0), 0x00010000);
   assert.ok(font.includes(Buffer.from('sbix')));
-  for (const mark of ['□', '●', '▲', '→', '🔼']) assert.equal(iconOf[mark], undefined);
-  assert.equal(iconOf['🔵'], 39);
+  for (const mark of ['□', '●', '▲', '→']) assert.equal(iconOf[mark], undefined);
+  assert.equal(iconOf['🔼'], 70);
   assert.equal(iconOf['🔴'], 7);
 });
