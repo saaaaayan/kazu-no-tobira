@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -7,8 +7,15 @@ const refusedResultMessage='まえの ぼうけんの きろくを ほぞん で
 async function sendPending(player,grant){
   const user=currentAccount?.account?.user_id;
   if(!user||await checkMaintenance()==='stopped')return;
-  const {refused}=await sendPendingLearnerResults(user,player,grant);
+  const {sent,refused}=await sendPendingLearnerResults(user,player,grant);
   if(refused)announceMaintenance(refusedResultMessage);
+  // A game already on screen reads the record again so the map shows what was saved.
+  const frame=byId('adventure-frame').querySelector('iframe');
+  if(!sent||!frame||activePlayer!==player)return;
+  try{
+    const {progress}=await loadLearnerProgress(player,grant);
+    if(activePlayer===player)frame.contentWindow?.postMessage({channel:'kazu-learner-progress-v1',refreshed:true,progress},location.origin);
+  }catch{/* The next load shows it. */}
 }
 const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','pin-entry','adventure'];
 const byId=id=>document.getElementById(id);
@@ -177,7 +184,8 @@ function show(id,message=''){
 function setBusy(value){
   busy=value;
   document.body.classList.toggle('account-busy',value);
-  for(const el of document.querySelectorAll('button,input,select'))el.disabled=value;
+  // The stop screen keeps its own controls while the page behind it is busy.
+  for(const el of document.querySelectorAll('button,input,select'))if(!el.closest?.('[data-testid^="kazu-maintenance"]'))el.disabled=value;
   notifyDialog({action:'busy',busy:value});
 }
 function report(error){
@@ -213,7 +221,12 @@ function bind(id,fn){
     const fields=new FormData(form);
     // Never keep passwords in hidden forms after submission.
     resetPasswords(form);
-    void run(()=>fn(fields));
+    // Nothing is sent to sign-in or to the account while the service is not confirmed to be running.
+    void run(async()=>{
+      const mode=await checkMaintenance(true);
+      if(mode==='unreachable'){announceMaintenance(maintenanceOfflineMessage);return;}
+      if(mode!=='stopped')await fn(fields);
+    });
   });
 }
 const grades=[['preschool','幼児'],...Array.from({length:6},(_,i)=>['e'+(i+1),'小学'+(i+1)+'年生']),...Array.from({length:3},(_,i)=>['j'+(i+1),'中学'+(i+1)+'年生']),...Array.from({length:3},(_,i)=>['h'+(i+1),'高校'+(i+1)+'年生'])];
@@ -886,27 +899,35 @@ async function restoreAccount(){
   }
 }
 byId('retry-restore').addEventListener('click',()=>void run(restoreAccount));
-if(callback.type==='none'&&hasSavedLearnerLogin()){
-  // A direct bookmark or reopened standalone account tab should resume through
-  // the game title, not the bare account page. Keep the old-browser fallback.
-  // The owner checks a stopped service from this page itself.
-  if(ownerCheck){}
-  else if(!embeddedDialog&&!registrationEntry&&window.parent===window&&typeof document.createElement('dialog').showModal==='function'){
-    location.replace('/');
-  }else{
-    show('restore-login');
-    void run(restoreAccount);
-  }
-}else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
-// A recovery or confirmation link opened while stopped waits for the resume.
-if(callback.type!=='none')void run(async()=>{
+// Nothing below runs before the server has confirmed that the service is running:
+// a saved login, a form or a recovery link would otherwise reach sign-in while stopped.
+async function startAccount(){
+  const waiting=setTimeout(()=>{notice.textContent=maintenanceOfflineMessage;},8000);
   await whenMaintenanceEnds();
+  clearTimeout(waiting);
+  notice.textContent='';
+  // The owner checks a stopped service from this page, then logs in as the test learner.
+  if(ownerCheck)show('login');
+  else if(callback.type==='none'&&hasSavedLearnerLogin()){
+    // A direct bookmark or reopened standalone account tab should resume through
+    // the game title, not the bare account page. Keep the old-browser fallback.
+    if(!embeddedDialog&&!registrationEntry&&window.parent===window&&typeof document.createElement('dialog').showModal==='function'){
+      location.replace('/');
+    }else{
+      show('restore-login');
+      void run(restoreAccount);
+    }
+  }else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
+  if(callback.type!=='none')void run(acceptCallback);
+}
+async function acceptCallback(){
   const next=await acceptLearnerCallback(callback);
   if(next==='recovery'||next==='invite')show('password');
   else if(next==='confirmed')show('confirmed');
   else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
-});
+}
 onMaintenanceEnd(()=>void maintainLogin());
+void startAccount();
 
 function closeEmbeddedDialog(){
   if(!embeddedDialog||busy||progressPending)return;

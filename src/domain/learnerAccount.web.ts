@@ -411,14 +411,19 @@ export async function saveLearnerProgress(playerId:string,stageId:string,correct
 // sending the same result again never records it twice.
 const pendingKey='kazu.learner.pending.v1';
 export type PendingResult={user:string;player:string;stage:string;correct:number;perfect:boolean};
+// Kept in localStorage even where the login is not (no navigator.locks): a
+// result belongs to an account id and is only sent by that account.
+function pendingStorage():Storage|undefined{
+  try{return typeof window!=='undefined'?window.localStorage:undefined;}catch{return undefined;}
+}
 function readPending():PendingResult[]{
   try{
-    const list=JSON.parse(storage()?.getItem(pendingKey)??'[]');
+    const list=JSON.parse(pendingStorage()?.getItem(pendingKey)??'[]');
     return Array.isArray(list)?list.filter(v=>v&&typeof v.user==='string'&&typeof v.player==='string'&&typeof v.stage==='string'&&Number.isInteger(v.correct)&&typeof v.perfect==='boolean'):[];
   }catch{return [];}
 }
 function writePending(list:PendingResult[]){
-  try{if(list.length)storage()?.setItem(pendingKey,JSON.stringify(list.slice(-200)));else storage()?.removeItem(pendingKey);}catch{}
+  try{if(list.length)pendingStorage()?.setItem(pendingKey,JSON.stringify(list.slice(-200)));else pendingStorage()?.removeItem(pendingKey);}catch{}
 }
 const sameResult=(a:PendingResult,b:PendingResult)=>a.user===b.user&&a.player===b.player&&a.stage===b.stage;
 export function pendingLearnerResults(user:string,player:string){return readPending().filter(v=>v.user===user&&v.player===player);}
@@ -432,9 +437,11 @@ function dropResult(sent:PendingResult){
   // A better score queued while this one was in flight stays for the next send.
   writePending(readPending().filter(v=>!sameResult(v,sent)||v.correct>sent.correct||(v.perfect&&!sent.perfect)));
 }
-// Refusals that sending again cannot change, for example after service resumed
-// on the previous version. Everything else is kept and sent later.
-function refusedForGood(error:unknown){return error instanceof LearnerRequestError&&[400,403,404,409].includes(error.status);}
+// Refusals that sending again cannot change: a result this version does not
+// accept (400), for example after resuming on the previous version, or a player
+// that no longer exists (404). Everything else, a 403 asking to log in again
+// included, is kept and sent later.
+function refusedForGood(error:unknown){return error instanceof LearnerRequestError&&[400,404].includes(error.status);}
 export async function saveLearnerResult(result:PendingResult,playerGrant?:string){
   keepResult(result);
   try{
@@ -446,7 +453,15 @@ export async function saveLearnerResult(result:PendingResult,playerGrant?:string
     throw error;
   }
 }
+let sendingPending:Promise<unknown>|undefined;
 export async function sendPendingLearnerResults(user:string,player:string,playerGrant?:string):Promise<{sent:number;refused:number}>{
+  // One sender at a time: a second caller waits, then only sends what is left.
+  while(sendingPending)await sendingPending.catch(()=>{});
+  const run=sendPendingNow(user,player,playerGrant);
+  sendingPending=run;
+  try{return await run;}finally{sendingPending=undefined;}
+}
+async function sendPendingNow(user:string,player:string,playerGrant?:string){
   let sent=0,refused=0;
   for(const result of pendingLearnerResults(user,player)){
     try{await saveLearnerProgress(player,result.stage,result.correct,result.perfect,playerGrant);dropResult(result);sent++;}

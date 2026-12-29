@@ -1,3 +1,4 @@
+import { reportMaintenanceRefusal } from './gameMaintenance';
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
 const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
 
@@ -20,9 +21,12 @@ function reviewFetch(path: string, accessToken: string, body?: unknown, signal?:
   });
 }
 
+// A refusal because of the maintenance switch brings up the stop screen at once.
+const watched = (response: Response) => { reportMaintenanceRefusal(response.status); return response; };
+
 export function onlineReviewFetch(path: string, body?: unknown, signal?: AbortSignal) {
   if (!token) return Promise.resolve(new Response('{}', { status: 401 }));
-  return reviewFetch(path, token, body, signal);
+  return reviewFetch(path, token, body, signal).then(watched);
 }
 
 export async function onlineReviewLogin(credentials: { email: string; password: string }) {
@@ -46,5 +50,5 @@ export async function onlineReviewLogin(credentials: { email: string; password: 
 
 export function onlineGuestActivityFetch(signal?:AbortSignal) {
   if (!token) return Promise.resolve(new Response('{}',{status:401}));
-  return fetch(backend+'/functions/v1/guest-activity',{headers:{apikey:publicKey,Authorization:'Bearer '+token},signal:signal??AbortSignal.timeout(15000),credentials:'omit',cache:'no-store',redirect:'error'});
+  return fetch(backend+'/functions/v1/guest-activity',{headers:{apikey:publicKey,Authorization:'Bearer '+token},signal:signal??AbortSignal.timeout(15000),credentials:'omit',cache:'no-store',redirect:'error'}).then(watched);
 }

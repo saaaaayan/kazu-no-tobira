@@ -23,7 +23,7 @@ test('the setting selects closing or stopped, and anything unknown stops',()=>{
   assert.deepEqual(maintenanceState(envOf({KAZU_MAINTENANCE:'closed|tonight'})),{mode:'stopped'});
 });
 
-test('only the configured owner, verified by Auth, passes; empty or unverifiable is refused',async()=>{
+test('only the listed accounts, verified by Auth, pass; a bad list or an unverifiable one refuses everyone',async()=>{
   const check=(values,header,fetcher)=>isMaintenanceOwner(header,{env:envOf(values),backend:'https://auth.test',key:'k',fetcher});
   const set={KAZU_MAINTENANCE_OWNER_ID:owner};
   assert.equal(await check(set,'Bearer a.b.c',authAs(owner)),true);
@@ -33,6 +33,13 @@ test('only the configured owner, verified by Auth, passes; empty or unverifiable
   assert.equal(await check({KAZU_MAINTENANCE_OWNER_ID:''},'Bearer a.b.c',authAs('')),false);
   assert.equal(await check(set,'Bearer a.b.c',async()=>new Response('{}',{status:401})),false);
   assert.equal(await check(set,'Bearer a.b.c',async()=>{throw new Error('offline');}),false);
+  // The owner's administrator and test learner.
+  const two={KAZU_MAINTENANCE_OWNER_ID:owner+', '+other};
+  assert.equal(await check(two,'Bearer a.b.c',authAs(owner)),true);
+  assert.equal(await check(two,'Bearer a.b.c',authAs(other)),true);
+  assert.equal(await check(two,'Bearer a.b.c',authAs('44444444-4444-4444-8444-444444444444')),false);
+  for(const bad of [owner+',',owner+',x',owner+' '+other,','])assert.equal(await check({KAZU_MAINTENANCE_OWNER_ID:bad},'Bearer a.b.c',authAs(owner)),false,bad);
+  assert.deepEqual(maintenanceState({get(){throw new Error('unreadable');}}),{mode:'stopped'});
 });
 
 // Runs a real function source with a database that records every use.
@@ -75,11 +82,13 @@ test('stopped: the owner passes and nobody else does when the owner id is empty'
 
 test('closing: a new quest is refused while the round being played can still be saved',async()=>{
   const f=deploy('learner-account',{KAZU_MAINTENANCE:'closing'});
-  const quest=await f.call('POST','',{action:'preparation-start',grade:'e1'});
+  const quest=await f.call('POST','',{action:'preparation-start',grade:'preschool'});
   assert.equal(quest.status,409);
   assert.equal((await quest.json()).code,'maintenance_closing');
   // 404: it reached the ownership check of the save, which this fake database has no player for.
   assert.equal((await f.call('POST','',save)).status,404);
+  // The next island of a quest already being played is not refused.
+  assert.notEqual((await(await f.call('POST','',{action:'preparation-start',grade:'e1'})).json()).code,'maintenance_closing');
   assert.deepEqual(await(await f.call('GET','?status=maintenance')).json(),{maintenance:'closing'});
 });
 
@@ -100,6 +109,10 @@ test('the screen reads the server answer and never moves on while it cannot reac
   assert.equal(readMaintenanceAnswer(200,{maintenance:'closing'}).mode,'closing');
   // A function without the switch answers a status request with a plain refusal.
   assert.equal(readMaintenanceAnswer(401,{error:'x'}).mode,'open');
+  assert.equal(readMaintenanceAnswer(403,{error:'管理者権限が必要です。'}).mode,'open');
+  assert.equal(readMaintenanceAnswer(200,{maintenance:'open'}).mode,'open');
+  for(const [status,body] of [[200,null],[200,{maintenance:'later'}],[403,{error:'Forbidden'}],[408,null],[429,null],[404,null]])
+    assert.equal(readMaintenanceAnswer(status,body).mode,'unreachable',status+' '+JSON.stringify(body));
   assert.equal(maintenancePermits('closing','question'),true);
   assert.equal(maintenancePermits('closing','stage'),false);
   for(const step of ['question','stage']){assert.equal(maintenancePermits('stopped',step),false);assert.equal(maintenancePermits('unreachable',step),false);}
@@ -117,6 +130,7 @@ function accountClient(){
     if(body.action!=='save-progress')return new Response(JSON.stringify({account:{user_id:owner},players:[]}));
     if(server.state==='stopped')return new Response(JSON.stringify({code:'maintenance'}),{status:503});
     if(server.state==='old')return new Response('{}',{status:400});
+    if(server.state==='relogin')return new Response('{}',{status:403});
     const old=server.rows.get(body.stage_id);
     server.rows.set(body.stage_id,Math.max(old??0,body.correct));server.writes++;
     return new Response(JSON.stringify({progress:[]}));
@@ -155,4 +169,47 @@ test('after resuming on the previous version, a result it will not accept is rep
   server.state='old';
   assert.deepEqual({...await client.sendPendingLearnerResults(owner,other)},{sent:0,refused:1});
   assert.equal(client.pendingLearnerResults(owner,other).length,0);
+});
+
+test('a result refused with "log in again" is kept, and two senders do not send it twice',async()=>{
+  const {open,server}=accountClient(),result={user:owner,player:other,stage:'e1.forest',correct:9,perfect:false};
+  const client=open();await client.loginLearner('a@example.test','password-password');
+  server.state='relogin';await assert.rejects(client.saveLearnerResult(result));
+  assert.equal((await client.sendPendingLearnerResults(owner,other)).refused,0);
+  assert.equal(client.pendingLearnerResults(owner,other).length,1);
+  server.state='open';
+  const [a,b]=await Promise.all([client.sendPendingLearnerResults(owner,other),client.sendPendingLearnerResults(owner,other)]);
+  assert.equal(a.sent+b.sent,1);
+  assert.equal(server.writes,1);
+});
+
+// Two frames of the same origin running the screen module, with messages between them.
+function frames(){
+  const source=stripTypeScriptTypes(read('src/domain/maintenance.web.ts'),{mode:'strip'}).replace(/\bexport\s+/g,'');
+  const requests=[],server={body:{maintenance:'open'},status:200};
+  const make=name=>{
+    const listeners={},win={location:{origin,hash:''},setInterval(){},addEventListener:(type,fn)=>{(listeners[type]??=[]).push(fn);}};
+    win.parent=win;
+    const element=()=>({style:{},setAttribute(){},getAttribute(){},append(){},addEventListener(){},remove(){},close(){},showModal(){},querySelector:()=>({})});
+    const document={hidden:false,body:{append(){}},createElement:element,addEventListener(){},querySelectorAll:()=>win.children??[]};
+    const fetch=async()=>{requests.push(name);return new Response(JSON.stringify(server.body),{status:server.status});};
+    const api=runInNewContext(source+';({startMaintenanceGate,checkMaintenance})',{window:win,document,navigator:{onLine:true},fetch,AbortSignal,Response,Intl,Date,setTimeout,clearTimeout});
+    return {win,api,listeners};
+  };
+  const top=make('top'),child=make('child');
+  const deliver=(to,from)=>({postMessage:data=>queueMicrotask(()=>{for(const fn of to.listeners.message??[])fn({origin,data,source:from()});})});
+  const childAsSeen=deliver(child,()=>parentAsSeen),parentAsSeen=deliver(top,()=>childAsSeen);
+  child.win.parent=parentAsSeen;top.win.children=[{contentWindow:childAsSeen}];
+  return {top,child,requests,server};
+}
+
+test('a child frame takes the answer from its parent, so only the parent asks the server',async()=>{
+  const {top,child,requests,server}=frames(),options={statusURL:'https://auth.test/status',apikey:'k'};
+  top.api.startMaintenanceGate(options);child.api.startMaintenanceGate(options);
+  assert.equal(await child.api.checkMaintenance(true),'open');
+  assert.deepEqual([...new Set(requests)],['top']);
+  server.status=503;server.body={code:'maintenance'};
+  assert.equal(await child.api.checkMaintenance(true),'stopped');
+  assert.deepEqual([...new Set(requests)],['top']);
+  assert.doesNotMatch(read('src/domain/maintenance.web.ts'),/postMessage\([^)]*[Tt]oken/);
 });

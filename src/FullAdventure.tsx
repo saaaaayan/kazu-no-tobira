@@ -51,7 +51,7 @@ import { MathText } from './components/MathText';
 import NumberPad from './components/NumberPad';
 import {isPortraitTitleLayout} from './domain/titleMenuLayout';
 import AdventureHome, { ModeBadge, ModeControls } from './components/AdventureHome';
-import { requestLearnerProgress } from './domain/learnerProgress';
+import { requestLearnerProgress, onLearnerProgressRefreshed } from './domain/learnerProgress';
 import { maintenanceAllows } from './domain/gameMaintenance';
 import { finishWorldStage } from './domain/worldProgress';
 import { trialStageForGrade, learnerTrialStart, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, checkpointPassed } from './domain/trialEntry';
@@ -191,6 +191,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     };
   }, [review]);
 
+  useEffect(()=>accountProgress?onLearnerProgressRefreshed(setProgress):undefined,[accountProgress]);
   // Only the actual account parent can suspend the mounted, regular game
   // while the preparation frame temporarily owns the viewport and music.
   useEffect(()=>{
