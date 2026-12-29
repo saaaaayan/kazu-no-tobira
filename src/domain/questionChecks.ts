@@ -26,23 +26,25 @@ export function stageOf(p: Progress): { number: 3 | 4 | 5 | 6 | 7 | 8; label: st
   return p.machine ? { number: 4, label: '機械の確認済み' } : { number: 3, label: '版あり' };
 }
 
-export function contentVerdict(p: Progress): string {
-  if (p.contentFail) return '不合格';
-  if (p.contentCompanies >= 2) return '合格';
-  return p.contentCount ? `審査中（${p.contentCompanies}/2社）` : '未審査';
+export type ContentState = 'none' | 'reviewing' | 'fail' | 'pass';
+export const contentLabels: Record<ContentState, string> = { none: '未審査', reviewing: '審査中', fail: '不合格', pass: '合格' };
+
+/** The content review: Claude and Codex, two companies to pass. */
+export function contentState(p: Progress | undefined): ContentState {
+  if (!p) return 'none';
+  if (p.contentFail) return 'fail';
+  if (p.contentCompanies >= 2) return 'pass';
+  return p.contentCount ? 'reviewing' : 'none';
 }
 
-/** The screen is judged by the screen review and by the owner's own checks. */
-export function screenVerdict(p: Progress, owner: CheckState): string {
-  if (p.screenFail || owner === 'fix') return '不合格';
-  if (owner === 'ok') return '合格（本人が確認）';
-  return p.screenPass ? '合格' : '未確認';
+/** The screen: the owner's own checks together with the screen review. */
+export function screenState(p: Progress | undefined, owner: CheckState): CheckState {
+  if (owner === 'fix' || owner === 'changed') return owner;
+  if (p?.screenFail) return 'fix';
+  return owner === 'ok' || p?.screenPass ? 'ok' : 'unchecked';
 }
 
-export function progressLine(p: Progress, owner: CheckState): string {
-  const stage = stageOf(p);
-  return `段階${stage.number} ${stage.label}　内容の審査：${contentVerdict(p)}　画面の確認：${screenVerdict(p, owner)}`;
-}
+export const stageText = (p: Progress) => `段階${stageOf(p).number} ${stageOf(p).label}`;
 
 /** Changes whenever the question (text, answer, figure) changes. */
 export function fingerprint(question: unknown): string {

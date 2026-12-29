@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkState, environmentOf, fingerprint, fixReport, historyLine, progressLine, stageOf } from '../src/domain/questionChecks.ts';
+import { checkState, environmentOf, fingerprint, fixReport, historyLine, contentState, screenState, stageOf } from '../src/domain/questionChecks.ts';
 import { createQuestionChecks, siteOf, validateCheck } from '../server/question-checks.mjs';
 
 const check = { questionId: 'q1', stageId: 'e1.n01', fingerprint: fingerprint({ a: 1 }), result: 'fix', comment: '図が\n小さい', updatedAt: '' };
@@ -53,7 +53,10 @@ test('the stage comes from the records, and content and screen are judged apart'
   assert.equal(stageOf({ ...none, contentCount: 2, contentCompanies: 2 }).label, '承認待ち');
   assert.equal(stageOf({ ...none, contentCount: 2, contentCompanies: 2, approved: true }).label, '承認済み');
   assert.equal(stageOf({ ...none, contentCount: 2, contentCompanies: 2, screenFail: true }).label, '直し中');
-  assert.equal(progressLine({ ...none, published: true }, 'ok'), '段階5 この環境に反映　内容の審査：未審査　画面の確認：合格（本人が確認）');
+  assert.deepEqual([contentState(undefined), contentState({ ...none, contentCount: 1, contentCompanies: 1 }),
+    contentState({ ...none, contentFail: true }), contentState({ ...none, contentCompanies: 2 })], ['none', 'reviewing', 'fail', 'pass']);
+  assert.deepEqual([screenState(none, 'unchecked'), screenState({ ...none, screenPass: true }, 'unchecked'),
+    screenState({ ...none, screenFail: true }, 'ok'), screenState(none, 'changed')], ['unchecked', 'ok', 'fix', 'changed']);
 });
 
 test('review results become rows against a version', async () => {
