@@ -1,5 +1,6 @@
 // A round played through the server (development site). The player is known only by a random
-// key kept in this browser; the server picks, records and judges.
+// key kept in this browser, or in this installed app; the server picks, records and judges.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { BankQuestion } from './questionBank';
 
 // Replaced by the development values when a development build is made.
@@ -19,23 +20,26 @@ async function call(action: string, body: object) {
 let remembered: string | undefined;
 let issuing: Promise<string> | undefined;
 
-function kept(): string | undefined {
+// The same storage as the progress: the browser's on the web, the app's own on a device.
+async function kept(): Promise<string | undefined> {
   // Some browsers refuse to read their storage at all.
-  try { return window.localStorage?.getItem(storageKey) ?? undefined; } catch { return undefined; }
+  try { return await AsyncStorage.getItem(storageKey) ?? undefined; } catch { return undefined; }
 }
 
 async function issue(): Promise<string> {
   const issued = await call('issue', {});
   if (!issued.ok) throw issued.error();
   remembered = issued.result.secret as string;
-  // A browser that cannot keep it still plays; it is then a new player next time.
-  try { window.localStorage?.setItem(storageKey, remembered); } catch { /* kept in memory */ }
+  // Where it cannot be kept, play goes on; it is then a new player next time.
+  try { await AsyncStorage.setItem(storageKey, remembered); } catch { /* kept in memory */ }
   return remembered;
 }
 
 // `refused` is a key the server did not know. A key issued since then is used as it is.
 async function secret(refused?: string): Promise<string> {
-  const stored = remembered ?? kept();
+  const read = remembered ?? await kept();
+  // Another tap may have issued a key while this one was reading.
+  const stored = remembered ?? read;
   if (stored && stored !== refused) return remembered = stored;
   // Two quick taps must not make two players.
   issuing ??= issue().finally(() => { issuing = undefined; });
