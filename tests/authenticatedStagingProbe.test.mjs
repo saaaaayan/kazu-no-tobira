@@ -21,7 +21,7 @@ test('authenticated HTTP request uses only the exact origin and rejects redirect
 });
 test('authentication or redirect failure is closed and does not include secret-bearing errors',async t=>{
  t.mock.method(globalThis,'fetch',async()=>{throw Error('synthetic-secret');});
- await assert.rejects(releaseClient(address,{accessCredentials}).manifest(),e=>e.message==='Authenticated staging manifest verification failed'&&!e.cause);
+ await assert.rejects(releaseClient(address,{accessCredentials}).manifest(),e=>/^Authenticated staging manifest verification failed \(step: [a-z-]+, reason: (?:check|fetch|timeout|network|http \d{3})\)$/.test(e.message)&&!e.cause);
 });
 test('probe rejects missing credentials and stale version before checking other assets',async t=>{
  const sha='a'.repeat(40);
@@ -55,9 +55,9 @@ test('authenticated manifest parser and mismatched version diagnostics suppress 
  t.mock.method(globalThis,'fetch',async()=>response);
  const client=releaseClient(address,{accessCredentials});
  response=new Response(marker,{headers:{etag:marker,via:marker}});
- await assert.rejects(client.manifest(),e=>e.message==='Authenticated staging manifest verification failed'&&!e.cause&&!String(e.stack).includes(marker));
+ await assert.rejects(client.manifest(),e=>/^Authenticated staging manifest verification failed \(step: [a-z-]+, reason: (?:check|fetch|timeout|network|http \d{3})\)$/.test(e.message)&&!e.cause&&!String(e.stack).includes(marker));
  response=new Response(JSON.stringify({version:'b'.repeat(40),releaseVersion:marker,profile:marker}),{headers:{etag:marker,via:marker}});
- await assert.rejects(client.verify('a'.repeat(40),'ui-preview','0.1.12'),e=>e.message==='Authenticated staging asset verification failed'&&!e.cause&&!String(e.stack).includes(marker));
+ await assert.rejects(client.verify('a'.repeat(40),'ui-preview','0.1.12'),e=>/^Authenticated staging asset verification failed \(step: [a-z-]+, reason: (?:check|fetch|timeout|network|http \d{3})\)$/.test(e.message)&&!e.cause&&!String(e.stack).includes(marker));
 });
 
 test('GitHub evidence request and JSON errors never expose response text or causes',async()=>{
@@ -84,4 +84,19 @@ test('GitHub evidence validation rejects malformed shapes and changed staging',a
 test('anonymous probe suppresses transport error details',async t=>{
  t.mock.method(globalThis,'fetch',async()=>{throw Error('SYNTHETIC_PRIVATE_MARKER');});
  await assert.rejects(anonymousAccessDenied(),e=>e.message==='Anonymous staging request failed'&&!e.cause&&!String(e.stack).includes('SYNTHETIC_PRIVATE_MARKER'));
+});
+
+test('only timeouts, dropped connections and temporary statuses are fetched again',async t=>{
+ const run=async outcomes=>{
+  let calls=0;t.mock.method(globalThis,'fetch',async()=>{const next=outcomes[Math.min(calls++,outcomes.length-1)];if(next instanceof Error)throw next;return next.clone();});
+  const client=releaseClient(address,{accessCredentials,retryDelays:[0,0]});
+  const result=await client.manifest().then(()=>'ok',error=>error.message);
+  return {calls,result};
+ };
+ const timeout=Object.assign(Error('synthetic-secret'),{name:'TimeoutError'}),ok=new Response('{}');
+ assert.deepEqual(await run([timeout,new TypeError('fetch failed'),ok]),{calls:3,result:'ok'});
+ assert.deepEqual(await run([new Response('',{status:503}),ok]),{calls:2,result:'ok'});
+ assert.deepEqual(await run([timeout]),{calls:3,result:'Authenticated staging manifest verification failed (step: manifest, reason: timeout)'});
+ assert.deepEqual(await run([new Response('synthetic-secret',{status:404})]),{calls:1,result:'Authenticated staging manifest verification failed (step: manifest, reason: http 404)'});
+ assert.deepEqual(await run([new Response('not json')]),{calls:1,result:'Authenticated staging manifest verification failed (step: manifest, reason: check)'});
 });
