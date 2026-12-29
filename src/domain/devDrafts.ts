@@ -1,8 +1,15 @@
 // Grade-one and grade-two questions from content/drafts (C37). Not reviewed yet; every web build
 // shows them (owner's decision, 2026-12-30). The export sets the flag.
 import type { BankQuestion } from './questionBank';
+import { devDraftOrder, pickDevDraftRound } from './roundPick.ts';
+
+export { devDraftOrder, pickDevDraftRound };
 
 export const devDraftsEnabled = process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS === '1';
+export const questionDatabaseEnabled = process.env.EXPO_PUBLIC_KAZU_QUESTION_DB === '1';
+// Replaced by the development values when a development build is made.
+const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
+const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
 
 // Titles of n1–n50 in the approved grade-one curriculum. Only n1–n40 have drafts so far.
 const titles = [
@@ -131,48 +138,24 @@ export function devDraftTitle(gradeId: string, kind: string, order: number, enab
   return kind === 'normal' ? titles[order] : kind === 'extra' ? trialTitles[order - 50] : undefined;
 }
 
-export async function loadDevDraftRound(order: number, gradeId = 'e1'): Promise<BankQuestion[]> {
-  const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
-  const response = await fetch(new URL('dev-drafts/' + gradeId + '.' + road + String(number).padStart(2, '0') + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
+// The development site reads what is published in its question database (C47). The test
+// and production builds still carry the drafts as files until their databases are set up.
+export async function fetchDevBank(name: string): Promise<{ questions: BankQuestion[] }> {
+  const response = questionDatabaseEnabled
+    ? await fetch(backend + '/functions/v1/guest-activity?bank=toc.' + name, { headers: { apikey: publicKey }, cache: 'no-store' })
+    : await fetch(new URL('dev-drafts/' + name + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
   if (!response.ok) throw new Error('問題を読み込めませんでした。');
-  const bank = await response.json() as { questions: BankQuestion[] };
+  return response.json() as Promise<{ questions: BankQuestion[] }>;
+}
+
+// The name of the bank behind a map pin: e1.n01, e1.t01, e1.s01.
+export function devBankName(order: number, gradeId = 'e1'): string {
+  const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
+  return gradeId + '.' + road + String(number).padStart(2, '0');
+}
+
+export async function loadDevDraftRound(order: number, gradeId = 'e1'): Promise<BankQuestion[]> {
+  const bank = await fetchDevBank(devBankName(order, gradeId));
   // Legend pins play what they hold.
   return pickDevDraftRound(bank.questions, order < 50 ? 10 : order < 70 ? 5 : bank.questions.length);
-}
-
-// Order within one round (DD_QUIZ 4.3): easy to hard; inside one difficulty, worded or
-// pictured questions before bare calculations, then choice before number input.
-export function devDraftOrder(questions: readonly BankQuestion[]): BankQuestion[] {
-  return [...questions].sort((a, b) => a.difficulty - b.difficulty ||
-    Number(bareCalculation(a)) - Number(bareCalculation(b)) ||
-    Number(a.type !== 'choice') - Number(b.type !== 'choice'));
-}
-
-function bareCalculation(item: BankQuestion): boolean {
-  if (item.diagram) return false;
-  const text = (item.question ?? '').replace(/｜([^｜《》]+)《[^《》]+》/g, '$1').replace(/\s/g, '');
-  return !text.replace(/(の)?(答え|こたえ)は|を(計算|けいさん)しましょう|は(いくつ|どれ|なん)(ですか)?|いくつですか/g, '')
-    .replace(/[0-9０-９\s＋－−×÷+\-*=＝□（）()？?。、]/g, '');
-}
-
-// Ten questions a round (five on the trial road), picked at random with at most three
-// (two) of one shape; the cap gives way only when the bank cannot fill the round.
-export function pickDevDraftRound(questions: readonly BankQuestion[], size: number,
-  random: () => number = Math.random): BankQuestion[] {
-  const cap = size >= 10 ? 3 : 2;
-  const shuffled = [...questions];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  const used = new Map<string, number>(), picked: BankQuestion[] = [], over: BankQuestion[] = [];
-  for (const item of shuffled) {
-    const shape = (item as BankQuestion & { pattern?: string }).pattern;
-    const count = shape ? used.get(shape) ?? 0 : 0;
-    if (picked.length >= size) break;
-    if (shape && count >= cap) { over.push(item); continue; }
-    if (shape) used.set(shape, count + 1);
-    picked.push(item);
-  }
-  return devDraftOrder([...picked, ...over.slice(0, size - picked.length)]);
 }

@@ -48,6 +48,12 @@ export async function onlineReviewLogin(credentials: { email: string; password: 
   token = result.access_token;
 }
 
+// The check screen needs the answers, which only an administrator's request receives.
+export function onlineBankFetch(name:string) {
+  if (!token) return Promise.resolve(new Response('{}',{status:401}));
+  return fetch(backend+'/functions/v1/guest-activity?bank=toc.'+name,{headers:{apikey:publicKey,Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000),credentials:'omit',cache:'no-store',redirect:'error'}).then(watched);
+}
+
 export function onlineGuestActivityFetch(signal?:AbortSignal) {
   if (!token) return Promise.resolve(new Response('{}',{status:401}));
   return fetch(backend+'/functions/v1/guest-activity',{headers:{apikey:publicKey,Authorization:'Bearer '+token},signal:signal??AbortSignal.timeout(15000),credentials:'omit',cache:'no-store',redirect:'error'}).then(watched);

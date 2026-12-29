@@ -40,6 +40,10 @@ export type BankQuestion = MathQuestion & {
   preschoolTwoRules?: {color:'あか'|'あお';shape:'まる'|'さんかく'|'しかく'}; // Two visual criteria.
   preschoolSequenceFill?: PreschoolSequenceFill; // Prototype-only individually filled number-order gaps.
   topic?: string;
+  // From the question database: the answer is not on the device; the server judges it.
+  serverGraded?: boolean;
+  wholeAnswer?: boolean;
+  screenVersion?: string;
   difficulty: 1 | 2 | 3;
   hints: readonly [string, string, string];
   steps: readonly SolutionStep[];
