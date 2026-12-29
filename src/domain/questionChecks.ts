@@ -46,6 +46,55 @@ export function screenState(p: Progress | undefined, owner: CheckState): CheckSt
 
 export const stageText = (p: Progress) => `段階${stageOf(p).number} ${stageOf(p).label}`;
 
+export type GradeSummary = { id: string; stages: number; filled: number; questions: number;
+  content: Record<ContentState, number>; screen: Record<CheckState, number>; stageCounts: [string, number][] };
+
+/** Totals by island from the records. A question id carries its island: draft:toc.e1.n01:001. */
+export function overviewByGrade(rows: readonly Progress[], checks: readonly Check[],
+  stages: readonly { id: string; island: string; registered: number }[]): { total: GradeSummary; grades: GradeSummary[] } {
+  const owner = new Map(checks.map(check => [check.questionId, check.result]));
+  const empty = (id: string): GradeSummary => ({ id, stages: 0, filled: 0, questions: 0,
+    content: { none: 0, reviewing: 0, fail: 0, pass: 0 }, screen: { unchecked: 0, ok: 0, fix: 0, changed: 0 }, stageCounts: [] });
+  const total = empty(''), grades = new Map<string, GradeSummary>();
+  const grade = (id: string) => grades.get(id) ?? grades.set(id, empty(id)).get(id)!;
+  for (const stage of stages) for (const target of [total, grade(stage.island)]) {
+    target.stages++;
+    if (stage.registered) target.filled++;
+  }
+  const counted = new Map<string, number>();
+  for (const row of rows) {
+    const island = /toc\.([^.]+)\./.exec(row.id)?.[1] ?? '';
+    for (const target of [total, grade(island)]) {
+      target.questions++;
+      target.content[contentState(row)]++;
+      target.screen[screenState(row, owner.get(row.id) ?? 'unchecked')]++;
+    }
+    const label = stageText(row);
+    counted.set(label, (counted.get(label) ?? 0) + 1);
+  }
+  total.stageCounts = [...counted].sort(([a], [b]) => a.localeCompare(b));
+  return { total, grades: [...grades.values()] };
+}
+
+/** Questions whose text, answer, choices and figure are the same as another in the list. */
+export function duplicateIds(questions: readonly { id: string; question: string; answer: unknown; choices?: readonly unknown[]; diagram?: unknown }[]): Set<string> {
+  const groups = new Map<string, string[]>();
+  for (const item of questions) {
+    const key = JSON.stringify([item.question.normalize('NFKC').replace(/\s/g, ''), String(item.answer),
+      [...item.choices ?? []].map(String).sort(), item.diagram ?? null]);
+    groups.set(key, [...groups.get(key) ?? [], item.id]);
+  }
+  return new Set([...groups.values()].filter(ids => ids.length > 1).flat());
+}
+
+/** One CSV line. A cell that a spreadsheet would read as a formula is kept as text. */
+export function csvLine(cells: readonly unknown[]): string {
+  return cells.map(value => {
+    const text = String(value ?? '');
+    return '"' + (/^[=+\-@\t\r]/.test(text) ? "'" + text : text).replaceAll('"', '""') + '"';
+  }).join(',');
+}
+
 /** Changes whenever the question (text, answer, figure) changes. */
 export function fingerprint(question: unknown): string {
   // The two approval marks are about the question, not part of it.

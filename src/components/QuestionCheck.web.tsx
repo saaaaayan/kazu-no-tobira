@@ -7,7 +7,7 @@ import { worldGrades, type WorldStage } from '../domain/worldCatalog';
 import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
-import { checkLabels, checkState, fingerprint, fixReport, historyLine, contentLabels, contentState, screenState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState } from '../domain/questionChecks';
+import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, screenState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
 import { onlineBankFetch } from '../domain/onlineReview.web';
@@ -68,6 +68,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [stageFilter, setStageFilter] = useState('');
   const [readAt, setReadAt] = useState('');
   const [sort, setSort] = useState<'id' | 'play'>('id');
+  const [query, setQuery] = useState('');
+  const [duplicatesOnly, setDuplicatesOnly] = useState(false);
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [shared, setShared] = useState<boolean>();
   const [items, setItems] = useState<Item[]>([]);
@@ -170,7 +172,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const stateOf = (question: BankQuestion) => checkState(checks[question.id], fingerprint(question));
   const screenOf = (question: BankQuestion) => screenState(progress[question.id], stateOf(question));
   const stageNameOf = (question: BankQuestion) => progress[question.id] ? stageText(progress[question.id]) : '';
+  const duplicates = useMemo(() => duplicateIds(items.map(item => item.question)), [items]);
+  const needle = query.normalize('NFKC').trim().toLowerCase();
+  const found = (question: BankQuestion) => !needle || [question.id, question.question, question.answer]
+    .join(' ').normalize('NFKC').toLowerCase().includes(needle);
   const matches = (question: BankQuestion, screen: '' | CheckState = filter) => (!screen || screenOf(question) === screen) &&
+    found(question) && (!duplicatesOnly || duplicates.has(question.id)) &&
     (!contentFilter || contentState(progress[question.id]) === contentFilter) && (!stageFilter || stageNameOf(question) === stageFilter);
   // Stages stay in their order; inside one stage, by question ID or in the order of play.
   const ordered = useMemo(() => range.flatMap(target => {
@@ -179,6 +186,17 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     return sorted.map(question => ({ stage: target, question }));
   }), [items, range, sort]);
   const shown = ordered.filter(item => matches(item.question));
+  function downloadCsv() {
+    const lines = [['問題ID', '地点', '内容', '画面', '段階', '問題文', '答え', 'コメント'],
+      ...shown.map(({ stage: target, question }) => [question.id, rubyBase(fullName(target)), contentLabels[contentState(progress[question.id])],
+        checkLabels[screenOf(question)], stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(csvLine).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'kazu-questions.csv';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   // Without any choice, a random question is one whose screen has not been looked at.
   const randomScreen = filter || (contentFilter || stageFilter ? '' : 'unchecked');
   const randomLabel = [contentFilter && '内容：' + contentLabels[contentFilter], randomScreen && '画面：' + checkLabels[randomScreen], stageFilter]
@@ -319,6 +337,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
           <option value="">すべて</option>{(['normal', 'extra', 'secret'] as const).map(value => <option key={value} value={value}>{stageLabels[value]}</option>)}</select></label>
         <label>地点<br/><select value={stage?.id ?? ''} onChange={event => setStageId(event.target.value)}>
           <option value="">すべての地点</option>{gradeId && scope.map(item => <option key={item.id} value={item.id}>{rubyBase(stageName(item))}{counts(item.id)}</option>)}</select></label>
+        <label>問題ID・問題文・答え<br/><input value={query} placeholder="検索" onChange={event => { setQuery(event.target.value); setPage(0); }}/></label>
+        <label style={{ alignSelf: 'end' }}><input type="checkbox" checked={duplicatesOnly}
+          onChange={event => { setDuplicatesOnly(event.target.checked); setPage(0); }}/> 重複候補だけ（今の範囲で、問題文・答え・図が同じもの）</label>
         <label>並び順<br/><select value={sort} onChange={event => { setSort(event.target.value as typeof sort); setPage(0); }}>
           <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option></select></label>
         <label>内容<br/><select value={contentFilter} onChange={event => { setContentFilter(event.target.value as typeof contentFilter); setPage(0); }}>
@@ -333,6 +354,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
           ランダムで出題（{stage ? 'この地点' : (gradeId ? 'この学年' : '全学年') + (kind ? '・' + stageLabels[kind] : '')}の{randomLabel}）</button>
         <button type="button" style={button} disabled={!fixes.length}
           onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>要修正の一覧をコピー（{fixes.length}件）</button>
+        <button type="button" style={button} disabled={!shown.length} onClick={downloadCsv}>表示中の一覧をCSVで保存（{shown.length}件）</button>
         <button type="button" style={button} disabled={!roads.length} onClick={() => { setNotice(''); setApproving(true); }}>まとめて承認{roads.length ? '' : '（学年を選んで）'}</button>
       </div>
       <p role="status">{notice}</p>
