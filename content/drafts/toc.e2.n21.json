@@ -1,0 +1,520 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n21",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "6の だん",
+  "objective": "6の九九を使う。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-05",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n21:001",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "おさらに りんごが 6こずつ のって います。おさらが 3まい ある とき、ぜんぶの ｜数《かず》を もとめる しきは どれですか？",
+      "answer": "6×3",
+      "choices": [
+        "6＋3",
+        "6×3",
+        "6×4",
+        "6×2"
+      ],
+      "hint": "1つ｜分《ぶん》の ｜数《かず》と、いくつ｜分《ぶん》かを ｜図《ず》で みよう。",
+      "hints": [
+        "1つ｜分《ぶん》の ｜数《かず》と、いくつ｜分《ぶん》かを ｜図《ず》で みよう。",
+        "1さら 6こで、おさらが 3まい あるよ。",
+        "「1つ｜分《ぶん》×いくつ｜分《ぶん》」の しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "1つ｜分《ぶん》と いくつ｜分《ぶん》を みる",
+          "body": "1さらに 6こずつで、おさらが 3まい あるよ。"
+        },
+        {
+          "title": "かけ｜算《ざん》の しきに する",
+          "body": "6こが 3つ｜分《ぶん》なので、しきは「6×3」（｜答《こた》え 18）だよ。"
+        }
+      ],
+      "explanation": "1さら 6こが 3さら｜分《ぶん》だから、「6×3」だよ。",
+      "mistakes": [
+        {
+          "answer": "6＋3",
+          "explanation": "6こと 3まいを たすと 9に なって しまうよ。6こが 3つ｜分《ぶん》だから かけ｜算《ざん》だよ。"
+        },
+        {
+          "answer": "6×4",
+          "explanation": "おさらは 4まいではなく 3まいだよ。"
+        },
+        {
+          "answer": "6×2",
+          "explanation": "おさらは 2まいではなく 3まいだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1まいめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "2まいめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "3まいめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n21:002",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "sequence",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "6の だんの ひょうを みます。かける ｜数《かず》が 1 ふえると、｜答《こた》えは どのように かわりますか？",
+      "answer": "6ずつ ふえる",
+      "choices": [
+        "1ずつ ふえる",
+        "3ずつ ふえる",
+        "6ずつ ふえる",
+        "6ずつ へる"
+      ],
+      "hint": "ひょうで 6×1＝6、6×2＝12、6×3＝18 を みくらべよう。",
+      "hints": [
+        "ひょうで 6×1＝6、6×2＝12、6×3＝18 を みくらべよう。",
+        "6から 12、12から 18へ、いくつずつ ふえて いるかな？",
+        "ふえかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ひょうの ならびを みる",
+          "body": "6、12、18、24 と ならんで いるよ。"
+        },
+        {
+          "title": "ふえかたを たしかめる",
+          "body": "かける ｜数《かず》が 1 ふえると 1つ｜分《ぶん》の 6だけ ふえるよ。"
+        }
+      ],
+      "explanation": "6の だんは かける ｜数《かず》が 1 ふえると、｜答《こた》えが「6ずつ ふえる」よ。",
+      "mistakes": [
+        {
+          "answer": "1ずつ ふえる",
+          "explanation": "6、12、18 と ならぶよ。1ではなく 6ずつ ふえるよ。"
+        },
+        {
+          "answer": "3ずつ ふえる",
+          "explanation": "6の だんなので 3ではなく 6ずつ ふえるよ。"
+        },
+        {
+          "answer": "6ずつ へる",
+          "explanation": "かける ｜数《かず》が ふえると ｜答《こた》えも ふえるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplicationGrid",
+        "description": "6の段の表（6×1〜6×9）。かける数と答え6, 12, 18, 24, 30, 36, 42, 48, 54が横に並ぶ図。",
+        "mode": "tableRow",
+        "base": 6,
+        "multipliers": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "values": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36,
+          42,
+          48,
+          54
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n21:003",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1はこに いちごが 6こずつ ｜入《はい》って います。4はこでは ぜんぶで ｜何《なん》こですか？",
+      "answer": "24",
+      "hint": "6こが 4はこ｜分《ぶん》 あるよ。",
+      "hints": [
+        "6こが 4はこ｜分《ぶん》 あるよ。",
+        "しきは 6×4 に なるよ。",
+        "6の だんの ｜九九《くく》で ｜答《こた》えを だそう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "1はこ 6こが 4はこ｜分《ぶん》なので、6×4 だよ。"
+        },
+        {
+          "title": "6の だんで ｜計算《けいさん》する",
+          "body": "ろくし にじゅうし。6×4＝24 で、24こだよ。"
+        }
+      ],
+      "explanation": "6×4＝24 だから、ぜんぶで 24こだよ。",
+      "mistakes": [
+        {
+          "answer": "10",
+          "explanation": "6＋4＝10 にして しまったよ。6こが 4はこ｜分《ぶん》だから 6×4＝24 だよ。"
+        },
+        {
+          "answer": "18",
+          "explanation": "18は 6×3 の ｜答《こた》えだよ。もう 1はこ｜分《ぶん》の 6を たして 24だよ。"
+        },
+        {
+          "answer": "30",
+          "explanation": "30は 6×5 の ｜答《こた》えだよ。6×4 は 24だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1はこめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "2はこめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "3はこめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "4はこめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n21:004",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1まいの ｜紙《かみ》に シールを 6こずつ はります。5まい はると、シールは ぜんぶで ｜何《なん》こ いりますか？",
+      "answer": "30",
+      "hint": "1まい 6こが 5まい｜分《ぶん》 あるよ。",
+      "hints": [
+        "1まい 6こが 5まい｜分《ぶん》 あるよ。",
+        "しきは 6×5 だよ。6×4＝24 に 6を たしても わかるよ。",
+        "6の だんの ｜九九《くく》で ｜答《こた》えを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "6こずつ 5まい｜分《ぶん》なので、6×5 だよ。"
+        },
+        {
+          "title": "｜計算《けいさん》する",
+          "body": "ろくご さんじゅう。6×5＝30 で、30こ いるよ。"
+        }
+      ],
+      "explanation": "6×5＝30 だから、シールは ぜんぶで 30こ いるよ。",
+      "mistakes": [
+        {
+          "answer": "24",
+          "explanation": "24は 6×4 の ｜答《こた》えだよ。もう 6たして 30だよ。"
+        },
+        {
+          "answer": "36",
+          "explanation": "36は 6×6 の ｜答《こた》えだよ。6×5 は 30だよ。"
+        },
+        {
+          "answer": "11",
+          "explanation": "6＋5＝11 にして しまったよ。6こが 5まい｜分《ぶん》だから 6×5＝30 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n21:005",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "6×5 の ｜答《こた》えより 6 ｜大《おお》きい しきは どれですか？",
+      "answer": "6×6",
+      "choices": [
+        "6×6",
+        "6×4",
+        "6×7",
+        "6×3"
+      ],
+      "hint": "6の だんでは、かける ｜数《かず》が 1 ふえると ｜答《こた》えが 6 ふえるよ。",
+      "hints": [
+        "6の だんでは、かける ｜数《かず》が 1 ふえると ｜答《こた》えが 6 ふえるよ。",
+        "6×5 の つぎの しきを かんがえよう。",
+        "あてはまる しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "きまりを つかう",
+          "body": "6×5＝30 に 6を たすと 36 に なるよ。"
+        },
+        {
+          "title": "しきを えらぶ",
+          "body": "かける ｜数《かず》が 1 ふえた「6×6」（36）だよ。"
+        }
+      ],
+      "explanation": "かける ｜数《かず》が 1 ふえると 6 ふえるから、6×5 より 6 ｜大《おお》きいのは「6×6」だよ。",
+      "mistakes": [
+        {
+          "answer": "6×4",
+          "explanation": "6×4＝24 は 6×5＝30 より 6 ｜小《ちい》さいよ。"
+        },
+        {
+          "answer": "6×7",
+          "explanation": "6×7＝42 は 6×5＝30 より 12 ｜大《おお》きいよ。"
+        },
+        {
+          "answer": "6×3",
+          "explanation": "6×3＝18 は 30 より ｜小《ちい》さいよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n21:006",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "6×2 の ｜答《こた》えは いくつですか？",
+      "answer": "12",
+      "hint": "6が 2つ｜分《ぶん》だよ。",
+      "hints": [
+        "6が 2つ｜分《ぶん》だよ。",
+        "6＋6 で たしかめても いいよ。",
+        "6の だんの ｜九九《くく》で ｜答《こた》えを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "6の だんで ｜計算《けいさん》する",
+          "body": "ろくに じゅうに。6×2＝12 だよ。"
+        }
+      ],
+      "explanation": "6×2＝12 だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "6＋2＝8 にして しまったよ。6×2＝12 だよ。"
+        },
+        {
+          "answer": "18",
+          "explanation": "18は 6×3 の ｜答《こた》えだよ。6×2 は 12だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n21:007",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "6×6 の ｜答《こた》えは いくつですか？",
+      "answer": "36",
+      "hint": "6×5＝30 から 6 ふやして かんがえよう。",
+      "hints": [
+        "6×5＝30 から 6 ふやして かんがえよう。",
+        "ろくろく と ｜九九《くく》を となえて みよう。",
+        "｜答《こた》えを ｜数字《すうじ》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "6の だんで ｜計算《けいさん》する",
+          "body": "ろくろく さんじゅうろく。6×6＝36 だよ。"
+        }
+      ],
+      "explanation": "6×5＝30 に 6を たしても 36。6×6＝36 だよ。",
+      "mistakes": [
+        {
+          "answer": "30",
+          "explanation": "30は 6×5 の ｜答《こた》えだよ。もう 6 たして 36だよ。"
+        },
+        {
+          "answer": "42",
+          "explanation": "42は 6×7 の ｜答《こた》えだよ。6×6 は 36だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n21:008",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "6×8 の ｜答《こた》えは いくつですか？",
+      "answer": "48",
+      "hint": "6×7＝42 より 6 ｜大《おお》きい ｜数《かず》だよ。",
+      "hints": [
+        "6×7＝42 より 6 ｜大《おお》きい ｜数《かず》だよ。",
+        "ろくは と ｜九九《くく》を となえて みよう。",
+        "42＋6 の ｜答《こた》えを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "6の だんで ｜計算《けいさん》する",
+          "body": "ろくは しじゅうはち。6×8＝48 だよ。"
+        }
+      ],
+      "explanation": "6×8＝48 だよ。",
+      "mistakes": [
+        {
+          "answer": "42",
+          "explanation": "42は 6×7 の ｜答《こた》えだよ。もう 6 たして 48だよ。"
+        },
+        {
+          "answer": "54",
+          "explanation": "54は 6×9 の ｜答《こた》えだよ。6×8 は 48だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n21:009",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "6×9 の ｜答《こた》えは いくつですか？",
+      "answer": "54",
+      "hint": "6×8＝48 に 6を たして かんがえて みよう。",
+      "hints": [
+        "6×8＝48 に 6を たして かんがえて みよう。",
+        "ろっく と ｜九九《くく》を となえよう。",
+        "48＋6 の ｜答《こた》えを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "6の だんで ｜計算《けいさん》する",
+          "body": "ろっく ごじゅうし。6×9＝54 だよ。"
+        }
+      ],
+      "explanation": "6×8＝48 に 6を たすと 54。6×9＝54 だよ。",
+      "mistakes": [
+        {
+          "answer": "48",
+          "explanation": "48は 6×8 の ｜答《こた》えだよ。もう 6 たして 54だよ。"
+        },
+        {
+          "answer": "56",
+          "explanation": "48＋6 は 54 だよ。もう 1ど たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n21:010",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "6×□＝42 の □ に ｜入《はい》る ｜数《かず》は いくつですか？",
+      "answer": "7",
+      "hint": "6の だんで ｜答《こた》えが 42 に なる ところを さがそう。",
+      "hints": [
+        "6の だんで ｜答《こた》えが 42 に なる ところを さがそう。",
+        "6×5＝30、6×6＝36 と じゅんに たしかめよう。",
+        "□ に ｜入《はい》る かける ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "6の だんを じゅんに しらべる",
+          "body": "6×6＝36、6×7＝42 だよ。"
+        },
+        {
+          "title": "□ を きめる",
+          "body": "6×7＝42 なので、□ は 7だよ。"
+        }
+      ],
+      "explanation": "6×7＝42 だから、□ に ｜入《はい》る ｜数《かず》は 7だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6×6＝36 で 42 に たりないよ。もう 1つ おおきい 7だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "6×8＝48 で 42 より おおきく なるよ。7だよ。"
+        }
+      ]
+    }
+  ]
+}

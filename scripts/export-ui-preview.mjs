@@ -21,8 +21,9 @@ const [profile,...extra]=process.argv.slice(3);
 const local = profile === '--local-dev' ? developmentText(process.env) : undefined;
 if (extra.length || (profile && !local && profile!=='--pages')) throw new Error('Unknown UI preview export profile.');
 const pages=profile==='--pages' || Boolean(local);
-// Unapproved drafts can only enter a development build.
-const draftsDir=local ? process.env.KAZU_DEV_DRAFTS_DIR : undefined;
+// Grade-one and grade-two questions in content/drafts are in every web build. They are not reviewed yet
+// (owner's decision, 2026-12-30: acceptable while the game is a prototype).
+const draftsDir=pages ? resolve('content/drafts') : undefined;
 const inside=relative(resolve('.expo'),target);
 if (!inside || isAbsolute(inside) || inside==='..' || inside.startsWith('..'+sep) || existsSync(target)) {
   throw new Error('Choose a new output directory inside .expo.');
@@ -183,6 +184,6 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   preschoolPlushPixelV2:true,preschoolFantasyTownV1:true,toyIslandPixelV1:true,allIslandPixelThemesV1:true,
   ...(pages ? {learnerAccountMode:'free-registration-test',learnerAccountVersioned:true,learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
-if (draftsDir) console.log('DEV drafts: '+writeDevDrafts(draftsDir,target)+' questions');
+if (draftsDir) console.log('Draft questions: '+writeDevDrafts(draftsDir,target)+' questions');
 if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+RELEASE_VERSION+' ('+version+')');

@@ -1,0 +1,491 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.t05",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "｜水《みず》の かさと ｜入《い》れものの ｜数《かず》",
+  "objective": "かけ算とかさを組み合わせて、足りない分やあまる分を考える（LとdL、九九。小数、わり算の式、mLの計算は扱わない）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-08",
+  "questions": [
+    {
+      "id": "draft:toc.e2.t05:001",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "intro",
+      "pattern": "t5-a",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1ぱい 4L の バケツで 6ぱい ｜水《みず》を くみました。20L ｜入《はい》る ｜水《みず》そうに ｜入《い》れると、なんL あまりますか？",
+      "answer": "4",
+      "hint": "はじめに、くんだ ｜水《みず》の かさを 4 × 6 で もとめよう。",
+      "hints": [
+        "はじめに、くんだ ｜水《みず》の かさを 4 × 6 で もとめよう。",
+        "4 × 6 ＝ 24L くんだよ。",
+        "24L から ｜水《みず》そうに ｜入《はい》る 20L を ひいて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "くんだ ｜水《みず》",
+          "body": "4 × 6 ＝ 24L だよ。"
+        },
+        {
+          "title": "あまる ぶん",
+          "body": "24 − 20 ＝ 4。4L あまるよ。"
+        }
+      ],
+      "explanation": "4 × 6 ＝ 24、24 − 20 ＝ 4。4L あまるよ。",
+      "mistakes": [
+        {
+          "answer": "24",
+          "explanation": "24Lは くんだ ぜんぶの ｜水《みず》だよ。あまるのは 4L だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "4 × 6 ＝ 24L だよ。24 − 20 ＝ 4L だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "1ぱい4Lのバケツと、20Lはいる水そうを並べた図（あまる量は表示しない）。",
+        "mode": "compareTwoContainers",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "バケツ（1ぱい）",
+            "fullLiters": 4,
+            "unit": "L"
+          },
+          {
+            "label": "みずそう（まんたん）",
+            "fullLiters": 20,
+            "unit": "L"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t05:002",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "intro",
+      "pattern": "t5-b",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1ぱい 3dL の コップで 7はい ｜水《みず》を くみます。2L ｜入《はい》る ピッチャーに ｜入《い》れると どうなりますか？",
+      "answer": "1dL あふれる",
+      "choices": [
+        "1dL あふれる",
+        "ちょうど ｜入《はい》る",
+        "1dL たりない",
+        "2dL あふれる"
+      ],
+      "hint": "まず、くむ ｜水《みず》を 3 × 7 で もとめよう。",
+      "hints": [
+        "まず、くむ ｜水《みず》を 3 × 7 で もとめよう。",
+        "3 × 7 ＝ 21dL だよ。2L は なんdL かな？（1L ＝ 10dL）",
+        "21dL と 20dL を くらべて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たんいを そろえる",
+          "body": "くむ ｜水《みず》は 3 × 7 ＝ 21dL、ピッチャーは 2L ＝ 20dL だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "21 − 20 ＝ 1。1dL あふれるよ。"
+        }
+      ],
+      "explanation": "3 × 7 ＝ 21dL、2L ＝ 20dL なので「1dL あふれる」だよ。",
+      "mistakes": [
+        {
+          "answer": "ちょうど ｜入《はい》る",
+          "explanation": "2Lは 20dL で、21dL より ｜少《すく》ないよ。"
+        },
+        {
+          "answer": "1dL たりない",
+          "explanation": "21dL の ほうが 20dL より ｜多《おお》いよ。"
+        },
+        {
+          "answer": "2dL あふれる",
+          "explanation": "21 − 20 ＝ 1dL だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t05:003",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "intro",
+      "pattern": "t5-c",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "5L の ｜水《みず》が あります。1ぱい 6dL の じょうろで 7はい つかいました。のこりは なんdL ですか？",
+      "answer": "8",
+      "hint": "はじめに、5L を dL に なおそう（1L ＝ 10dL）。",
+      "hints": [
+        "はじめに、5L を dL に なおそう（1L ＝ 10dL）。",
+        "5L ＝ 50dL だよ。つかった ｜水《みず》は 6 × 7 ＝ 42dL だよ。",
+        "50 − 42 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たんいを そろえる",
+          "body": "5L ＝ 50dL、つかったのは 6 × 7 ＝ 42dL だよ。"
+        },
+        {
+          "title": "のこりを もとめる",
+          "body": "50 − 42 ＝ 8。のこりは 8dL だよ。"
+        }
+      ],
+      "explanation": "5L ＝ 50dL、6 × 7 ＝ 42dL、50 − 42 ＝ 8。のこりは 8dL だよ。",
+      "mistakes": [
+        {
+          "answer": "42",
+          "explanation": "42dLは つかった ｜水《みず》だよ。のこりは 8dL だよ。"
+        },
+        {
+          "answer": "18",
+          "explanation": "50 − 42 の くり｜下《さ》がりに きをつけよう。8dL だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t05:004",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "standard",
+      "pattern": "t5-d",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "3L 5dL の ｜水《みず》そうが あります。1ぱい 5dL の バケツで いっぱいに するには、なんばい ｜入《い》れれば よいですか？",
+      "answer": "7",
+      "hint": "3L 5dL を、ぜんぶ dL に なおそう。",
+      "hints": [
+        "3L 5dL を、ぜんぶ dL に なおそう。",
+        "3L ＝ 30dL なので、3L 5dL ＝ 35dL だよ。",
+        "5 × □ ＝ 35 に なる □を 5の だんで みつけて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "dLに なおす",
+          "body": "3L 5dL ＝ 35dL だよ。"
+        },
+        {
+          "title": "5の だんで さがす",
+          "body": "5 × 7 ＝ 35 なので、7はい だよ。"
+        }
+      ],
+      "explanation": "3L 5dL ＝ 35dL、5 × 7 ＝ 35 なので、7はい だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "5 × 6 ＝ 30dL で 5dL たりないよ。7はい だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "5 × 8 ＝ 40dL で 5dL あふれるよ。7はい だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t05:005",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "standard",
+      "pattern": "t5-a",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1｜本《ぽん》 7dL の ペットボトルが 8｜本《ぽん》 あります。6L ｜入《はい》る タンクを いっぱいに するには、あと なんdL たりませんか？",
+      "answer": "4",
+      "hint": "ペットボトルの ｜水《みず》は 7 × 8 ＝ 56dL だよ。",
+      "hints": [
+        "ペットボトルの ｜水《みず》は 7 × 8 ＝ 56dL だよ。",
+        "タンクの 6L を dL に なおすと 60dL だよ。",
+        "60 − 56 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "dLに そろえる",
+          "body": "7 × 8 ＝ 56dL、6L ＝ 60dL だよ。"
+        },
+        {
+          "title": "たりない ぶん",
+          "body": "60 − 56 ＝ 4。あと 4dL たりないよ。"
+        }
+      ],
+      "explanation": "7 × 8 ＝ 56dL、6L ＝ 60dL、60 − 56 ＝ 4。あと 4dL たりないよ。",
+      "mistakes": [
+        {
+          "answer": "14",
+          "explanation": "60 − 56 の くり｜下《さ》がりに きをつけよう。4dL だよ。"
+        },
+        {
+          "answer": "56",
+          "explanation": "きかれて いるのは あと なんdL たりないか だよ。4dL だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t05:006",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "standard",
+      "pattern": "t5-b",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1L 2dL の ｜水《みず》が はいった バケツに、1ぱい 4dL の コップで 5はい ｜水《みず》を たします。ぜんぶで なんL なんdL に なりますか？",
+      "answer": "3L 2dL",
+      "choices": [
+        "3L 2dL",
+        "2L 2dL",
+        "3L 6dL",
+        "4L 2dL"
+      ],
+      "hint": "コップで たす ｜水《みず》を 4 × 5 で もとめよう。",
+      "hints": [
+        "コップで たす ｜水《みず》を 4 × 5 で もとめよう。",
+        "4 × 5 ＝ 20dL だよ。20dL は ちょうど 2L だよ。",
+        "はじめの 1L 2dL と 2L を あわせて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たす ｜水《みず》",
+          "body": "4 × 5 ＝ 20dL ＝ 2L だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "1L 2dL ＋ 2L ＝ 3L 2dL だよ。"
+        }
+      ],
+      "explanation": "4 × 5 ＝ 20dL ＝ 2L。1L 2dL と あわせて「3L 2dL」だよ。",
+      "mistakes": [
+        {
+          "answer": "2L 2dL",
+          "explanation": "20dL は 1L ではなく 2L だよ。"
+        },
+        {
+          "answer": "3L 6dL",
+          "explanation": "4 × 5 ＝ 20dL なので dLは 2dL の ままだよ。"
+        },
+        {
+          "answer": "4L 2dL",
+          "explanation": "1L ＋ 2L ＝ 3L だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "はじめの1L 2dLのバケツを示す図（たす前の状態のみ表示）。",
+        "mode": "mixedLitersAndDeciliters",
+        "unit": "L_dL",
+        "containers": [
+          {
+            "label": "はじめの バケツ",
+            "fullLiters": 1,
+            "partialDeciliters": 2,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t05:007",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "standard",
+      "pattern": "t5-e",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "5L の ｜水《みず》そうが あります。1ぱい 8dL の じょうろで ｜水《みず》を ｜入《い》れると、あふれずに ｜入《い》れられるのは いちばん ｜多《おお》くて なんばい ですか？",
+      "answer": "6ぱい",
+      "choices": [
+        "5はい",
+        "6ぱい",
+        "7はい",
+        "8ぱい"
+      ],
+      "hint": "5L を dL に なおすと 50dL だよ。",
+      "hints": [
+        "5L を dL に なおすと 50dL だよ。",
+        "8の だんで、50を こえない いちばん ｜大《おお》きい かけ｜算《ざん》を さがそう。",
+        "8 × 6 と 8 × 7 を 50と くらべて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "8の だんで たしかめる",
+          "body": "8 × 6 ＝ 48dL（はいる）、8 × 7 ＝ 56dL（あふれる）だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "あふれずに ｜入《い》れられるのは「6ぱい」だよ。"
+        }
+      ],
+      "explanation": "5L ＝ 50dL。8 × 6 ＝ 48（OK）、8 × 7 ＝ 56（あふれる）なので「6ぱい」だよ。",
+      "mistakes": [
+        {
+          "answer": "5はい",
+          "explanation": "8 × 5 ＝ 40dL で、もう 1ぱい（48dL）｜入《はい》るよ。"
+        },
+        {
+          "answer": "7はい",
+          "explanation": "8 × 7 ＝ 56dL で、50dL を こえて あふれるよ。"
+        },
+        {
+          "answer": "8ぱい",
+          "explanation": "8 × 8 ＝ 64dL で、あふれるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t05:008",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "applied",
+      "pattern": "t5-c",
+      "type": "number",
+      "format": "takeTwice",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "4L 5dL の ｜水《みず》が あります。うさぎに 3dL ずつ 6｜羽《わ》、やぎに 4dL ずつ 5｜頭《とう》 に あげました。のこりは なんdL ですか？",
+      "answer": "7",
+      "hint": "まず、4L 5dL ＝ 45dL に なおそう。",
+      "hints": [
+        "まず、4L 5dL ＝ 45dL に なおそう。",
+        "あげた ｜水《みず》は、うさぎ 3 × 6 ＝ 18dL、やぎ 4 × 5 ＝ 20dL で あわせて 38dL だよ。",
+        "45 − 38 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "あげた ｜水《みず》",
+          "body": "3 × 6 ＝ 18dL、4 × 5 ＝ 20dL。あわせて 38dL だよ。"
+        },
+        {
+          "title": "のこりの ｜水《みず》",
+          "body": "45 − 38 ＝ 7。のこりは 7dL だよ。"
+        }
+      ],
+      "explanation": "4L 5dL ＝ 45dL、18 ＋ 20 ＝ 38dL、45 − 38 ＝ 7。のこりは 7dL だよ。",
+      "mistakes": [
+        {
+          "answer": "17",
+          "explanation": "45 − 38 の くり｜下《さ》がりに きをつけよう。7dL だよ。"
+        },
+        {
+          "answer": "38",
+          "explanation": "38dLは あげた ｜水《みず》だよ。のこりは 7dL だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t05:009",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "applied",
+      "pattern": "t5-d",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "4L 2dL ｜入《はい》る タンクに、いま 1L 4dL の ｜水《みず》が はいって います。1ぱい 4dL の コップで あと なんばい ｜入《い》れると いっぱいに なりますか？",
+      "answer": "7",
+      "hint": "どちらも dL に なおすと、42dL と 14dL だよ。",
+      "hints": [
+        "どちらも dL に なおすと、42dL と 14dL だよ。",
+        "あと ｜入《はい》る ｜水《みず》は 42 − 14 ＝ 28dL だよ。",
+        "4 × □ ＝ 28 に なる □を 4の だんで みつけて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "あと なんdL いるか",
+          "body": "42 − 14 ＝ 28dL だよ。"
+        },
+        {
+          "title": "コップの ｜数《かず》",
+          "body": "4 × 7 ＝ 28 なので、あと 7はい だよ。"
+        }
+      ],
+      "explanation": "42 − 14 ＝ 28dL、4 × 7 ＝ 28 なので、あと 7はい だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "4 × 8 ＝ 32dL で あふれるよ。7はい だよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "4 × 6 ＝ 24dL で 4dL たりないよ。7はい だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "いま1L 4dLの水が入っているタンクを示す図（残りの量は表示しない）。",
+        "mode": "mixedLitersAndDeciliters",
+        "unit": "L_dL",
+        "containers": [
+          {
+            "label": "いまの みず",
+            "fullLiters": 1,
+            "partialDeciliters": 4,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t05:010",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "role": "applied",
+      "pattern": "t5-e",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "3dL の コップと 5dL の コップを どちらも つかって、ちょうど 2L の ｜水《みず》を はかります。ぴったり 2L に なるのは どれですか？",
+      "answer": "5dLを 1かい、3dLを 5かい",
+      "choices": [
+        "5dLを 2かい、3dLを 3かい",
+        "5dLを 3かい、3dLを 2かい",
+        "5dLを 2かい、3dLを 4かい",
+        "5dLを 1かい、3dLを 5かい"
+      ],
+      "hint": "2L は 20dL だよ。4つの くみあわせを それぞれ dL で ｜計算《けいさん》してみよう。",
+      "hints": [
+        "2L は 20dL だよ。4つの くみあわせを それぞれ dL で ｜計算《けいさん》してみよう。",
+        "5dLの ぶんと 3dLの ぶんを かけ｜算《ざん》して たすよ。",
+        "ちょうど 20dL に なる ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たしかめる",
+          "body": "5 × 1 ＋ 3 × 5 ＝ 5 ＋ 15 ＝ 20dL ＝ 2L だよ。"
+        },
+        {
+          "title": "ほかの 3つ",
+          "body": "19dL、21dL、22dL で 20dL に ならないよ。"
+        }
+      ],
+      "explanation": "5 ＋ 15 ＝ 20dL ＝ 2L なので、「5dLを 1かい、3dLを 5かい」だよ。",
+      "mistakes": [
+        {
+          "answer": "5dLを 2かい、3dLを 3かい",
+          "explanation": "10 ＋ 9 ＝ 19dL で 1dL たりないよ。"
+        },
+        {
+          "answer": "5dLを 3かい、3dLを 2かい",
+          "explanation": "15 ＋ 6 ＝ 21dL で 1dL ｜多《おお》いよ。"
+        },
+        {
+          "answer": "5dLを 2かい、3dLを 4かい",
+          "explanation": "10 ＋ 12 ＝ 22dL で 2dL ｜多《おお》いよ。"
+        }
+      ]
+    }
+  ]
+}

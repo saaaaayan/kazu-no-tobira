@@ -1,0 +1,537 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n18",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "2の だんと 5の だん",
+  "objective": "2の段（2×1〜9）と5の段（5×1〜9）の九九を作り、表で増え方を確かめながら使う。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n18:011",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n18-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1さらに 2こずつ のった みかんが 3さら あります。ぜんぶの ｜数《かず》を もとめる しきは どれですか？",
+      "answer": "2 × 3 ＝ 6",
+      "choices": [
+        "2 × 2 ＝ 4",
+        "2 × 3 ＝ 6",
+        "2 × 4 ＝ 8",
+        "3 × 3 ＝ 9"
+      ],
+      "hint": "1さらに 2こずつ、3さら あるよ。",
+      "hints": [
+        "1さらに 2こずつ、3さら あるよ。",
+        "2の だんの 2 × 3 を つかおう。",
+        "「に さんが ろく」を おもいだして えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "2 × 3 だよ。"
+        },
+        {
+          "title": "｜九九《くく》で ｜計算《けいさん》",
+          "body": "2 × 3 ＝ 6 だよ。"
+        }
+      ],
+      "explanation": "2こずつ 3さら なので、2 × 3 ＝ 6 だよ。",
+      "mistakes": [
+        {
+          "answer": "2 × 2 ＝ 4",
+          "explanation": "おさらは 3さら あるよ。"
+        },
+        {
+          "answer": "2 × 4 ＝ 8",
+          "explanation": "おさらは 3さら だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1さらめ",
+            "tokens": [
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "2さらめ",
+            "tokens": [
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "3さらめ",
+            "tokens": [
+              "orange",
+              "orange"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n18:012",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "2 × 2 ＝ ？",
+      "answer": "4",
+      "hint": "2の だんの ｜九九《くく》を となえよう。",
+      "hints": [
+        "2の だんの ｜九九《くく》を となえよう。",
+        "2が 2つ｜分《ぶん》 だよ。",
+        "に にんが いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2の だん",
+          "body": "2 × 2 ＝ 4 だよ。"
+        }
+      ],
+      "explanation": "2 × 2 ＝ 4 だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "2×3＝6 だよ。2×2＝4 だよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "2×1＝2 だよ。2×2＝4 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n18:013",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "5 × 2 ＝ ？",
+      "answer": "10",
+      "hint": "5の だんの ｜九九《くく》を となえよう。",
+      "hints": [
+        "5の だんの ｜九九《くく》を となえよう。",
+        "5が 2つ｜分《ぶん》 だよ。",
+        "ご に いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "5の だん",
+          "body": "5 × 2 ＝ 10 だよ。"
+        }
+      ],
+      "explanation": "5 × 2 ＝ 10 だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "5＋2 ではなく 5×2 だよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "5×3＝15 だよ。5×2＝10 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n18:014",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "sequence",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n18-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "2の だんの ひょうを ｜見《み》てね。2 × 5 ＝ 10 です。2 × 6 の ｜答《こた》えを だすには、10に いくつ たせば よいですか？",
+      "answer": "2を たす",
+      "choices": [
+        "5を たす",
+        "6を たす",
+        "2を たす",
+        "1を たす"
+      ],
+      "hint": "2の だんは、かける ｜数《かず》が 1 ふえると ｜答《こた》えが いくつずつ ふえるかな。",
+      "hints": [
+        "2の だんは、かける ｜数《かず》が 1 ふえると ｜答《こた》えが いくつずつ ふえるかな。",
+        "2 × 1 ＝ 2、2 × 2 ＝ 4、2 × 3 ＝ 6 … と 2ずつ ふえて いるよ。",
+        "2 × 5 から 2 × 6 へ ふえる ｜数《かず》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "きまりを ｜見《み》る",
+          "body": "2の だんは 2ずつ ふえるよ。"
+        },
+        {
+          "title": "たしかめる",
+          "body": "10 ＋ 2 ＝ 12（＝ 2 × 6）だよ。"
+        }
+      ],
+      "explanation": "2の だんは かける ｜数《かず》が 1 ふえると 2 ふえるので、2を たすよ。",
+      "mistakes": [
+        {
+          "answer": "5を たす",
+          "explanation": "5の だんではなく 2の だんだよ。"
+        },
+        {
+          "answer": "1を たす",
+          "explanation": "1ではなく 2ずつ ふえるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "2の段の表（2×1＝2 から 2×6＝12 まで）で、答えが2ずつ増えることを示す図。",
+        "mode": "tableStep",
+        "dan": 2,
+        "maxFactor": 6,
+        "highlightFactor": 6
+      }
+    },
+    {
+      "id": "draft:toc.e2.n18:015",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n18-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1ふくろに 5こずつ ｜入《はい》った クッキーが 4ふくろ あります。ぜんぶで ｜何《なん》こですか？",
+      "answer": "20",
+      "hint": "5こずつ 4ふくろ だから 5 × 4 だよ。",
+      "hints": [
+        "5こずつ 4ふくろ だから 5 × 4 だよ。",
+        "5の だんの ｜九九《くく》を となえよう。",
+        "ご し いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しき",
+          "body": "5 × 4 だよ。"
+        },
+        {
+          "title": "｜九九《くく》",
+          "body": "5 × 4 ＝ 20こ だよ。"
+        }
+      ],
+      "explanation": "5 × 4 ＝ 20こ だよ。",
+      "mistakes": [
+        {
+          "answer": "15",
+          "explanation": "5×3＝15 だよ。4ふくろだから 20こ だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "5＋4 ではなく 5×4 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1ふくろめ",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "2ふくろめ",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "3ふくろめ",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "4ふくろめ",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n18:016",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "2 × 5 ＝ ？",
+      "answer": "10",
+      "hint": "2の だんの ｜九九《くく》を つかおう。",
+      "hints": [
+        "2の だんの ｜九九《くく》を つかおう。",
+        "2が 5つ｜分《ぶん》 だよ。",
+        "に ご いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2の だん",
+          "body": "2 × 5 ＝ 10 だよ。"
+        }
+      ],
+      "explanation": "2 × 5 ＝ 10 だよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "2×6＝12 だよ。2×5＝10 だよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "2＋5 ではなく 2×5 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n18:017",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "5 × 7 ＝ ？",
+      "answer": "35",
+      "hint": "5の だんの ｜九九《くく》を となえよう。",
+      "hints": [
+        "5の だんの ｜九九《くく》を となえよう。",
+        "5×6＝30 に 5を たしても わかるよ。",
+        "ご しち いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "5の だん",
+          "body": "5 × 7 ＝ 35 だよ。"
+        }
+      ],
+      "explanation": "5 × 7 ＝ 35 だよ。",
+      "mistakes": [
+        {
+          "answer": "30",
+          "explanation": "5×6＝30 だよ。もう 5 たそう。"
+        },
+        {
+          "answer": "40",
+          "explanation": "5×8＝40 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n18:018",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n18-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1｜台《だい》の じてん｜車《しゃ》に タイヤが 2こ あります。じてん｜車《しゃ》が 9｜台《だい》 あると、タイヤは ぜんぶで ｜何《なん》こですか？",
+      "answer": "18",
+      "hint": "2こずつ 9｜台《だい》 だから 2 × 9 だよ。",
+      "hints": [
+        "2こずつ 9｜台《だい》 だから 2 × 9 だよ。",
+        "2の だんの ｜九九《くく》を となえよう。",
+        "に く いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しき",
+          "body": "2 × 9 だよ。"
+        },
+        {
+          "title": "｜九九《くく》",
+          "body": "2 × 9 ＝ 18こ だよ。"
+        }
+      ],
+      "explanation": "2 × 9 ＝ 18こ だよ。",
+      "mistakes": [
+        {
+          "answer": "16",
+          "explanation": "2×8＝16 だよ。9｜台《だい》だから 18こ だよ。"
+        },
+        {
+          "answer": "11",
+          "explanation": "2＋9 ではなく 2×9 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1だいめ",
+            "tokens": [
+              "dot",
+              "dot"
+            ]
+          },
+          {
+            "label": "2だいめ",
+            "tokens": [
+              "dot",
+              "dot"
+            ]
+          },
+          {
+            "label": "3だいめ",
+            "tokens": [
+              "dot",
+              "dot"
+            ]
+          },
+          {
+            "label": "4だいめ",
+            "tokens": [
+              "dot",
+              "dot"
+            ]
+          },
+          {
+            "label": "5だいめ",
+            "tokens": [
+              "dot",
+              "dot"
+            ]
+          },
+          {
+            "label": "6だいめ",
+            "tokens": [
+              "dot",
+              "dot"
+            ]
+          },
+          {
+            "label": "7だいめ",
+            "tokens": [
+              "dot",
+              "dot"
+            ]
+          },
+          {
+            "label": "8だいめ",
+            "tokens": [
+              "dot",
+              "dot"
+            ]
+          },
+          {
+            "label": "9だいめ",
+            "tokens": [
+              "dot",
+              "dot"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n18:019",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "5 × 8 ＝ ？",
+      "answer": "40",
+      "hint": "5の だんの ｜九九《くく》を となえよう。",
+      "hints": [
+        "5の だんの ｜九九《くく》を となえよう。",
+        "5×7＝35 に 5を たすと わかるよ。",
+        "ご は いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "5の だん",
+          "body": "5 × 8 ＝ 40 だよ。"
+        }
+      ],
+      "explanation": "5 × 8 ＝ 40 だよ。",
+      "mistakes": [
+        {
+          "answer": "35",
+          "explanation": "5×7＝35 だよ。5×8＝40 だよ。"
+        },
+        {
+          "answer": "45",
+          "explanation": "5×9＝45 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n18:020",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n18-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "2 × □ ＝ 14。□に はいる ｜数《かず》は いくつですか？",
+      "answer": "7",
+      "hint": "2の だんで ｜答《こた》えが 14に なる ｜九九《くく》を さがそう。",
+      "hints": [
+        "2の だんで ｜答《こた》えが 14に なる ｜九九《くく》を さがそう。",
+        "に ご 10、に ろく 12 … と つづけて みよう。",
+        "14に なる かける ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2の だんを さがす",
+          "body": "2 × 7 ＝ 14 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "□は 7 だよ。"
+        }
+      ],
+      "explanation": "2 × 7 ＝ 14 なので、□は 7 だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "2×6＝12 だよ。もう 1つ おおきいよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "2×8＝16 だよ。"
+        }
+      ]
+    }
+  ]
+}

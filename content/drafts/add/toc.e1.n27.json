@@ -1,0 +1,430 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n27",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "ひく かずを わける",
+  "objective": "引く数を分ける考え方を主にして、引かれる数を10といくつに分けて10から引く考え方と比べる。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n27:011",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "14−6 を けいさんします。ひく かずの 6を どう わけると、まず 14から ひいて 10に できますか？",
+      "answer": "4と 2",
+      "choices": [
+        "2と 4",
+        "3と 3",
+        "4と 2",
+        "5と 1"
+      ],
+      "hint": "14から いくつ ひくと ちょうど 10に なるかな？",
+      "hints": [
+        "14から いくつ ひくと ちょうど 10に なるかな？",
+        "6を 4と のこりに わけるよ。",
+        "ただしい わけかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "6を わける",
+          "body": "14−4＝10 に なるから、6を「4と 2」に わけるよ。"
+        }
+      ],
+      "explanation": "まず 4を ひいて 10にするから「4と 2」だよ。",
+      "mistakes": [
+        {
+          "answer": "2と 4",
+          "explanation": "14−2＝12 で 10に ならないよ。まず 4を ひくよ。"
+        },
+        {
+          "answer": "3と 3",
+          "explanation": "14−3＝11 で 10に ならないよ。"
+        },
+        {
+          "answer": "5と 1",
+          "explanation": "14−5＝9 で 10より ちいさく なるよ。"
+        }
+      ],
+      "pattern": "n27-a",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 14,
+        "used": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n27:012",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "13−8 で 8を わけて じゅんに ひく やりかたは どれですか？",
+      "answer": "13−3＝10、10−5＝5",
+      "choices": [
+        "13−4＝9、9−4＝5",
+        "13−5＝8、8−3＝5",
+        "13−2＝11、11−6＝5",
+        "13−3＝10、10−5＝5"
+      ],
+      "hint": "13から まず 3を ひくと 10に なるよ。",
+      "hints": [
+        "13から まず 3を ひくと 10に なるよ。",
+        "8を 3と 5に わけて じゅんに ひく ものを さがそう。",
+        "とちゅうで 10に なる やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "じゅんに ひく",
+          "body": "8を 3と 5に わけて「13−3＝10、10−5＝5」だよ。"
+        }
+      ],
+      "explanation": "まず 10を つくる やりかたは「13−3＝10、10−5＝5」だよ。",
+      "mistakes": [
+        {
+          "answer": "13−4＝9、9−4＝5",
+          "explanation": "とちゅうが 10ではなく 9に なって いるよ。"
+        },
+        {
+          "answer": "13−5＝8、8−3＝5",
+          "explanation": "とちゅうが 10ではなく 8に なって いるよ。"
+        },
+        {
+          "answer": "13−2＝11、11−6＝5",
+          "explanation": "とちゅうが 10ではなく 11に なって いるよ。"
+        }
+      ],
+      "pattern": "n27-b",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 13,
+        "used": 8
+      }
+    },
+    {
+      "id": "draft:toc.e1.n27:013",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "15−9 で 15を 10と 5に わけて ひく やりかたは どれですか？",
+      "answer": "10−9＝1、1と 5で 6",
+      "choices": [
+        "10−9＝1、1と 5で 6",
+        "10−5＝5、5と 1で 6",
+        "10−9＝1、1と 4で 5",
+        "10−8＝2、2と 5で 7"
+      ],
+      "hint": "まず 10から 9を ひこう。",
+      "hints": [
+        "まず 10から 9を ひこう。",
+        "10から 9を ひいた のこりに、ばらの 5を あわせるよ。",
+        "ただしい やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "10から ひいて たす",
+          "body": "10−9＝1、それに ばらの 5を あわせて 6だよ。"
+        }
+      ],
+      "explanation": "15を 10と 5に わけると「10−9＝1、1と 5で 6」だよ。",
+      "mistakes": [
+        {
+          "answer": "10−5＝5、5と 1で 6",
+          "explanation": "10から ひくのは 5ではなく 9だよ。"
+        },
+        {
+          "answer": "10−9＝1、1と 4で 5",
+          "explanation": "15の ばらは 4ではなく 5だよ。"
+        },
+        {
+          "answer": "10−8＝2、2と 5で 7",
+          "explanation": "ひく かずは 8ではなく 9だよ。"
+        }
+      ],
+      "pattern": "n27-c",
+      "diagram": {
+        "kind": "borrowTen",
+        "total": 15,
+        "used": 9
+      }
+    },
+    {
+      "id": "draft:toc.e1.n27:014",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "borrowDirect",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ブロックが 12こ あります。6こを 2と 4に わけて じゅんに ひくと、のこりは なんこですか？",
+      "answer": "6",
+      "hint": "まず 12−2＝10 を しよう。",
+      "hints": [
+        "まず 12−2＝10 を しよう。",
+        "つぎに 10から のこりの 4を ひこう。",
+        "のこりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "じゅんに ひく",
+          "body": "12−2＝10、10−4＝6。のこりは 6こだよ。"
+        }
+      ],
+      "explanation": "12−2＝10、10−4＝6 で、のこりは 6こだよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "10から 4を ひくと 6こだよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "10−4＝6 だよ。"
+        }
+      ],
+      "pattern": "n27-d",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 12,
+        "used": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n27:015",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "11 − 3 ＝ ？",
+      "answer": "8",
+      "hint": "まず 11から ばらの 1を ひいて 10に しよう。",
+      "hints": [
+        "まず 11から ばらの 1を ひいて 10に しよう。",
+        "のこりの 2を 10から ひいてみよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "じゅんに ひく",
+          "body": "3を 1と 2に わけるよ。11−1＝10 だよ。"
+        },
+        {
+          "title": "10から ひく",
+          "body": "10−2＝8 だよ。"
+        }
+      ],
+      "explanation": "11−1＝10、10−2＝8。こたえは 8だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "10−2＝8 だよ。もう 1ど たしかめよう。"
+        },
+        {
+          "answer": "9",
+          "explanation": "11−3＝8 だよ。10−3＝7 に 1を たしても 8だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n27:016",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "12 − 4 ＝ ？",
+      "answer": "8",
+      "hint": "まず 12から ばらの 2を ひいて 10に しよう。",
+      "hints": [
+        "まず 12から ばらの 2を ひいて 10に しよう。",
+        "のこりの 2を 10から ひいてみよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "じゅんに ひく",
+          "body": "4を 2と 2に わけるよ。12−2＝10 だよ。"
+        },
+        {
+          "title": "10から ひく",
+          "body": "10−2＝8 だよ。"
+        }
+      ],
+      "explanation": "12−2＝10、10−2＝8。こたえは 8だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "10−2＝8 だよ。もう 1ど たしかめよう。"
+        },
+        {
+          "answer": "9",
+          "explanation": "12−4＝8 だよ。10−4＝6 に 2を たしても 8だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n27:017",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "13 − 5 ＝ ？",
+      "answer": "8",
+      "hint": "まず 13から ばらの 3を ひいて 10に しよう。",
+      "hints": [
+        "まず 13から ばらの 3を ひいて 10に しよう。",
+        "のこりの 2を 10から ひいてみよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "じゅんに ひく",
+          "body": "5を 3と 2に わけるよ。13−3＝10 だよ。"
+        },
+        {
+          "title": "10から ひく",
+          "body": "10−2＝8 だよ。"
+        }
+      ],
+      "explanation": "13−3＝10、10−2＝8。こたえは 8だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "10−2＝8 だよ。もう 1ど たしかめよう。"
+        },
+        {
+          "answer": "9",
+          "explanation": "13−5＝8 だよ。10−5＝5 に 3を たしても 8だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n27:018",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "14 − 7 ＝ ？",
+      "answer": "7",
+      "hint": "まず 14から ばらの 4を ひいて 10に しよう。",
+      "hints": [
+        "まず 14から ばらの 4を ひいて 10に しよう。",
+        "のこりの 3を 10から ひいてみよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "じゅんに ひく",
+          "body": "7を 4と 3に わけるよ。14−4＝10 だよ。"
+        },
+        {
+          "title": "10から ひく",
+          "body": "10−3＝7 だよ。"
+        }
+      ],
+      "explanation": "14−4＝10、10−3＝7。こたえは 7だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "10−3＝7 だよ。もう 1ど たしかめよう。"
+        },
+        {
+          "answer": "8",
+          "explanation": "14−7＝7 だよ。10−7＝3 に 4を たしても 7だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n27:019",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "15 − 6 ＝ ？",
+      "answer": "9",
+      "hint": "まず 15から ばらの 5を ひいて 10に しよう。",
+      "hints": [
+        "まず 15から ばらの 5を ひいて 10に しよう。",
+        "のこりの 1を 10から ひいてみよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "じゅんに ひく",
+          "body": "6を 5と 1に わけるよ。15−5＝10 だよ。"
+        },
+        {
+          "title": "10から ひく",
+          "body": "10−1＝9 だよ。"
+        }
+      ],
+      "explanation": "15−5＝10、10−1＝9。こたえは 9だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "10−1＝9 だよ。もう 1ど たしかめよう。"
+        },
+        {
+          "answer": "7",
+          "explanation": "15−6＝9 だよ。10−6＝4 に 5を たしても 9だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n27:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "16 − 8 ＝ ？",
+      "answer": "8",
+      "hint": "まず 16から ばらの 6を ひいて 10に しよう。",
+      "hints": [
+        "まず 16から ばらの 6を ひいて 10に しよう。",
+        "のこりの 2を 10から ひいてみよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "じゅんに ひく",
+          "body": "8を 6と 2に わけるよ。16−6＝10 だよ。"
+        },
+        {
+          "title": "10から ひく",
+          "body": "10−2＝8 だよ。"
+        }
+      ],
+      "explanation": "16−6＝10、10−2＝8。こたえは 8だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "10−2＝8 だよ。もう 1ど たしかめよう。"
+        },
+        {
+          "answer": "9",
+          "explanation": "16−8＝8 だよ。10−8＝2 に 6を たしても 8だよ。"
+        }
+      ]
+    }
+  ]
+}

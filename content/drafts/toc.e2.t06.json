@@ -1,0 +1,558 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.t06",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "｜半分《はんぶん》ずつの おやつ",
+  "objective": "半分の半分など、もとの数と分けた数を行き来する（1/2、1/4、1/8。分数の計算は扱わない）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-08",
+  "questions": [
+    {
+      "id": "draft:toc.e2.t06:001",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "intro",
+      "pattern": "t6-a",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "16cm の テープを ｜半分《はんぶん》に おり、もう 1かい ｜半分《はんぶん》に おって ｜切《き》りました。1つぶん（1/4）は なんcm ですか？",
+      "answer": "4",
+      "hint": "はじめに、16cm を ｜半分《はんぶん》に わけよう（8cm だよ）。",
+      "hints": [
+        "はじめに、16cm を ｜半分《はんぶん》に わけよう（8cm だよ）。",
+        "つぎに、その 8cm を もう 1かい ｜半分《はんぶん》に わけよう。",
+        "1/4 の ｜長《なが》さを ｜数字《すうじ》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "1かいめの ｜半分《はんぶん》",
+          "body": "16cm の ｜半分《はんぶん》は 8cm だよ。"
+        },
+        {
+          "title": "2かいめの ｜半分《はんぶん》",
+          "body": "8cm の ｜半分《はんぶん》は 4cm だよ。"
+        }
+      ],
+      "explanation": "16cm → 8cm → 4cm。1/4 は 4cm だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "8cmは 1かい ｜半分《はんぶん》に した 1/2 だよ。もう 1かい ｜半分《はんぶん》で 4cm だよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "4つに わけた 1つぶんは 4cm だよ（4 × 4 ＝ 16）。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "全長16cmのテープを均等に4等分し、左の1つを着色して「？cm」とした図。",
+        "mode": "singlePartition",
+        "shape": "tape",
+        "items": [
+          {
+            "totalLength": 16,
+            "unit": "cm",
+            "parts": 4,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "lengthLabel": "16cm",
+            "shadedLabel": "？cm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t06:002",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "intro",
+      "pattern": "t6-b",
+      "type": "number",
+      "format": "startAmount",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "テープを ｜同《おな》じ ｜長《なが》さに 4つに ｜分《わ》けた 1つぶん（1/4）が 5cm です。もとの テープは なんcm ですか？",
+      "answer": "20",
+      "hint": "1/4 は、もとの テープを 4つに ｜分《わ》けた 1つぶんだよ。",
+      "hints": [
+        "1/4 は、もとの テープを 4つに ｜分《わ》けた 1つぶんだよ。",
+        "5cm が 4つぶん あつまるよ。",
+        "5 × 4 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "4つぶんを あわせる",
+          "body": "5cm が 4つぶん で 5 × 4 だよ。"
+        },
+        {
+          "title": "もとの ｜長《なが》さ",
+          "body": "5 × 4 ＝ 20。もとは 20cm だよ。"
+        }
+      ],
+      "explanation": "1/4 が 5cm なので、5 × 4 ＝ 20cm だよ。",
+      "mistakes": [
+        {
+          "answer": "10",
+          "explanation": "10cmは 2つぶん（1/2）だよ。4つぶんで 20cm だよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "5cm が 4つぶん あるよ。20cm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "4等分されたテープの左1つ（着色）に「5cm」、全長に「？cm」と記した図。",
+        "mode": "singlePartition",
+        "shape": "tape",
+        "items": [
+          {
+            "totalLength": 20,
+            "unit": "cm",
+            "parts": 4,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "lengthLabel": "？cm",
+            "shadedLabel": "5cm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t06:003",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "intro",
+      "pattern": "t6-c",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜赤《あか》の テープ（12cm）の 1/2 と、｜青《あお》の テープ（16cm）の 1/4 を くらべます。｜長《なが》いのは どちらで、なんcm ｜長《なが》いですか？",
+      "answer": "｜赤《あか》が 2cm ｜長《なが》い",
+      "choices": [
+        "｜青《あお》が 2cm ｜長《なが》い",
+        "｜赤《あか》が 4cm ｜長《なが》い",
+        "｜赤《あか》が 2cm ｜長《なが》い",
+        "｜同《おな》じ ｜長《なが》さ"
+      ],
+      "hint": "｜赤《あか》の 1/2 と ｜青《あお》の 1/4 の ｜長《なが》さを、それぞれ cm で もとめよう。",
+      "hints": [
+        "｜赤《あか》の 1/2 と ｜青《あお》の 1/4 の ｜長《なが》さを、それぞれ cm で もとめよう。",
+        "12cm の 1/2 は 6cm、16cm の 1/4 は 4cm だよ。",
+        "6cm と 4cm を くらべて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "それぞれ もとめる",
+          "body": "｜赤《あか》は 12cm の 1/2 ＝ 6cm、｜青《あお》は 16cm の 1/4 ＝ 4cm だよ。"
+        },
+        {
+          "title": "ちがいを みる",
+          "body": "6 − 4 ＝ 2。｜赤《あか》が 2cm ｜長《なが》いよ。"
+        }
+      ],
+      "explanation": "｜赤《あか》は 6cm、｜青《あお》は 4cm。6 − 4 ＝ 2 で「｜赤《あか》が 2cm ｜長《なが》い」だよ。",
+      "mistakes": [
+        {
+          "answer": "｜青《あお》が 2cm ｜長《なが》い",
+          "explanation": "｜青《あお》は 4つに ｜分《わ》けるので 4cm で、｜赤《あか》の 6cm より みじかいよ。"
+        },
+        {
+          "answer": "｜赤《あか》が 4cm ｜長《なが》い",
+          "explanation": "6 − 4 ＝ 2cm だよ。"
+        },
+        {
+          "answer": "｜同《おな》じ ｜長《なが》さ",
+          "explanation": "6cm と 4cm で ちがうよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "12cmの赤テープ（2等分の1つ着色）と16cmの青テープ（4等分の1つ着色）を並べた図。",
+        "mode": "tapeCompare",
+        "shape": "tape",
+        "items": [
+          {
+            "label": "あか 12cm",
+            "color": "red",
+            "totalLength": 12,
+            "unit": "cm",
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "label": "あお 16cm",
+            "color": "blue",
+            "totalLength": 16,
+            "unit": "cm",
+            "parts": 4,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t06:004",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "standard",
+      "pattern": "t6-d",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1まいの ｜紙《かみ》を ｜半分《はんぶん》に おり、おった まま もう 1かい ｜半分《はんぶん》、さらに もう 1かい ｜半分《はんぶん》に おって ひらきます。1つぶんは もとの ｜紙《かみ》の いくつぶんの 1 ですか？",
+      "answer": "1/8",
+      "choices": [
+        "1/2",
+        "1/3",
+        "1/4",
+        "1/8"
+      ],
+      "hint": "おる たびに、｜同《おな》じ ｜大《おお》きさの ｜数《かず》が 2ばい に なるよ。",
+      "hints": [
+        "おる たびに、｜同《おな》じ ｜大《おお》きさの ｜数《かず》が 2ばい に なるよ。",
+        "1かいで 2つ、2かいで 4つ、3かいで いくつに なるかな？",
+        "ぜんぶで いくつに ｜分《わ》かれたかで ｜分数《ぶんすう》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》かれる ｜数《かず》",
+          "body": "1かい→2つ、2かい→4つ、3かい→8つ に ｜分《わ》かれるよ。"
+        },
+        {
+          "title": "｜分数《ぶんすう》で あらわす",
+          "body": "8つに ｜分《わ》けた 1つぶん なので「1/8」だよ。"
+        }
+      ],
+      "explanation": "｜半分《はんぶん》に 3かい おると 8つに ｜分《わ》かれるので、1つぶんは「1/8」だよ。",
+      "mistakes": [
+        {
+          "answer": "1/2",
+          "explanation": "1/2 は 1かい おった ときだよ。"
+        },
+        {
+          "answer": "1/3",
+          "explanation": "｜半分《はんぶん》ずつ おると 3つには ならないよ。"
+        },
+        {
+          "answer": "1/4",
+          "explanation": "1/4 は 2かい おった ときだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t06:005",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "standard",
+      "pattern": "t6-a",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "24この クッキーを ｜半分《はんぶん》に ｜分《わ》け、その 1つを さらに ｜半分《はんぶん》、もう 1かい ｜半分《はんぶん》に ｜分《わ》けました。1つぶん（1/8）は なんこ ですか？",
+      "answer": "3",
+      "hint": "じゅんばんに 3かい ｜半分《はんぶん》に しよう。まず 24の ｜半分《はんぶん》は 12こ だよ。",
+      "hints": [
+        "じゅんばんに 3かい ｜半分《はんぶん》に しよう。まず 24の ｜半分《はんぶん》は 12こ だよ。",
+        "つぎに 12の ｜半分《はんぶん》は 6こ だよ。",
+        "さいごに 6の ｜半分《はんぶん》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜半分《はんぶん》を くりかえす",
+          "body": "24 → 12 → 6 → 3こ だよ。"
+        },
+        {
+          "title": "たしかめ",
+          "body": "3 × 8 ＝ 24 で ぴったり だよ。"
+        }
+      ],
+      "explanation": "24 → 12 → 6 → 3。1/8 は 3こ だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6こは 2かい ｜半分《はんぶん》に した 1/4 だよ。もう 1かい ｜半分《はんぶん》で 3こ だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "4 × 8 ＝ 32 で 24より ｜多《おお》いよ。3こ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "全体の24こを半分に3回続けて8等分し、その1つぶん（1/8）に着色した図（個数は表示しない）。",
+        "mode": "paperFold",
+        "shape": "rectangle",
+        "items": [
+          {
+            "parts": 8,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "shadedLabel": "？こ"
+          }
+        ],
+        "foldSteps": 3
+      }
+    },
+    {
+      "id": "draft:toc.e2.t06:006",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "standard",
+      "pattern": "t6-b",
+      "type": "number",
+      "format": "startAmount",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "おやつを ｜半分《はんぶん》に 3かい つづけて ｜分《わ》けたら、1つぶん（1/8）が 4こ に なりました。もとの おやつは ぜんぶで なんこ でしたか？",
+      "answer": "32",
+      "hint": "1/8 は、もとの ｜数《かず》を 8つに ｜同《おな》じ ｜数《かず》ずつ ｜分《わ》けた 1つぶんだよ。",
+      "hints": [
+        "1/8 は、もとの ｜数《かず》を 8つに ｜同《おな》じ ｜数《かず》ずつ ｜分《わ》けた 1つぶんだよ。",
+        "ぎゃくに 2ばい ずつ もどしても よい よ（4 → 8 → 16 → ？）。",
+        "4 × 8 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ぎゃくに もどす",
+          "body": "4 → 8 → 16 → 32こ（4 × 8 ＝ 32）だよ。"
+        },
+        {
+          "title": "たしかめ",
+          "body": "32 → 16 → 8 → 4 で ぴったり だよ。"
+        }
+      ],
+      "explanation": "4 × 8 ＝ 32。もとの おやつは 32こ だよ。",
+      "mistakes": [
+        {
+          "answer": "16",
+          "explanation": "16こは 2かい もどした とき（4 × 4）だよ。3かい もどして 32こ だよ。"
+        },
+        {
+          "answer": "24",
+          "explanation": "4 × 8 ＝ 32こ だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t06:007",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "standard",
+      "pattern": "t6-c",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "あの はこ（16こ）の 1/4 と、いの はこ（8こ）の 1/2 では、どちらが ｜多《おお》いですか？",
+      "answer": "｜同《おな》じ（どちらも 4こ）",
+      "choices": [
+        "あの ほうが ｜多《おお》い",
+        "いの ほうが ｜多《おお》い",
+        "｜同《おな》じ（どちらも 4こ）",
+        "｜同《おな》じ（どちらも 8こ）"
+      ],
+      "hint": "あの はこ（16こ）の 1/4 は なんこ かな？ 16 → 8 → ？",
+      "hints": [
+        "あの はこ（16こ）の 1/4 は なんこ かな？ 16 → 8 → ？",
+        "いの はこ（8こ）の 1/2 は なんこ かな？",
+        "2つの ｜数《かず》を くらべて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "それぞれ もとめる",
+          "body": "あ は 16の 1/4 ＝ 4こ、い は 8の 1/2 ＝ 4こ だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "どちらも 4こ で「｜同《おな》じ（どちらも 4こ）」だよ。"
+        }
+      ],
+      "explanation": "16の 1/4 は 4こ、8の 1/2 も 4こ なので「｜同《おな》じ（どちらも 4こ）」だよ。",
+      "mistakes": [
+        {
+          "answer": "あの ほうが ｜多《おお》い",
+          "explanation": "もとは あが ｜多《おお》いけど、4つに ｜分《わ》けると 4こ だよ。"
+        },
+        {
+          "answer": "いの ほうが ｜多《おお》い",
+          "explanation": "1/2 でも もとが 8こ なので 4こ だよ。"
+        },
+        {
+          "answer": "｜同《おな》じ（どちらも 8こ）",
+          "explanation": "8の 1/2 は 4こ だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t06:008",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "applied",
+      "pattern": "t6-d",
+      "type": "number",
+      "format": "takeTwice",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "クッキーが 20こ あります。きのう ｜半分《はんぶん》（1/2）を ｜食《た》べ、きょう その のこりの ｜半分《はんぶん》（1/2）を ｜食《た》べました。いま のこって いるのは なんこ ですか？",
+      "answer": "5",
+      "hint": "はじめに、きのう ｜食《た》べた あとの のこりを もとめよう。",
+      "hints": [
+        "はじめに、きのう ｜食《た》べた あとの のこりを もとめよう。",
+        "20この ｜半分《はんぶん》は 10こ。のこりは 10こ だよ。",
+        "きょう その 10この ｜半分《はんぶん》を ｜食《た》べた のこりを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "きのうの のこり",
+          "body": "20この ｜半分《はんぶん》で 10こ のこるよ。"
+        },
+        {
+          "title": "きょうの のこり",
+          "body": "10この ｜半分《はんぶん》で 5こ のこるよ。"
+        }
+      ],
+      "explanation": "20 → 10 → 5。いま のこって いるのは 5こ だよ。",
+      "mistakes": [
+        {
+          "answer": "10",
+          "explanation": "10こは きのうの のこりだよ。きょう その ｜半分《はんぶん》を ｜食《た》べて 5こ だよ。"
+        },
+        {
+          "answer": "0",
+          "explanation": "きょう ｜食《た》べたのは「のこりの ｜半分《はんぶん》」なので 5こ のこるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t06:009",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "applied",
+      "pattern": "t6-e",
+      "type": "number",
+      "format": "startAmount",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "クッキーを、きのう ｜半分《はんぶん》 ｜食《た》べ、きょう のこりの ｜半分《はんぶん》を ｜食《た》べたら、6こ のこりました。はじめ なんこ ありましたか？",
+      "answer": "24",
+      "hint": "のこった 6こから、ぎゃくに もどして ｜考《かんが》えよう。",
+      "hints": [
+        "のこった 6こから、ぎゃくに もどして ｜考《かんが》えよう。",
+        "きょう ｜食《た》べる ｜前《まえ》は、6この 2ばい で 12こ だよ。",
+        "きのう ｜食《た》べる ｜前《まえ》は、12この 2ばい だよ。｜数字《すうじ》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "きょう ｜食《た》べる ｜前《まえ》",
+          "body": "6 ＋ 6 ＝ 12こ だよ。"
+        },
+        {
+          "title": "はじめの ｜数《かず》",
+          "body": "12 ＋ 12 ＝ 24。はじめ 24こ だよ。"
+        }
+      ],
+      "explanation": "ぎゃくに たどると 6 → 12 → 24。はじめ 24こ だよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "12こは きのう ｜食《た》べた あとの ｜数《かず》だよ。はじめは 24こ だよ。"
+        },
+        {
+          "answer": "18",
+          "explanation": "｜半分《はんぶん》ずつ もどすので 6 → 12 → 24こ だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.t06:010",
+      "skillId": "sk.num.frac.concept_equiv",
+      "role": "applied",
+      "pattern": "t6-e",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "あの テープの 1/4 と、いの テープの 1/2 が、どちらも ｜同《おな》じ 3cm です。もとの ｜長《なが》さが ｜長《なが》いのは どちらで、なんcm ｜長《なが》いですか？",
+      "answer": "あが 6cm ｜長《なが》い",
+      "choices": [
+        "いが 6cm ｜長《なが》い",
+        "あが 3cm ｜長《なが》い",
+        "｜同《おな》じ ｜長《なが》さ",
+        "あが 6cm ｜長《なが》い"
+      ],
+      "hint": "あ と い の、もとの ｜長《なが》さを それぞれ かけ｜算《ざん》で もとめよう。",
+      "hints": [
+        "あ と い の、もとの ｜長《なが》さを それぞれ かけ｜算《ざん》で もとめよう。",
+        "あ は 3cm が 4つぶん（12cm）、い は 3cm が 2つぶん（6cm）だよ。",
+        "12cm と 6cm の ちがいを もとめて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "もとの ｜長《なが》さ",
+          "body": "あ は 3 × 4 ＝ 12cm、い は 3 × 2 ＝ 6cm だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "12 − 6 ＝ 6。あが 6cm ｜長《なが》いよ。"
+        }
+      ],
+      "explanation": "あ は 12cm、い は 6cm。12 − 6 ＝ 6 で「あが 6cm ｜長《なが》い」だよ。",
+      "mistakes": [
+        {
+          "answer": "いが 6cm ｜長《なが》い",
+          "explanation": "1/4 が 3cm の ほうが 4つぶん で ｜長《なが》いよ。"
+        },
+        {
+          "answer": "あが 3cm ｜長《なが》い",
+          "explanation": "12 − 6 ＝ 6cm だよ。"
+        },
+        {
+          "answer": "｜同《おな》じ ｜長《なが》さ",
+          "explanation": "｜分《わ》けた 1つが ｜同《おな》じでも、もとの ｜長《なが》さは 12cm と 6cm で ちがうよ。"
+        }
+      ]
+    }
+  ]
+}

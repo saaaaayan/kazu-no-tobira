@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n16",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "10と いくつ",
+  "objective": "11〜19を「10といくつ」で表し、10＋3、13−3の形の計算をする。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n16:011",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "twentyBundle",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10の まとまりが 1つと、ばらが 6こ あります。ぜんぶで いくつですか？",
+      "answer": "16",
+      "hint": "10と 6を あわせた かずを かんがえよう。",
+      "hints": [
+        "10と 6を あわせた かずを かんがえよう。",
+        "じゅうの まとまり 1つと ばら 6こだよ。",
+        "すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10と ばらを あわせる",
+          "body": "10と 6で 16だよ。"
+        }
+      ],
+      "explanation": "10の まとまり 1つと ばら 6こで 16だよ。",
+      "mistakes": [
+        {
+          "answer": "15",
+          "explanation": "ばらは 6こ あるよ。10と 6で 16だよ。"
+        },
+        {
+          "answer": "17",
+          "explanation": "ばらの かずを もう 1ど かぞえよう。6こで 16だよ。"
+        }
+      ],
+      "pattern": "n16-a",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 1,
+        "ones": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n16:012",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "twentyOnes",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "15を「10と いくつ」に わけた ものは どれですか？",
+      "answer": "10と 5",
+      "choices": [
+        "10と 4",
+        "10と 6",
+        "10と 5",
+        "10と 1"
+      ],
+      "hint": "15は 10の まとまりが 1つと、ばらが なんこかな？",
+      "hints": [
+        "15は 10の まとまりが 1つと、ばらが なんこかな？",
+        "ずの ばらの かずも みてみよう。",
+        "ただしい わけかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "10と ばらに わける",
+          "body": "15は「10と 5」に わかれるよ。"
+        }
+      ],
+      "explanation": "15は 10と 5に わけられるよ。",
+      "mistakes": [
+        {
+          "answer": "10と 4",
+          "explanation": "10と 4では 14に なるよ。"
+        },
+        {
+          "answer": "10と 6",
+          "explanation": "10と 6では 16に なるよ。"
+        },
+        {
+          "answer": "10と 1",
+          "explanation": "10と 1では 11に なるよ。"
+        }
+      ],
+      "pattern": "n16-b",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 1,
+        "ones": 5
+      }
+    },
+    {
+      "id": "draft:toc.e1.n16:013",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "はこに みかんが 10こ、はこの そとに 8こ あります。ぜんぶで なんこかを もとめる しきは どれですか？",
+      "answer": "10＋8＝18",
+      "choices": [
+        "10＋7＝17",
+        "10＋9＝19",
+        "18−8＝10",
+        "10＋8＝18"
+      ],
+      "hint": "10こと 8こを あわせるから たしざんだよ。",
+      "hints": [
+        "10こと 8こを あわせるから たしざんだよ。",
+        "10と 8を ＋ で つないだ しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきに する",
+          "body": "10こと 8こで 18こだから「10＋8＝18」だよ。"
+        }
+      ],
+      "explanation": "10こと 8こを あわせる しきは「10＋8＝18」だよ。",
+      "mistakes": [
+        {
+          "answer": "10＋7＝17",
+          "explanation": "そとに あるのは 8こだよ。"
+        },
+        {
+          "answer": "10＋9＝19",
+          "explanation": "そとに あるのは 8こだよ。"
+        },
+        {
+          "answer": "18−8＝10",
+          "explanation": "ぜんぶの かずを もとめるから たしざんだよ。"
+        }
+      ],
+      "pattern": "n16-c",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 1,
+        "ones": 8
+      }
+    },
+    {
+      "id": "draft:toc.e1.n16:014",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "クッキーが 14まい あります。ばらの 4まいを たべました。のこりは なんまいですか？",
+      "answer": "10",
+      "hint": "14を まとまりと ばらに わけて かんがえよう。",
+      "hints": [
+        "14を まとまりと ばらに わけて かんがえよう。",
+        "ばらの 4まいを ひくと、まとまり 1つぶんが のこるよ。",
+        "のこりの まいすうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ばらを ひく",
+          "body": "14−4＝10 で、のこりは 10まいだよ。"
+        }
+      ],
+      "explanation": "14から ばらの 4を ひくと、10まい のこるよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4まいは たべた ぶんだよ。のこりは 10まいだよ。"
+        },
+        {
+          "answer": "11",
+          "explanation": "ばらの 4まいを ぜんぶ たべたから 10まいだよ。"
+        }
+      ],
+      "pattern": "n16-d",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 14,
+        "used": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n16:015",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 ＋ 4 ＝ ？",
+      "answer": "14",
+      "hint": "10と 4を あわせた かずを かんがえよう。",
+      "hints": [
+        "10と 4を あわせた かずを かんがえよう。",
+        "10の まとまり 1つと ばら 4こだよ。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10に たす",
+          "body": "10＋4＝14 だよ。"
+        }
+      ],
+      "explanation": "10と 4で 14だよ。",
+      "mistakes": [
+        {
+          "answer": "13",
+          "explanation": "10＋4＝14 だよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "10＋4＝14 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n16:016",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 ＋ 9 ＝ ？",
+      "answer": "19",
+      "hint": "10と 9を あわせた かずを かんがえよう。",
+      "hints": [
+        "10と 9を あわせた かずを かんがえよう。",
+        "10の まとまり 1つと ばら 9こだよ。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10に たす",
+          "body": "10＋9＝19 だよ。"
+        }
+      ],
+      "explanation": "10と 9で 19だよ。",
+      "mistakes": [
+        {
+          "answer": "18",
+          "explanation": "10＋9＝19 だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "ばらの 9も あわせて 19だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n16:017",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "18 − 8 ＝ ？",
+      "answer": "10",
+      "hint": "18を まとまりと ばらに わけて かんがえよう。",
+      "hints": [
+        "18を まとまりと ばらに わけて かんがえよう。",
+        "ばらの 8を ぜんぶ ひくと、まとまり 1つぶんが のこるよ。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ばらを ひく",
+          "body": "18−8＝10 だよ。"
+        }
+      ],
+      "explanation": "18から ばらの 8を ひくと 10だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "ばらの 8を ひくから 10が のこるよ。"
+        },
+        {
+          "answer": "11",
+          "explanation": "8を ぜんぶ ひくから 10だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n16:018",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "16 − 10 ＝ ？",
+      "answer": "6",
+      "hint": "16を 10の まとまりと ばらに わけて かんがえよう。",
+      "hints": [
+        "16を 10の まとまりと ばらに わけて かんがえよう。",
+        "10の まとまりを ひくと、ばらの かずだけ のこるよ。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を ひく",
+          "body": "16−10＝6 だよ。"
+        }
+      ],
+      "explanation": "16から 10を ひくと、ばらの 6が のこるよ。",
+      "mistakes": [
+        {
+          "answer": "10",
+          "explanation": "10を ひくから ばらの 6が のこるよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "16は 10と 6だから 6だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n16:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 ＋ □ ＝ 17。□に はいる かずは いくつですか？",
+      "answer": "7",
+      "hint": "17は 10と いくつに わかれるかな？",
+      "hints": [
+        "17は 10と いくつに わかれるかな？",
+        "17の ばらの かずを かんがえよう。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "□ を みつける",
+          "body": "10＋7＝17 だから、□ は 7だよ。"
+        }
+      ],
+      "explanation": "17は 10と 7だから、□ は 7だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "10＋6＝16 だよ。17に なるのは 7だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "10＋8＝18 だよ。7だよ。"
+        }
+      ],
+      "pattern": "n16-e"
+    },
+    {
+      "id": "draft:toc.e1.n16:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "13 − □ ＝ 10。□に はいる かずは いくつですか？",
+      "answer": "3",
+      "hint": "13は 10と いくつに わかれるかな？",
+      "hints": [
+        "13は 10と いくつに わかれるかな？",
+        "10を のこすには、ばらの いくつを ひけば いいかな？",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "□ を みつける",
+          "body": "13−3＝10 だから、□ は 3だよ。"
+        }
+      ],
+      "explanation": "13から ばらの 3を ひくと 10だから、□ は 3だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "13−2＝11 だよ。10に なるのは 3だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "13−10＝3 に なってしまうよ。□ は 3だよ。"
+        }
+      ],
+      "pattern": "n16-e"
+    }
+  ]
+}

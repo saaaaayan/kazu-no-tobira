@@ -1,0 +1,652 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n49",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "えや ずで かずを あらわす",
+  "objective": "絵の大きさをそろえ、端と間隔を均等に並べて、1項目10個までの個数を絵の図に表す。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n49:011",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えの くだものを えの ずに あらわします。みかんの えは なんこ かけば よいですか？",
+      "answer": "5",
+      "hint": "りんごは かぞえずに、みかんだけ かぞえよう。",
+      "hints": [
+        "りんごは かぞえずに、みかんだけ かぞえよう。",
+        "みかんの かずと おなじ だけ えを かくよ。",
+        "みかんの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "みかんだけ かぞえる",
+          "body": "みかんは 5こ あるから、5こ かくよ。"
+        }
+      ],
+      "explanation": "みかんは 5こ あるから、えも 5こ かくよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "もう 1こ みかんが あるよ。5こだよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "りんごも いっしょに かぞえたかな？ みかんだけ 5こだよ。"
+        }
+      ],
+      "pattern": "n49-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "targetToken": "orange",
+        "rows": [
+          {
+            "tokens": [
+              "orange",
+              "apple",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "tokens": [
+              "apple",
+              "orange",
+              "apple",
+              "orange"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n49:012",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えの どうぶつを えの ずに あらわします。いぬの ところに ●を なんこ かきますか？",
+      "answer": "6",
+      "hint": "ねこは かぞえずに、いぬだけ かぞえよう。",
+      "hints": [
+        "ねこは かぞえずに、いぬだけ かぞえよう。",
+        "いぬ 1ぴきに つき ●を 1こ かくよ。",
+        "● の かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "いぬだけ かぞえる",
+          "body": "いぬは 6ぴき いるから、●を 6こ かくよ。"
+        }
+      ],
+      "explanation": "いぬが 6ぴき いるから、●は 6こ かくよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "もう 1ぴき いぬが いるよ。6こだよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "ねこも いっしょに かぞえたかな？ いぬだけ 6こだよ。"
+        }
+      ],
+      "pattern": "n49-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "targetToken": "dog",
+        "rows": [
+          {
+            "tokens": [
+              "dog",
+              "cat",
+              "dog",
+              "dog"
+            ]
+          },
+          {
+            "tokens": [
+              "dog",
+              "dog",
+              "cat",
+              "dog"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n49:013",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "かずが わかりやすく ならんで いる えの ずは どれですか？",
+      "answer": "B",
+      "choices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "hint": "ひだりの はし、えの おおきさ、すきま の 3つが そろって いる ものを さがそう。",
+      "hints": [
+        "ひだりの はし、えの おおきさ、すきま の 3つが そろって いる ものを さがそう。",
+        "Aは はしが ずれて いて、Cは おおきさが ちがうよ。",
+        "いちばん くらべやすい ずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ならべかたを くらべる",
+          "body": "はし・おおきさ・すきまが そろって いる「B」が ただしいよ。"
+        }
+      ],
+      "explanation": "3つが そろって いる「B」が くらべやすいよ。",
+      "mistakes": [
+        {
+          "answer": "A",
+          "explanation": "Aは はじめる はしが ずれて いるよ。"
+        },
+        {
+          "answer": "C",
+          "explanation": "Cは えの おおきさが そろって いないよ。"
+        }
+      ],
+      "pattern": "n49-b",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "pictureGraphLayout",
+        "description": "同じ個数データ（いちご5、ぶどう3）の3種類の並べ方。Aは開始位置がずれ、Bは左端・大きさ・間隔が均一、Cは絵の大きさが不揃いの図。",
+        "mode": "compareLayouts",
+        "layouts": [
+          {
+            "id": "A",
+            "rows": [
+              {
+                "label": "いちご",
+                "token": "strawberry",
+                "count": 5,
+                "iconScale": 1.0,
+                "gap": 1.0,
+                "startOffset": 0
+              },
+              {
+                "label": "ぶどう",
+                "token": "grape",
+                "count": 3,
+                "iconScale": 1.0,
+                "gap": 1.0,
+                "startOffset": 2
+              }
+            ]
+          },
+          {
+            "id": "B",
+            "rows": [
+              {
+                "label": "いちご",
+                "token": "strawberry",
+                "count": 5,
+                "iconScale": 1.0,
+                "gap": 1.0,
+                "startOffset": 0
+              },
+              {
+                "label": "ぶどう",
+                "token": "grape",
+                "count": 3,
+                "iconScale": 1.0,
+                "gap": 1.0,
+                "startOffset": 0
+              }
+            ]
+          },
+          {
+            "id": "C",
+            "rows": [
+              {
+                "label": "いちご",
+                "token": "strawberry",
+                "count": 5,
+                "iconScale": 0.7,
+                "gap": 1.0,
+                "startOffset": 0
+              },
+              {
+                "label": "ぶどう",
+                "token": "grape",
+                "count": 3,
+                "iconScale": 1.5,
+                "gap": 1.0,
+                "startOffset": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n49:014",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えの ずに はなを かきました。はなは なんぼん あらわして いますか？",
+      "answer": "7",
+      "hint": "はなの え 1つが 1ぽんを あらわして いるよ。",
+      "hints": [
+        "はなの え 1つが 1ぽんを あらわして いるよ。",
+        "ひだりから ひとつずつ かぞえよう。",
+        "はなの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "えを かぞえる",
+          "body": "はなの えは 7つ ならんで いるよ。7ほんだよ。"
+        }
+      ],
+      "explanation": "はなの えが 7つ あるから 7ほんだよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "もう 1ぽん あるよ。7ほんだよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "ひとつずつ かぞえると 7ほんだよ。"
+        }
+      ],
+      "pattern": "n49-c",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "はな",
+            "token": "flower",
+            "count": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n49:015",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "のりものを えの ずに あらわします。ひこうきの えは なんこ ならべますか？",
+      "answer": "4",
+      "hint": "きしゃや くるまは かぞえずに、ひこうきだけ かぞえよう。",
+      "hints": [
+        "きしゃや くるまは かぞえずに、ひこうきだけ かぞえよう。",
+        "うえと したの れつを ぜんぶ みてね。",
+        "ひこうきの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひこうきだけ かぞえる",
+          "body": "ひこうきは 4つ あるから、4こ ならべるよ。"
+        }
+      ],
+      "explanation": "ひこうきは 4つ あるから 4こ ならべるよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "もう 1つ ひこうきが あるよ。4こだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "ひとつずつ かぞえると 4こだよ。"
+        }
+      ],
+      "pattern": "n49-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "targetToken": "plane",
+        "rows": [
+          {
+            "tokens": [
+              "plane",
+              "train",
+              "car",
+              "plane",
+              "train"
+            ]
+          },
+          {
+            "tokens": [
+              "plane",
+              "car",
+              "plane",
+              "train"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n49:016",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの ずを かく とき、ただしく くらべる ための きまりは どれですか？",
+      "answer": "すきまを おなじに する",
+      "choices": [
+        "すきまを おなじに する",
+        "すきな ばしょに かく",
+        "おおきさを バラバラに する",
+        "はしを ずらして かく"
+      ],
+      "hint": "すきまが ひろい れつは、かずが すくなくても ながく みえて しまうよ。",
+      "hints": [
+        "すきまが ひろい れつは、かずが すくなくても ながく みえて しまうよ。",
+        "みんな おなじ ひろさの すきまで ならべよう。",
+        "ただしい きまりを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "きまりを たしかめる",
+          "body": "はし、おおきさ、そして「すきまを おなじに する」ことが たいせつだよ。"
+        }
+      ],
+      "explanation": "「すきまを おなじに する」と ただしく くらべられるよ。",
+      "mistakes": [
+        {
+          "answer": "すきな ばしょに かく",
+          "explanation": "バラバラに かくと かずを くらべにくいよ。"
+        },
+        {
+          "answer": "おおきさを バラバラに する",
+          "explanation": "おおきさを そろえないと ながさで くらべられないよ。"
+        },
+        {
+          "answer": "はしを ずらして かく",
+          "explanation": "はじめる はしは そろえるよ。"
+        }
+      ],
+      "pattern": "n49-d",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "pictureGraphLayout",
+        "description": "りんご4個を広い間隔で並べ、みかん5個を狭い間隔で並べたため、りんごの列が長く見えてしまう誤例図。",
+        "mode": "misaligned",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 4,
+            "iconScale": 1.0,
+            "gap": 2.0,
+            "startOffset": 0
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 5,
+            "iconScale": 1.0,
+            "gap": 0.7,
+            "startOffset": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n49:017",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "target",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "りんごは ほんとうは 8こ あります。いまの えの ずに、りんごの えを あと なんこ かきたせば よいですか？",
+      "answer": "3",
+      "hint": "いま えの ずに りんごが なんこ かいて あるか かぞえよう。",
+      "hints": [
+        "いま えの ずに りんごが なんこ かいて あるか かぞえよう。",
+        "いま 5こ かいて あるよ。8こに するには あと なんこかな？",
+        "かきたす かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たりない かずを だす",
+          "body": "8−5＝3。あと 3こ かきたすよ。"
+        }
+      ],
+      "explanation": "5こから 8こに するから、あと 3こ かきたすよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5こは いま かいて ある かずだよ。かきたすのは 3こだよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "5＋3＝8 だから 3こ かきたすよ。"
+        }
+      ],
+      "pattern": "n49-e",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n49:018",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの ずは、すきまが そろって いません。ほんとうは どちらの かずが おおいですか？",
+      "answer": "いちご",
+      "choices": [
+        "ぶどう",
+        "おなじ",
+        "いちご"
+      ],
+      "hint": "れつの ながさだけで きめないでね。",
+      "hints": [
+        "れつの ながさだけで きめないでね。",
+        "ぶどうと いちごを 1つずつ かぞえて くらべよう。",
+        "ほんとうに おおい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ほんとうの かずを かぞえる",
+          "body": "ぶどうは 5こ、いちごは 6こ。おおいのは「いちご」だよ。"
+        }
+      ],
+      "explanation": "かずを かぞえると、6この「いちご」の ほうが おおいよ。",
+      "mistakes": [
+        {
+          "answer": "ぶどう",
+          "explanation": "ぶどうは すきまが ひろいから ながく みえるだけだよ。ぶどう 5こ、いちご 6こだよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "ぶどうは 5こ、いちごは 6こで ちがうよ。"
+        }
+      ],
+      "pattern": "n49-f",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "pictureGraphLayout",
+        "description": "ぶどう5個を広い間隔で並べ、いちご6個を狭い間隔で並べた図（見た目はぶどうが長く見えるが実数はいちごが多い）。",
+        "mode": "misaligned",
+        "rows": [
+          {
+            "label": "ぶどう",
+            "token": "grape",
+            "count": 5,
+            "iconScale": 1.0,
+            "gap": 2.0,
+            "startOffset": 0
+          },
+          {
+            "label": "いちご",
+            "token": "strawberry",
+            "count": 6,
+            "iconScale": 1.0,
+            "gap": 0.8,
+            "startOffset": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n49:019",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "かざりを えの ずに あらわしました。ほんとうは はな 6こ、ほし 8こ、つき 4こ です。かずが まちがって いるのは どれですか？",
+      "answer": "ほし",
+      "choices": [
+        "はな",
+        "つき",
+        "まちがいは ない",
+        "ほし"
+      ],
+      "hint": "はな、ほし、つき の えの かずを 1つずつ かぞえよう。",
+      "hints": [
+        "はな、ほし、つき の えの かずを 1つずつ かぞえよう。",
+        "はな 6、つき 4 は あって いるよ。のこりの 1つは なんこかな？",
+        "かずが あわない ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かずを たしかめる",
+          "body": "ほしは ほんとうは 8こなのに、えの ずは 5こしか ない。「ほし」が まちがいだよ。"
+        }
+      ],
+      "explanation": "ほしが 5こしか ないので「ほし」が まちがって いるよ。",
+      "mistakes": [
+        {
+          "answer": "はな",
+          "explanation": "はなは 6こで ただしいよ。"
+        },
+        {
+          "answer": "つき",
+          "explanation": "つきは 4こで ただしいよ。"
+        },
+        {
+          "answer": "まちがいは ない",
+          "explanation": "ほしの かずを もう 1ど かぞえてみよう。"
+        }
+      ],
+      "pattern": "n49-g",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "はな",
+            "token": "flower",
+            "count": 6
+          },
+          {
+            "label": "ほし",
+            "token": "star",
+            "count": 5
+          },
+          {
+            "label": "つき",
+            "token": "moon",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n49:020",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ねこと うさぎは どちらも 4ひき います。えの ずで ねこの ほうが みぎに でて みえる わけは どれですか？",
+      "answer": "はじめる はしが ずれて いる",
+      "choices": [
+        "ねこの かずが おおいから",
+        "うさぎが すくないから",
+        "はじめる はしが ずれて いる",
+        "いろが ちがうから"
+      ],
+      "hint": "ねこと うさぎの えの おおきさも すきまも おなじだよ。",
+      "hints": [
+        "ねこと うさぎの えの おおきさも すきまも おなじだよ。",
+        "ひだりの はじめる ばしょを よく みてね。",
+        "みぎに でて みえる わけを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ずを よく みる",
+          "body": "ねこの れつが みぎから はじまって いる。「はじめる はしが ずれて いる」だよ。"
+        }
+      ],
+      "explanation": "「はじめる はしが ずれて いる」から ねこが みぎに でて みえるよ。",
+      "mistakes": [
+        {
+          "answer": "ねこの かずが おおいから",
+          "explanation": "どちらも おなじ 4ひきだよ。"
+        },
+        {
+          "answer": "うさぎが すくないから",
+          "explanation": "どちらも おなじ 4ひきだよ。"
+        },
+        {
+          "answer": "いろが ちがうから",
+          "explanation": "いろではなく ひだりの はしが ずれて いるからだよ。"
+        }
+      ],
+      "pattern": "n49-d",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "pictureGraphLayout",
+        "description": "ねこ4匹（startOffset=2）とうさぎ4匹（startOffset=0）を同じ大きさ・間隔で並べ、開始位置がずれているためねこの列が右に出て見える図。",
+        "mode": "misaligned",
+        "rows": [
+          {
+            "label": "ねこ",
+            "token": "cat",
+            "count": 4,
+            "iconScale": 1.0,
+            "gap": 1.0,
+            "startOffset": 2
+          },
+          {
+            "label": "うさぎ",
+            "token": "rabbit",
+            "count": 4,
+            "iconScale": 1.0,
+            "gap": 1.0,
+            "startOffset": 0
+          }
+        ]
+      }
+    }
+  ]
+}

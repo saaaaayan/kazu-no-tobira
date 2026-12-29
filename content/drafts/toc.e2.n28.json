@@ -1,0 +1,518 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n28",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "長さを はかる",
+  "objective": "ものさしの目もりを読む。ものの始まりを0にそろえてはかる。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-05",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n28:001",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "ものさしで ｜長《なが》さを はかるとき、もののはじは どこに そろえて おきますか？",
+      "answer": "0の ｜目《め》もり",
+      "choices": [
+        "0の ｜目《め》もり",
+        "1の ｜目《め》もり",
+        "5の ｜目《め》もり",
+        "ものさしの はし"
+      ],
+      "hint": "ものさしの はしと はじめの ｜数字《すうじ》の ｜目《め》もりの あいだには、すこし すきまが ある ことが あるよ。",
+      "hints": [
+        "ものさしの はしと はじめの ｜数字《すうじ》の ｜目《め》もりの あいだには、すこし すきまが ある ことが あるよ。",
+        "はかりはじめる ｜数字《すうじ》の ｜目《め》もりを よく ｜見《み》よう。",
+        "｜正《ただ》しく そろえる ばしょを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ものさしの はかりかたを たしかめる",
+          "body": "｜長《なが》さを はかるときは、もののはじを 0の ｜目《め》もりに ぴったり そろえるよ。"
+        },
+        {
+          "title": "｜答《こた》えを えらぶ",
+          "body": "「0の ｜目《め》もり」が ｜正《ただ》しいよ。"
+        }
+      ],
+      "explanation": "ものさしで はかるときは、もののはじを「0の ｜目《め》もり」に そろえるよ。",
+      "mistakes": [
+        {
+          "answer": "1の ｜目《め》もり",
+          "explanation": "1の ｜目《め》もりに おくと、よんだ ｜数《かず》が 1cm おおきく なって しまうよ。"
+        },
+        {
+          "answer": "5の ｜目《め》もり",
+          "explanation": "0の ｜目《め》もりに そろえると、そのまま ｜長《なが》さが よめるよ。"
+        },
+        {
+          "answer": "ものさしの はし",
+          "explanation": "ものさしの はしは 0の ｜目《め》もりより そとに でて いる ことが あるよ。0の ｜目《め》もりに そろえるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "端の余白があるものさし。0の目盛りにテープの左端をぴったりそろえて6cm（60mm）を測っている図。",
+        "maxCm": 8,
+        "objectLabel": "てーぷ",
+        "startMm": 0,
+        "endMm": 60
+      }
+    },
+    {
+      "id": "draft:toc.e2.n28:002",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》の けしごむの ｜長《なが》さは ｜何《なん》cm ｜何《なん》mm ですか？",
+      "answer": "4cm 5mm",
+      "choices": [
+        "4cm 4mm",
+        "4cm 5mm",
+        "5cm 4mm",
+        "4cm 6mm"
+      ],
+      "hint": "けしごむの ひだりはしは 0の ｜目《め》もりに そろって いるよ。",
+      "hints": [
+        "けしごむの ひだりはしは 0の ｜目《め》もりに そろって いるよ。",
+        "みぎはしは 4cm の ｜目《め》もりより すこし みぎに あるよ。すこし ｜長《なが》い ｜目《め》もりは 5mm だよ。",
+        "cm と mm を よんで えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "cm の ｜目《め》もりを よむ",
+          "body": "みぎはしは 4cm と 5cm の まんなかに あるよ。"
+        },
+        {
+          "title": "mm の ｜目《め》もりを よむ",
+          "body": "4cm から 5｜目《め》もり すすんで いるから、「4cm 5mm」だよ。"
+        }
+      ],
+      "explanation": "0から 4cm と 5mm の ところまで あるので、「4cm 5mm」だよ。",
+      "mistakes": [
+        {
+          "answer": "4cm 4mm",
+          "explanation": "すこし ｜長《なが》い まんなかの ｜目《め》もりは 5mm だよ。"
+        },
+        {
+          "answer": "5cm 4mm",
+          "explanation": "まだ 5cm には とどいて いないよ。4cm 5mm だよ。"
+        },
+        {
+          "answer": "4cm 6mm",
+          "explanation": "5mm の ｜目《め》もりに ぴったり あって いるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から7cmまでの1mm刻みものさし。0の目盛りから4cm 5mm（45mm）の位置まで消しゴムがある図。",
+        "maxCm": 7,
+        "objectLabel": "けしごむ",
+        "startMm": 0,
+        "endMm": 45
+      }
+    },
+    {
+      "id": "draft:toc.e2.n28:003",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》の クレヨンの ｜長《なが》さは ｜何《なん》cm ｜何《なん》mm ですか？",
+      "answer": "7cm 3mm",
+      "choices": [
+        "7cm 2mm",
+        "7cm 8mm",
+        "7cm 3mm",
+        "6cm 3mm"
+      ],
+      "hint": "クレヨンの みぎはしは 7cm より みぎ、8cm より ひだりに あるよ。",
+      "hints": [
+        "クレヨンの みぎはしは 7cm より みぎ、8cm より ひだりに あるよ。",
+        "7cm の ｜目《め》もりから 1mm ずつ みぎへ かぞえよう。",
+        "｜正《ただ》しい ｜長《なが》さを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "cm の ｜目《め》もりを よむ",
+          "body": "7cm を すこし こえて いるよ。"
+        },
+        {
+          "title": "mm の ｜目《め》もりを かぞえる",
+          "body": "7cm から 1、2、3｜目《め》もり すすんで いるから、「7cm 3mm」だよ。"
+        }
+      ],
+      "explanation": "7cm から 3mm すすんだ ところにあるので、「7cm 3mm」だよ。",
+      "mistakes": [
+        {
+          "answer": "7cm 2mm",
+          "explanation": "7cm から もう 1ど かぞえて みよう。3｜目《め》もり すすんで いるよ。"
+        },
+        {
+          "answer": "7cm 8mm",
+          "explanation": "まんなかの 5mm の ｜目《め》もりより ひだりに あるよ。7cm 3mm だよ。"
+        },
+        {
+          "answer": "6cm 3mm",
+          "explanation": "7cm の ｜目《め》もりを こえて いるから 7cm 3mm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から10cmまでの1mm刻みものさし。0の目盛りから7cm 3mm（73mm）の位置までクレヨンがある図。",
+        "maxCm": 10,
+        "objectLabel": "くれよん",
+        "startMm": 0,
+        "endMm": 73
+      }
+    },
+    {
+      "id": "draft:toc.e2.n28:004",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》の えんぴつの ｜長《なが》さは ｜何《なん》cm ｜何《なん》mm ですか？",
+      "answer": "11cm 8mm",
+      "choices": [
+        "11cm 3mm",
+        "12cm 2mm",
+        "10cm 8mm",
+        "11cm 8mm"
+      ],
+      "hint": "みぎはしは 11cm と 12cm の あいだに あるよ。",
+      "hints": [
+        "みぎはしは 11cm と 12cm の あいだに あるよ。",
+        "11cm 5mm の ｜目《め》もりから あと いくつ すすんで いるか かぞえよう（12cm より 2mm ひだりだよ）。",
+        "｜正《ただ》しい ｜長《なが》さを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "cm の ｜目《め》もりを よむ",
+          "body": "11cm を こえて いて、まだ 12cm の まえだよ。"
+        },
+        {
+          "title": "mm の ｜目《め》もりを よむ",
+          "body": "11cm 5mm から 3｜目《め》もり すすんで 8mm だから、「11cm 8mm」だよ。"
+        }
+      ],
+      "explanation": "11cm と 8mm の ところまで あるので、「11cm 8mm」だよ。",
+      "mistakes": [
+        {
+          "answer": "11cm 3mm",
+          "explanation": "11cm 5mm より みぎに あるよ。5、6、7、8 で 11cm 8mm だよ。"
+        },
+        {
+          "answer": "12cm 2mm",
+          "explanation": "12cm より 2mm ひだりに あるから、11cm 8mm だよ。"
+        },
+        {
+          "answer": "10cm 8mm",
+          "explanation": "11cm の ｜目《め》もりを こえて いるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から15cmまでの1mm刻みものさし。0の目盛りから11cm 8mm（118mm）の位置まで鉛筆がある図。",
+        "maxCm": 15,
+        "objectLabel": "えんぴつ",
+        "startMm": 0,
+        "endMm": 118
+      }
+    },
+    {
+      "id": "draft:toc.e2.n28:005",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》の テープは 24cm 9mm です。25cm より ｜何《なん》mm みじかいですか？",
+      "answer": "1mm",
+      "choices": [
+        "2mm",
+        "1mm",
+        "9mm",
+        "5mm"
+      ],
+      "hint": "24cm 9mm は、25cm の ｜目《め》もりより ほんの すこし ひだりに あるよ。",
+      "hints": [
+        "24cm 9mm は、25cm の ｜目《め》もりより ほんの すこし ひだりに あるよ。",
+        "24cm 9mm に あと ｜何《なん》mm たすと 24cm 10mm（25cm）に なるかな？",
+        "25cm までの たりない mm を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "24cm 9mm と 25cm を くらべる",
+          "body": "10mm が 1cm だから、24cm 9mm に 1mm たすと 25cm に なるよ。"
+        },
+        {
+          "title": "｜答《こた》えを えらぶ",
+          "body": "25cm より「1mm」みじかいよ。"
+        }
+      ],
+      "explanation": "24cm 9mm は 25cm の 1｜目《め》もり まえなので、「1mm」みじかいよ。",
+      "mistakes": [
+        {
+          "answer": "2mm",
+          "explanation": "25cm より 2mm みじかいのは 24cm 8mm だよ。"
+        },
+        {
+          "answer": "9mm",
+          "explanation": "9mm は 24cm から のびた ｜分《ぶん》だよ。25cm までは あと 1mm だよ。"
+        },
+        {
+          "answer": "5mm",
+          "explanation": "25cm より 5mm みじかいのは 24cm 5mm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から26cmまでの1mm刻みものさし。0の目盛りから24cm 9mm（249mm）の位置までテープがある図（25cmの1mm手前）。",
+        "maxCm": 26,
+        "objectLabel": "てーぷ",
+        "startMm": 0,
+        "endMm": 249
+      }
+    },
+    {
+      "id": "draft:toc.e2.n28:006",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜図《ず》の クリップの ｜長《なが》さは ｜何《なん》cm ですか？",
+      "answer": "5",
+      "hint": "ひだりはしは 0の ｜目《め》もりに そろって いるよ。",
+      "hints": [
+        "ひだりはしは 0の ｜目《め》もりに そろって いるよ。",
+        "みぎはしが どの ｜大《おお》きい ｜数字《すうじ》の ｜目《め》もりに あるか みよう。",
+        "cm の ｜数字《すうじ》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜目《め》もりを よむ",
+          "body": "0から 5cm の ｜目《め》もりまで ぴったり あるので、5cm だよ。"
+        }
+      ],
+      "explanation": "0から 5の ｜目《め》もりまで あるから、5cm だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "みぎはしを よく ｜見《み》よう。5の ｜目《め》もりに ぴったり あって いるよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "6の 1つ まえの 5cm の ｜目《め》もりだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から8cmまでの1mm刻みものさし。0の目盛りから5cm（50mm）の位置までクリップがある図。",
+        "maxCm": 8,
+        "objectLabel": "くりっぷ",
+        "startMm": 0,
+        "endMm": 50
+      }
+    },
+    {
+      "id": "draft:toc.e2.n28:007",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜図《ず》の けしごむの ｜長《なが》さは、ぜんぶで ｜何《なん》mm ですか？",
+      "answer": "37",
+      "hint": "まず ｜何《なん》cm ｜何《なん》mm か よんで みよう。",
+      "hints": [
+        "まず ｜何《なん》cm ｜何《なん》mm か よんで みよう。",
+        "3cm より 7mm ｜長《なが》いよ（3cm 7mm）。",
+        "3cm＝30mm に 7mm を あわせた ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜目《め》もりを よむ",
+          "body": "3cm 5mm から 2｜目《め》もり すすんで 3cm 7mm だよ。"
+        },
+        {
+          "title": "mm に ｜直《なお》す",
+          "body": "3cm＝30mm に 7mm を あわせて 37mm だよ。"
+        }
+      ],
+      "explanation": "3cm 7mm なので、ぜんぶで 37mm だよ。",
+      "mistakes": [
+        {
+          "answer": "35",
+          "explanation": "3cm 5mm から もう 2｜目《め》もり すすんで 37mm だよ。"
+        },
+        {
+          "answer": "38",
+          "explanation": "3cm 5mm から 6、7 と かぞえると 37mm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から6cmまでの1mm刻みものさし。0の目盛りから3cm 7mm（37mm）の位置まで消しゴムがある図。",
+        "maxCm": 6,
+        "objectLabel": "けしごむ",
+        "startMm": 0,
+        "endMm": 37
+      }
+    },
+    {
+      "id": "draft:toc.e2.n28:008",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜図《ず》の テープの ｜長《なが》さは「6cm □mm」です。□ に ｜入《はい》る ｜数《かず》は いくつですか？",
+      "answer": "2",
+      "hint": "みぎはしは 6cm の ｜目《め》もりより すこし みぎに あるよ。",
+      "hints": [
+        "みぎはしは 6cm の ｜目《め》もりより すこし みぎに あるよ。",
+        "6cm の ｜目《め》もりから 1mm ずつ みぎへ かぞえよう。",
+        "□ に ｜入《はい》る mm の ｜数字《すうじ》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "6cm から さきの ｜目《め》もりを かぞえる",
+          "body": "6cm から 1、2｜目《め》もり すすんで いるよ。"
+        },
+        {
+          "title": "□ を きめる",
+          "body": "6cm 2mm なので、□ は 2だよ。"
+        }
+      ],
+      "explanation": "6cm から 2mm すすんで いるので、6cm 2mm。□ は 2だよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "6cm の ｜目《め》もりは 0として、1、2 と かぞえるよ。2mm だよ。"
+        },
+        {
+          "answer": "62",
+          "explanation": "きかれて いるのは「6cm □mm」の □ だけだから 2だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から9cmまでの1mm刻みものさし。0の目盛りから6cm 2mm（62mm）の位置までテープがある図。",
+        "maxCm": 9,
+        "objectLabel": "てーぷ",
+        "startMm": 0,
+        "endMm": 62
+      }
+    },
+    {
+      "id": "draft:toc.e2.n28:009",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜図《ず》の リボンの ｜長《なが》さは、ぜんぶで ｜何《なん》mm ですか？",
+      "answer": "94",
+      "hint": "みぎはしは 9cm の ｜目《め》もりより みぎ、9cm 5mm より 1｜目《め》もり ひだりに あるよ。",
+      "hints": [
+        "みぎはしは 9cm の ｜目《め》もりより みぎ、9cm 5mm より 1｜目《め》もり ひだりに あるよ。",
+        "9cm 4mm を mm だけに ｜直《なお》そう。",
+        "9cm＝90mm に 4mm を あわせた ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜目《め》もりを よむ",
+          "body": "9cm から 4｜目《め》もり すすんで 9cm 4mm だよ。"
+        },
+        {
+          "title": "mm に ｜直《なお》す",
+          "body": "9cm＝90mm に 4mm を あわせて 94mm だよ。"
+        }
+      ],
+      "explanation": "9cm 4mm なので、ぜんぶで 94mm だよ。",
+      "mistakes": [
+        {
+          "answer": "95",
+          "explanation": "5mm の すこし ｜長《なが》い ｜目《め》もりより 1つ ひだりだから 94mm だよ。"
+        },
+        {
+          "answer": "84",
+          "explanation": "9cm の ｜目《め》もりを こえて いるから 94mm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から12cmまでの1mm刻みものさし。0の目盛りから9cm 4mm（94mm）の位置までリボンがある図。",
+        "maxCm": 12,
+        "objectLabel": "りぼん",
+        "startMm": 0,
+        "endMm": 94
+      }
+    },
+    {
+      "id": "draft:toc.e2.n28:010",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜図《ず》の えんぴつの ｜長《なが》さは「13cm □mm」です。□ に ｜入《はい》る ｜数《かず》は いくつですか？",
+      "answer": "6",
+      "hint": "13cm の ｜目《め》もりから さきを よく ｜見《み》よう。",
+      "hints": [
+        "13cm の ｜目《め》もりから さきを よく ｜見《み》よう。",
+        "すこし ｜長《なが》い 5mm の ｜目《め》もりより 1つ みぎに あるよ。",
+        "□ に ｜入《はい》る mm の ｜数字《すうじ》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "13cm から さきの ｜目《め》もりを よむ",
+          "body": "13cm 5mm から 1｜目《め》もり すすんで 6mm だよ。"
+        },
+        {
+          "title": "□ を きめる",
+          "body": "13cm 6mm なので、□ は 6だよ。"
+        }
+      ],
+      "explanation": "13cm 5mm の つぎの ｜目《め》もりだから 13cm 6mm。□ は 6だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5mm の ｜目《め》もりより 1つ みぎに あるから 6mm だよ。"
+        },
+        {
+          "answer": "136",
+          "explanation": "きかれて いるのは「13cm □mm」の □ だけだから 6だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から16cmまでの1mm刻みものさし。0の目盛りから13cm 6mm（136mm）の位置まで鉛筆がある図。",
+        "maxCm": 16,
+        "objectLabel": "えんぴつ",
+        "startMm": 0,
+        "endMm": 136
+      }
+    }
+  ]
+}

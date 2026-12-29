@@ -1,5 +1,5 @@
-// DEV only (C37): review unapproved grade-one drafts on the real map and screen.
-// The flag is set only by a --local-dev export that is given a drafts folder.
+// Grade-one and grade-two questions from content/drafts (C37). Not reviewed yet; every web build
+// shows them (owner's decision, 2026-12-30). The export sets the flag.
 import type { BankQuestion } from './questionBank';
 
 export const devDraftsEnabled = process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS === '1';
@@ -134,7 +134,7 @@ export function devDraftTitle(gradeId: string, kind: string, order: number, enab
 export async function loadDevDraftRound(order: number, gradeId = 'e1'): Promise<BankQuestion[]> {
   const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
   const response = await fetch(new URL('dev-drafts/' + gradeId + '.' + road + String(number).padStart(2, '0') + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
-  if (!response.ok) throw new Error('下書きの問題を読み込めませんでした。');
+  if (!response.ok) throw new Error('問題を読み込めませんでした。');
   const bank = await response.json() as { questions: BankQuestion[] };
   // Legend pins play what they hold.
   return pickDevDraftRound(bank.questions, order < 50 ? 10 : order < 70 ? 5 : bank.questions.length);

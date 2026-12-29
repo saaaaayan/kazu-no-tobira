@@ -1,0 +1,532 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n36",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "かさの たんい L",
+  "objective": "1Lますの何こ分かで表す。身の回りのかさの見当をつける。同じますではかり、目もりを読む（10Lまで、小数なし）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-06",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n36:001",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "お｜店《みせ》で うって いる ｜大《おお》きい ぎゅうにゅうの ｜紙《かみ》パック 1ぽんの かさに、いちばん ｜近《ちか》い のは どれですか？",
+      "answer": "1L",
+      "choices": [
+        "1L",
+        "4L",
+        "8L",
+        "10L"
+      ],
+      "hint": "おうちで よく ｜見《み》る ｜大《おお》きい ぎゅうにゅうパックの かさを おもいだそう。",
+      "hints": [
+        "おうちで よく ｜見《み》る ｜大《おお》きい ぎゅうにゅうパックの かさを おもいだそう。",
+        "バケツより ずっと すくなく、ます ちょうど 1ぱいぶん ぐらいだよ。",
+        "10L や 8L は バケツ なんばいぶんにも なるよ。"
+      ],
+      "steps": [
+        {
+          "title": "1L の ｜見当《けんとう》",
+          "body": "｜大《おお》きい ぎゅうにゅうパック 1ぽんは、ちょうど 1L ぐらいだよ。"
+        }
+      ],
+      "explanation": "｜大《おお》きい ぎゅうにゅうパック 1ぽんの かさは、およそ 1L だよ。",
+      "mistakes": [
+        {
+          "answer": "4L",
+          "explanation": "4L は ｜大《おお》きい ぎゅうにゅうパック 4ほんぶんだよ。"
+        },
+        {
+          "answer": "8L",
+          "explanation": "8L は バケツ 1ぱいよりもっと おおい かさだよ。"
+        },
+        {
+          "answer": "10L",
+          "explanation": "10L は ｜大《おお》きい みずいれ ぐらいの かさだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n36:002",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜赤《あか》い バケツと ｜青《あお》い バケツの ｜水《みず》を 1Lますで はかりました。どちらが ｜何《なん》L ｜多《おお》いですか？",
+      "answer": "｜青《あお》い バケツが 2L ｜多《おお》い",
+      "choices": [
+        "｜赤《あか》い バケツが 2L ｜多《おお》い",
+        "｜青《あお》い バケツが 2L ｜多《おお》い",
+        "｜青《あお》い バケツが 3L ｜多《おお》い",
+        "｜同《おな》じ かさ"
+      ],
+      "hint": "｜赤《あか》い バケツと ｜青《あお》い バケツ、それぞれ 1Lます ｜何《なん》こぶんか ｜数《かぞ》えよう。",
+      "hints": [
+        "｜赤《あか》い バケツと ｜青《あお》い バケツ、それぞれ 1Lます ｜何《なん》こぶんか ｜数《かぞ》えよう。",
+        "｜赤《あか》は 5L、｜青《あお》は 7L あるよ。",
+        "7−5 で ちがいを もとめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かさを ｜数《かぞ》える",
+          "body": "｜赤《あか》い バケツは 5L、｜青《あお》い バケツは 7L だよ。"
+        },
+        {
+          "title": "ちがいを もとめる",
+          "body": "7−5＝2。｜青《あお》い バケツの ほうが 2L ｜多《おお》いよ。"
+        }
+      ],
+      "explanation": "｜赤《あか》 5L、｜青《あお》 7L。7−5＝2 で「｜青《あお》い バケツが 2L ｜多《おお》い」だよ。",
+      "mistakes": [
+        {
+          "answer": "｜赤《あか》い バケツが 2L ｜多《おお》い",
+          "explanation": "｜赤《あか》は 5L、｜青《あお》は 7L だから、｜青《あお》い バケツの ほうが ｜多《おお》いよ。"
+        },
+        {
+          "answer": "｜青《あお》い バケツが 3L ｜多《おお》い",
+          "explanation": "7−5＝2 だから、ちがいは 2L だよ。"
+        },
+        {
+          "answer": "｜同《おな》じ かさ",
+          "explanation": "5L と 7L で 2L ちがうよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "あかいバケツの水（1Lます5こ分）と、あおいバケツの水（1Lます7こ分）を並べて比べる図。",
+        "mode": "compareTwoContainers",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "あかい バケツ",
+            "fullLiters": 5,
+            "unit": "L"
+          },
+          {
+            "label": "あおい バケツ",
+            "fullLiters": 7,
+            "unit": "L"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n36:003",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》の やかんに ｜入《はい》る ｜水《みず》の かさに、いちばん ｜近《ちか》い のは どれですか？",
+      "answer": "2L",
+      "choices": [
+        "6L",
+        "9L",
+        "2L",
+        "10L"
+      ],
+      "hint": "1Lます（｜大《おお》きい ぎゅうにゅうパック 1ぽんぶん）と やかんを くらべて みよう。",
+      "hints": [
+        "1Lます（｜大《おお》きい ぎゅうにゅうパック 1ぽんぶん）と やかんを くらべて みよう。",
+        "やかんには 1Lます 2はいぶん ぐらいの ｜水《みず》が ｜入《はい》るよ。",
+        "10L は とても ｜大《おお》きい みずそうで、やかんより ずっと ｜多《おお》いよ。"
+      ],
+      "steps": [
+        {
+          "title": "1L と くらべる",
+          "body": "ふつうの やかんは、1L の ぎゅうにゅうパック 2ほんぶん ぐらいだよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "いちばん ｜近《ちか》い のは「2L」だよ。"
+        }
+      ],
+      "explanation": "やかんに ｜入《はい》る ｜水《みず》の かさは、およそ 2L だよ。",
+      "mistakes": [
+        {
+          "answer": "6L",
+          "explanation": "6L は バケツ ぐらいの ｜大《おお》きな かさだよ。"
+        },
+        {
+          "answer": "9L",
+          "explanation": "9L は とても ｜大《おお》きい バケツや みずそうの かさだよ。"
+        },
+        {
+          "answer": "10L",
+          "explanation": "10L は やかん 5こぶん ぐらいの かさだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "1Lます1こと、ふつうの大きさのやかん1こを並べて見当をつける図。",
+        "mode": "estimateReference",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "1Lます",
+            "fullLiters": 1,
+            "unit": "L"
+          },
+          {
+            "label": "やかん",
+            "referenceRatio": 2,
+            "unit": "L"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n36:004",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1Lますを つかって バケツの ｜水《みず》の かさを はかるとき、｜正《ただ》しい はかりかたは どれですか？",
+      "answer": "1Lますに いっぱい ｜入《い》れて ｜数《かぞ》える",
+      "choices": [
+        "1Lますの ｜半分《はんぶん》だけ ｜入《い》れて ｜数《かぞ》える",
+        "ちがう コップを まぜて ｜数《かぞ》える",
+        "｜水《みず》を こぼしながら ｜数《かぞ》える",
+        "1Lますに いっぱい ｜入《い》れて ｜数《かぞ》える"
+      ],
+      "hint": "1Lます 1ぱいぶんが ちょうど 1L に なるように はかるよ。",
+      "hints": [
+        "1Lます 1ぱいぶんが ちょうど 1L に なるように はかるよ。",
+        "とちゅうまでしか ｜入《い》れないと、1L より すくなく なって しまうよ。",
+        "いつも ｜同《おな》じ いっぱいの かさで ｜数《かぞ》える やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "1Lますの つかいかた",
+          "body": "1Lますに ふちまで いっぱい ｜入《い》れると ちょうど 1L だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "「1Lますに いっぱい ｜入《い》れて ｜数《かぞ》える」が ｜正《ただ》しいよ。"
+        }
+      ],
+      "explanation": "1Lますに ちょうど いっぱい ｜入《い》れて ｜何《なん》ばいぶんか ｜数《かぞ》えると、｜正《ただ》しく はかれるよ。",
+      "mistakes": [
+        {
+          "answer": "1Lますの ｜半分《はんぶん》だけ ｜入《い》れて ｜数《かぞ》える",
+          "explanation": "｜半分《はんぶん》では 1L に ならないよ。いっぱいまで ｜入《い》れるよ。"
+        },
+        {
+          "answer": "ちがう コップを まぜて ｜数《かぞ》える",
+          "explanation": "｜同《おな》じ 1Lますで はからないと ｜正《ただ》しく くらべられないよ。"
+        },
+        {
+          "answer": "｜水《みず》を こぼしながら ｜数《かぞ》える",
+          "explanation": "こぼれると ｜正《ただ》しい かさが わからなく なるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n36:005",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "なべの ｜水《みず》を 1Lますで はかったら、｜図《ず》の ように なりました。なべの ｜水《みず》は ｜何《なん》Lですか？",
+      "answer": "3",
+      "hint": "｜水《みず》が いっぱい ｜入《はい》って いる 1Lますが いくつ あるか ｜数《かぞ》えよう。",
+      "hints": [
+        "｜水《みず》が いっぱい ｜入《はい》って いる 1Lますが いくつ あるか ｜数《かぞ》えよう。",
+        "1Lます 1こで 1L だよ。",
+        "｜左《ひだり》から 1、2、… と ｜数《かぞ》えて ｜数字《すうじ》を ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "1Lますを ｜数《かぞ》える",
+          "body": "1Lますが 3 こ あるから、3L だよ。"
+        }
+      ],
+      "explanation": "1Lますが 3 こぶんだから、なべの ｜水《みず》は 3L だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "｜左《ひだり》から もう 1 ど ｜数《かぞ》えよう。1Lますは 3 こ あるよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "1Lますは 3 こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "なべの水を1Lますに入れたら、1Lますが3こいっぱいになった図。",
+        "mode": "countUnits",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "なべの みず",
+            "fullLiters": 3,
+            "unit": "L"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n36:006",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "じょうろの ｜水《みず》を 1Lますで はかったら、｜図《ず》の ように なりました。じょうろの ｜水《みず》は ｜何《なん》Lですか？",
+      "answer": "6",
+      "hint": "1Lますが いくつ ならんで いるか ｜数《かぞ》えよう。",
+      "hints": [
+        "1Lますが いくつ ならんで いるか ｜数《かぞ》えよう。",
+        "5 こ と あと 1 こ に わけて ｜見《み》ると ｜数《かぞ》えやすいよ。",
+        "ぜんぶの 1Lますの かずを ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "1Lますを ｜数《かぞ》える",
+          "body": "1Lますが 6 こ ならんで いるから、6L だよ。"
+        }
+      ],
+      "explanation": "1Lますが 6 こぶんだから、じょうろの ｜水《みず》は 6L だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "1 こ ｜数《かぞ》えおとして いるよ。6 こ あるよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "もう 1 ど 1 つずつ ｜数《かぞ》えよう。6 こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "じょうろの水を1Lますに入れたら、1Lますが6こいっぱいになった図。",
+        "mode": "countUnits",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "じょうろの みず",
+            "fullLiters": 6,
+            "unit": "L"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n36:007",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "1L ごとに ｜目《め》もりが ついた バケツに ｜水《みず》が ｜入《はい》って います。｜水《みず》の かさは ｜何《なん》Lですか？",
+      "answer": "4",
+      "hint": "｜水《みず》の ｜上《うえ》の ラインが どの ｜目《め》もりに あるか ｜見《み》よう。",
+      "hints": [
+        "｜水《みず》の ｜上《うえ》の ラインが どの ｜目《め》もりに あるか ｜見《み》よう。",
+        "｜下《した》から 1L、2L、3L、… と ｜数《かぞ》えて ね。",
+        "5L の 1 つ ｜下《した》の ｜目《め》もりだよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜目《め》もりを ｜読《よ》む",
+          "body": "｜下《した》から 1、2、3、4 ばんめの ｜目《め》もりだから 4L だよ。"
+        }
+      ],
+      "explanation": "1L ごとの ｜目《め》もりが 4 の ところにあるから、4L だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5L の ｜目《め》もりより 1 つ ｜下《した》だから 4L だよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "｜下《した》から 1、2、3、4 と ｜数《かぞ》えると 4L だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "10Lまで1Lごとの目盛り（5Lと10Lに数字表示）が付いたバケツに、4Lまで水が入っている図。",
+        "mode": "readGraduatedCup",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "バケツ",
+            "value": 4,
+            "maxScale": 10,
+            "tickStep": 1,
+            "unit": "L"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n36:008",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "1L ごとに ｜目《め》もりが ついた みずそうに ｜水《みず》が ｜入《はい》って います。｜水《みず》の かさは ｜何《なん》Lですか？",
+      "answer": "8",
+      "hint": "5L の ｜目《め》もりから ｜上《うえ》へ 1L ずつ ｜数《かぞ》えると はやいよ。",
+      "hints": [
+        "5L の ｜目《め》もりから ｜上《うえ》へ 1L ずつ ｜数《かぞ》えると はやいよ。",
+        "5 の ｜上《うえ》に ｜目《め》もりが 3 つ すすんで いるよ。",
+        "5＋3 の ｜答《こた》えを ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "5L の ｜目《め》もりから ｜数《かぞ》える",
+          "body": "5L から 6、7、8 と 3 つ ｜上《うえ》だから 8L だよ。"
+        }
+      ],
+      "explanation": "5L の ｜目《め》もりから 3 つ ｜上《うえ》だから、8L だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "5 から 6、7、8 と 3 つ ｜上《うえ》だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "10L の 2 つ ｜下《した》だから 8L だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "10Lまで1Lごとの目盛り（5Lと10Lに数字表示）が付いた水槽に、8Lまで水が入っている図。",
+        "mode": "readGraduatedCup",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "みずそう",
+            "value": 8,
+            "maxScale": 10,
+            "tickStep": 1,
+            "unit": "L"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n36:009",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "｜赤《あか》い バケツの 5L と、｜青《あお》い バケツの 3L を ｜大《おお》きい みずそうに ｜入《い》れました。｜水《みず》は ぜんぶで ｜何《なん》Lですか？",
+      "answer": "8",
+      "hint": "｜赤《あか》の 1Lます 5 こ と、｜青《あお》の 1Lます 3 こを あわせよう。",
+      "hints": [
+        "｜赤《あか》の 1Lます 5 こ と、｜青《あお》の 1Lます 3 こを あわせよう。",
+        "たし｜算《ざん》の しきは 5＋3 だよ。",
+        "あわせた L の かずを ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "1Lますを あわせる",
+          "body": "5＋3＝8。ぜんぶで 8L だよ。"
+        }
+      ],
+      "explanation": "5L と 3L を あわせて、5＋3＝8L だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "ちがいではなく あわせた かさだよ。5＋3＝8L だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "5＋3＝8 だよ。1Lますを ｜数《かぞ》えて たしかめよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "あかいバケツ（1Lます5こ分）とあおいバケツ（1Lます3こ分）の水を合わせる図。",
+        "mode": "addSubtractCapacity",
+        "unit": "L",
+        "operation": "add",
+        "containers": [
+          {
+            "label": "あかい バケツ",
+            "fullLiters": 5,
+            "unit": "L"
+          },
+          {
+            "label": "あおい バケツ",
+            "fullLiters": 3,
+            "unit": "L"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n36:010",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "10L ｜入《はい》る みずそうに、｜今《いま》 6L の ｜水《みず》が ｜入《はい》って います。いっぱいに するには、あと ｜何《なん》L ｜入《い》れれば よいですか？",
+      "answer": "4",
+      "hint": "｜図《ず》の 6L の ｜上《うえ》に、10L まで あと ｜何《なん》｜目《め》もり あいて いるか ｜見《み》よう。",
+      "hints": [
+        "｜図《ず》の 6L の ｜上《うえ》に、10L まで あと ｜何《なん》｜目《め》もり あいて いるか ｜見《み》よう。",
+        "10−6 で たりない ぶんを もとめよう。",
+        "あと いる L の かずを ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "あいて いる ｜目《め》もりを ｜見《み》る",
+          "body": "6L から 7、8、9、10 と 4 ｜目《め》もり あいて いるよ。"
+        },
+        {
+          "title": "しきで たしかめる",
+          "body": "10−6＝4。あと 4L ｜入《い》れれば いっぱいに なるよ。"
+        }
+      ],
+      "explanation": "10−6＝4 だから、あと 4L ｜入《い》れれば 10L いっぱいに なるよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6L は ｜今《いま》 ｜入《はい》って いる かさだよ。あと たりない のは 10−6＝4L だよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "6＋3＝9 で まだ 1L たりないよ。10−6＝4L だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "10Lまで1Lごとの目盛りがある水槽に6Lまで水が入っており、残りの空き（6L〜10L）が見える図。",
+        "mode": "readGraduatedCup",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "みずそう",
+            "value": 6,
+            "maxScale": 10,
+            "tickStep": 1,
+            "unit": "L"
+          }
+        ]
+      }
+    }
+  ]
+}

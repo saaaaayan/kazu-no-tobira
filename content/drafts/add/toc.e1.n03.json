@@ -1,0 +1,508 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n03",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "いくつと いくつ",
+  "objective": "10以下の数を2つに分け、合わせる。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n03:011",
+      "skillId": "e1.compose",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "いちごが 7こ あります。ひだりの はこに 3こ いれました。みぎの はこには なんこ はいりますか？",
+      "answer": "4",
+      "hint": "ぜんぶで 7こ あるよ。",
+      "hints": [
+        "ぜんぶで 7こ あるよ。",
+        "7を 3と いくつに わけるか かんがえよう。",
+        "みぎの はこの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "7を わける",
+          "body": "7は 3と 4に わかれるよ。みぎの はこは 4こだよ。"
+        }
+      ],
+      "explanation": "7は 3と 4だから、みぎの はこには 4こ はいるよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3と 3では 6こに なるよ。7は 3と 4だよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "3と 5では 8こに なるよ。4こだよ。"
+        }
+      ],
+      "pattern": "n03-a",
+      "diagram": {
+        "kind": "preschoolSplit",
+        "token": "strawberry",
+        "total": 7,
+        "placedLeft": 3
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:012",
+      "skillId": "e1.compose",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "みかんが ひだりに 2こ、みぎに 4こ あります。あわせると なんこに なりますか？",
+      "answer": "6",
+      "hint": "ひだりの 2こと みぎの 4こを あわせて かぞえよう。",
+      "hints": [
+        "ひだりの 2こと みぎの 4こを あわせて かぞえよう。",
+        "2の つぎから 4つ すすめて かぞえてね。",
+        "あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "あわせる",
+          "body": "2と 4を あわせると 6こだよ。"
+        }
+      ],
+      "explanation": "2と 4で 6こだよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "もう 1ど かぞえてみよう。2と 4で 6こだよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "2と 4を あわせると 6こだよ。"
+        }
+      ],
+      "pattern": "n03-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "ひだり",
+            "tokens": [
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "みぎ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:013",
+      "skillId": "e1.compose",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "あめが 8こ あります。ひだりの はこに 5こ いれました。みぎの はこには なんこ はいりますか？",
+      "answer": "3",
+      "hint": "ぜんぶで 8こ あるよ。",
+      "hints": [
+        "ぜんぶで 8こ あるよ。",
+        "8は 5と いくつに わかれるかな？",
+        "みぎの はこの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "8を わける",
+          "body": "8は 5と 3に わかれるよ。みぎの はこは 3こだよ。"
+        }
+      ],
+      "explanation": "8は 5と 3だから、みぎの はこには 3こ はいるよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "5と 2では 7こに なるよ。8は 5と 3だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "5と 4では 9こに なるよ。3こだよ。"
+        }
+      ],
+      "pattern": "n03-a",
+      "diagram": {
+        "kind": "preschoolSplit",
+        "token": "candy",
+        "total": 8,
+        "placedLeft": 5
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:014",
+      "skillId": "e1.compose",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "9は いくつと いくつに わけられますか？",
+      "answer": "4と 5",
+      "choices": [
+        "4と 5",
+        "4と 4",
+        "3と 5",
+        "5と 5"
+      ],
+      "hint": "あわせて 9に なる くみを さがそう。",
+      "hints": [
+        "あわせて 9に なる くみを さがそう。",
+        "わくの 9こを ふたつに わけて かんがえよう。",
+        "ただしい くみを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "9の わかれかたを みる",
+          "body": "4と 5を あわせると 9。だから「4と 5」だよ。"
+        }
+      ],
+      "explanation": "9は 4と 5に わけられるよ。",
+      "mistakes": [
+        {
+          "answer": "4と 4",
+          "explanation": "4と 4では 8に なるよ。"
+        },
+        {
+          "answer": "3と 5",
+          "explanation": "3と 5では 8に なるよ。"
+        },
+        {
+          "answer": "5と 5",
+          "explanation": "5と 5では 10に なるよ。"
+        }
+      ],
+      "pattern": "n03-c",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 9
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:015",
+      "skillId": "e1.compose",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "りんごが ひだりに 5こ、みぎに 3こ あります。あわせると なんこに なりますか？",
+      "answer": "8",
+      "hint": "ひだりの 5こと みぎの 3こを あわせよう。",
+      "hints": [
+        "ひだりの 5こと みぎの 3こを あわせよう。",
+        "5の つぎから 6、7、と かぞえてね。",
+        "あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "あわせる",
+          "body": "5と 3を あわせると 8こだよ。"
+        }
+      ],
+      "explanation": "5と 3で 8こだよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "みぎは 3こだよ。5と 3で 8こだよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "5と 3で 8こだよ。"
+        }
+      ],
+      "pattern": "n03-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "ひだり",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "みぎ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:016",
+      "skillId": "e1.compose",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "6は いくつと いくつに わけられますか？",
+      "answer": "2と 4",
+      "choices": [
+        "2と 3",
+        "1と 4",
+        "3と 4",
+        "2と 4"
+      ],
+      "hint": "あわせて 6に なる くみを さがそう。",
+      "hints": [
+        "あわせて 6に なる くみを さがそう。",
+        "わくの 6こを ふたつに わけて かんがえよう。",
+        "6に なる くみを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "6の わかれかたを みる",
+          "body": "2と 4で 6に なるよ。"
+        }
+      ],
+      "explanation": "6は 2と 4に わけられるよ。",
+      "mistakes": [
+        {
+          "answer": "2と 3",
+          "explanation": "2と 3では 5に なるよ。"
+        },
+        {
+          "answer": "1と 4",
+          "explanation": "1と 4では 5に なるよ。"
+        },
+        {
+          "answer": "3と 4",
+          "explanation": "3と 4では 7に なるよ。"
+        }
+      ],
+      "pattern": "n03-c",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:017",
+      "skillId": "e1.compose",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "9は 6と いくつに わけられますか？",
+      "answer": "3",
+      "hint": "ぜんぶで 9こ、ひだりに 6こ あるよ。",
+      "hints": [
+        "ぜんぶで 9こ、ひだりに 6こ あるよ。",
+        "みぎの ？ に なんこ はいるか かんがえよう。",
+        "9の のこりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "9を わける",
+          "body": "9は 6と 3に わかれるよ。"
+        }
+      ],
+      "explanation": "9は 6と 3だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "6と 4では 10に なるよ。9は 6と 3だよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "6と 2では 8に なるよ。3だよ。"
+        }
+      ],
+      "pattern": "n03-e",
+      "diagram": {
+        "kind": "preschoolSplit",
+        "token": "dot",
+        "total": 9,
+        "placedLeft": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:018",
+      "skillId": "e1.compose",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "8この クッキーを ふたりで おなじ かずずつ わけます。ただしい わけかたは どれですか？",
+      "answer": "4こと 4こ",
+      "choices": [
+        "3こと 5こ",
+        "2こと 6こ",
+        "3こと 3こ",
+        "4こと 4こ"
+      ],
+      "hint": "ふたりが おなじ かずに なる わけかたを さがそう。",
+      "hints": [
+        "ふたりが おなじ かずに なる わけかたを さがそう。",
+        "あわせて 8こに なるかも たしかめよう。",
+        "ただしい わけかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "おなじ かずで わける",
+          "body": "4こと 4こで 8こ。ふたりとも おなじ 4こだよ。"
+        }
+      ],
+      "explanation": "8は 4と 4に わかれるから、「4こと 4こ」だよ。",
+      "mistakes": [
+        {
+          "answer": "3こと 5こ",
+          "explanation": "3こと 5こは おなじ かずでは ないよ。"
+        },
+        {
+          "answer": "2こと 6こ",
+          "explanation": "2こと 6こは おなじ かずでは ないよ。"
+        },
+        {
+          "answer": "3こと 3こ",
+          "explanation": "3こと 3こでは 6こに なるよ。8こは 4こと 4こだよ。"
+        }
+      ],
+      "pattern": "n03-d",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:019",
+      "skillId": "e1.compose",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10は 6と いくつに わけられますか？",
+      "answer": "4",
+      "hint": "10の わくに あおい まるが 6こ あるよ。",
+      "hints": [
+        "10の わくに あおい まるが 6こ あるよ。",
+        "あいて いる ますが なんこ あるか かぞえよう。",
+        "10の のこりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を わける",
+          "body": "10は 6と 4に わかれるよ。"
+        }
+      ],
+      "explanation": "10は 6と 4だよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "6と 3では 9に なるよ。10は 6と 4だよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "6と 5では 10を こえるよ。4だよ。"
+        }
+      ],
+      "pattern": "n03-e",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:020",
+      "skillId": "e1.compose",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "4この どーなつを ふたりで おなじ かずずつ わけます。ただしい わけかたは どれですか？",
+      "answer": "2こと 2こ",
+      "choices": [
+        "1こと 3こ",
+        "2こと 2こ",
+        "1こと 1こ",
+        "2こと 3こ"
+      ],
+      "hint": "ふたりが おなじ かずに なる わけかたを さがそう。",
+      "hints": [
+        "ふたりが おなじ かずに なる わけかたを さがそう。",
+        "あわせて 4こに なるかも たしかめよう。",
+        "ただしい わけかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "おなじ かずで わける",
+          "body": "2こと 2こで 4こ。ふたりとも おなじ 2こだよ。"
+        }
+      ],
+      "explanation": "4は 2と 2に わかれるから、「2こと 2こ」だよ。",
+      "mistakes": [
+        {
+          "answer": "1こと 3こ",
+          "explanation": "1こと 3こは おなじ かずでは ないよ。"
+        },
+        {
+          "answer": "1こと 1こ",
+          "explanation": "1こと 1こでは 2こに なるよ。"
+        },
+        {
+          "answer": "2こと 3こ",
+          "explanation": "2こと 3こでは 5こに なるよ。"
+        }
+      ],
+      "pattern": "n03-d",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "donut",
+              "donut",
+              "donut",
+              "donut"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,360 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n08",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "10までの たしざん",
+  "objective": "たし算を確実に計算する（和が10以下、0を除く）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n08:011",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "あおい まるが 3こ、きいろい まるが 4こ あります。あわせて なんこですか？",
+      "answer": "7",
+      "hint": "あおい まる 3こと きいろい まる 4こを あわせよう。",
+      "hints": [
+        "あおい まる 3こと きいろい まる 4こを あわせよう。",
+        "3＋4 を けいさんしよう。",
+        "あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たしざんで だす",
+          "body": "3＋4＝7 だから、7こだよ。"
+        }
+      ],
+      "explanation": "3＋4＝7 で、あわせて 7こだよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "3と 4を あわせると 7こだよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "3＋4＝7 だよ。"
+        }
+      ],
+      "pattern": "n08-a",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 3,
+        "second": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n08:012",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "2 ＋ 3 ＝ ？",
+      "answer": "5",
+      "hint": "2に 3を たしてみよう。",
+      "hints": [
+        "2に 3を たしてみよう。",
+        "2から 3つ すすめよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たす",
+          "body": "2＋3＝5 だよ。"
+        }
+      ],
+      "explanation": "2と 3を あわせると 5だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "2に 3を たすと 5だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "6",
+          "explanation": "2＋3＝5 だよ。ゆびや ブロックで たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:013",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "1 ＋ 4 ＝ ？",
+      "answer": "5",
+      "hint": "1に 4を たしてみよう。",
+      "hints": [
+        "1に 4を たしてみよう。",
+        "1から 4つ すすめよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たす",
+          "body": "1＋4＝5 だよ。"
+        }
+      ],
+      "explanation": "1と 4を あわせると 5だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "1に 4を たすと 5だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "6",
+          "explanation": "1＋4＝5 だよ。ゆびや ブロックで たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:014",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "1 ＋ 6 ＝ ？",
+      "answer": "7",
+      "hint": "1に 6を たしてみよう。",
+      "hints": [
+        "1に 6を たしてみよう。",
+        "1から 6つ すすめよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たす",
+          "body": "1＋6＝7 だよ。"
+        }
+      ],
+      "explanation": "1と 6を あわせると 7だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "1に 6を たすと 7だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "8",
+          "explanation": "1＋6＝7 だよ。ゆびや ブロックで たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:015",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "4 ＋ 4 ＝ ？",
+      "answer": "8",
+      "hint": "4に 4を たしてみよう。",
+      "hints": [
+        "4に 4を たしてみよう。",
+        "4から 4つ すすめよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たす",
+          "body": "4＋4＝8 だよ。"
+        }
+      ],
+      "explanation": "4と 4を あわせると 8だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "4に 4を たすと 8だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "9",
+          "explanation": "4＋4＝8 だよ。ゆびや ブロックで たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:016",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "6 ＋ 1 ＝ ？",
+      "answer": "7",
+      "hint": "6に 1を たしてみよう。",
+      "hints": [
+        "6に 1を たしてみよう。",
+        "6から 1つ すすめよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たす",
+          "body": "6＋1＝7 だよ。"
+        }
+      ],
+      "explanation": "6と 1を あわせると 7だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6に 1を たすと 7だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "8",
+          "explanation": "6＋1＝7 だよ。ゆびや ブロックで たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:017",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "2 ＋ 8 ＝ ？",
+      "answer": "10",
+      "hint": "2に 8を たしてみよう。",
+      "hints": [
+        "2に 8を たしてみよう。",
+        "2から 8つ すすめよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たす",
+          "body": "2＋8＝10 だよ。"
+        }
+      ],
+      "explanation": "2と 8を あわせると 10だよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "2に 8を たすと 10だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "8",
+          "explanation": "2＋8＝10 だよ。ゆびや ブロックで たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:018",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "1 ＋ 9 ＝ ？",
+      "answer": "10",
+      "hint": "1に 9を たしてみよう。",
+      "hints": [
+        "1に 9を たしてみよう。",
+        "1から 9つ すすめよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たす",
+          "body": "1＋9＝10 だよ。"
+        }
+      ],
+      "explanation": "1と 9を あわせると 10だよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "1に 9を たすと 10だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "8",
+          "explanation": "1＋9＝10 だよ。ゆびや ブロックで たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "4 ＋ □ ＝ 9。□に はいる かずは いくつですか？",
+      "answer": "5",
+      "hint": "4に いくつ たすと 9に なるか かんがえよう。",
+      "hints": [
+        "4に いくつ たすと 9に なるか かんがえよう。",
+        "9は 4と いくつに わかれるかな？",
+        "□ に はいる すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "□ を みつける",
+          "body": "4＋5＝9 だから、□ は 5だよ。"
+        }
+      ],
+      "explanation": "9は 4と 5だから、4＋5＝9。□ は 5だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4＋4＝8 で 9に たりないよ。5だよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "4＋6＝10 で 9より おおきいよ。5だよ。"
+        }
+      ],
+      "pattern": "n08-b"
+    },
+    {
+      "id": "draft:toc.e1.n08:020",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "□ ＋ 3 ＝ 10。□に はいる かずは いくつですか？",
+      "answer": "7",
+      "hint": "いくつに 3を たすと 10に なるか かんがえよう。",
+      "hints": [
+        "いくつに 3を たすと 10に なるか かんがえよう。",
+        "10は いくつと 3に わかれるかな？",
+        "□ に はいる すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "□ を みつける",
+          "body": "7＋3＝10 だから、□ は 7だよ。"
+        }
+      ],
+      "explanation": "10は 7と 3だから、7＋3＝10。□ は 7だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6＋3＝9 で 10に たりないよ。7だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "8＋3では 10を こえるよ。7だよ。"
+        }
+      ],
+      "pattern": "n08-b"
+    }
+  ]
+}

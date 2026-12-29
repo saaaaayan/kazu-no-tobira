@@ -1,0 +1,570 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n04",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "0と なんばんめ",
+  "objective": "0の意味を知り、「前から3番目」と「前から3人」を区別する。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n04:011",
+      "skillId": "e1.order",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おさらに みかんは なんこ のって いますか？",
+      "answer": "0",
+      "hint": "おさらの うえを よく みてね。",
+      "hints": [
+        "おさらの うえを よく みてね。",
+        "なにも のっていない ときの かずは いくつかな？",
+        "すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0を しる",
+          "body": "なにも ない ことは 0と あらわすよ。"
+        }
+      ],
+      "explanation": "なにも のっていないから 0こだよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "おさらの うえには なにも ないよ。0こだよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "なにも ない ときは 0だよ。"
+        }
+      ],
+      "pattern": "n04-a",
+      "diagram": {
+        "kind": "plateCount",
+        "token": "orange",
+        "count": 0
+      }
+    },
+    {
+      "id": "draft:toc.e1.n04:012",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ひだりから 4ばんめの くだものは どれですか？",
+      "answer": "ぶどう",
+      "choices": [
+        "りんご",
+        "ばなな",
+        "ぶどう",
+        "みかん"
+      ],
+      "hint": "ひだりはしを 1ばんめにして じゅんに かぞえよう。",
+      "hints": [
+        "ひだりはしを 1ばんめにして じゅんに かぞえよう。",
+        "1りんご、2みかん、3ばなな、と つづけてね。",
+        "4ばんめの くだものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ひだりから かぞえる",
+          "body": "1りんご、2みかん、3ばなな、4ぶどう。4ばんめは「ぶどう」だよ。"
+        }
+      ],
+      "explanation": "ひだりから 4ばんめは「ぶどう」だよ。",
+      "mistakes": [
+        {
+          "answer": "りんご",
+          "explanation": "りんごは 1ばんめだよ。"
+        },
+        {
+          "answer": "ばなな",
+          "explanation": "ばななは 3ばんめだよ。"
+        },
+        {
+          "answer": "みかん",
+          "explanation": "みかんは 2ばんめだよ。"
+        }
+      ],
+      "pattern": "n04-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "tokens": [
+              "apple",
+              "orange",
+              "banana",
+              "grape",
+              "cherry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n04:013",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。りんごが 0この ばしょは どこですか？",
+      "answer": "した",
+      "choices": [
+        "うえ",
+        "まんなか",
+        "した"
+      ],
+      "hint": "うえ、まんなか、した を 1つずつ みてね。",
+      "hints": [
+        "うえ、まんなか、した を 1つずつ みてね。",
+        "りんごが なにも のっていない おさらを さがそう。",
+        "0この ばしょを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "0この ばしょを さがす",
+          "body": "うえに 3こ、まんなかに 2こ、したは 0こだよ。"
+        }
+      ],
+      "explanation": "りんごが 0こなのは「した」だよ。",
+      "mistakes": [
+        {
+          "answer": "うえ",
+          "explanation": "うえには りんごが 3こ あるよ。"
+        },
+        {
+          "answer": "まんなか",
+          "explanation": "まんなかには 2こ あるよ。"
+        }
+      ],
+      "pattern": "n04-c",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "うえ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "まんなか",
+            "tokens": [
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "した",
+            "tokens": [
+              "empty"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n04:014",
+      "skillId": "e1.order",
+      "type": "number",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "どうぶつが 1れつに ならんで います（ひだりが まえ）。かえるは まえから なんばんめですか？",
+      "answer": "4",
+      "hint": "いちばん ひだりの ひよこが 1ばんめだよ。",
+      "hints": [
+        "いちばん ひだりの ひよこが 1ばんめだよ。",
+        "ひよこ、うさぎ、ねこ、と じゅんに かぞえよう。",
+        "かえるの ばんごうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "まえから かぞえる",
+          "body": "1ひよこ、2うさぎ、3ねこ、4かえる。まえから 4ばんめだよ。"
+        }
+      ],
+      "explanation": "かえるは まえから 4ばんめだよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3ばんめは ねこだよ。かえるは 4ばんめだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "5ばんめは いぬだよ。かえるは 4ばんめだよ。"
+        }
+      ],
+      "pattern": "n04-d",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "tokens": [
+              "chick",
+              "rabbit",
+              "cat",
+              "frog",
+              "dog",
+              "bear"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n04:015",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "みぎから 3ばんめの のりものは どれですか？",
+      "answer": "くるま",
+      "choices": [
+        "くるま",
+        "きしゃ",
+        "ひこうき",
+        "ロケット"
+      ],
+      "hint": "いちばん みぎを 1ばんめにして ひだりへ かぞえよう。",
+      "hints": [
+        "いちばん みぎを 1ばんめにして ひだりへ かぞえよう。",
+        "1ロケット、2ひこうき、と つづけてね。",
+        "3ばんめの のりものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "みぎから かぞえる",
+          "body": "1ロケット、2ひこうき、3くるま。みぎから 3ばんめは「くるま」だよ。"
+        }
+      ],
+      "explanation": "みぎから 3ばんめは「くるま」だよ。",
+      "mistakes": [
+        {
+          "answer": "きしゃ",
+          "explanation": "きしゃは みぎから 4ばんめだよ。"
+        },
+        {
+          "answer": "ひこうき",
+          "explanation": "ひこうきは みぎから 2ばんめだよ。"
+        },
+        {
+          "answer": "ロケット",
+          "explanation": "ロケットは みぎから 1ばんめだよ。"
+        }
+      ],
+      "pattern": "n04-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "tokens": [
+              "train",
+              "car",
+              "plane",
+              "rocket"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n04:016",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "どうぶつが 7ひき 1れつに ならんで います。「まえから 3ばんめ」は どれですか？",
+      "answer": "3ばんめの 1ぴきだけ",
+      "choices": [
+        "1〜3ばんめの 3びき",
+        "3ばんめの 1ぴきだけ",
+        "うしろから 3ばんめ",
+        "うしろの 3びき"
+      ],
+      "hint": "「3びき」と「3ばんめ」の ちがいを かんがえよう。",
+      "hints": [
+        "「3びき」と「3ばんめ」の ちがいを かんがえよう。",
+        "「なんばんめ」は 1ぴきの ばしょを さすよ。",
+        "ただしい せつめいを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "なんばんめの いみを たしかめる",
+          "body": "「まえから 3ばんめ」は 3ばんめに いる 1ぴきだけだよ。"
+        }
+      ],
+      "explanation": "「まえから 3ばんめ」は「3ばんめの 1ぴきだけ」だよ。",
+      "mistakes": [
+        {
+          "answer": "1〜3ばんめの 3びき",
+          "explanation": "それは「まえから 3びき」だよ。"
+        },
+        {
+          "answer": "うしろから 3ばんめ",
+          "explanation": "まえから 3ばんめと うしろから 3ばんめは ばしょが ちがうよ。"
+        },
+        {
+          "answer": "うしろの 3びき",
+          "explanation": "それは うしろから 3びきの ことだよ。"
+        }
+      ],
+      "pattern": "n04-e",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "tokens": [
+              "cat",
+              "dog",
+              "rabbit",
+              "chick",
+              "frog",
+              "turtle",
+              "bear"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n04:017",
+      "skillId": "e1.order",
+      "type": "number",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "どうぶつが 6ぴき 1れつに ならんで います（ひだりが まえ）。ねこの うしろには なんびき いますか？",
+      "answer": "3",
+      "hint": "ずの なかから ねこを みつけよう。",
+      "hints": [
+        "ずの なかから ねこを みつけよう。",
+        "ねこより みぎ（うしろ）に いる どうぶつだけ かぞえよう。",
+        "ねこの うしろの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "うしろを かぞえる",
+          "body": "ねこの うしろには かえる、いぬ、くま の 3びき いるよ。"
+        }
+      ],
+      "explanation": "ねこの うしろには 3びき いるよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "ねこじしんは いれないよ。うしろは 3びきだよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "ねこの まえに 2ひき、うしろに 3びき いるよ。"
+        }
+      ],
+      "pattern": "n04-f",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "tokens": [
+              "chick",
+              "rabbit",
+              "cat",
+              "frog",
+              "dog",
+              "bear"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n04:018",
+      "skillId": "e1.order",
+      "type": "number",
+      "format": "position",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "どうぶつが 8ぴき 1れつに ならんで います（ひだりが まえ）。かめは うしろから なんばんめですか？",
+      "answer": "2",
+      "hint": "いちばん みぎ（うしろ）の くまが 1ばんめだよ。",
+      "hints": [
+        "いちばん みぎ（うしろ）の くまが 1ばんめだよ。",
+        "うしろから かめまで かぞえよう。",
+        "うしろからの ばんごうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "うしろから かぞえる",
+          "body": "うしろから 1くま、2かめ。かめは うしろから 2ばんめだよ。"
+        }
+      ],
+      "explanation": "かめは うしろから 2ばんめだよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "7は まえからの ばんごうだよ。うしろからは 2ばんめだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "くまが 1ばんめ、かめが 2ばんめだよ。"
+        }
+      ],
+      "pattern": "n04-d",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "tokens": [
+              "chick",
+              "rabbit",
+              "cat",
+              "dog",
+              "frog",
+              "fish",
+              "turtle",
+              "bear"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n04:019",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "どうぶつが 8ぴき 1れつに ならんで います。「うしろから 5ひき」は どれですか？",
+      "answer": "うしろの 5ひき ぜんぶ",
+      "choices": [
+        "うしろから 5ばんめの 1ぴき",
+        "まえの 5ひき ぜんぶ",
+        "まえから 5ばんめの 1ぴき",
+        "うしろの 5ひき ぜんぶ"
+      ],
+      "hint": "「5ひき」は かずを あらわすから、1ぴきだけではないよ。",
+      "hints": [
+        "「5ひき」は かずを あらわすから、1ぴきだけではないよ。",
+        "まえからか うしろからかも よく みよう。",
+        "ただしい せつめいを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かずと じゅんばんを くべつする",
+          "body": "「うしろから 5ひき」は うしろの 5ひき ぜんぶだよ。"
+        }
+      ],
+      "explanation": "「うしろから 5ひき」は「うしろの 5ひき ぜんぶ」だよ。",
+      "mistakes": [
+        {
+          "answer": "うしろから 5ばんめの 1ぴき",
+          "explanation": "それは「うしろから 5ばんめ」だよ。"
+        },
+        {
+          "answer": "まえの 5ひき ぜんぶ",
+          "explanation": "まえではなく うしろから 5ひきだよ。"
+        },
+        {
+          "answer": "まえから 5ばんめの 1ぴき",
+          "explanation": "まえから 5ばんめと うしろから 5ひきは ちがうよ。"
+        }
+      ],
+      "pattern": "n04-e",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "tokens": [
+              "cat",
+              "dog",
+              "rabbit",
+              "chick",
+              "frog",
+              "fish",
+              "turtle",
+              "bear"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n04:020",
+      "skillId": "e1.order",
+      "type": "number",
+      "format": "position",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "こどもが 8にん 1れつに ならんで います（まる 1つが ひとり）。はるさんは まえから 3ばんめです。うしろから なんばんめですか？",
+      "answer": "6",
+      "hint": "いちばん ひだりから 3ばんめの まるを ゆびで おさえよう。",
+      "hints": [
+        "いちばん ひだりから 3ばんめの まるを ゆびで おさえよう。",
+        "いちばん みぎ（うしろ）を 1ばんめにして その まるまで かぞえよう。",
+        "うしろからの ばんごうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "うしろから かぞえる",
+          "body": "みぎから 1、2、3、4、5、6 で、3ばんめの まるに つくよ。うしろから 6ばんめだよ。"
+        }
+      ],
+      "explanation": "8にんの れつで まえから 3ばんめは、うしろから 6ばんめだよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "はるさんじしんも かぞえるから 6ばんめだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "3は まえからの ばんごうだよ。うしろからは 6ばんめだよ。"
+        }
+      ],
+      "pattern": "n04-g",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "tokens": [
+              "dot",
+              "dot",
+              "dot",
+              "dot",
+              "dot",
+              "dot",
+              "dot",
+              "dot"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
