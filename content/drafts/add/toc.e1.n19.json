@@ -1,0 +1,460 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n19",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "20までの くらべかた",
+  "objective": "10のまとまりと端で大小を比べる。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n19:011",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "12 と 17、おおきい かずは どちらですか？",
+      "answer": "17",
+      "choices": [
+        "12",
+        "おなじ",
+        "17"
+      ],
+      "hint": "どちらも 10の まとまりが 1つ あるよ。",
+      "hints": [
+        "どちらも 10の まとまりが 1つ あるよ。",
+        "ばらの かず 2と 7を くらべよう。",
+        "おおきい かずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ばらを くらべる",
+          "body": "12は 10と 2、17は 10と 7。7が おおきいから「17」だよ。"
+        }
+      ],
+      "explanation": "ばらが 7の 17の ほうが おおきいよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "ばらは 2より 7の ほうが おおきいよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "ばらの かずが 2と 7で ちがうよ。"
+        }
+      ],
+      "pattern": "n19-a",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "compareBundlesAndOnes",
+        "description": "左に「12」（10の束1つとばら2個）、右に「17」（10の束1つとばら7個）を並べて比較する図。",
+        "left": {
+          "tens": 1,
+          "ones": 2
+        },
+        "right": {
+          "tens": 1,
+          "ones": 7
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e1.n19:012",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "8 と 13、おおきい かずは どちらですか？",
+      "answer": "13",
+      "choices": [
+        "13",
+        "8",
+        "おなじ"
+      ],
+      "hint": "まず 10の まとまりが あるか みてみよう。",
+      "hints": [
+        "まず 10の まとまりが あるか みてみよう。",
+        "10より おおきい かずと ちいさい かずを くらべてね。",
+        "おおきい かずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "10の まとまりを みる",
+          "body": "13には 10の まとまりが 1つ あるから「13」が おおきいよ。"
+        }
+      ],
+      "explanation": "10の まとまりが ある 13の ほうが 8より おおきいよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "8は 10より ちいさい かずだよ。13の ほうが おおきいよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "8と 13では 13の ほうが おおきいよ。"
+        }
+      ],
+      "pattern": "n19-a",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "compareBundlesAndOnes",
+        "description": "左に「8」（10の束0・ばら8個）、右に「13」（10の束1つとばら3個）を並べて比較する図。",
+        "left": {
+          "tens": 0,
+          "ones": 8
+        },
+        "right": {
+          "tens": 1,
+          "ones": 3
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e1.n19:013",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "19 と 15、ちいさい かずは どちらですか？",
+      "answer": "15",
+      "choices": [
+        "19",
+        "15",
+        "おなじ"
+      ],
+      "hint": "こんどは「ちいさい」かずを えらぶよ。",
+      "hints": [
+        "こんどは「ちいさい」かずを えらぶよ。",
+        "どちらも 10の まとまりが 1つ。ばらの 9と 5を くらべよう。",
+        "ちいさい かずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ばらを くらべる",
+          "body": "ばらの 5は 9より ちいさいから「15」が ちいさいよ。"
+        }
+      ],
+      "explanation": "ばらが 5の 15の ほうが ちいさいよ。",
+      "mistakes": [
+        {
+          "answer": "19",
+          "explanation": "19は おおきい ほうだよ。ちいさい かずを えらぼう。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "ばらが 9と 5で ちがうよ。"
+        }
+      ],
+      "pattern": "n19-a"
+    },
+    {
+      "id": "draft:toc.e1.n19:014",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "twentyBundle",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "11は 9より おおきい かずです。どうしてですか？",
+      "answer": "10の まとまりが あるから",
+      "choices": [
+        "1が 9より おおきいから",
+        "10の まとまりが あるから",
+        "ばらが 9より おおいから",
+        "9が 0より ちいさいから"
+      ],
+      "hint": "かずを くらべる ときは、まず 10の まとまりの かずを みるよ。",
+      "hints": [
+        "かずを くらべる ときは、まず 10の まとまりの かずを みるよ。",
+        "11には 10の まとまりが 1つ、9には ないよ。",
+        "ただしい りゆうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "くらべかたを たしかめる",
+          "body": "11には「10の まとまりが あるから」9より おおきいよ。"
+        }
+      ],
+      "explanation": "11には 10の まとまりが 1つ あるから、9より おおきいよ。",
+      "mistakes": [
+        {
+          "answer": "1が 9より おおきいから",
+          "explanation": "1は 9より ちいさいよ。10の まとまりの かずで くらべるよ。"
+        },
+        {
+          "answer": "ばらが 9より おおいから",
+          "explanation": "11の ばらは 1こだよ。10の まとまりが あるから おおきいよ。"
+        },
+        {
+          "answer": "9が 0より ちいさいから",
+          "explanation": "9は 0より おおきいよ。"
+        }
+      ],
+      "pattern": "n19-b"
+    },
+    {
+      "id": "draft:toc.e1.n19:015",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "17、12、19、14 の なかで、いちばん ちいさい かずは どれですか？",
+      "answer": "12",
+      "choices": [
+        "17",
+        "19",
+        "14",
+        "12"
+      ],
+      "hint": "4つとも 10の まとまりが 1つ あるよ。",
+      "hints": [
+        "4つとも 10の まとまりが 1つ あるよ。",
+        "ばらの かずを くらべて みよう。",
+        "いちばん ちいさい かずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ばらを くらべる",
+          "body": "ばらが 2の「12」が いちばん ちいさいよ。"
+        }
+      ],
+      "explanation": "ばらが いちばん ちいさい「12」が こたえだよ。",
+      "mistakes": [
+        {
+          "answer": "17",
+          "explanation": "ばらの 7より 2の ほうが ちいさいよ。"
+        },
+        {
+          "answer": "19",
+          "explanation": "19は いちばん おおきい かずだよ。"
+        },
+        {
+          "answer": "14",
+          "explanation": "ばらの 4より 2の ほうが ちいさいよ。"
+        }
+      ],
+      "pattern": "n19-c"
+    },
+    {
+      "id": "draft:toc.e1.n19:016",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "11、18、7、15 の なかで、いちばん おおきい かずは どれですか？",
+      "answer": "18",
+      "choices": [
+        "11",
+        "7",
+        "18",
+        "15"
+      ],
+      "hint": "まず 10の まとまりが ある かずを みてみよう。",
+      "hints": [
+        "まず 10の まとまりが ある かずを みてみよう。",
+        "11、18、15 の なかで ばらが いちばん おおきい かずを さがそう。",
+        "いちばん おおきい かずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "おおきい かずを さがす",
+          "body": "10が 1つで ばらが 8の「18」が いちばん おおきいよ。"
+        }
+      ],
+      "explanation": "いちばん おおきい かずは「18」だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "ばらの 1より 8の ほうが おおきいよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "7は 10より ちいさい かずだよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "ばらの 5より 8の ほうが おおきいよ。"
+        }
+      ],
+      "pattern": "n19-c"
+    },
+    {
+      "id": "draft:toc.e1.n19:017",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "twentyOrder",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "18、11、16、13 を ちいさい じゅんに ならべた ものは どれですか？",
+      "answer": "11、13、16、18",
+      "choices": [
+        "11、13、16、18",
+        "18、16、13、11",
+        "11、16、13、18",
+        "13、11、16、18"
+      ],
+      "hint": "4つとも 10の まとまりが 1つだよ。",
+      "hints": [
+        "4つとも 10の まとまりが 1つだよ。",
+        "ばらの かずを ちいさい じゅんに ならべよう。",
+        "ひだりから だんだん おおきく なる ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ちいさい じゅんに ならべる",
+          "body": "ばらの 1、3、6、8 の じゅんで「11、13、16、18」だよ。"
+        }
+      ],
+      "explanation": "ちいさい じゅんは「11、13、16、18」だよ。",
+      "mistakes": [
+        {
+          "answer": "18、16、13、11",
+          "explanation": "それは おおきい じゅんだよ。ちいさい じゅんを えらぼう。"
+        },
+        {
+          "answer": "11、16、13、18",
+          "explanation": "13の ほうが 16より ちいさいよ。"
+        },
+        {
+          "answer": "13、11、16、18",
+          "explanation": "11の ほうが 13より ちいさいよ。"
+        }
+      ],
+      "pattern": "n19-d"
+    },
+    {
+      "id": "draft:toc.e1.n19:018",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "twentyOrder",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "9、17、12、20 を おおきい じゅんに ならべた ものは どれですか？",
+      "answer": "20、17、12、9",
+      "choices": [
+        "9、12、17、20",
+        "20、12、17、9",
+        "17、20、12、9",
+        "20、17、12、9"
+      ],
+      "hint": "まず 10の まとまりの かず（2つ、1つ、0つ）で くらべよう。",
+      "hints": [
+        "まず 10の まとまりの かず（2つ、1つ、0つ）で くらべよう。",
+        "10の まとまりが おおい かずが ひだりに くるよ。",
+        "おおきい じゅんに ならんだ ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "おおきい じゅんに ならべる",
+          "body": "20、17、12、9 の じゅんだよ。"
+        }
+      ],
+      "explanation": "おおきい じゅんは「20、17、12、9」だよ。",
+      "mistakes": [
+        {
+          "answer": "9、12、17、20",
+          "explanation": "それは ちいさい じゅんだよ。おおきい じゅんを えらぼう。"
+        },
+        {
+          "answer": "20、12、17、9",
+          "explanation": "17の ほうが 12より おおきいよ。"
+        },
+        {
+          "answer": "17、20、12、9",
+          "explanation": "20の ほうが 17より おおきいよ。"
+        }
+      ],
+      "pattern": "n19-d"
+    },
+    {
+      "id": "draft:toc.e1.n19:019",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "twentyInner",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "11より おおきくて、13より ちいさい かずは いくつですか？",
+      "answer": "12",
+      "hint": "かずの ならびで 11と 13の あいだを みてみよう。",
+      "hints": [
+        "かずの ならびで 11と 13の あいだを みてみよう。",
+        "11の つぎ、13の まえの かずだよ。",
+        "すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "あいだの かずを さがす",
+          "body": "11、12、13 だから、あいだの かずは 12だよ。"
+        }
+      ],
+      "explanation": "11と 13の あいだの かずは 12だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "11は「11より おおきい」に あてはまらないよ。12だよ。"
+        },
+        {
+          "answer": "13",
+          "explanation": "13は「13より ちいさい」に あてはまらないよ。12だよ。"
+        }
+      ],
+      "pattern": "n19-e",
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 10,
+        "end": 15,
+        "hidden": 12,
+        "step": 1
+      }
+    },
+    {
+      "id": "draft:toc.e1.n19:020",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "twentyNearest",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "12 と 18 の うち、20に ちかい かずは いくつですか？",
+      "answer": "18",
+      "hint": "それぞれの かずから 20まで いくつ はなれて いるか かぞえよう。",
+      "hints": [
+        "それぞれの かずから 20まで いくつ はなれて いるか かぞえよう。",
+        "18から 20までは 2つ、12から 20までは 8つ はなれて いるよ。",
+        "20に ちかい かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "20までの はなれかた",
+          "body": "18は 20まで 2つ、12は 8つ。ちかいのは 18だよ。"
+        }
+      ],
+      "explanation": "20に ちかい かずは 18だよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "12は 20から 8つ はなれて いるよ。18の ほうが ちかいよ。"
+        },
+        {
+          "answer": "20",
+          "explanation": "12と 18の うち どちらかを こたえるよ。18だよ。"
+        }
+      ],
+      "pattern": "n19-f"
+    }
+  ]
+}

@@ -1,0 +1,480 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n13",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "3けたの かんたんな ひき｜算《ざん》",
+  "objective": "何百−何百および百の位からくり下がらない3けた−1〜2けたの簡単なひき算をする。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n13:011",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n13-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "800 − 500 を、100の まとまりで ｜考《かんが》えます。100が ｜何《なん》こに なりますか？",
+      "answer": "3こ",
+      "choices": [
+        "2こ",
+        "5こ",
+        "3こ",
+        "8こ"
+      ],
+      "hint": "800は 100が 8こ、500は 100が 5こ だよ。",
+      "hints": [
+        "800は 100が 8こ、500は 100が 5こ だよ。",
+        "8こから 5こを ひくよ。",
+        "8 − 5 を ｜計算《けいさん》して えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "100の まとまりで ｜見《み》る",
+          "body": "800は 100が 8こ、500は 100が 5こ だよ。"
+        },
+        {
+          "title": "ひく",
+          "body": "8 − 5 ＝ 3こ だよ。"
+        }
+      ],
+      "explanation": "100が 8こから 5こを ひくので、3こ（300）だよ。",
+      "mistakes": [
+        {
+          "answer": "5こ",
+          "explanation": "5こは ひく ｜数《かず》だよ。8−5＝3こ だよ。"
+        },
+        {
+          "answer": "2こ",
+          "explanation": "8−5＝3 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "800から500をひいたのこり？のテープ図。",
+        "whole": {
+          "label": "はじめ",
+          "value": 800
+        },
+        "parts": [
+          {
+            "label": "ひく",
+            "value": 500
+          },
+          {
+            "label": "のこり",
+            "value": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n13:012",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "600 − 200 ＝ ？",
+      "answer": "400",
+      "choices": [
+        "40",
+        "400",
+        "300",
+        "800"
+      ],
+      "hint": "100の まとまりが 6こから 2こ ひくよ。",
+      "hints": [
+        "100の まとまりが 6こから 2こ ひくよ。",
+        "6 − 2 ＝ 4 だよ。",
+        "100が 4こぶんの ｜数《かず》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "100の まとまり",
+          "body": "6 − 2 ＝ 4こ だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "400 だよ。"
+        }
+      ],
+      "explanation": "600 − 200 ＝ 400 だよ。",
+      "mistakes": [
+        {
+          "answer": "40",
+          "explanation": "100が 4こは 400 だよ。"
+        },
+        {
+          "answer": "800",
+          "explanation": "たし｜算《ざん》ではなく ひき｜算《ざん》だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n13:013",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "389 − 6 ＝ ？",
+      "answer": "383",
+      "hint": "6は ｜一《いち》の くらいの 9から ひくよ。",
+      "hints": [
+        "6は ｜一《いち》の くらいの 9から ひくよ。",
+        "9 − 6 ＝ 3 だよ。",
+        "｜百《ひゃく》と ｜十《じゅう》の くらいは そのまま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "9 − 6 ＝ 3 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "383 だよ。"
+        }
+      ],
+      "explanation": "389 − 6 ＝ 383 だよ。",
+      "mistakes": [
+        {
+          "answer": "329",
+          "explanation": "6は ｜一《いち》の くらいから ひこう。"
+        },
+        {
+          "answer": "382",
+          "explanation": "9−6＝3 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n13:014",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n13-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜店《みせ》に りんごが 367こ ありました。42こ ｜売《う》れました。のこりを もとめる しきと ｜答《こた》えは どれですか？",
+      "answer": "367 − 42 ＝ 325",
+      "choices": [
+        "367 − 42 ＝ 325",
+        "367 ＋ 42 ＝ 409",
+        "367 − 40 ＝ 327",
+        "367 − 2 ＝ 365"
+      ],
+      "hint": "｜売《う》れて へったから ひき｜算《ざん》だよ。",
+      "hints": [
+        "｜売《う》れて へったから ひき｜算《ざん》だよ。",
+        "367 − 42 を くらいごとに ひこう。",
+        "7−2＝5、6−4＝2、｜百《ひゃく》は 3の まま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "367 − 42 だよ。"
+        },
+        {
+          "title": "｜計算《けいさん》する",
+          "body": "7−2＝5、6−4＝2 で 325 だよ。"
+        }
+      ],
+      "explanation": "367 − 42 ＝ 325 だよ。",
+      "mistakes": [
+        {
+          "answer": "367 ＋ 42 ＝ 409",
+          "explanation": "｜売《う》れて へったから ひき｜算《ざん》だよ。"
+        },
+        {
+          "answer": "367 − 40 ＝ 327",
+          "explanation": "42こ ｜売《う》れたよ。｜一《いち》の くらいの 2も ひこう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "はじめ367こを、うれた42ことのこり？こに分けたテープ図。",
+        "whole": {
+          "label": "はじめ",
+          "value": 367
+        },
+        "parts": [
+          {
+            "label": "うれた",
+            "value": 42
+          },
+          {
+            "label": "のこり",
+            "value": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n13:015",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n13-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "おり｜紙《かみ》が 900まい あります。600まい つかいました。のこりは ｜何《なん》まいですか？",
+      "answer": "300",
+      "hint": "100の まとまりが いくつ のこるかで ｜考《かんが》えよう。",
+      "hints": [
+        "100の まとまりが いくつ のこるかで ｜考《かんが》えよう。",
+        "900は 100が 9こ、600は 100が 6こ だよ。",
+        "9 − 6 ＝ 3 だから、100が 3こぶんを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "100の まとまり",
+          "body": "9 − 6 ＝ 3こ だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "300まい だよ。"
+        }
+      ],
+      "explanation": "900 − 600 ＝ 300まい だよ。",
+      "mistakes": [
+        {
+          "answer": "30",
+          "explanation": "100が 3こは 300 だよ。"
+        },
+        {
+          "answer": "200",
+          "explanation": "9−6＝3 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "はじめ900まいを、つかった600まいとのこり？まいに分けたテープ図。",
+        "whole": {
+          "label": "はじめ",
+          "value": 900
+        },
+        "parts": [
+          {
+            "label": "つかった",
+            "value": 600
+          },
+          {
+            "label": "のこり",
+            "value": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n13:016",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "586 − 64 ＝ ？",
+      "answer": "522",
+      "hint": "｜一《いち》の くらいは 6−4、｜十《じゅう》の くらいは 8−6 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 6−4、｜十《じゅう》の くらいは 8−6 だよ。",
+        "｜百《ひゃく》の くらいは 5の まま だよ。",
+        "3けたの ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》・｜十《じゅう》",
+          "body": "6−4＝2、8−6＝2 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "522 だよ。"
+        }
+      ],
+      "explanation": "586 − 64 ＝ 522 だよ。",
+      "mistakes": [
+        {
+          "answer": "532",
+          "explanation": "8−6＝2 だよ。"
+        },
+        {
+          "answer": "524",
+          "explanation": "6−4＝2 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n13:017",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "700 − 500 ＝ ？",
+      "answer": "200",
+      "hint": "100の まとまりが 7こから 5こ ひくよ。",
+      "hints": [
+        "100の まとまりが 7こから 5こ ひくよ。",
+        "7 − 5 ＝ 2 だよ。",
+        "100が 2こぶんだよ。"
+      ],
+      "steps": [
+        {
+          "title": "100の まとまり",
+          "body": "7 − 5 ＝ 2こ だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "200 だよ。"
+        }
+      ],
+      "explanation": "700 − 500 ＝ 200 だよ。",
+      "mistakes": [
+        {
+          "answer": "20",
+          "explanation": "100が 2こは 200 だよ。"
+        },
+        {
+          "answer": "300",
+          "explanation": "7−5＝2 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n13:018",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n13-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜公園《こうえん》に ｜人《ひと》が 453｜人《にん》 いました。その うち 38｜人《にん》が ｜帰《かえ》りました。のこりは ｜何《なん》｜人《にん》ですか？",
+      "answer": "415",
+      "hint": "453 − 38 を ｜一《いち》の くらいから ｜計算《けいさん》しよう。",
+      "hints": [
+        "453 − 38 を ｜一《いち》の くらいから ｜計算《けいさん》しよう。",
+        "3から 8を ひけないので ｜十《じゅう》から 1 かりて 13 − 8 ＝ 5 だよ。",
+        "｜十《じゅう》の くらいは 4 − 3 ＝ 1、｜百《ひゃく》の くらいは 4の まま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "13 − 8 ＝ 5 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》・｜百《ひゃく》",
+          "body": "4−3＝1、｜百《ひゃく》は 4のまま 415｜人《にん》 だよ。"
+        }
+      ],
+      "explanation": "453 − 38 ＝ 415｜人《にん》 だよ。",
+      "mistakes": [
+        {
+          "answer": "425",
+          "explanation": "｜十《じゅう》の くらいは 1 かりたので 4−3＝1 だよ。"
+        },
+        {
+          "answer": "416",
+          "explanation": "13−8＝5 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "hissanLayout",
+        "description": "453−38の筆算（一の位のみくり下がり、答え415）。",
+        "op": "-",
+        "top": 453,
+        "bottom": 38,
+        "showBorrowGuide": true
+      }
+    },
+    {
+      "id": "draft:toc.e2.n13:019",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "674 − 59 ＝ ？",
+      "answer": "615",
+      "hint": "｜一《いち》の くらいは 14 − 9 ＝ 5 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 14 − 9 ＝ 5 だよ。",
+        "｜十《じゅう》の くらいは 6 − 5 ＝ 1 だよ。",
+        "｜百《ひゃく》の くらいは 6の まま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "14 − 9 ＝ 5 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》・｜百《ひゃく》",
+          "body": "6−5＝1、｜百《ひゃく》は 6のまま 615 だよ。"
+        }
+      ],
+      "explanation": "674 − 59 ＝ 615 だよ。",
+      "mistakes": [
+        {
+          "answer": "625",
+          "explanation": "｜十《じゅう》の くらいは 1 かりたので 6−5＝1 だよ。"
+        },
+        {
+          "answer": "614",
+          "explanation": "14−9＝5 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n13:020",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "860 − 24 ＝ ？",
+      "answer": "836",
+      "hint": "｜一《いち》の くらいは 10 − 4 ＝ 6 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 10 − 4 ＝ 6 だよ。",
+        "｜十《じゅう》の くらいは 5 − 2 ＝ 3 だよ。",
+        "｜百《ひゃく》の くらいは 8の まま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "10 − 4 ＝ 6 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》・｜百《ひゃく》",
+          "body": "5−2＝3、｜百《ひゃく》は 8のまま 836 だよ。"
+        }
+      ],
+      "explanation": "860 − 24 ＝ 836 だよ。",
+      "mistakes": [
+        {
+          "answer": "846",
+          "explanation": "｜十《じゅう》の くらいは 5−2＝3 だよ。"
+        },
+        {
+          "answer": "844",
+          "explanation": "0−4 は 1 かりて 10−4＝6 だよ。"
+        }
+      ]
+    }
+  ]
+}

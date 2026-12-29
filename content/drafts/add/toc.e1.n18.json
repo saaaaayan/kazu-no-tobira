@@ -1,0 +1,600 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n18",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "おなじ かずずつ わけよう",
+  "objective": "同じ数ずつ分けて、1人分を表す。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n18:011",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "tenEqualShare",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "みかんが 4こ あります。ふたりで おなじ かずずつ わけると、ひとり なんこに なりますか？",
+      "answer": "2",
+      "hint": "4こを ふたりに 1こずつ くばって みよう。",
+      "hints": [
+        "4こを ふたりに 1こずつ くばって みよう。",
+        "おなじ かずを ふたつ あわせて 4こに なる かずだよ。",
+        "ひとりぶんの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "おなじ かずで わける",
+          "body": "2こと 2こで 4こ。ひとり 2こだよ。"
+        }
+      ],
+      "explanation": "4こを ふたりで わけると、ひとり 2こだよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "1こずつでは 2こに なるよ。4こは 2こずつだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "3こずつでは 6こに なるよ。2こずつだよ。"
+        }
+      ],
+      "pattern": "n18-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n18:012",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あめが 10こ あります。ふたりで おなじ かずずつ わける わけかたは どれですか？",
+      "answer": "5こと 5こ",
+      "choices": [
+        "4こと 6こ",
+        "3こと 7こ",
+        "5こと 5こ",
+        "4こと 4こ"
+      ],
+      "hint": "ふたりが おなじ かずに なる ものを さがそう。",
+      "hints": [
+        "ふたりが おなじ かずに なる ものを さがそう。",
+        "あわせて 10こに なるかも たしかめよう。",
+        "ただしい わけかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ふたりで わける",
+          "body": "5こと 5こで 10こ。ふたりとも おなじだよ。"
+        }
+      ],
+      "explanation": "10こを ふたりで おなじ かずずつ わけると「5こと 5こ」だよ。",
+      "mistakes": [
+        {
+          "answer": "4こと 6こ",
+          "explanation": "4こと 6こは おなじ かずでは ないよ。"
+        },
+        {
+          "answer": "3こと 7こ",
+          "explanation": "3こと 7こは おなじ かずでは ないよ。"
+        },
+        {
+          "answer": "4こと 4こ",
+          "explanation": "4こと 4こでは 8こに なるよ。"
+        }
+      ],
+      "pattern": "n18-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n18:013",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "tenEqualShare",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "いちごが 9こ あります。3にんで おなじ かずずつ わけると、ひとり なんこずつですか？",
+      "answer": "3こずつ",
+      "choices": [
+        "2こずつ",
+        "4こずつ",
+        "1こずつ",
+        "3こずつ"
+      ],
+      "hint": "3にんに 1こずつ くばると 1かいで 3こ つかうよ。",
+      "hints": [
+        "3にんに 1こずつ くばると 1かいで 3こ つかうよ。",
+        "9こを 3にんで わけると なんこずつに なるかな？",
+        "ひとりぶんを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "3にんで わける",
+          "body": "3こと 3こと 3こで 9こ。ひとり「3こずつ」だよ。"
+        }
+      ],
+      "explanation": "9こを 3にんで わけると「3こずつ」だよ。",
+      "mistakes": [
+        {
+          "answer": "2こずつ",
+          "explanation": "2こずつ 3にんでは 6こだよ。"
+        },
+        {
+          "answer": "4こずつ",
+          "explanation": "4こずつ 3にんでは 12こに なるよ。"
+        },
+        {
+          "answer": "1こずつ",
+          "explanation": "1こずつ 3にんでは 3こだよ。"
+        }
+      ],
+      "pattern": "n18-c",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n18:014",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "tenEqualShare",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "どーなつが 14こ あります。ふたりで おなじ かずずつ わけると、ひとり なんこに なりますか？",
+      "answer": "7",
+      "hint": "14を 10と 4に わけて かんがえて みよう。",
+      "hints": [
+        "14を 10と 4に わけて かんがえて みよう。",
+        "10を ふたりで 5こずつ、4を ふたりで 2こずつ わけるよ。",
+        "ひとりぶんの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "わけて あわせる",
+          "body": "5こと 2こで 7こ。7こと 7こで 14こだよ。"
+        }
+      ],
+      "explanation": "14こを ふたりで わけると、ひとり 7こだよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6こと 6こでは 12こだよ。14こは 7こずつだよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "8こと 8こでは 16こに なるよ。7こずつだよ。"
+        }
+      ],
+      "pattern": "n18-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "donut",
+              "donut",
+              "donut",
+              "donut",
+              "donut"
+            ]
+          },
+          {
+            "tokens": [
+              "donut",
+              "donut",
+              "donut",
+              "donut",
+              "donut"
+            ]
+          },
+          {
+            "tokens": [
+              "donut",
+              "donut",
+              "donut",
+              "donut"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n18:015",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "りんごが 15こ あります。3にんで おなじ かずずつ わける わけかたは どれですか？",
+      "answer": "5こと 5こと 5こ",
+      "choices": [
+        "5こと 5こと 5こ",
+        "4こと 5こと 6こ",
+        "4こと 4こと 4こ",
+        "6こと 6こと 3こ"
+      ],
+      "hint": "3にんとも おなじ かずに なる わけかたを さがそう。",
+      "hints": [
+        "3にんとも おなじ かずに なる わけかたを さがそう。",
+        "ぜんぶ あわせて 15こに なるかも たしかめよう。",
+        "ただしい わけかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "3にんで わける",
+          "body": "5こと 5こと 5こで 15こだよ。"
+        }
+      ],
+      "explanation": "15こを 3にんで おなじ かずずつ わけると「5こと 5こと 5こ」だよ。",
+      "mistakes": [
+        {
+          "answer": "4こと 5こと 6こ",
+          "explanation": "みんな おなじ かずでは ないよ。"
+        },
+        {
+          "answer": "4こと 4こと 4こ",
+          "explanation": "4こと 4こと 4こでは 12こだよ。"
+        },
+        {
+          "answer": "6こと 6こと 3こ",
+          "explanation": "みんな おなじ かずでは ないよ。"
+        }
+      ],
+      "pattern": "n18-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n18:016",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "tenEqualShare",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "クッキーが 8まい あります。4にんで おなじ かずずつ わけると、ひとり なんまいずつですか？",
+      "answer": "2まいずつ",
+      "choices": [
+        "1まいずつ",
+        "2まいずつ",
+        "3まいずつ",
+        "4まいずつ"
+      ],
+      "hint": "4にんに 1まいずつ くばると 4まい つかうよ。",
+      "hints": [
+        "4にんに 1まいずつ くばると 4まい つかうよ。",
+        "もう 1かい くばると ちょうど 8まいに なるよ。",
+        "ひとりぶんを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "4にんで わける",
+          "body": "2まいずつ 4にんで 8まい。ひとり「2まいずつ」だよ。"
+        }
+      ],
+      "explanation": "8まいを 4にんで わけると「2まいずつ」だよ。",
+      "mistakes": [
+        {
+          "answer": "1まいずつ",
+          "explanation": "1まいずつ 4にんでは 4まいだよ。"
+        },
+        {
+          "answer": "3まいずつ",
+          "explanation": "3まいずつ 4にんでは 12まいに なるよ。"
+        },
+        {
+          "answer": "4まいずつ",
+          "explanation": "4まいずつ 4にんでは 16まいに なるよ。"
+        }
+      ],
+      "pattern": "n18-c",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n18:017",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ほしが 10こ あります。2こずつ くばると、なんにんに くばれますか？",
+      "answer": "5",
+      "hint": "2こずつの まとまりを つくって みよう。",
+      "hints": [
+        "2こずつの まとまりを つくって みよう。",
+        "2、4、6、8、10 と かぞえて いくつ まとまりが できるかな？",
+        "にんずうを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2こずつ まとめる",
+          "body": "2こずつ 5つ できるから、5にんに くばれるよ。"
+        }
+      ],
+      "explanation": "10こを 2こずつ くばると 5にんに くばれるよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "2こずつ 4にんでは 8こだよ。10こは 5にんだよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "2は ひとりぶんの かずだよ。くばれるのは 5にんだよ。"
+        }
+      ],
+      "pattern": "n18-d",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n18:018",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "tenEqualShare",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "さくらんぼが 16こ あります。4にんで おなじ かずずつ わけると、ひとり なんこに なりますか？",
+      "answer": "4",
+      "hint": "4にんに 1こずつ くばるごとに 4こ へるよ。",
+      "hints": [
+        "4にんに 1こずつ くばるごとに 4こ へるよ。",
+        "4、8、12、16 と なんかい くばれるか かぞえよう。",
+        "ひとりぶんの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "4にんで わける",
+          "body": "4こずつ 4にんで 16こ。ひとり 4こだよ。"
+        }
+      ],
+      "explanation": "16こを 4にんで わけると、ひとり 4こだよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3こずつ 4にんでは 12こだよ。16こは 4こずつだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "5こずつ 4にんでは 20こに なるよ。4こずつだよ。"
+        }
+      ],
+      "pattern": "n18-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry"
+            ]
+          },
+          {
+            "tokens": [
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry",
+              "cherry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n18:019",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ぶどうが 18こ あります。3にんで おなじ かずずつ わける わけかたは どれですか？",
+      "answer": "6こずつ 3にん",
+      "choices": [
+        "5こずつ 3にん",
+        "7こずつ 3にん",
+        "6こずつ 3にん",
+        "9こずつ 2にん"
+      ],
+      "hint": "3にんに おなじ かずずつ わけて 18こに なる ものを さがそう。",
+      "hints": [
+        "3にんに おなじ かずずつ わけて 18こに なる ものを さがそう。",
+        "5こずつだと 15こ、もう 1こずつ ふやすと 18こだよ。",
+        "ただしい わけかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "3にんで わける",
+          "body": "6こと 6こと 6こで 18こ。「6こずつ 3にん」だよ。"
+        }
+      ],
+      "explanation": "18こを 3にんで わけると「6こずつ 3にん」だよ。",
+      "mistakes": [
+        {
+          "answer": "5こずつ 3にん",
+          "explanation": "5こずつ 3にんでは 15こだよ。"
+        },
+        {
+          "answer": "7こずつ 3にん",
+          "explanation": "7こずつ 3にんでは 20を こえるよ。"
+        },
+        {
+          "answer": "9こずつ 2にん",
+          "explanation": "にんずうは 2にんではなく 3にんだよ。"
+        }
+      ],
+      "pattern": "n18-b",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 1,
+        "ones": 8
+      }
+    },
+    {
+      "id": "draft:toc.e1.n18:020",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "シールが 20まい あります。5まいずつ くばると、なんにんに くばれますか？",
+      "answer": "4",
+      "hint": "5まいずつの まとまりを つくって かぞえよう。",
+      "hints": [
+        "5まいずつの まとまりを つくって かぞえよう。",
+        "5、10、15、20 と いくつ まとまりが できるかな？",
+        "にんずうを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "5まいずつ まとめる",
+          "body": "5、10、15、20。4にんに くばれるよ。"
+        }
+      ],
+      "explanation": "20まいを 5まいずつ くばると 4にんに くばれるよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "5まいずつ 3にんでは 15まいだよ。20まいは 4にんだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "5は ひとりぶんの まいすうだよ。くばれるのは 4にんだよ。"
+        }
+      ],
+      "pattern": "n18-d",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 2,
+        "ones": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,424 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n09",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "0の たしざんと しき",
+  "objective": "0を含むたし算の意味を考え、式を読む。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n09:011",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ひだりの おさらに あめが 8こ のって います。みぎの おさらは からっぽ（0こ）です。あわせて なんこですか？",
+      "answer": "8",
+      "hint": "みぎの おさらは 0こだよ。",
+      "hints": [
+        "みぎの おさらは 0こだよ。",
+        "8＋0 の こたえを かんがえよう。",
+        "あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "8＋0＝8 で、あわせて 8こだよ。"
+        }
+      ],
+      "explanation": "0を たしても ふえないから、8＋0＝8こだよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "ひだりの おさらに 8こ あるよ。8＋0＝8こだよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "みぎは 0こだよ。8＋0＝8こだよ。"
+        }
+      ],
+      "pattern": "n09-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "ひだり",
+            "tokens": [
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "label": "みぎ",
+            "tokens": [
+              "empty"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n09:012",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ひだりの おさらは からっぽ（0こ）、みぎの おさらに みかんが 5こ あります。あわせた しきは どれですか？",
+      "answer": "0＋5＝5",
+      "choices": [
+        "1＋5＝6",
+        "0＋5＝5",
+        "0＋4＝4",
+        "5＋5＝10"
+      ],
+      "hint": "ひだりは 0こ、みぎは 5こだよ。",
+      "hints": [
+        "ひだりは 0こ、みぎは 5こだよ。",
+        "0と 5を たした しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきに する",
+          "body": "0こと 5こで 5こだから「0＋5＝5」だよ。"
+        }
+      ],
+      "explanation": "0こと 5こを あわせる しきは「0＋5＝5」だよ。",
+      "mistakes": [
+        {
+          "answer": "1＋5＝6",
+          "explanation": "ひだりは からっぽだから 0こだよ。"
+        },
+        {
+          "answer": "0＋4＝4",
+          "explanation": "みぎの みかんは 5こ あるよ。"
+        },
+        {
+          "answer": "5＋5＝10",
+          "explanation": "ひだりは 0こだよ。"
+        }
+      ],
+      "pattern": "n09-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "ひだり",
+            "tokens": [
+              "empty"
+            ]
+          },
+          {
+            "label": "みぎ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n09:013",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "0＋8＝8 の しきに あう おはなしは どれですか？",
+      "answer": "はじめ 0こ、8こ もらい 8こ",
+      "choices": [
+        "はじめ 1こ、8こ もらい 9こ",
+        "はじめ 8こ、1こ もらい 9こ",
+        "はじめ 0こ、8こ もらい 8こ",
+        "はじめ 0こ、0こ もらい 0こ"
+      ],
+      "hint": "はじめが 0こ、あとから 8こ ふえる おはなしを さがそう。",
+      "hints": [
+        "はじめが 0こ、あとから 8こ ふえる おはなしを さがそう。",
+        "ぜんぶで 8こに なるかも たしかめてね。",
+        "しきに あう ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきと おはなしを あわせる",
+          "body": "0こに 8こ ふえて 8こに なる「はじめ 0こ、8こ もらい 8こ」だよ。"
+        }
+      ],
+      "explanation": "0＋8＝8 に あうのは「はじめ 0こ、8こ もらい 8こ」だよ。",
+      "mistakes": [
+        {
+          "answer": "はじめ 1こ、8こ もらい 9こ",
+          "explanation": "それは 1＋8＝9 の おはなしだよ。"
+        },
+        {
+          "answer": "はじめ 8こ、1こ もらい 9こ",
+          "explanation": "それは 8＋1＝9 の おはなしだよ。"
+        },
+        {
+          "answer": "はじめ 0こ、0こ もらい 0こ",
+          "explanation": "それは 0＋0＝0 の おはなしだよ。"
+        }
+      ],
+      "pattern": "n09-c"
+    },
+    {
+      "id": "draft:toc.e1.n09:014",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "4 ＋ 0 ＝ ？",
+      "answer": "4",
+      "hint": "0を たしても、かずは ふえないよ。",
+      "hints": [
+        "0を たしても、かずは ふえないよ。",
+        "0でない ほうの かずを よく みよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "4＋0＝4 だよ。"
+        }
+      ],
+      "explanation": "0を たしても かわらないから、4＋0＝4 だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0は ないことだから、4＋0＝4 だよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "0を たしても 1ふえないよ。4＋0＝4 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:015",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "0 ＋ 2 ＝ ？",
+      "answer": "2",
+      "hint": "0を たしても、かずは ふえないよ。",
+      "hints": [
+        "0を たしても、かずは ふえないよ。",
+        "0でない ほうの かずを よく みよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "0＋2＝2 だよ。"
+        }
+      ],
+      "explanation": "0を たしても かわらないから、0＋2＝2 だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0は ないことだから、0＋2＝2 だよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "0を たしても 1ふえないよ。0＋2＝2 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:016",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "7 ＋ 0 ＝ ？",
+      "answer": "7",
+      "hint": "0を たしても、かずは ふえないよ。",
+      "hints": [
+        "0を たしても、かずは ふえないよ。",
+        "0でない ほうの かずを よく みよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "7＋0＝7 だよ。"
+        }
+      ],
+      "explanation": "0を たしても かわらないから、7＋0＝7 だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0は ないことだから、7＋0＝7 だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "0を たしても 1ふえないよ。7＋0＝7 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:017",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "0 ＋ 8 ＝ ？",
+      "answer": "8",
+      "hint": "0を たしても、かずは ふえないよ。",
+      "hints": [
+        "0を たしても、かずは ふえないよ。",
+        "0でない ほうの かずを よく みよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "0＋8＝8 だよ。"
+        }
+      ],
+      "explanation": "0を たしても かわらないから、0＋8＝8 だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0は ないことだから、0＋8＝8 だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "0を たしても 1ふえないよ。0＋8＝8 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:018",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 ＋ 0 ＝ ？",
+      "answer": "10",
+      "hint": "0を たしても、かずは ふえないよ。",
+      "hints": [
+        "0を たしても、かずは ふえないよ。",
+        "0でない ほうの かずを よく みよう。",
+        "あわせた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "10＋0＝10 だよ。"
+        }
+      ],
+      "explanation": "0を たしても かわらないから、10＋0＝10 だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0は ないことだから、10＋0＝10 だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "0を たしても 1ふえないよ。10＋0＝10 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "6 ＋ □ ＝ 6。□に はいる かずは いくつですか？",
+      "answer": "0",
+      "hint": "6に いくつ たすと 6の ままに なるかな？",
+      "hints": [
+        "6に いくつ たすと 6の ままに なるかな？",
+        "かずが かわらない ときに たす かずだよ。",
+        "□ に はいる すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "□ を みつける",
+          "body": "6＋0＝6 だから、□ は 0だよ。"
+        }
+      ],
+      "explanation": "6に 0を たすと 6の まま。□ は 0だよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "6＋1＝7 に なってしまうよ。0だよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "6＋6は 10を こえるよ。0だよ。"
+        }
+      ],
+      "pattern": "n09-d"
+    },
+    {
+      "id": "draft:toc.e1.n09:020",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "0 ＋ □ ＝ 7。□に はいる かずは いくつですか？",
+      "answer": "7",
+      "hint": "0に いくつ たすと 7に なるかな？",
+      "hints": [
+        "0に いくつ たすと 7に なるかな？",
+        "0は ないことだから、こたえと おなじ かずだよ。",
+        "□ に はいる すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "□ を みつける",
+          "body": "0＋7＝7 だから、□ は 7だよ。"
+        }
+      ],
+      "explanation": "0＋7＝7 だから、□ は 7だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0＋0＝0 に なってしまうよ。7だよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "0＋6＝6 に なってしまうよ。7だよ。"
+        }
+      ],
+      "pattern": "n09-d"
+    }
+  ]
+}

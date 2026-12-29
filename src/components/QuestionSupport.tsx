@@ -1,7 +1,11 @@
+import { ruby } from './Ruby';
+import { rubyBase, rubyReading } from '../domain/ruby';
+import { FillableFigure } from './FillableFigure';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { type BankDiagram, type BankQuestion, mistakenReason } from '../domain/questionBank';
 import type { SolutionStep } from '../domain/writtenSolution';
+import { SvgXml } from 'react-native-svg';
 import { MathDisplay, MathText } from './MathText';
 import { fitCountingBoardSizes, countingTileAppearance } from '../domain/countingBoardSizes';
 import { countingTapNumber, countingTapNumberInRow, toggleCountingTap } from '../domain/countingTapOrder';
@@ -24,10 +28,16 @@ function CountingBoard({ diagram, phase }: {
   // half wraps its own toys internally rather than stacking the two groups.
   const availableWidth=Math.min(viewportWidth,boardWidth??320);
   const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : availableWidth;
+  const boxedPlaces=diagram.rows.length>2 && diagram.rows.some(row=>row.tokens.includes('empty'));
+  const stackedRows=!sideBySide && !verticalPosition && !positionRow && diagram.rows.length>1 && diagram.rows.every(row=>!row.label);
+  // Large groups wrap in tens (fives on a phone) so none is left alone on a line.
+  const perRow=!diagram.guide && !sideBySide && !positionRow && !verticalPosition && maxColumns>10
+    ? (availableWidth>=600?10:5) : undefined;
   const sizes=fitCountingBoardSizes(groupWidth,Boolean(diagram.guide)||verticalPosition,
-    sideBySide?2:maxColumns);
-  const interactive=!positionRow && !verticalPosition &&
-    (phase==='question' || (diagram.guide && phase==='hint'));
+    sideBySide?2:perRow??maxColumns);
+  const looseGap=diagram.spacing==='wide'?20:8;
+  // Counting by touch stays available while a hint is open.
+  const interactive=!positionRow && !verticalPosition && phase!=='solution';
   const numbered=diagram.guide && phase==='solution';
   const [taps,setTaps] = useState<{ forDiagram:BankDiagram; ids:Set<string> }>();
   const selected = taps?.forDiagram===diagram ? taps.ids : new Set<string>();
@@ -69,23 +79,27 @@ function CountingBoard({ diagram, phase }: {
     </View>}
     <View testID={sideBySide?'counting-left-right-layout':verticalPosition?'counting-up-down-layout':undefined}
       style={sideBySide ? styles.sideBySideCountingGroups :
-        verticalPosition ? styles.verticalPositionCountingGroups : styles.stackedCountingGroups}>
+        verticalPosition ? styles.verticalPositionCountingGroups : [styles.stackedCountingGroups,
+          stackedRows && diagram.guide && {alignSelf:'center',width:maxColumns*sizes.tile+(maxColumns-1)*sizes.gap}]}>
     {diagram.rows.map(({label,tokens},row) => <View key={row}
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
-        verticalPosition ? styles.verticalPositionCountingGroup : styles.stackedCountingGroup}>
-      {label && <Text style={{ color:'#293f61', fontSize:18, fontWeight:'700' }}>{label}</Text>}
+        verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox]}>
+      {label && <Text style={{ color:'#293f61', fontSize:18, fontWeight:'700' }}>{ruby(label)}</Text>}
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
-        width:'100%', minWidth:0,
-        justifyContent:verticalPosition?'center':comparison?.after==='left-packed'?'flex-start':diagram.guide?'center':'flex-start',
-        gap:comparison?.after==='wide-gaps'?Math.max(10,sizes.gap+7):comparison?.after==='small'?2:diagram.guide ? sizes.gap : diagram.spacing==='wide'?20:8 }}>
+        width:'100%', minWidth:0, alignSelf:'center',
+        maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : '100%',
+        justifyContent:verticalPosition?'center':comparison?.after==='left-packed'||stackedRows?'flex-start':diagram.guide?'center':'flex-start',
+        gap:comparison?.after==='wide-gaps'?Math.max(10,sizes.gap+7):comparison?.after==='small'?2:diagram.guide ? sizes.gap : looseGap }}>
         {tokens.map((token,column) => {
           const id = row+':'+column;
           // 'empty' means an empty plate, not a mathematical circle or a
           // countable object. Show an actual plate with its empty surface.
+          if(token==='empty' && boxedPlaces)return <View key={id} accessible accessibilityLabel="なにも ない"
+            style={{height:sizes.tile}}/>;
           if(token==='empty')return <View key={id}
             testID="counting-empty-plate"
-            accessible accessibilityLabel="なにも のっていない おさら。りんごは ないよ"
+            accessible accessibilityLabel="なにも のっていない おさら"
             style={styles.emptyPlateScene}>
             <View pointerEvents="none" style={styles.emptyPlateOuter}>
               <View style={styles.emptyPlateInner}/>
@@ -141,9 +155,9 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       <Text style={styles.gradeOneVisualTitle}>かずの ならび</Text>
       <View style={styles.gradeOneNumberLine}>
         {values.map(value=><View key={value} style={styles.gradeOneNumberCell}
-          accessible accessibilityLabel={value===diagram.hidden?'はてなの ばしょ':value+'の ところ'}>
+          accessible accessibilityLabel={value===diagram.hidden&&phase!=='solution'?'はてなの ばしょ':value+'の ところ'}>
           <Text style={[styles.gradeOneNumberText,value===diagram.hidden&&styles.gradeOneUnknown]}>
-            {value===diagram.hidden?'？':value}
+            {value===diagram.hidden&&phase!=='solution'?'？':value}
           </Text>
         </View>)}
       </View>
@@ -161,6 +175,7 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       </View>
     </View>;
   }
+  if (diagram.kind === 'devFigure') return <DevFigure diagram={diagram}/>;
   if (diagram.kind === 'gradeOneCapacity') {
     return <View testID="grade-one-capacity" style={styles.gradeOneVisual}>
       <Text style={styles.gradeOneVisualTitle}>おなじ おおきさの コップ</Text>
@@ -179,25 +194,14 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       </View>
     </View>;
   }
-  if (diagram.kind === 'gradeOnePictureGraph') {
-    return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}>
-      <Text style={styles.gradeOneVisualTitle}>えの かずを くらべよう</Text>
-      {diagram.rows.map(row=><View key={row.label} style={styles.gradeOneGraphRow}
-        accessible accessibilityLabel={row.label+'の え'}>
-        <Text style={styles.gradeOneGraphLabel}>{row.label}</Text>
-        <View style={styles.gradeOneGraphPictures}>
-          {Array.from({length:row.count},(_,i)=>
-            <Text key={i} style={styles.gradeOneGraphIcon}>{tokenArt[row.token][0]}</Text>)}
-        </View>
-      </View>)}
-    </View>;
-  }
+  if (diagram.kind === 'gradeOnePictureGraph') return <PictureGraph diagram={diagram}/>;
   if (diagram.kind === 'preschoolSplit') {
     const toy=tokenArt[diagram.token][0];
     const remaining=diagram.total-diagram.placedLeft;
     const solved=phase==='solution';
+    const shown=diagram.token==='square' ? '🟦' : toy;
     const toys=(count:number)=>Array.from({length:count},(_,i)=>(
-      <Text key={i} style={styles.splitToy}>{toy}</Text>
+      <Text key={i} style={styles.splitToy}>{shown}</Text>
     ));
     return <View testID="preschool-missing-part-scene"
       style={styles.splitScene}>
@@ -300,11 +304,12 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
   if (diagram.kind === 'takeAway') {
     return solved ? (
       <View style={styles.group}>
-        <Text style={styles.groupLabel}>あおは のこり、きいろは とりだした ぶん</Text>
+        <Text style={styles.groupLabel}>{diagram.used ? 'あおは のこり、きいろは ひいた ぶん' : 'ひくのは 0こ。ぜんぶ のこるよ'}</Text>
         <TenFrame first={diagram.total - diagram.used} second={diagram.used}/>
       </View>
     ) : <TenFrame first={diagram.total} second={0}/>;
   }
+  if (diagram.kind !== 'transferToTen') return null; // matchstick is drawn in the answer area
   const moved = solved ? 10 - diagram.inside : 0;
   const outside = diagram.outside - moved;
   return (
@@ -324,14 +329,50 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
   );
 }
 
+// Figures drawn at build time for DEV review of drafts (C37).
+function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) {
+  const width=Math.min(400,useWindowDimensions().width-64);
+  if (diagram.slots) return <FillableFigure diagram={diagram} width={Math.min(width,360)}/>;
+  return <View accessible accessibilityLabel={diagram.label} style={{alignSelf:'center'}}>
+    <SvgXml xml={diagram.svg} width={width} height={width*diagram.height/diagram.width}/>
+  </View>;
+}
+
+function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>}) {
+  const most=Math.max(1,...diagram.rows.map(row=>row.count));
+  const labelWidth=Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*19+4;
+  const viewport=useWindowDimensions().width;
+  const [measured,setMeasured]=useState<number>();
+  // Icon size from the row with the most pictures, fitted to the card itself:
+  // 28 is the card padding, 12 the gap after the label, 3 the gap between icons.
+  const card=measured??Math.min(viewport,600)-110;
+  const size=Math.max(8,Math.min(30,Math.floor((card-28-12-labelWidth-(most-1)*3)/most/1.35)));
+  return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}
+    onLayout={event=>{
+      const width=Math.round(event.nativeEvent.layout.width);
+      if(width>0 && width!==measured) setMeasured(width);
+    }}>
+    <Text style={styles.gradeOneVisualTitle}>えの かずを くらべよう</Text>
+    {diagram.rows.map(row=><View key={row.label} style={styles.gradeOneGraphRow}
+      accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
+      <Text style={[styles.gradeOneGraphLabel,{width:labelWidth}]}>{ruby(row.label)}</Text>
+      <View style={styles.gradeOneGraphPictures}>
+        {Array.from({length:row.count},(_,i)=>
+          <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3)}}>{tokenArt[row.token][0]}</Text>)}
+      </View>
+    </View>)}
+  </View>;
+}
+
 function TenFrame({ first, second, third = 0 }: { first: number; second: number; third?: number }) {
   const count = first + second + third;
+  const dot = useWindowDimensions().width >= 700 ? 28 : 21;
   const label = third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
     : second > 0
     ? 'あおの まる ' + first + 'こ、きいろの まる ' + second + 'こ。1つの わくは 10こ。'
     : 'あおの まる ' + first + 'こ。1つの わくは 10こ。';
   return (
-    <View accessible accessibilityLabel={label} style={styles.frames}>
+    <View accessible accessibilityLabel={label} style={[styles.frames,{alignSelf:'center'}]}>
       {Array.from({ length: count > 10 ? 2 : 1 }, (_, frame) => (
         <View key={frame} style={styles.frame}>
           {[0, 1].map(row => (
@@ -340,6 +381,7 @@ function TenFrame({ first, second, third = 0 }: { first: number; second: number;
                 const index = frame * 10 + row * 5 + col;
                 return <View key={col} style={[
                   styles.cell,
+                  {width:dot,height:dot,borderRadius:dot/2},
                   index < first ? (third ? styles.red : styles.blue)
                     : index < first + second ? (third ? styles.blue : styles.gold)
                       : index < count ? styles.gold : undefined,
@@ -353,12 +395,12 @@ function TenFrame({ first, second, third = 0 }: { first: number; second: number;
   );
 }
 
-export function WrittenSolution({ steps }: { steps: readonly SolutionStep[] }) {
+export function WrittenSolution({ steps, kana }: { steps: readonly SolutionStep[]; kana?: boolean }) {
   return <View style={styles.details}>
-    {steps.some(step => step.equations?.length) && <Text accessibilityRole="header" style={styles.modelTitle}>記述式の模範解答</Text>}
+    {steps.some(step => step.equations?.length) && <Text accessibilityRole="header" style={styles.modelTitle}>{kana ? 'こたえの かきかた' : '記述式の模範解答'}</Text>}
     {steps.map((step, index) => (
     <View key={step.title} style={styles.step}>
-      <Text accessibilityRole="header" style={styles.title}>{index + 1}．{step.title}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{index + 1}．{ruby(step.title)}</Text>
       <MathText value={step.body} style={styles.body} />
       {!!step.equations?.length && <View style={styles.equations}>
         {step.equations.map((latex, i) => <MathDisplay key={i} latex={latex} />)}
@@ -367,14 +409,14 @@ export function WrittenSolution({ steps }: { steps: readonly SolutionStep[] }) {
   ))}</View>;
 }
 
-export function WorkedSolution({ question, wrongAnswer }: { question: BankQuestion; wrongAnswer?: string }) {
+export function WorkedSolution({ question, wrongAnswer, kana }: { question: BankQuestion; wrongAnswer?: string; kana?: boolean }) {
   const reason = wrongAnswer === undefined ? undefined : mistakenReason(question, wrongAnswer);
   return (
     <View style={styles.details}>
       {reason && <MathText value={reason} style={styles.reason} />}
       {question.diagram && !(question.diagram.kind==='countingBoard' && question.diagram.guide) &&
         <QuestionDiagram diagram={question.diagram} phase="solution" />}
-      <WrittenSolution steps={question.steps} />
+      <WrittenSolution kana={kana} steps={question.steps} />
     </View>
   );
 }
@@ -397,8 +439,8 @@ const styles = StyleSheet.create({
     borderTopWidth:0,borderBottomLeftRadius:13,borderBottomRightRadius:13,
     backgroundColor:'#fffefa',justifyContent:'flex-end',overflow:'hidden'},
   gradeOneGraphRow:{flexDirection:'row',alignItems:'center',gap:12},
-  gradeOneGraphLabel:{width:70,fontSize:18,fontWeight:'900',color:'#233f68'},
-  gradeOneGraphPictures:{flexDirection:'row',flexWrap:'wrap',gap:7,flex:1},
+  gradeOneGraphLabel:{width:60,fontSize:18,fontWeight:'900',color:'#233f68'},
+  gradeOneGraphPictures:{flexDirection:'row',flexWrap:'nowrap',gap:3,flex:1},
   gradeOneGraphIcon:{fontSize:30,lineHeight:39},
   splitScene:{width:'100%',padding:12,borderRadius:14,backgroundColor:'#edf4ff',gap:8},
   splitWhole:{gap:6,alignItems:'center',padding:10,borderRadius:11,backgroundColor:'#fff9e9'},
@@ -418,6 +460,7 @@ const styles = StyleSheet.create({
   magnitudeShape:{borderWidth:1,borderColor:'#243d65'},
   stackedCountingGroups:{gap:8},
   stackedCountingGroup:{gap:5},
+  placeBox:{borderWidth:2,borderColor:'#8297b0',borderRadius:10,backgroundColor:'#fff9e9',padding:8},
   sideBySideCountingGroups:{flexDirection:'row',alignItems:'stretch',gap:8},
   sideBySideCountingGroup:{flex:1,minWidth:0,gap:5,padding:5,borderRadius:9,
     backgroundColor:'#fff9e9',borderWidth:1,borderColor:'#c8d4e2'},
@@ -434,11 +477,11 @@ const styles = StyleSheet.create({
     justifyContent:'center',alignItems:'center',gap:8},
   plateCountToy:{fontSize:40,lineHeight:55,textAlign:'center'},
   emptyPlateScene:{width:'100%',minHeight:152,alignItems:'center',justifyContent:'center',gap:8,paddingVertical:10},
-  emptyPlateOuter:{width:158,height:95,borderWidth:5,borderRadius:65,borderColor:'#8297b0',
+  emptyPlateOuter:{width:'100%',maxWidth:158,height:95,borderWidth:5,borderRadius:65,borderColor:'#8297b0',
     backgroundColor:'#e3edf7',justifyContent:'center',alignItems:'center'},
-  emptyPlateInner:{width:114,height:60,borderWidth:3,borderRadius:50,
+  emptyPlateInner:{width:'72%',height:60,borderWidth:3,borderRadius:50,
     borderColor:'#b2c5d9',backgroundColor:'#fff8e8'},
-  emptyPlateCaption:{fontSize:17,lineHeight:23,color:'#293f61',fontWeight:'900',textAlign:'center'},
+  emptyPlateCaption:{fontSize:17,lineHeight:23,color:'#293f61',fontWeight:'900',textAlign:'center',...({wordBreak:'keep-all',overflowWrap:'anywhere'} as object)},
   transfer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   group: { minWidth: 108, padding: 6, gap: 5, backgroundColor: '#eef3ff', borderRadius: 8 },
   bundles: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, maxWidth: 160 },

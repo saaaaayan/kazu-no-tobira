@@ -2,6 +2,13 @@
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
 const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
 export const accountURL = 'https://game.kazu-no-tobira.com/account/';
+export const maintenanceAccess = {statusURL:backend+'/functions/v1/learner-account?status=maintenance',apikey:publicKey,authURL:backend+'/auth/v1'};
+let unavailable:(()=>void)|undefined;
+export function onLearnerUnavailable(listener:()=>void){unavailable=listener;}
+export class LearnerRequestError extends Error{
+  status:number;
+  constructor(status:number,message:string){super(message);this.status=status;}
+}
 export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean};
 export type LearnerAccount = {account:{user_id:string;membership:'test'|'free'}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string};
@@ -102,13 +109,15 @@ async function transport(path:string,body?:unknown,authToken?:string,method?:str
   if(authToken)headers.Authorization='Bearer '+authToken;
   if(body!==undefined)headers['Content-Type']='application/json';
   try{
-    return await fetch(backend+path,{method:method??(body===undefined?'GET':'POST'),headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+    const response=await fetch(backend+path,{method:method??(body===undefined?'GET':'POST'),headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(response.status===503)unavailable?.();
+    return response;
   }catch{throw new Error('通信できませんでした。接続を確認して、もう一度お試しください。');}
 }
 function checkResponse(response:Response){
-  if(response.status===429)throw new Error('少し時間をおいて、もう一度お試しください。');
-  if(response.status>=500)throw new Error('サーバーで一時的なエラーが発生しました。時間をおいて、もう一度お試しください。');
-  if(!response.ok)throw new Error('手続きができませんでした。入力内容を確認して、もう一度お試しください。');
+  if(response.status===429)throw new LearnerRequestError(429,'少し時間をおいて、もう一度お試しください。');
+  if(response.status>=500)throw new LearnerRequestError(response.status,'サーバーで一時的なエラーが発生しました。時間をおいて、もう一度お試しください。');
+  if(!response.ok)throw new LearnerRequestError(response.status,'手続きができませんでした。入力内容を確認して、もう一度お試しください。');
   return response;
 }
 async function refreshLogin(force=false){
@@ -396,3 +405,71 @@ export async function saveLearnerProgress(playerId:string,stageId:string,correct
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'save-progress',player_id:playerId,stage_id:stageId,correct,perfect,...(playerGrant?{player_grant:playerGrant}:{})},true)).json();
 }
+
+// Results the server has not confirmed stay on the device until it has. Only
+// internal ids and the score are kept. The server keeps the best score, so
+// sending the same result again never records it twice.
+const pendingKey='kazu.learner.pending.v1';
+export type PendingResult={user:string;player:string;stage:string;correct:number;perfect:boolean};
+// Kept in localStorage even where the login is not (no navigator.locks): a
+// result belongs to an account id and is only sent by that account.
+function pendingStorage():Storage|undefined{
+  try{return typeof window!=='undefined'?window.localStorage:undefined;}catch{return undefined;}
+}
+function readPending():PendingResult[]{
+  try{
+    const list=JSON.parse(pendingStorage()?.getItem(pendingKey)??'[]');
+    return Array.isArray(list)?list.filter(v=>v&&typeof v.user==='string'&&typeof v.player==='string'&&typeof v.stage==='string'&&Number.isInteger(v.correct)&&typeof v.perfect==='boolean'):[];
+  }catch{return [];}
+}
+function writePending(list:PendingResult[]){
+  try{if(list.length)pendingStorage()?.setItem(pendingKey,JSON.stringify(list.slice(-200)));else pendingStorage()?.removeItem(pendingKey);}catch{}
+}
+const sameResult=(a:PendingResult,b:PendingResult)=>a.user===b.user&&a.player===b.player&&a.stage===b.stage;
+export function pendingLearnerResults(user:string,player:string){return readPending().filter(v=>v.user===user&&v.player===player);}
+function keepResult(result:PendingResult){
+  const list=readPending(),old=list.find(v=>sameResult(v,result));
+  if(old){old.correct=Math.max(old.correct,result.correct);old.perfect=old.perfect||result.perfect;}
+  else list.push({...result});
+  writePending(list);
+}
+function dropResult(sent:PendingResult){
+  // A better score queued while this one was in flight stays for the next send.
+  writePending(readPending().filter(v=>!sameResult(v,sent)||v.correct>sent.correct||(v.perfect&&!sent.perfect)));
+}
+// Refusals that sending again cannot change: a result this version does not
+// accept (400), for example after resuming on the previous version, or a player
+// that no longer exists (404). Everything else, a 403 asking to log in again
+// included, is kept and sent later.
+function refusedForGood(error:unknown){return error instanceof LearnerRequestError&&[400,404].includes(error.status);}
+export async function saveLearnerResult(result:PendingResult,playerGrant?:string){
+  keepResult(result);
+  try{
+    const saved=await saveLearnerProgress(result.player,result.stage,result.correct,result.perfect,playerGrant);
+    dropResult(result);
+    return saved;
+  }catch(error){
+    if(refusedForGood(error))dropResult(result);
+    throw error;
+  }
+}
+let sendingPending:Promise<unknown>|undefined;
+export async function sendPendingLearnerResults(user:string,player:string,playerGrant?:string):Promise<{sent:number;refused:number}>{
+  // One sender at a time: a second caller waits, then only sends what is left.
+  while(sendingPending)await sendingPending.catch(()=>{});
+  const run=sendPendingNow(user,player,playerGrant);
+  sendingPending=run;
+  try{return await run;}finally{sendingPending=undefined;}
+}
+async function sendPendingNow(user:string,player:string,playerGrant?:string){
+  let sent=0,refused=0;
+  for(const result of pendingLearnerResults(user,player)){
+    try{await saveLearnerProgress(player,result.stage,result.correct,result.perfect,playerGrant);dropResult(result);sent++;}
+    catch(error){
+      if(!refusedForGood(error))break;
+      dropResult(result);refused++;
+    }
+  }
+  return {sent,refused};
+}
+export function learnerResultWasRefused(error:unknown){return refusedForGood(error);}

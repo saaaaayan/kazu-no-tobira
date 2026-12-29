@@ -1,0 +1,594 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.t20",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "とけいの おやくそくと えグラフ ニュース",
+  "objective": "時刻と絵の図を読み、生活の問いに答える。",
+  "draftStatus": "draft",
+  "taskId": "T20261227-K40-14",
+  "questions": [
+    {
+      "id": "draft:toc.e1.t20:001",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "とけいの「なんじ」と おなじ かずの くだものは？",
+      "answer": "みかん",
+      "choices": [
+        "りんご",
+        "みかん",
+        "ばなな"
+      ],
+      "hint": "とけいは なんじ？",
+      "hints": [
+        "とけいは なんじ？",
+        "その かずの くだものを さがそう。",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "とけいは なんじ？ その かずの くだものを さがそう。"
+        },
+        {
+          "title": "こたえ",
+          "body": "7じ。みかんが 7こ。"
+        }
+      ],
+      "explanation": "7じ。みかんが 7こ。",
+      "mistakes": [],
+      "clock": {
+        "start": 420,
+        "end": 420,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 5
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 7
+          },
+          {
+            "label": "ばなな",
+            "token": "banana",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.t20:002",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "twoCollections",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ながい はりが さす かずと おなじ かずの くだものは？",
+      "answer": "いちご",
+      "choices": [
+        "りんご",
+        "みかん",
+        "いちご"
+      ],
+      "hint": "ながい はりは どの かず？",
+      "hints": [
+        "ながい はりは どの かず？",
+        "その かずの くだものを さがそう。",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "ながい はりは どの かず？ その かずの くだものを さがそう。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ながい はりは 6。いちごが 6こ。"
+        }
+      ],
+      "explanation": "ながい はりは 6。いちごが 6こ。",
+      "mistakes": [],
+      "clock": {
+        "start": 210,
+        "end": 210,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 4
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 8
+          },
+          {
+            "label": "いちご",
+            "token": "strawberry",
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.t20:003",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "とけいの「なんじ」より すくない くだものは？",
+      "answer": "みかん",
+      "choices": [
+        "りんご",
+        "みかん",
+        "ばなな"
+      ],
+      "hint": "とけいは なんじ？",
+      "hints": [
+        "とけいは なんじ？",
+        "5より すくない ものは？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "とけいは なんじ？ 5より すくない ものは？"
+        },
+        {
+          "title": "こたえ",
+          "body": "5じ。みかんは 4こで、5より すくない。"
+        }
+      ],
+      "explanation": "5じ。みかんは 4こで、5より すくない。",
+      "mistakes": [],
+      "clock": {
+        "start": 300,
+        "end": 300,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 7
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 4
+          },
+          {
+            "label": "ばなな",
+            "token": "banana",
+            "count": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.t20:004",
+      "skillId": "e1.time",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "いちばん おおい かずと いちばん すくない かずの ちがいに、「なんじ」を たすと？",
+      "answer": "13",
+      "hint": "ちがいは いくつ？",
+      "hints": [
+        "ちがいは いくつ？",
+        "とけいは なんじ？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "ちがいは いくつ？ とけいは なんじ？"
+        },
+        {
+          "title": "こたえ",
+          "body": "ちがいは 9−4＝5。8じだから 5＋8＝13。"
+        }
+      ],
+      "explanation": "ちがいは 9−4＝5。8じだから 5＋8＝13。",
+      "mistakes": [],
+      "clock": {
+        "start": 480,
+        "end": 480,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 9
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 4
+          },
+          {
+            "label": "ぶどう",
+            "token": "grape",
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.t20:005",
+      "skillId": "e1.time",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "とけいの「なんじ」より おおい くだものは なんしゅるい？",
+      "answer": "2",
+      "hint": "とけいは なんじ？",
+      "hints": [
+        "とけいは なんじ？",
+        "おなじ かずは はいる？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "とけいは なんじ？ おなじ かずは はいる？"
+        },
+        {
+          "title": "こたえ",
+          "body": "6より おおいのは りんごと ばななの 2しゅるい。"
+        }
+      ],
+      "explanation": "6より おおいのは りんごと ばななの 2しゅるい。",
+      "mistakes": [],
+      "clock": {
+        "start": 360,
+        "end": 360,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 8
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 5
+          },
+          {
+            "label": "ばなな",
+            "token": "banana",
+            "count": 9
+          },
+          {
+            "label": "いちご",
+            "token": "strawberry",
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.t20:006",
+      "skillId": "e1.time",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "どれも「なんじ」の かずに するには、ぜんぶで あと なんこ？",
+      "answer": "12",
+      "hint": "1つずつ、9まで いくつ？",
+      "hints": [
+        "1つずつ、9まで いくつ？",
+        "3つを たそう。",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "1つずつ、9まで いくつ？ 3つを たそう。"
+        },
+        {
+          "title": "こたえ",
+          "body": "4と 2と 6で 12こ。"
+        }
+      ],
+      "explanation": "4と 2と 6で 12こ。",
+      "mistakes": [],
+      "clock": {
+        "start": 540,
+        "end": 540,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 5
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 7
+          },
+          {
+            "label": "ばなな",
+            "token": "banana",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.t20:007",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "いちばん おおい ものと 2ばんめの ちがいは、なんじ？ いまの とけいと おなじ？",
+      "answer": "おなじ",
+      "choices": [
+        "おなじ",
+        "ちがう"
+      ],
+      "hint": "おおい じゅんに ならべよう。",
+      "hints": [
+        "おおい じゅんに ならべよう。",
+        "とけいは なんじ？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "おおい じゅんに ならべよう。 とけいは なんじ？"
+        },
+        {
+          "title": "こたえ",
+          "body": "9−6＝3。とけいは 3じで、おなじ。"
+        }
+      ],
+      "explanation": "9−6＝3。とけいは 3じで、おなじ。",
+      "mistakes": [],
+      "clock": {
+        "start": 180,
+        "end": 180,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 9
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 6
+          },
+          {
+            "label": "ぶどう",
+            "token": "grape",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.t20:008",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あわせて「なんじ」の かずに なる 2つは？",
+      "answer": "りんごと みかん",
+      "choices": [
+        "りんごと みかん",
+        "りんごと いちご",
+        "みかんと いちご",
+        "いちごと ぶどう"
+      ],
+      "hint": "とけいは なんじ？",
+      "hints": [
+        "とけいは なんじ？",
+        "2つずつ たして みよう。",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "とけいは なんじ？ 2つずつ たして みよう。"
+        },
+        {
+          "title": "こたえ",
+          "body": "7＋3＝10。"
+        }
+      ],
+      "explanation": "7＋3＝10。",
+      "mistakes": [],
+      "clock": {
+        "start": 600,
+        "end": 600,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 7
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 3
+          },
+          {
+            "label": "いちご",
+            "token": "strawberry",
+            "count": 6
+          },
+          {
+            "label": "ぶどう",
+            "token": "grape",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.t20:009",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "twoCollections",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あわせて「なんじ」の かずに なる 2つは？",
+      "answer": "みかんと いちご",
+      "choices": [
+        "りんごと ばなな",
+        "みかんと いちご",
+        "りんごと みかん",
+        "ばななと いちご"
+      ],
+      "hint": "とけいは なんじ？",
+      "hints": [
+        "とけいは なんじ？",
+        "2つずつ ぜんぶ ためそう。",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "とけいは なんじ？ 2つずつ ぜんぶ ためそう。"
+        },
+        {
+          "title": "こたえ",
+          "body": "5＋6＝11。"
+        }
+      ],
+      "explanation": "5＋6＝11。",
+      "mistakes": [],
+      "clock": {
+        "start": 660,
+        "end": 660,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 8
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 5
+          },
+          {
+            "label": "ばなな",
+            "token": "banana",
+            "count": 4
+          },
+          {
+            "label": "いちご",
+            "token": "strawberry",
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.t20:010",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "twoCollections",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "どれも「なんじ」の かずに そろえる。とる かずと たす かずでは、どちらが なんこ おおい？",
+      "answer": "とる ほうが 6こ",
+      "choices": [
+        "とる ほうが 6こ",
+        "たす ほうが 6こ",
+        "とる ほうが 8こ",
+        "おなじ"
+      ],
+      "hint": "4より おおい ものは いくつ とる？",
+      "hints": [
+        "4より おおい ものは いくつ とる？",
+        "4より すくない ものは いくつ たす？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "4より おおい ものは いくつ とる？ 4より すくない ものは いくつ たす？"
+        },
+        {
+          "title": "こたえ",
+          "body": "とるのは 5と 3で 8こ、たすのは 2こ。とる ほうが 6こ おおい。"
+        }
+      ],
+      "explanation": "とるのは 5と 3で 8こ、たすのは 2こ。とる ほうが 6こ おおい。",
+      "mistakes": [],
+      "clock": {
+        "start": 240,
+        "end": 240,
+        "read": true
+      },
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 9
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 2
+          },
+          {
+            "label": "ばなな",
+            "token": "banana",
+            "count": 7
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,769 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n47",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "1/3や 1/4",
+  "objective": "1/2・1/3・1/4・1/8を個数も含めて表し、2倍・3倍などの見方とつなぐ（分子が2以上の分数、分数計算、分母・分子の用語は扱わない）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n47:011",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n47-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "テープを ｜同《おな》じ ｜長《なが》さに 4つに ｜分《わ》けた 1つぶんは、もとの ｜長《なが》さの いくつですか？",
+      "answer": "1/4",
+      "choices": [
+        "1/2",
+        "1/3",
+        "1/4",
+        "1/8"
+      ],
+      "hint": "｜同《おな》じ ｜長《なが》さに 4つに ｜分《わ》けた 1つぶんだよ。",
+      "hints": [
+        "｜同《おな》じ ｜長《なが》さに 4つに ｜分《わ》けた 1つぶんだよ。",
+        "4ぶんの 1 と ｜読《よ》むよ。",
+        "｜正《ただ》しい ｜書《か》きかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》けた ｜数《かず》を ｜見《み》る",
+          "body": "4つに ｜分《わ》けた 1つぶんは 1/4 だよ。"
+        }
+      ],
+      "explanation": "｜同《おな》じ ｜長《なが》さに 4つに ｜分《わ》けた 1つぶんは 1/4 だよ。",
+      "mistakes": [
+        {
+          "answer": "1/3",
+          "explanation": "1/3 は 3つに ｜分《わ》けた 1つぶんだよ。"
+        },
+        {
+          "answer": "1/8",
+          "explanation": "1/8 は 8つに ｜分《わ》けた 1つぶんだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "1本のテープを同じ長さに4等分し、左の1つを着色した図。",
+        "mode": "singlePartition",
+        "shape": "tape",
+        "items": [
+          {
+            "parts": 4,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n47:012",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n47-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "もとの ｜大《おお》きさの 1/3 に ｜色《いろ》を ぬった ｜図《ず》は どれですか？",
+      "answer": "エ",
+      "choices": [
+        "ア",
+        "イ",
+        "ウ",
+        "エ"
+      ],
+      "hint": "1/3 は「｜同《おな》じ ｜大《おお》きさに 3つ」に ｜分《わ》けた 1つぶんだよ。",
+      "hints": [
+        "1/3 は「｜同《おな》じ ｜大《おお》きさに 3つ」に ｜分《わ》けた 1つぶんだよ。",
+        "4つに ｜分《わ》けて いたり、｜大《おお》きさが そろって いない ものは ちがうよ。",
+        "3つに ｜同《おな》じ ｜大《おお》きさで ｜分《わ》けた ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たしかめる",
+          "body": "エ が ｜同《おな》じ ｜大《おお》きさに 3つに ｜分《わ》けた 1つぶん（1/3）だよ。"
+        }
+      ],
+      "explanation": "｜同《おな》じ ｜大《おお》きさに 3つに ｜分《わ》けた 1つぶんの エ が 1/3 だよ。",
+      "mistakes": [
+        {
+          "answer": "ア",
+          "explanation": "ア は 2つに ｜分《わ》けた 1/2 だよ。"
+        },
+        {
+          "answer": "イ",
+          "explanation": "イ は 3つの ｜大《おお》きさが そろって いないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "4本のテープ（ア：均等2分割、イ：不均等3分割1:2:1、ウ：均等4分割、エ：均等3分割）の左1つを着色した図。",
+        "mode": "comparePartitions",
+        "shape": "tape",
+        "items": [
+          {
+            "id": "ア",
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "id": "イ",
+            "parts": 3,
+            "partRatios": [
+              1,
+              2,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "id": "ウ",
+            "parts": 4,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "id": "エ",
+            "parts": 3,
+            "partRatios": [
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n47:013",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n47-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "いちごが 15こ あります。｜同《おな》じ ｜数《かず》ずつ 3つに ｜分《わ》けると、1/3 は ｜何《なん》こですか？",
+      "answer": "5",
+      "hint": "15こを ｜同《おな》じ ｜数《かず》ずつ 3つに ｜分《わ》けよう。",
+      "hints": [
+        "15こを ｜同《おな》じ ｜数《かず》ずつ 3つに ｜分《わ》けよう。",
+        "□ × 3 ＝ 15 の □ を ｜考《かんが》えても わかるよ。",
+        "1つぶんの ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "3つに ｜分《わ》ける",
+          "body": "5 ＋ 5 ＋ 5 ＝ 15 なので、1/3 は 5こ だよ。"
+        }
+      ],
+      "explanation": "15この 1/3 は 5こ だよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3つに ｜分《わ》けた 1つぶんは 5こ だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "4×3＝12 だよ。5×3＝15 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1つぶん",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "2つぶん",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "3つぶん",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n47:014",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n47-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜同《おな》じ ｜長《なが》さの テープです。1/2 と 1/4 では、どちらが ｜長《なが》いですか？",
+      "answer": "1/2",
+      "choices": [
+        "1/2",
+        "1/4",
+        "｜同《おな》じ ｜長《なが》さ"
+      ],
+      "hint": "2つに ｜分《わ》けた 1つぶんと、4つに ｜分《わ》けた 1つぶんを ｜図《ず》で くらべよう。",
+      "hints": [
+        "2つに ｜分《わ》けた 1つぶんと、4つに ｜分《わ》けた 1つぶんを ｜図《ず》で くらべよう。",
+        "｜分《わ》ける ｜数《かず》が ｜少《すく》ない ほうが、1つぶんは ｜長《なが》く なるよ。",
+        "｜長《なが》い ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "くらべる",
+          "body": "2つに ｜分《わ》けた 1/2 の ほうが、4つに ｜分《わ》けた 1/4 より ｜長《なが》いよ。"
+        }
+      ],
+      "explanation": "｜同《おな》じ ｜長《なが》さから ｜分《わ》けるので、1/2 の ほうが 1/4 より ｜長《なが》いよ。",
+      "mistakes": [
+        {
+          "answer": "1/4",
+          "explanation": "4つに ｜分《わ》けると 1つぶんは みじかく なるよ。1/2 の ほうが ｜長《なが》いよ。"
+        },
+        {
+          "answer": "｜同《おな》じ ｜長《なが》さ",
+          "explanation": "｜図《ず》を くらべると 1/2 の ほうが ｜長《なが》いよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "同じ長さのテープで1/2（上）と1/4（下）を左端をそろえて比較する図。",
+        "mode": "tapeCompare",
+        "shape": "tape",
+        "items": [
+          {
+            "label": "1/2",
+            "color": "red",
+            "totalLength": 12,
+            "unit": "cm",
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "label": "1/4",
+            "color": "blue",
+            "totalLength": 12,
+            "unit": "cm",
+            "parts": 4,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n47:015",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n47-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "4cmの テープの 3ばいが 12cm です。4cmは、12cmの いくつぶんですか？",
+      "answer": "1/3",
+      "choices": [
+        "1/2",
+        "1/3",
+        "1/4",
+        "1/8"
+      ],
+      "hint": "4cm が 3つ｜分《ぶん》で 12cm に なるよ。",
+      "hints": [
+        "4cm が 3つ｜分《ぶん》で 12cm に なるよ。",
+        "つまり 12cm を 3つに ｜分《わ》けた 1つぶんが 4cm だよ。",
+        "｜正《ただ》しい ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "3ばいと 1/3",
+          "body": "3ばいで もとに なるので、4cm は 12cm の 1/3 だよ。"
+        }
+      ],
+      "explanation": "4cm の 3ばいが 12cm なので、4cm は 12cm の 1/3 だよ。",
+      "mistakes": [
+        {
+          "answer": "1/4",
+          "explanation": "4cm だから 1/4 ではなく、3つ｜分《ぶん》で 12cm だから 1/3 だよ。"
+        },
+        {
+          "answer": "1/2",
+          "explanation": "3つ｜分《ぶん》だから 1/3 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "12cmのテープを4cmずつ3等分し、左1つ（4cm）を着色した図。",
+        "mode": "tapeCompare",
+        "shape": "tape",
+        "items": [
+          {
+            "label": "12cm",
+            "color": "blue",
+            "totalLength": 12,
+            "unit": "cm",
+            "parts": 3,
+            "partRatios": [
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "lengthLabel": "12cm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n47:016",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n47-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "クッキーが 24こ あります。もとの ｜数《かず》の 1/8 は ｜何《なん》こですか？",
+      "answer": "3",
+      "hint": "24こを ｜同《おな》じ ｜数《かず》ずつ 8つに ｜分《わ》けよう。",
+      "hints": [
+        "24こを ｜同《おな》じ ｜数《かず》ずつ 8つに ｜分《わ》けよう。",
+        "□ × 8 ＝ 24 に なる □ を さがそう。",
+        "1つぶんの ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "8つに ｜分《わ》ける",
+          "body": "3 × 8 ＝ 24 なので、1/8 は 3こ だよ。"
+        }
+      ],
+      "explanation": "24この 1/8 は 3こ だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4×8＝32 だよ。3×8＝24 だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "8は ｜分《わ》ける まとまりの ｜数《かず》だよ。1つぶんは 3こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1つぶん",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "2つぶん",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "3つぶん",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "4つぶん",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "5つぶん",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "6つぶん",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "7つぶん",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "8つぶん",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n47:017",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n47-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "20cmの テープの 1/4 は 5cm です。もとの 20cmは、5cmの ｜何《なん》ばいですか？",
+      "answer": "4",
+      "hint": "1/4 は 4つに ｜分《わ》けた 1つぶんだよ。",
+      "hints": [
+        "1/4 は 4つに ｜分《わ》けた 1つぶんだよ。",
+        "5cm が いくつ｜分《ぶん》 あつまると 20cm に なるかな。",
+        "5 × □ ＝ 20 の □ を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "1/4 と 4ばい",
+          "body": "5cm が 4つ｜分《ぶん》で 20cm なので、4ばい だよ。"
+        }
+      ],
+      "explanation": "1/4 が 4つ｜分《ぶん》で もとに なるので、4ばい だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5cm が 4つ｜分《ぶん》で 20cm だよ。4ばいだよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "ひき｜算《ざん》ではなく ｜何《なん》ばいかだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "20cmのテープを5cmずつ4等分し、左1つ（5cm）を着色した図。",
+        "mode": "singlePartition",
+        "shape": "tape",
+        "items": [
+          {
+            "parts": 4,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "lengthLabel": "20cm",
+            "shadedLabel": "5cm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n47:018",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n47-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜同《おな》じ ｜長《なが》さの テープです。1/3、1/4、1/8 の なかで、いちばん みじかい のは どれですか？",
+      "answer": "1/8",
+      "choices": [
+        "1/3",
+        "1/4",
+        "1/8",
+        "どれも ｜同《おな》じ"
+      ],
+      "hint": "｜同《おな》じ ｜長《なが》さを たくさんに ｜分《わ》ける ほど、1つぶんは みじかく なるよ。",
+      "hints": [
+        "｜同《おな》じ ｜長《なが》さを たくさんに ｜分《わ》ける ほど、1つぶんは みじかく なるよ。",
+        "3つ、4つ、8つの うち、いちばん ｜多《おお》く ｜分《わ》けて いるのは どれかな。",
+        "いちばん みじかい ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "くらべる",
+          "body": "8つに ｜分《わ》けた 1/8 が いちばん みじかいよ。"
+        }
+      ],
+      "explanation": "いちばん ｜多《おお》く（8つに）｜分《わ》けた 1/8 が いちばん みじかいよ。",
+      "mistakes": [
+        {
+          "answer": "1/3",
+          "explanation": "1/3 は 3つの なかで いちばん ｜長《なが》いよ。"
+        },
+        {
+          "answer": "1/4",
+          "explanation": "8つに ｜分《わ》けた 1/8 の ほうが もっと みじかいよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "同じ長さのテープで1/3・1/4・1/8を左端をそろえて比較する図。",
+        "mode": "tapeCompare",
+        "shape": "tape",
+        "items": [
+          {
+            "label": "1/3",
+            "color": "red",
+            "totalLength": 24,
+            "unit": "cm",
+            "parts": 3,
+            "partRatios": [
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "label": "1/4",
+            "color": "blue",
+            "totalLength": 24,
+            "unit": "cm",
+            "parts": 4,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "label": "1/8",
+            "color": "green",
+            "totalLength": 24,
+            "unit": "cm",
+            "parts": 8,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n47:019",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "reverseTransfer",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n47-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "ある テープの 1/3 の ｜長《なが》さが 8cm です。もとの テープの ｜長《なが》さは ｜何《なん》cmですか？",
+      "answer": "24",
+      "hint": "1/3 が 3つ｜分《ぶん》で もとの ｜長《なが》さに なるよ。",
+      "hints": [
+        "1/3 が 3つ｜分《ぶん》で もとの ｜長《なが》さに なるよ。",
+        "8cm の 3ばい だよ。",
+        "8 × 3 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "3ばいに する",
+          "body": "8 × 3 ＝ 24cm だよ。"
+        }
+      ],
+      "explanation": "1/3 が 8cm なので、もとの ｜長《なが》さは 8 × 3 ＝ 24cm だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "8＋3 ではなく 8×3＝24cm だよ。"
+        },
+        {
+          "answer": "16",
+          "explanation": "16cm は 2ばい だよ。3ばいで 24cm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "3等分されたテープの左1つに「8cm（1/3）」と示し、全体を問う図。",
+        "mode": "singlePartition",
+        "shape": "tape",
+        "items": [
+          {
+            "parts": 3,
+            "partRatios": [
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "shadedLabel": "8cm",
+            "lengthLabel": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n47:020",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "reverseTransfer",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n47-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "あめの 1/8 が 4こ です。あめは もと ぜんぶで ｜何《なん》こ ありましたか？",
+      "answer": "32",
+      "hint": "1/8 が 8つ｜分《ぶん》で もとの ｜数《かず》に なるよ。",
+      "hints": [
+        "1/8 が 8つ｜分《ぶん》で もとの ｜数《かず》に なるよ。",
+        "4こ が 8つ｜分《ぶん》 だよ。",
+        "4 × 8 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "8ばいに する",
+          "body": "4 × 8 ＝ 32こ だよ。"
+        }
+      ],
+      "explanation": "1/8 が 4こ なので、もとは 4 × 8 ＝ 32こ だよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "4＋8 ではなく 4×8＝32こ だよ。"
+        },
+        {
+          "answer": "24",
+          "explanation": "4×6＝24 だよ。4×8＝32こ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "8等分されたテープの左1つに「4こ（1/8）」と示し、全体を問う図。",
+        "mode": "singlePartition",
+        "shape": "tape",
+        "items": [
+          {
+            "parts": 8,
+            "partRatios": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "shadedLabel": "4こ",
+            "lengthLabel": "？"
+          }
+        ]
+      }
+    }
+  ]
+}

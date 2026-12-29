@@ -1,0 +1,412 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n27",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "m と 長さの 見当",
+  "objective": "1m＝100cm を知り、長さの見当をつけ、合うたんい（mm、cm、m）をえらぶ。たんいをえらぶわけも考える。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n27:011",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n27-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "2m は ｜何《なん》cm と ｜同《おな》じ ｜長《なが》さですか？",
+      "answer": "200cm",
+      "choices": [
+        "20cm",
+        "200cm",
+        "2000cm",
+        "102cm"
+      ],
+      "hint": "1m ＝ 100cm だよ。",
+      "hints": [
+        "1m ＝ 100cm だよ。",
+        "2m は 100cm が 2つ｜分《ぶん》 だよ。",
+        "100が 2つで いくつ か えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "1m＝100cm を つかう",
+          "body": "2m ＝ 200cm だよ。"
+        }
+      ],
+      "explanation": "1m＝100cm なので、2m＝200cm だよ。",
+      "mistakes": [
+        {
+          "answer": "20cm",
+          "explanation": "1m＝100cm だから 2m＝200cm だよ。"
+        },
+        {
+          "answer": "2000cm",
+          "explanation": "0が 1つ ｜多《おお》いよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n27:012",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n27-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜学校《がっこう》の ろうかの ｜長《なが》さを あらわすのに、ちょうど よい たんいは どれですか？",
+      "answer": "m",
+      "choices": [
+        "mm",
+        "cm",
+        "m",
+        "｜円《えん》"
+      ],
+      "hint": "ろうかは とても ｜長《なが》いよ。",
+      "hints": [
+        "ろうかは とても ｜長《なが》いよ。",
+        "mm や cm だと ｜数《かず》が とても ｜大《おお》きく なって しまうよ。",
+        "｜長《なが》い ものを はかる たんいを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たんいを えらぶ",
+          "body": "とても ｜長《なが》い ろうかは m で あらわすよ。"
+        }
+      ],
+      "explanation": "ろうかの ような ｜長《なが》い ものは m で あらわすのが ちょうど よいね。",
+      "mistakes": [
+        {
+          "answer": "mm",
+          "explanation": "mmは とても みじかい ｜長《なが》さの たんいだよ。"
+        },
+        {
+          "answer": "cm",
+          "explanation": "ろうかは cmだと ｜何千《なんぜん》cmに なって しまうよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n27:013",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n27-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "5m の ロープは ｜何《なん》cm ですか？",
+      "answer": "500",
+      "hint": "1m ＝ 100cm だよ。",
+      "hints": [
+        "1m ＝ 100cm だよ。",
+        "5m は 100cm が 5つ｜分《ぶん》 だよ。",
+        "｜数字《すうじ》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "cm に ｜直《なお》す",
+          "body": "5m ＝ 500cm だよ。"
+        }
+      ],
+      "explanation": "1m＝100cm なので、5m＝500cm だよ。",
+      "mistakes": [
+        {
+          "answer": "50",
+          "explanation": "1m＝100cm だから 5m＝500cm だよ。"
+        },
+        {
+          "answer": "5000",
+          "explanation": "0が 1つ ｜多《おお》いよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n27:014",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n27-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜教科書《きょうかしょ》の あつさを あらわすのに、ちょうど よい たんいは どれですか？",
+      "answer": "mm",
+      "choices": [
+        "mm",
+        "cm",
+        "m",
+        "｜分《ふん》"
+      ],
+      "hint": "｜教科書《きょうかしょ》の あつさは 1cm より うすい ことが ｜多《おお》いよ。",
+      "hints": [
+        "｜教科書《きょうかしょ》の あつさは 1cm より うすい ことが ｜多《おお》いよ。",
+        "1cm より みじかい ｜長《なが》さを はかる たんいを ｜考《かんが》えよう。",
+        "いちばん こまかい ｜長《なが》さの たんいを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たんいを えらぶ",
+          "body": "うすい あつさは mm で あらわすよ。"
+        }
+      ],
+      "explanation": "1cmより みじかい あつさは mm で あらわすのが ちょうど よいね。",
+      "mistakes": [
+        {
+          "answer": "m",
+          "explanation": "mは とても ｜長《なが》い ものに つかうよ。"
+        },
+        {
+          "answer": "｜分《ふん》",
+          "explanation": "｜分《ふん》は じかんの たんいだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n27:015",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n27-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "あたらしい えんぴつ 1｜本《ぽん》の ｜長《なが》さの ｜見当《けんとう》として、ちょうど よい ものは どれですか？",
+      "answer": "18cm",
+      "choices": [
+        "18mm",
+        "18m",
+        "18cm",
+        "2cm"
+      ],
+      "hint": "えんぴつは ものさし 1｜本《ぽん》くらいに おさまる ｜長《なが》さだよ。",
+      "hints": [
+        "えんぴつは ものさし 1｜本《ぽん》くらいに おさまる ｜長《なが》さだよ。",
+        "18mm は 2cm より みじかく、18m は ｜教室《きょうしつ》より ｜長《なが》いよ。",
+        "ちょうど よい ｜長《なが》さを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜見当《けんとう》を つける",
+          "body": "あたらしい えんぴつは およそ 18cm だよ。"
+        }
+      ],
+      "explanation": "あたらしい えんぴつ 1｜本《ぽん》は およそ 18cm だよ。",
+      "mistakes": [
+        {
+          "answer": "18mm",
+          "explanation": "18mmは 1cm 8mm で つめ くらいの みじかさだよ。"
+        },
+        {
+          "answer": "18m",
+          "explanation": "18mは バスより ｜長《なが》いよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n27:016",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n27-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜教室《きょうしつ》の ドアの ｜高《たか》さの ｜見当《けんとう》として、ちょうど よい ものは どれですか？",
+      "answer": "2m",
+      "choices": [
+        "2mm",
+        "2cm",
+        "20cm",
+        "2m"
+      ],
+      "hint": "おとなの ｜人《ひと》が ｜歩《ある》いて とおれる ｜高《たか》さだよ。",
+      "hints": [
+        "おとなの ｜人《ひと》が ｜歩《ある》いて とおれる ｜高《たか》さだよ。",
+        "20cm は ものさしくらい、2m は 200cm だよ。",
+        "ちょうど よい ｜高《たか》さを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜見当《けんとう》を つける",
+          "body": "｜教室《きょうしつ》の ドアの ｜高《たか》さは およそ 2m（200cm）だよ。"
+        }
+      ],
+      "explanation": "おとなも とおれる ドアの ｜高《たか》さは およそ 2m だよ。",
+      "mistakes": [
+        {
+          "answer": "20cm",
+          "explanation": "20cmは ノートくらいの ｜長《なが》さだよ。"
+        },
+        {
+          "answer": "2cm",
+          "explanation": "2cmは けしごむくらいだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n27:017",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n27-f",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "つくえを ならべた ｜長《なが》さが 1m 45cm でした。ぜんぶで ｜何《なん》cm ですか？",
+      "answer": "145",
+      "hint": "1m ＝ 100cm だよ。",
+      "hints": [
+        "1m ＝ 100cm だよ。",
+        "100cm と 45cm を あわせよう。",
+        "｜数字《すうじ》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "m を cm に",
+          "body": "1m ＝ 100cm だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "100 ＋ 45 ＝ 145cm だよ。"
+        }
+      ],
+      "explanation": "1m 45cm ＝ 100cm ＋ 45cm ＝ 145cm だよ。",
+      "mistakes": [
+        {
+          "answer": "55",
+          "explanation": "1mは 100cm だよ。100＋45＝145cm だよ。"
+        },
+        {
+          "answer": "1450",
+          "explanation": "1m＝100cm なので 145cm だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n27:018",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n27-d",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "けしごむの ｜長《なが》さ（4cm）を m ではなく cm で あらわす わけとして、｜正《ただ》しいのは どれですか？",
+      "answer": "1m より ずっと みじかいから",
+      "choices": [
+        "1m より ずっと みじかいから",
+        "m は つかっては いけないから",
+        "cm の ほうが ｜長《なが》い たんいだから",
+        "4m と ｜同《おな》じ ｜長《なが》さだから"
+      ],
+      "hint": "1m は 100cm で、りょう｜手《て》を ひろげたくらいの ｜長《なが》さだよ。",
+      "hints": [
+        "1m は 100cm で、りょう｜手《て》を ひろげたくらいの ｜長《なが》さだよ。",
+        "けしごむの 4cm は 1m に ぜんぜん とどかないよ。",
+        "m に むかない わけを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "わけを ｜考《かんが》える",
+          "body": "4cmは 1m より ずっと みじかいので cm で あらわすよ。"
+        }
+      ],
+      "explanation": "けしごむは 1m より ずっと みじかいので、cm で あらわすよ。",
+      "mistakes": [
+        {
+          "answer": "cm の ほうが ｜長《なが》い たんいだから",
+          "explanation": "m（100cm）の ほうが ｜長《なが》い たんいだよ。"
+        },
+        {
+          "answer": "4m と ｜同《おな》じ ｜長《なが》さだから",
+          "explanation": "4mは 400cm で ぜんぜん ちがうよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n27:019",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n27-e",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "つぎの 4つの ｜長《なが》さを くらべた とき、いちばん ｜長《なが》い ものは どれですか？",
+      "answer": "3m",
+      "choices": [
+        "250cm",
+        "2m 80cm",
+        "3m",
+        "195cm"
+      ],
+      "hint": "ぜんぶ cm に ｜直《なお》して くらべよう。",
+      "hints": [
+        "ぜんぶ cm に ｜直《なお》して くらべよう。",
+        "2m 80cm ＝ 280cm、3m ＝ 300cm だよ。",
+        "いちばん ｜大《おお》きい ｜数《かず》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "cm に そろえる",
+          "body": "250cm、280cm、300cm、195cm だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "300cm（3m）が いちばん ｜長《なが》いよ。"
+        }
+      ],
+      "explanation": "3m＝300cm が いちばん ｜長《なが》いよ。",
+      "mistakes": [
+        {
+          "answer": "2m 80cm",
+          "explanation": "2m 80cm＝280cm。3m＝300cm の ほうが ｜長《なが》いよ。"
+        },
+        {
+          "answer": "250cm",
+          "explanation": "250cm＜300cm（3m）だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n27:020",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n27-f",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "100cm の テープを 8｜本《ぽん》 まっすぐ つなぎました。ぜんぶで ｜何《なん》m ですか？",
+      "answer": "8",
+      "hint": "100cm ＝ 1m だよ。",
+      "hints": [
+        "100cm ＝ 1m だよ。",
+        "1m の テープが 8｜本《ぽん》 あるのと ｜同《おな》じだよ。",
+        "｜何《なん》m か ｜数字《すうじ》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "m に ｜直《なお》す",
+          "body": "100cm＝1m なので、8｜本《ぽん》で 8m だよ。"
+        }
+      ],
+      "explanation": "100cm＝1m が 8｜本《ぽん》なので、8m だよ。",
+      "mistakes": [
+        {
+          "answer": "800",
+          "explanation": "｜何《なん》m かを きいて いるよ。800cm＝8m だよ。"
+        },
+        {
+          "answer": "80",
+          "explanation": "100cm＝1m だから 8m だよ。"
+        }
+      ]
+    }
+  ]
+}

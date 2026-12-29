@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n22",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "たす かずを わける",
+  "objective": "たす数を分けて10を作る考え方を主にして、たされる数を分ける考え方と比べる。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n22:011",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "9＋4 を けいさんします。たす かずの 4を どう わけると、9と あわせて 10が できますか？",
+      "answer": "1と 3",
+      "choices": [
+        "2と 2",
+        "3と 1",
+        "1と 3",
+        "1と 2"
+      ],
+      "hint": "9は あと 1で 10に なるよ。",
+      "hints": [
+        "9は あと 1で 10に なるよ。",
+        "4から 1を わけると のこりは いくつかな？",
+        "ただしい わけかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "4を わける",
+          "body": "9と 1で 10になるから、4を「1と 3」に わけるよ。"
+        }
+      ],
+      "explanation": "4を「1と 3」に わけて 9＋1＝10、10＋3＝13 だよ。",
+      "mistakes": [
+        {
+          "answer": "2と 2",
+          "explanation": "9に 2を たすと 10を こえるよ。1と 3だよ。"
+        },
+        {
+          "answer": "3と 1",
+          "explanation": "9に まず たす 1を さきに する「1と 3」だよ。"
+        },
+        {
+          "answer": "1と 2",
+          "explanation": "1と 2では 4に ならないよ。"
+        }
+      ],
+      "pattern": "n22-a",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 9,
+        "outside": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n22:012",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はこの なかに 8こ、そとに 5こ たまが あります。5を 2と 3に わけて 10を つくると、ぜんぶで なんこに なりますか？",
+      "answer": "13",
+      "hint": "8と 2で 10に なるよ。",
+      "hints": [
+        "8と 2で 10に なるよ。",
+        "10と のこりの 3を あわせよう。",
+        "ぜんぶの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくって たす",
+          "body": "8＋2＝10、10＋3＝13。ぜんぶで 13こだよ。"
+        }
+      ],
+      "explanation": "8＋2＝10、10＋3＝13 で、ぜんぶで 13こだよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "10と のこりの 3を たすと 13だよ。"
+        },
+        {
+          "answer": "14",
+          "explanation": "5を 2と 3に わけるから 10＋3＝13だよ。"
+        }
+      ],
+      "pattern": "n22-b",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 8,
+        "outside": 5
+      }
+    },
+    {
+      "id": "draft:toc.e1.n22:013",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "7＋6 で 6を わけて 10を つくる やりかたは どれですか？",
+      "answer": "6を 3と 3に わけ 10と 3",
+      "choices": [
+        "6を 2と 4に わけ 9と 4",
+        "6を 1と 5に わけ 8と 5",
+        "6を 4と 2に わけ 11と 2",
+        "6を 3と 3に わけ 10と 3"
+      ],
+      "hint": "7は あと 3で 10に なるよ。",
+      "hints": [
+        "7は あと 3で 10に なるよ。",
+        "6を 3と のこりに わける ものを さがそう。",
+        "10が できる やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる やりかた",
+          "body": "7と 3で 10、のこりの 3で 13。「6を 3と 3に わけ 10と 3」だよ。"
+        }
+      ],
+      "explanation": "7に 3を たして 10を つくるから「6を 3と 3に わけ 10と 3」だよ。",
+      "mistakes": [
+        {
+          "answer": "6を 2と 4に わけ 9と 4",
+          "explanation": "7と 2では 9になり 10が できないよ。"
+        },
+        {
+          "answer": "6を 1と 5に わけ 8と 5",
+          "explanation": "7と 1では 8になり 10が できないよ。"
+        },
+        {
+          "answer": "6を 4と 2に わけ 11と 2",
+          "explanation": "7と 4では 11になり 10を こえるよ。"
+        }
+      ],
+      "pattern": "n22-c",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 7,
+        "outside": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n22:014",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "4＋8 で うしろの 8に あわせて 4を わける やりかたは どれですか？",
+      "answer": "4を 2と 2に わけ 10と 2",
+      "choices": [
+        "4を 2と 2に わけ 10と 2",
+        "4を 1と 3に わけ 9と 3",
+        "4を 3と 1に わけ 11と 1",
+        "4を 1と 2に わけ 10と 1"
+      ],
+      "hint": "うしろの 8は あと 2で 10に なるよ。",
+      "hints": [
+        "うしろの 8は あと 2で 10に なるよ。",
+        "まえの 4を 2と いくつに わけるか かんがえよう。",
+        "10が できる やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "うしろの 8で 10を つくる",
+          "body": "4を 2と 2に わけて、2と 8で 10、あと 2で 12だよ。"
+        }
+      ],
+      "explanation": "8は あと 2で 10だから「4を 2と 2に わけ 10と 2」だよ。",
+      "mistakes": [
+        {
+          "answer": "4を 1と 3に わけ 9と 3",
+          "explanation": "1と 8では 9になり 10が できないよ。"
+        },
+        {
+          "answer": "4を 3と 1に わけ 11と 1",
+          "explanation": "3と 8では 11になり 10を こえるよ。"
+        },
+        {
+          "answer": "4を 1と 2に わけ 10と 1",
+          "explanation": "1と 2では 4に ならないよ。"
+        }
+      ],
+      "pattern": "n22-d"
+    },
+    {
+      "id": "draft:toc.e1.n22:015",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "9 ＋ 4 ＝ ？",
+      "answer": "13",
+      "hint": "9は あと いくつで 10に なるかな？",
+      "hints": [
+        "9は あと いくつで 10に なるかな？",
+        "4を 1と のこりに わけて 10を つくろう。",
+        "10と のこりを あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "4を 1と 3に わけて、9＋1＝10 だよ。"
+        },
+        {
+          "title": "のこりを たす",
+          "body": "10＋3＝13 だよ。"
+        }
+      ],
+      "explanation": "9＋1＝10、10＋3＝13。こたえは 13だよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "9＋1＝10、のこりの 3を たして 13だよ。"
+        },
+        {
+          "answer": "14",
+          "explanation": "4を 1と 3に わけるから 10＋3＝13だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n22:016",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "8 ＋ 5 ＝ ？",
+      "answer": "13",
+      "hint": "8は あと いくつで 10に なるかな？",
+      "hints": [
+        "8は あと いくつで 10に なるかな？",
+        "5を 2と のこりに わけて 10を つくろう。",
+        "10と のこりを あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "5を 2と 3に わけて、8＋2＝10 だよ。"
+        },
+        {
+          "title": "のこりを たす",
+          "body": "10＋3＝13 だよ。"
+        }
+      ],
+      "explanation": "8＋2＝10、10＋3＝13。こたえは 13だよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "8＋2＝10、のこりの 3を たして 13だよ。"
+        },
+        {
+          "answer": "14",
+          "explanation": "5を 2と 3に わけるから 10＋3＝13だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n22:017",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "7 ＋ 5 ＝ ？",
+      "answer": "12",
+      "hint": "7は あと いくつで 10に なるかな？",
+      "hints": [
+        "7は あと いくつで 10に なるかな？",
+        "5を 3と のこりに わけて 10を つくろう。",
+        "10と のこりを あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "5を 3と 2に わけて、7＋3＝10 だよ。"
+        },
+        {
+          "title": "のこりを たす",
+          "body": "10＋2＝12 だよ。"
+        }
+      ],
+      "explanation": "7＋3＝10、10＋2＝12。こたえは 12だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "7＋3＝10、のこりの 2を たして 12だよ。"
+        },
+        {
+          "answer": "13",
+          "explanation": "5を 3と 2に わけるから 10＋2＝12だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n22:018",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "6 ＋ 6 ＝ ？",
+      "answer": "12",
+      "hint": "6は あと いくつで 10に なるかな？",
+      "hints": [
+        "6は あと いくつで 10に なるかな？",
+        "6を 4と のこりに わけて 10を つくろう。",
+        "10と のこりを あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "6を 4と 2に わけて、6＋4＝10 だよ。"
+        },
+        {
+          "title": "のこりを たす",
+          "body": "10＋2＝12 だよ。"
+        }
+      ],
+      "explanation": "6＋4＝10、10＋2＝12。こたえは 12だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "6＋4＝10、のこりの 2を たして 12だよ。"
+        },
+        {
+          "answer": "13",
+          "explanation": "6を 4と 2に わけるから 10＋2＝12だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n22:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "5 ＋ 7 ＝ ？",
+      "answer": "12",
+      "hint": "5は あと いくつで 10に なるかな？",
+      "hints": [
+        "5は あと いくつで 10に なるかな？",
+        "7を 5と のこりに わけて 10を つくろう。",
+        "10と のこりを あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "7を 5と 2に わけて、5＋5＝10 だよ。"
+        },
+        {
+          "title": "のこりを たす",
+          "body": "10＋2＝12 だよ。"
+        }
+      ],
+      "explanation": "5＋5＝10、10＋2＝12。こたえは 12だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "5＋5＝10、のこりの 2を たして 12だよ。"
+        },
+        {
+          "answer": "13",
+          "explanation": "7を 5と 2に わけるから 10＋2＝12だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n22:020",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "3 ＋ 9 ＝ ？",
+      "answer": "12",
+      "hint": "3は あと いくつで 10に なるかな？",
+      "hints": [
+        "3は あと いくつで 10に なるかな？",
+        "9を 7と のこりに わけて 10を つくろう。",
+        "10と のこりを あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "9を 7と 2に わけて、3＋7＝10 だよ。"
+        },
+        {
+          "title": "のこりを たす",
+          "body": "10＋2＝12 だよ。"
+        }
+      ],
+      "explanation": "3＋7＝10、10＋2＝12。こたえは 12だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "3＋7＝10、のこりの 2を たして 12だよ。"
+        },
+        {
+          "answer": "13",
+          "explanation": "9を 7と 2に わけるから 10＋2＝12だよ。"
+        }
+      ]
+    }
+  ]
+}

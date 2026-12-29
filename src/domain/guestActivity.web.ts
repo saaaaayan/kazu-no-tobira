@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {GuestActivity,GuestConsent} from './guestActivity';
+import {reportMaintenanceRefusal} from './gameMaintenance';
 const backend = process.env.EXPO_PUBLIC_KAZU_ONLINE_REVIEW === '1' ? 'https://jxitjcfgavemddlbygzx.supabase.co' : '';
 const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
 const consentKey='kazu:guest-activity-consent-v1';
@@ -35,6 +36,7 @@ export function useGuestActivity(enabled:boolean):GuestActivity {
       const current=state.current;
       const send=async (type:string,stageId:string|null)=>{
         const r=await fetch(backend+'/functions/v1/guest-activity',{method:'POST',headers:{apikey:publicKey,'Content-Type':'application/json'},body:JSON.stringify({event_id:crypto.randomUUID(),guest_id:current.guest,session_id:current.session,event_type:type,stage_id:stageId}),signal:AbortSignal.timeout(8000),credentials:'omit',cache:'no-store'});
+        reportMaintenanceRefusal(r.status);
         return r.ok;
       };
       queue.current=queue.current.then(async()=>{

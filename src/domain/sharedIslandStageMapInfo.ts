@@ -1,6 +1,7 @@
 import type {WorldGrade,WorldStage} from './worldCatalog.ts';
 import {preschoolStageMapInfo} from './preschoolStageMapInfo.ts';
 import {gradeOneStageMapInfo} from './gradeOneStageMapInfo.ts';
+import {devDraftTitle} from './devDrafts.ts';
 
 /** Map copy only. No stage IDs, curricula, or question content are altered.
  * Normal stage labels combine the official unit with a concise stage step,
@@ -19,6 +20,8 @@ export function sharedIslandStageMapInfo(grade:WorldGrade,stage:WorldStage):{
     const info=gradeOneStageMapInfo(stage);
     if(info)return info;
   }
+  const draft=stage.gradeId==='e2'?devDraftTitle(stage.gradeId,stage.kind,stage.order):undefined;
+  if(draft)return {title:draft,goal:'この ちてんに ちょうせんしよう',provisional:false};
   if(stage.kind==='normal'){
     const unit=grade.units[stage.unitIndex]?.title??stage.subtitle;
     const suffix=STEP_LABELS[stage.part]??'まとめ';

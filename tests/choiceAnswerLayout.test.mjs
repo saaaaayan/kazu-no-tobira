@@ -14,8 +14,8 @@ test('ordinary button-answer problems place large horizontal choices directly un
   assert.match(game,/inlineChoiceRow:\{maxWidth:560,flexWrap:'wrap'\}/u);
   assert.match(game,/preschoolNumberRow: \{ flexDirection:'row'/u);
   assert.match(game,/preschoolNumberButton: \{ flex:1, minWidth:0, minHeight:78/u);
-  assert.match(game,/option.length>5&&styles.inlineChoiceLong/u);
-  assert.match(game,/option.length>9&&styles.inlineChoiceVeryLong/u);
+  assert.match(game,/longestChoice>5&&styles.inlineChoiceLong/u);
+  assert.match(game,/longestChoice>9&&styles.inlineChoiceVeryLong/u);
   const inline=game.slice(game.indexOf('{inlineChoice && !round.feedback'),game.indexOf('{((!countingGuide'));
   assert.match(inline,/onPress=\{\(\)=>void submit\(option\)\}/u);
   assert.match(inline,/onPress=\{showHint\}/u);

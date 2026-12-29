@@ -1,3 +1,4 @@
+import { devDraftsEnabled, devDraftTitle } from './devDrafts.ts';
 import { gradeIds, plannedIslandIds, type GradeId, type IslandId } from './curriculum.ts';
 export type { IslandId } from './curriculum.ts';
 
@@ -222,6 +223,10 @@ const secretNames = [
   '数のひみつを発見', '不思議な規則の旅', '数学の魔法を解こう',
   'ひらめきの天文台', '無限のトビラ',
 ];
+// Grade-one legend titles approved for the DEV drafts (C27, 2026-12-27).
+const devGradeOneSecretNames: Record<number, string> = {
+  1: '□に はいる かず', 2: '●と▲の ひみつ', 4: 'ぼう1ぽんの なぞ',
+};
 
 function createStages(def: Omit<WorldGrade, 'stages'>): WorldStage[] {
   const stages: WorldStage[] = [];
@@ -250,11 +255,13 @@ function createStages(def: Omit<WorldGrade, 'stages'>): WorldStage[] {
       });
     }
   }
-  for (let i = 0; i < 10; i++) {
-    const unit = def.units[i];
+  // DEV drafts (C37): the grade-one trial road has twenty stages there.
+  const trialCount = (def.id === 'e1' || def.id === 'e2') && devDraftsEnabled ? 20 : 10;
+  for (let i = 0; i < trialCount; i++) {
+    const unit = def.units[i % 10];
     stages.push({
       id: `${def.id}.x${String(i + 1).padStart(2, '0')}`, gradeId: def.id,
-      kind: 'extra', order: 50 + i, unitIndex: i, part: 5,
+      kind: 'extra', order: 50 + i, unitIndex: i % 10, part: 5,
       title: sage ? `EX・分野融合 ${i + 1}` : `EX・${unit.title}`, subtitle: 'おうよう もんだい',
       family: unit.family, questions: 10,
     });
@@ -262,11 +269,16 @@ function createStages(def: Omit<WorldGrade, 'stages'>): WorldStage[] {
   for (let i = 0; i < 5; i++) {
     stages.push({
       id: `${def.id}.s${String(i + 1).padStart(2, '0')}`, gradeId: def.id,
-      kind: 'secret', order: 60 + i, unitIndex: i, part: 6,
-      title: `ひみつ・${secretNames[i]}`, subtitle: '数の ふしぎを たんけん',
+      kind: 'secret', order: 50 + trialCount + i, unitIndex: i, part: 6,
+      title: `ひみつ・${(def.id === 'e1' && devDraftsEnabled && devGradeOneSecretNames[i]) || secretNames[i]}`, subtitle: '数の ふしぎを たんけん',
       family: sage ? 'sageMixed' : 'discovery', questions: 10,
     });
   }
+  // DEV drafts (C37): grade two shows the draft stage names.
+  if (def.id === 'e2' && devDraftsEnabled) return stages.map(stage => {
+    const title = devDraftTitle(stage.gradeId, stage.kind, stage.order);
+    return title ? { ...stage, title: stage.kind === 'secret' ? `ひみつ・${title}` : title, subtitle: title } : stage;
+  });
   if (def.id !== 'e1') return stages;
   // These are the original positions, not new stage IDs. Keep the original banks and saves.
   const countStages = [

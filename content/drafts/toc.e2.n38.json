@@ -1,0 +1,491 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n38",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "かさの たんい mL",
+  "objective": "1L＝1000mL を知り、小さいかさの見当をつけ、合うたんいをえらぶ（1000mLまで、cm³・mLを使う計算なし）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-06",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n38:001",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "スプーン 1ぱいの ような、とても ｜小《ちい》さい かさを あらわす たんいは どれですか？",
+      "answer": "mL",
+      "choices": [
+        "L",
+        "dL",
+        "mL",
+        "mm"
+      ],
+      "hint": "dL よりもっと ｜小《ちい》さい かさを あらわす たんいだよ。",
+      "hints": [
+        "dL よりもっと ｜小《ちい》さい かさを あらわす たんいだよ。",
+        "1L を 1000 こに わけた とても ｜小《ちい》さい かさの たんいを おもいだそう。",
+        "mm は ｜長《なが》さの たんいだよ。"
+      ],
+      "steps": [
+        {
+          "title": "たんいの ちがい",
+          "body": "L は ｜大《おお》きい かさ、dL は すこし ｜小《ちい》さい かさ、mL は とても ｜小《ちい》さい かさの たんいだよ。"
+        }
+      ],
+      "explanation": "スプーン 1ぱいの ような とても ｜小《ちい》さい かさには「mL」を つかうよ。",
+      "mistakes": [
+        {
+          "answer": "L",
+          "explanation": "L は ぎゅうにゅうパックや バケツの ような ｜大《おお》きい かさの たんいだよ。"
+        },
+        {
+          "answer": "dL",
+          "explanation": "dL は コップ ぐらいの かさだよ。スプーン 1ぱいには もっと ｜小《ちい》さい mL を つかうよ。"
+        },
+        {
+          "answer": "mm",
+          "explanation": "mm は ｜長《なが》さの たんいだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n38:002",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "ふつうの ペットボトル 1ぽんの お｜茶《ちゃ》の かさに、いちばん ｜近《ちか》い のは どれですか？",
+      "answer": "500mL",
+      "choices": [
+        "500mL",
+        "5mL",
+        "50L",
+        "500L"
+      ],
+      "hint": "ペットボトル 1ぽんは 1L（1000mL）の ちょうど ｜半分《はんぶん》ぐらいだよ。",
+      "hints": [
+        "ペットボトル 1ぽんは 1L（1000mL）の ちょうど ｜半分《はんぶん》ぐらいだよ。",
+        "1000mL の ｜半分《はんぶん》は ｜何《なん》mLかな。",
+        "500L は おふろ なんばいぶんもの ｜大《おお》きい かさだよ。"
+      ],
+      "steps": [
+        {
+          "title": "1L＝1000mL と くらべる",
+          "body": "ふつうの ペットボトル 1ぽんは 1L（1000mL）の ｜半分《はんぶん》ぐらいで、500mL だよ。"
+        }
+      ],
+      "explanation": "ふつうの ペットボトル 1ぽんは、1L（1000mL）の ｜半分《はんぶん》の「500mL」だよ。",
+      "mistakes": [
+        {
+          "answer": "500L",
+          "explanation": "500L は とても ｜大《おお》きくて、ペットボトルには ｜入《はい》らないよ。"
+        },
+        {
+          "answer": "5mL",
+          "explanation": "5mL は ｜小《ちい》さい スプーン 1ぱいぐらいの すくない かさだよ。"
+        },
+        {
+          "answer": "50L",
+          "explanation": "50L は バケツ なんばいぶんもの かさだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n38:003",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜大《おお》きい ぎゅうにゅうパック 1ぽん（1L）と ｜同《おな》じ かさは どれですか？",
+      "answer": "1000mL",
+      "choices": [
+        "10mL",
+        "100mL",
+        "1000mL",
+        "1000L"
+      ],
+      "hint": "1L は 1mL を いくつ あつめた かさかな。",
+      "hints": [
+        "1L は 1mL を いくつ あつめた かさかな。",
+        "1L＝10dL、1L＝□mL の きまりを おもいだそう。",
+        "1000 の つく mL を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "1L と mL の きまり",
+          "body": "1L＝1000mL だよ。ぎゅうにゅうパック 1ぽん（1L）は 1000mL と ｜同《おな》じだよ。"
+        }
+      ],
+      "explanation": "1L＝1000mL だから、1L と ｜同《おな》じ かさは「1000mL」だよ。",
+      "mistakes": [
+        {
+          "answer": "10mL",
+          "explanation": "10mL は スプーン 2はい ぐらいの とても すくない かさだよ。"
+        },
+        {
+          "answer": "100mL",
+          "explanation": "100mL は 1L より ずっと すくないよ。1L＝1000mL だよ。"
+        },
+        {
+          "answer": "1000L",
+          "explanation": "1000L は 1L の 1000 ばいだよ。たんいに きを つけよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n38:004",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "きゅうしょくの ｜小《ちい》さい ぎゅうにゅうパック 1ぽんの かさに、いちばん ｜近《ちか》い のは どれですか？",
+      "answer": "200mL",
+      "choices": [
+        "2mL",
+        "200L",
+        "1000mL",
+        "200mL"
+      ],
+      "hint": "｜小《ちい》さい ぎゅうにゅうパックは 500mL の ペットボトルより すくないよ。",
+      "hints": [
+        "｜小《ちい》さい ぎゅうにゅうパックは 500mL の ペットボトルより すくないよ。",
+        "｜大《おお》きい 1L（1000mL）の パックより ずっと ｜小《ちい》さいよ。",
+        "コップ 1ぱいぶん ぐらいの mL を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かさの ｜見当《けんとう》",
+          "body": "きゅうしょくの ｜小《ちい》さい ぎゅうにゅうパック 1ぽんは、およそ 200mL だよ。"
+        }
+      ],
+      "explanation": "きゅうしょくの ｜小《ちい》さい ぎゅうにゅうパック 1ぽんは「200mL」だよ。",
+      "mistakes": [
+        {
+          "answer": "2mL",
+          "explanation": "2mL は ほんの すこしの しずく ぐらいだよ。"
+        },
+        {
+          "answer": "200L",
+          "explanation": "200L は おふろ 1ぱい ぐらいの ｜大《おお》きい かさだよ。"
+        },
+        {
+          "answer": "1000mL",
+          "explanation": "1000mL は 1L の ｜大《おお》きい パックだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n38:005",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1L ｜入《はい》る ボトルと 800mL ｜入《はい》る ボトルが あります。どちらの ほうが ｜多《おお》く ｜入《はい》りますか？",
+      "answer": "1L の ボトル",
+      "choices": [
+        "800mL の ボトル",
+        "1L の ボトル",
+        "｜同《おな》じ",
+        "くらべられない"
+      ],
+      "hint": "1L を mL で ｜見《み》て くらべよう。",
+      "hints": [
+        "1L を mL で ｜見《み》て くらべよう。",
+        "1L は 1000mL と ｜同《おな》じだよ。",
+        "1000mL と 800mL の どちらが ｜大《おお》きいかな。"
+      ],
+      "steps": [
+        {
+          "title": "mL で くらべる",
+          "body": "1L＝1000mL だよ。"
+        },
+        {
+          "title": "｜大《おお》きさを くらべる",
+          "body": "1000mL と 800mL では 1000mL の ほうが ｜多《おお》いから、「1L の ボトル」だよ。"
+        }
+      ],
+      "explanation": "1L＝1000mL。1000mL は 800mL より ｜多《おお》いから、「1L の ボトル」の ほうが ｜多《おお》く ｜入《はい》るよ。",
+      "mistakes": [
+        {
+          "answer": "800mL の ボトル",
+          "explanation": "800 の ｜数字《すうじ》は ｜大《おお》きいけれど、1L は 1000mL だから 1L の ほうが ｜多《おお》いよ。"
+        },
+        {
+          "answer": "｜同《おな》じ",
+          "explanation": "1L＝1000mL だから 800mL より ｜多《おお》いよ。"
+        },
+        {
+          "answer": "くらべられない",
+          "explanation": "1L＝1000mL を つかうと くらべられるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "「1L」と書かれたボトルと「800mL」と書かれたボトルを並べた図。",
+        "mode": "compareTwoContainers",
+        "unit": "mL",
+        "containers": [
+          {
+            "label": "1L の ボトル",
+            "value": 1000,
+            "maxScale": 1000,
+            "unit": "mL"
+          },
+          {
+            "label": "800mL の ボトル",
+            "value": 800,
+            "maxScale": 1000,
+            "unit": "mL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n38:006",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜小《ちい》さい くすりの びんの かさを あらわすのに、L や dL より mL が よい わけは どれですか？",
+      "answer": "1dL より すくない かさを はかるため",
+      "choices": [
+        "1mL の ほうが 1L より ｜大《おお》きいから",
+        "1dL より すくない かさを はかるため",
+        "mL は ｜水《みず》には つかわないから",
+        "1L は 10mL だから"
+      ],
+      "hint": "｜小《ちい》さい くすりの びんは、1dL よりも すくない ことが ｜多《おお》いよ。",
+      "hints": [
+        "｜小《ちい》さい くすりの びんは、1dL よりも すくない ことが ｜多《おお》いよ。",
+        "mL は 1L を 1000 こに わけた とても ｜小《ちい》さい たんいだよ。",
+        "とても すくない かさを はかる ときの よさを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "mL を つかう わけ",
+          "body": "mL は とても ｜小《ちい》さい たんいだから、1dL より すくない かさも ぴったり こまかく あらわせるよ。"
+        }
+      ],
+      "explanation": "mL なら 1dL より すくない とても ｜小《ちい》さい かさも こまかく はかれるよ。",
+      "mistakes": [
+        {
+          "answer": "1mL の ほうが 1L より ｜大《おお》きいから",
+          "explanation": "1L＝1000mL だから、1mL は 1L より ずっと ｜小《ちい》さいよ。"
+        },
+        {
+          "answer": "mL は ｜水《みず》には つかわないから",
+          "explanation": "ペットボトルや ぎゅうにゅうなど、｜水《みず》の かさにも よく つかうよ。"
+        },
+        {
+          "answer": "1L は 10mL だから",
+          "explanation": "1L は 1000mL だよ（1L＝10dL と まちがえないで ね）。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n38:007",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "1L は ｜何《なん》mLですか？",
+      "answer": "1000",
+      "hint": "｜図《ず》の 1Lますの いちばん ｜上《うえ》の ｜目《め》もりを ｜見《み》よう。",
+      "hints": [
+        "｜図《ず》の 1Lますの いちばん ｜上《うえ》の ｜目《め》もりを ｜見《み》よう。",
+        "100mL ごとの ｜目《め》もりを 100、200、… と 10 こぶん ｜上《うえ》まで ｜数《かぞ》えよう。",
+        "1L＝□mL の □ に ｜入《はい》る ｜数《かず》を ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "1L と mL の きまり",
+          "body": "1L＝1000mL だよ。"
+        }
+      ],
+      "explanation": "1L は 1000mL だよ。",
+      "mistakes": [
+        {
+          "answer": "100",
+          "explanation": "1m＝100cm と まちがえやすいけれど、1L＝1000mL だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "1L＝10dL だよ。mL に すると 1000mL だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "100mLごとの目盛りがあり、一番上が1000mL（1L）まで水で満たされた計量ますの図。",
+        "mode": "readGraduatedCup",
+        "unit": "mL",
+        "containers": [
+          {
+            "label": "1Lます",
+            "value": 1000,
+            "maxScale": 1000,
+            "tickStep": 100,
+            "unit": "mL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n38:008",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "100mL ごとに ｜目《め》もりが ついた カップに ジュースが ｜入《はい》って います。かさは ｜何《なん》mLですか？",
+      "answer": "300",
+      "hint": "1 ｜目《め》もりが 100mL だよ。",
+      "hints": [
+        "1 ｜目《め》もりが 100mL だよ。",
+        "｜下《した》から 100、200、… と ｜数《かぞ》えよう。",
+        "ジュースの ｜上《うえ》の せんの ｜目《め》もりを ｜読《よ》んで ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜目《め》もりを ｜読《よ》む",
+          "body": "100mL の ｜目《め》もりが 3 つぶんで 300mL だよ。"
+        }
+      ],
+      "explanation": "100mL が 3 ｜目《め》もりぶんだから、300mL だよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "1 ｜目《め》もりが 100mL だから、3 つで 300mL だよ。"
+        },
+        {
+          "answer": "400",
+          "explanation": "｜下《した》から 100、200、300 と 3 ｜目《め》もりだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "500mLまで100mLごとの目盛りが付いた計量カップに、300mLまでジュースが入っている図。",
+        "mode": "readGraduatedCup",
+        "unit": "mL",
+        "containers": [
+          {
+            "label": "カップ",
+            "value": 300,
+            "maxScale": 500,
+            "tickStep": 100,
+            "unit": "mL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n38:009",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "100mL ごとに ｜目《め》もりが ついた いれものに ｜水《みず》が ｜入《はい》って います。かさは ｜何《なん》mLですか？",
+      "answer": "700",
+      "hint": "まんなかの ｜長《なが》い せんが 500mL だよ。",
+      "hints": [
+        "まんなかの ｜長《なが》い せんが 500mL だよ。",
+        "500mL から 100mL ずつ ｜上《うえ》へ ｜数《かぞ》えよう。",
+        "500 から 2 ｜目《め》もり ｜上《うえ》は ｜何《なん》mLかな。"
+      ],
+      "steps": [
+        {
+          "title": "500mL から ｜数《かぞ》える",
+          "body": "500、600、700 と 2 ｜目《め》もり ｜上《うえ》だから 700mL だよ。"
+        }
+      ],
+      "explanation": "500mL の せんから 2 ｜目《め》もり ｜上《うえ》で、700mL だよ。",
+      "mistakes": [
+        {
+          "answer": "600",
+          "explanation": "500 から 600、700 と 2 つ ｜上《うえ》だよ。"
+        },
+        {
+          "answer": "800",
+          "explanation": "500 から 2 つ ｜上《うえ》だから 700mL だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "1000mLまで100mLごとの目盛り（500mLと1000mLに数字表示）が付いた入れ物に、700mLまで水が入っている図。",
+        "mode": "readGraduatedCup",
+        "unit": "mL",
+        "containers": [
+          {
+            "label": "いれもの",
+            "value": 700,
+            "maxScale": 1000,
+            "tickStep": 100,
+            "unit": "mL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n38:010",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "50mL ごとに ｜目《め》もりが ついた カップに ミルクが ｜入《はい》って います。かさは ｜何《なん》mLですか？",
+      "answer": "250",
+      "hint": "1 ｜目《め》もりが 50mL だよ。",
+      "hints": [
+        "1 ｜目《め》もりが 50mL だよ。",
+        "200mL と 300mL の ちょうど まんなかの ｜目《め》もりだよ。",
+        "200 から 50 すすんだ かずを ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "200mL の ｜目《め》もりから ｜読《よ》む",
+          "body": "200mL の せんから 50mL の ｜目《め》もりが 1 つ ｜上《うえ》だから 250mL だよ。"
+        }
+      ],
+      "explanation": "200mL と 300mL の ちょうど まんなかで、250mL だよ。",
+      "mistakes": [
+        {
+          "answer": "205",
+          "explanation": "1 ｜目《め》もりは 5mL ではなく 50mL だから、250mL だよ。"
+        },
+        {
+          "answer": "210",
+          "explanation": "200 と 300 の まんなかは 250mL だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "500mLまで50mLごとの目盛り（100mLごとに数字表示）が付いた計量カップに、250mLまでミルクが入っている図。",
+        "mode": "readGraduatedCup",
+        "unit": "mL",
+        "containers": [
+          {
+            "label": "カップ",
+            "value": 250,
+            "maxScale": 500,
+            "tickStep": 50,
+            "unit": "mL"
+          }
+        ]
+      }
+    }
+  ]
+}

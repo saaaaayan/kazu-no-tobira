@@ -1,0 +1,480 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n11",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "2けたの ひき｜算《ざん》",
+  "objective": "位をそろえて、くり下がりのない2けた−1〜2けたのひき算をする。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n11:011",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n11-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "おり｜紙《かみ》が 56まい あります。その うち 21まい つかいました。のこりを もとめる しきと ｜答《こた》えは どれですか？",
+      "answer": "56 − 21 ＝ 35",
+      "choices": [
+        "56 ＋ 21 ＝ 77",
+        "56 − 21 ＝ 35",
+        "56 − 20 ＝ 36",
+        "56 − 1 ＝ 55"
+      ],
+      "hint": "つかったから、はじめの ｜数《かず》から ひくよ。",
+      "hints": [
+        "つかったから、はじめの ｜数《かず》から ひくよ。",
+        "56 − 21 を ｜一《いち》の くらいから ｜計算《けいさん》しよう。",
+        "6−1＝5、5−2＝3 だよ。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "56 − 21 だよ。"
+        },
+        {
+          "title": "｜計算《けいさん》する",
+          "body": "6−1＝5、5−2＝3 で 35 だよ。"
+        }
+      ],
+      "explanation": "56 − 21 ＝ 35 だよ。",
+      "mistakes": [
+        {
+          "answer": "56 ＋ 21 ＝ 77",
+          "explanation": "つかって へったから ひき｜算《ざん》だよ。"
+        },
+        {
+          "answer": "56 − 20 ＝ 36",
+          "explanation": "21まい つかったよ。｜一《いち》の くらいの 1も ひこう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "はじめ56まいを、つかった21まいとのこり？まいに分けたテープ図。",
+        "whole": {
+          "label": "はじめ",
+          "value": 56
+        },
+        "parts": [
+          {
+            "label": "つかった",
+            "value": 21
+          },
+          {
+            "label": "のこり",
+            "value": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n11:012",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "47 − 15 ＝ ？",
+      "answer": "32",
+      "choices": [
+        "32",
+        "33",
+        "22",
+        "62"
+      ],
+      "hint": "｜一《いち》の くらいから じゅんに ひこう。",
+      "hints": [
+        "｜一《いち》の くらいから じゅんに ひこう。",
+        "｜一《いち》の くらいは 7−5、｜十《じゅう》の くらいは 4−1 だよ。",
+        "あわせた ｜数《かず》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "7 − 5 ＝ 2 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "4 − 1 ＝ 3。あわせて 32 だよ。"
+        }
+      ],
+      "explanation": "47 − 15 ＝ 32 だよ。",
+      "mistakes": [
+        {
+          "answer": "62",
+          "explanation": "たし｜算《ざん》ではなく ひき｜算《ざん》だよ。"
+        },
+        {
+          "answer": "22",
+          "explanation": "｜十《じゅう》の くらいは 4−1＝3 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n11:013",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "68 − 24 ＝ ？",
+      "answer": "44",
+      "hint": "｜一《いち》の くらいは 8−4 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 8−4 だよ。",
+        "｜十《じゅう》の くらいは 6−2 だよ。",
+        "2つの くらいを あわせて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "8 − 4 ＝ 4 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "6 − 2 ＝ 4。あわせて 44 だよ。"
+        }
+      ],
+      "explanation": "68 − 24 ＝ 44 だよ。",
+      "mistakes": [
+        {
+          "answer": "43",
+          "explanation": "8−4＝4 だよ。"
+        },
+        {
+          "answer": "34",
+          "explanation": "6−2＝4 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n11:014",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n11-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "68 − 5 を ひっ｜算《ざん》で ｜書《か》く とき、5は どの ｜数字《すうじ》の ｜下《した》に そろえて ｜書《か》きますか？",
+      "answer": "8の ｜下《した》",
+      "choices": [
+        "6の ｜下《した》",
+        "6と 8の あいだ",
+        "8の ｜下《した》",
+        "どこでも よい"
+      ],
+      "hint": "ひっ｜算《ざん》は ｜同《おな》じ くらいどうしを たてに そろえるよ。",
+      "hints": [
+        "ひっ｜算《ざん》は ｜同《おな》じ くらいどうしを たてに そろえるよ。",
+        "5は ｜一《いち》の くらいの ｜数《かず》だよ。",
+        "68 の ｜一《いち》の くらいの ｜数字《すうじ》を ｜見《み》て えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "くらいを ｜見《み》る",
+          "body": "68の ｜一《いち》の くらいは 8、5も ｜一《いち》の くらいだよ。"
+        },
+        {
+          "title": "そろえる",
+          "body": "8の ｜下《した》に そろえて ｜書《か》くよ。"
+        }
+      ],
+      "explanation": "5は ｜一《いち》の くらいなので、68の 8の ｜下《した》に そろえるよ。",
+      "mistakes": [
+        {
+          "answer": "6の ｜下《した》",
+          "explanation": "6の ｜下《した》に ｜書《か》くと 50を ひく ことに なって しまうよ。"
+        },
+        {
+          "answer": "6と 8の あいだ",
+          "explanation": "｜一《いち》の くらいの 8の ｜下《した》に そろえよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "hissanLayout",
+        "description": "68−5の筆算で、一の位（8の下）に5を揃えて書く位置を示す図。",
+        "op": "-",
+        "top": 68,
+        "bottom": 5,
+        "highlightPlace": "ones"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n11:015",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n11-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜白《しろ》い ビー｜玉《だま》が 78こ、｜青《あお》い ビー｜玉《だま》が 42こ あります。｜白《しろ》い ビー｜玉《だま》は ｜青《あお》い ビー｜玉《だま》より ｜何《なん》こ ｜多《おお》いですか？",
+      "answer": "36",
+      "hint": "ちがいを もとめるから ひき｜算《ざん》だよ。",
+      "hints": [
+        "ちがいを もとめるから ひき｜算《ざん》だよ。",
+        "78 − 42 を くらいごとに ひこう。",
+        "8−2 と 7−4 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "78 − 42 だよ。"
+        },
+        {
+          "title": "｜計算《けいさん》する",
+          "body": "8−2＝6、7−4＝3 で 36こ だよ。"
+        }
+      ],
+      "explanation": "78 − 42 ＝ 36こ ｜多《おお》いよ。",
+      "mistakes": [
+        {
+          "answer": "34",
+          "explanation": "｜一《いち》の くらいは 8−2＝6 だよ。"
+        },
+        {
+          "answer": "26",
+          "explanation": "｜十《じゅう》の くらいは 7−4＝3 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "しろ78ことあお42このちがい？こを示すテープ図。",
+        "whole": {
+          "label": "しろ",
+          "value": 78
+        },
+        "parts": [
+          {
+            "label": "あお",
+            "value": 42
+          },
+          {
+            "label": "ちがい",
+            "value": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n11:016",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "89 − 5 ＝ ？",
+      "answer": "84",
+      "hint": "5は ｜一《いち》の くらいの 9から ひくよ。",
+      "hints": [
+        "5は ｜一《いち》の くらいの 9から ひくよ。",
+        "9−5＝4 だよ。",
+        "｜十《じゅう》の くらいの 8は そのまま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "9 − 5 ＝ 4 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "84 だよ。"
+        }
+      ],
+      "explanation": "89 − 5 ＝ 84 だよ。",
+      "mistakes": [
+        {
+          "answer": "39",
+          "explanation": "5を ｜十《じゅう》の くらいから ひいて いるよ。"
+        },
+        {
+          "answer": "83",
+          "explanation": "9−5＝4 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n11:017",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "75 − 40 ＝ ？",
+      "answer": "35",
+      "hint": "｜一《いち》の くらいは 5−0＝5 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 5−0＝5 だよ。",
+        "｜十《じゅう》の くらいは 7−4 だよ。",
+        "あわせて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》・｜十《じゅう》",
+          "body": "5−0＝5、7−4＝3 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "35 だよ。"
+        }
+      ],
+      "explanation": "75 − 40 ＝ 35 だよ。",
+      "mistakes": [
+        {
+          "answer": "30",
+          "explanation": "｜一《いち》の くらいの 5を わすれずにね。"
+        },
+        {
+          "answer": "45",
+          "explanation": "7−4＝3 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n11:018",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n11-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "カードを 97まい もって いました。｜弟《おとうと》に 63まい あげました。のこりは ｜何《なん》まいですか？",
+      "answer": "34",
+      "hint": "あげたから ひき｜算《ざん》だよ。",
+      "hints": [
+        "あげたから ひき｜算《ざん》だよ。",
+        "97 − 63 を ｜一《いち》の くらいから ひこう。",
+        "7−3 と 9−6 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "97 − 63 だよ。"
+        },
+        {
+          "title": "｜計算《けいさん》する",
+          "body": "7−3＝4、9−6＝3 で 34まい だよ。"
+        }
+      ],
+      "explanation": "97 − 63 ＝ 34まい だよ。",
+      "mistakes": [
+        {
+          "answer": "33",
+          "explanation": "7−3＝4 だよ。"
+        },
+        {
+          "answer": "24",
+          "explanation": "9−6＝3 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "はじめ97まいを、あげた63まいとのこり？まいに分けたテープ図。",
+        "whole": {
+          "label": "はじめ",
+          "value": 97
+        },
+        "parts": [
+          {
+            "label": "あげた",
+            "value": 63
+          },
+          {
+            "label": "のこり",
+            "value": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n11:019",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "86 − 36 ＝ ？",
+      "answer": "50",
+      "hint": "｜一《いち》の くらいは 6−6＝0 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 6−6＝0 だよ。",
+        "｜十《じゅう》の くらいは 8−3 だよ。",
+        "｜一《いち》の くらいの 0も わすれずに いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "6 − 6 ＝ 0 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "8 − 3 ＝ 5。あわせて 50 だよ。"
+        }
+      ],
+      "explanation": "86 − 36 ＝ 50 だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "｜一《いち》の くらいが 0の ときは 0を ｜書《か》いて 50 だよ。"
+        },
+        {
+          "answer": "40",
+          "explanation": "8−3＝5 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n11:020",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "69 − 61 ＝ ？",
+      "answer": "8",
+      "hint": "｜一《いち》の くらいは 9−1 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 9−1 だよ。",
+        "｜十《じゅう》の くらいは 6−6＝0 に なるよ。",
+        "｜十《じゅう》の くらいが 0の ときは 0を ｜書《か》かないよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "9 − 1 ＝ 8 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "6 − 6 ＝ 0。｜答《こた》えは 8 だよ。"
+        }
+      ],
+      "explanation": "69 − 61 ＝ 8 だよ。",
+      "mistakes": [
+        {
+          "answer": "18",
+          "explanation": "｜十《じゅう》の くらいは 6−6＝0 だよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "9−1＝8 だよ。"
+        }
+      ]
+    }
+  ]
+}

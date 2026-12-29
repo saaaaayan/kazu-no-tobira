@@ -67,7 +67,7 @@ function exportQuestions(store, params, format, headers) {
   return new Response(stream, { headers });
 }
 
-export function onlineQuestionReview({ store, auth, webOrigin }) {
+export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
   const origins = allowedOrigins(webOrigin, defaultOrigins);
   return async request => {
     const headers = new Headers({
@@ -89,6 +89,9 @@ export function onlineQuestionReview({ store, auth, webOrigin }) {
     }
     if (!['GET', 'POST'].includes(request.method)) return json(405, { error: '対応していない操作です。' });
     try {
+      // Answered before authentication touches the database.
+      const maintenance = gate && await gate(request);
+      if (maintenance?.stopped) return json(503, maintenance.stopped);
       const token = request.headers.get('authorization')?.match(/^Bearer ([\w.-]{1,8192})$/i)?.[1];
       if (!token) throw fail(401, '管理者ログインが必要です。');
       const identity = await auth.authenticate(token);
@@ -102,6 +105,8 @@ export function onlineQuestionReview({ store, auth, webOrigin }) {
         if (path === 'session') return json(200, { role: 'question_admin' });
         if (path === 'questions') return json(200, await store.list(params));
         if (path === 'stages') return json(200, await store.stageTotals());
+        if (path === 'checks') return json(200, await store.listChecks());
+        if (path === 'approvals') return json(200, await store.listApprovals());
         if (path === 'stage-production') return json(200, await store.stageProduction());
         if (path === 'stage-questions') return json(200, await store.stageQuestions(params.get('id')));
         if (path === 'preschool-model') return json(200, await store.preschoolModelPreview());
@@ -119,6 +124,8 @@ export function onlineQuestionReview({ store, auth, webOrigin }) {
           await auth.logout({ providerToken: token });
           return json(200, { signedOut: true });
         }
+        if (path === 'checks') return json(200, await store.saveCheck(await readJson(request), identity.subject));
+        if (path === 'approvals') return json(200, await store.saveApproval(await readJson(request), identity.subject));
         if (path === 'reviews') return json(200, await store.review(await readJson(request), identity.subject));
         if (path === 'stage-production') return json(200, await store.updateStageProduction(await readJson(request), identity.subject));
         if (path === 'revisions') return json(200, await store.editQuestion(await readJson(request), identity.subject));

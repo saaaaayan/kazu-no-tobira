@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n47",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "なんじはん",
+  "objective": "短い針と長い針（6の位置）を見て「何時半」を読む。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n47:011",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "とけいの はりを みてね。いま なんじはんですか？",
+      "answer": "3じはん",
+      "choices": [
+        "3じはん",
+        "4じはん",
+        "6じはん",
+        "3じ"
+      ],
+      "hint": "ながい はりが 6を さして いるから「なんじはん」だよ。",
+      "hints": [
+        "ながい はりが 6を さして いるから「なんじはん」だよ。",
+        "みじかい はりは 3と 4の あいだに あるよ。",
+        "すぎた かずを よんで えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "みじかい はりを よむ",
+          "body": "みじかい はりが 3を すぎて いるから「3じはん」だよ。"
+        }
+      ],
+      "explanation": "みじかい はりが 3と 4の あいだ、ながい はりが 6 で「3じはん」だよ。",
+      "mistakes": [
+        {
+          "answer": "4じはん",
+          "explanation": "まだ 4には とどいて いないよ。3じはんだよ。"
+        },
+        {
+          "answer": "6じはん",
+          "explanation": "6を さして いるのは ながい はりだよ。"
+        },
+        {
+          "answer": "3じ",
+          "explanation": "ながい はりが 6だから 3じはんだよ。"
+        }
+      ],
+      "pattern": "n47-a",
+      "clock": {
+        "start": 210,
+        "end": 210,
+        "read": true
+      }
+    },
+    {
+      "id": "draft:toc.e1.n47:012",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "とけいの はりは なんじはんを さして いますか？",
+      "answer": "6じはん",
+      "choices": [
+        "5じはん",
+        "6じはん",
+        "7じはん",
+        "6じ"
+      ],
+      "hint": "ながい はりが 6を さして いるよ。",
+      "hints": [
+        "ながい はりが 6を さして いるよ。",
+        "みじかい はりが 6と 7の あいだに あるよ。",
+        "ただしい じこくを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "みじかい はりを よむ",
+          "body": "みじかい はりが 6を すぎて いるから「6じはん」だよ。"
+        }
+      ],
+      "explanation": "「6じはん」だよ。",
+      "mistakes": [
+        {
+          "answer": "5じはん",
+          "explanation": "みじかい はりは 6を すぎて いるよ。"
+        },
+        {
+          "answer": "7じはん",
+          "explanation": "まだ 7には とどいて いないよ。6じはんだよ。"
+        },
+        {
+          "answer": "6じ",
+          "explanation": "ながい はりが 6だから 6じはんだよ。"
+        }
+      ],
+      "pattern": "n47-a",
+      "clock": {
+        "start": 390,
+        "end": 390,
+        "read": true
+      }
+    },
+    {
+      "id": "draft:toc.e1.n47:013",
+      "skillId": "e1.time",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "とけいは「□じはん」です。□に はいる かずは いくつですか？",
+      "answer": "1",
+      "hint": "ながい はりが 6を さして いるよ。",
+      "hints": [
+        "ながい はりが 6を さして いるよ。",
+        "みじかい はりが どの かずを すぎたか みてみよう。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "すぎた かずを よむ",
+          "body": "みじかい はりは 1と 2の あいだ。1を すぎたから 1じはんだよ。"
+        }
+      ],
+      "explanation": "みじかい はりが 1を すぎたから 1じはんだよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "まだ 2には とどいて いないよ。1じはんだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "6を さして いるのは ながい はりだよ。1じはんだよ。"
+        }
+      ],
+      "pattern": "n47-b",
+      "clock": {
+        "start": 90,
+        "end": 90,
+        "read": true
+      }
+    },
+    {
+      "id": "draft:toc.e1.n47:014",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "4じはんの とき、みじかい はりは どこに ありますか？",
+      "answer": "4と 5の あいだ",
+      "choices": [
+        "ちょうど 4",
+        "3と 4の あいだ",
+        "4と 5の あいだ",
+        "ちょうど 5"
+      ],
+      "hint": "なんじはんの とき、みじかい はりは 4から すこし すすんで いるよ。",
+      "hints": [
+        "なんじはんの とき、みじかい はりは 4から すこし すすんで いるよ。",
+        "4と つぎの すうじの あいだを えで みよう。",
+        "ただしい ばしょを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "みじかい はりの ばしょ",
+          "body": "4を すぎて 5の まえ。「4と 5の あいだ」だよ。"
+        }
+      ],
+      "explanation": "4じはんの みじかい はりは「4と 5の あいだ」に あるよ。",
+      "mistakes": [
+        {
+          "answer": "ちょうど 4",
+          "explanation": "ちょうど 4に あるのは 4じ ちょうどの ときだよ。"
+        },
+        {
+          "answer": "3と 4の あいだ",
+          "explanation": "それは 3じはんの ときの ばしょだよ。"
+        },
+        {
+          "answer": "ちょうど 5",
+          "explanation": "ちょうど 5に あるのは 5じ ちょうどの ときだよ。"
+        }
+      ],
+      "pattern": "n47-c",
+      "clock": {
+        "start": 270,
+        "end": 270,
+        "read": true
+      }
+    },
+    {
+      "id": "draft:toc.e1.n47:015",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あさ、いえを でる じこくの とけいです。なんじはんですか？",
+      "answer": "7じはん",
+      "choices": [
+        "6じはん",
+        "8じはん",
+        "7じ",
+        "7じはん"
+      ],
+      "hint": "ながい はりが 6を さして いるよ。",
+      "hints": [
+        "ながい はりが 6を さして いるよ。",
+        "みじかい はりが 7と 8の あいだに あるよ。",
+        "とけいの じこくを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "はりを よむ",
+          "body": "7と 8の あいだだから「7じはん」だよ。"
+        }
+      ],
+      "explanation": "いえを でる じこくは「7じはん」だよ。",
+      "mistakes": [
+        {
+          "answer": "6じはん",
+          "explanation": "みじかい はりは 7を すぎて いるよ。"
+        },
+        {
+          "answer": "8じはん",
+          "explanation": "まだ 8には とどいて いないよ。"
+        },
+        {
+          "answer": "7じ",
+          "explanation": "ながい はりが 6だから 7じはんだよ。"
+        }
+      ],
+      "pattern": "n47-d",
+      "clock": {
+        "start": 450,
+        "end": 450,
+        "read": true
+      }
+    },
+    {
+      "id": "draft:toc.e1.n47:016",
+      "skillId": "e1.time",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "とけいは「□じはん」を さして います。みじかい はりが すぎた かずを いれましょう。",
+      "answer": "10",
+      "hint": "ながい はりが 6を さして いるよ。",
+      "hints": [
+        "ながい はりが 6を さして いるよ。",
+        "みじかい はりが どの 2つの すうじの あいだに あるか みよう。",
+        "すぎた ほうの すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "すぎた かずを よむ",
+          "body": "10と 11の あいだだから 10じはんだよ。"
+        }
+      ],
+      "explanation": "みじかい はりが 10を すぎたから 10じはんだよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "まだ 11には とどいて いないよ。10じはんだよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "みじかい はりは 10を すぎて いるよ。"
+        }
+      ],
+      "pattern": "n47-b",
+      "clock": {
+        "start": 630,
+        "end": 630,
+        "read": true
+      }
+    },
+    {
+      "id": "draft:toc.e1.n47:017",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "8じはんの とき、ながい はりは どの かずを さして いますか？",
+      "answer": "6",
+      "choices": [
+        "12",
+        "6",
+        "8",
+        "9"
+      ],
+      "hint": "なんじはんの とき、ながい はりは いつも ましたの すうじを さすよ。",
+      "hints": [
+        "なんじはんの とき、ながい はりは いつも ましたの すうじを さすよ。",
+        "とけいの えの ながい はりの さきを みよう。",
+        "あてはまる すうじを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ながい はりを みる",
+          "body": "なんじはんの ながい はりは いつも「6」を さすよ。"
+        }
+      ],
+      "explanation": "8じはんの とき、ながい はりは「6」を さして いるよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "12を さすのは ちょうどの なんじの ときだよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "みじかい はりが 8と 9の あいだに あるよ。ながい はりは 6だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "ながい はりは ましたの 6を さして いるよ。"
+        }
+      ],
+      "pattern": "n47-c",
+      "clock": {
+        "start": 510,
+        "end": 510,
+        "read": true
+      }
+    },
+    {
+      "id": "draft:toc.e1.n47:018",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "みじかい はりが 9と 10の あいだに あります。えの とけいは なんじはんですか？",
+      "answer": "9じはん",
+      "choices": [
+        "10じはん",
+        "8じはん",
+        "9じはん",
+        "9じ"
+      ],
+      "hint": "みじかい はりが 9を すぎて、まだ 10に ついて いないよ。",
+      "hints": [
+        "みじかい はりが 9を すぎて、まだ 10に ついて いないよ。",
+        "ながい はりは 6を さして いるよ。",
+        "ただしい じこくを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "はりを よむ",
+          "body": "9を すぎて いるから「9じはん」だよ。"
+        }
+      ],
+      "explanation": "9と 10の あいだ、ながい はりが 6 で「9じはん」だよ。",
+      "mistakes": [
+        {
+          "answer": "10じはん",
+          "explanation": "まだ 10を すぎて いないよ。9じはんだよ。"
+        },
+        {
+          "answer": "8じはん",
+          "explanation": "9を すぎて いるよ。"
+        },
+        {
+          "answer": "9じ",
+          "explanation": "ながい はりが 6だから 9じはんだよ。"
+        }
+      ],
+      "pattern": "n47-a",
+      "clock": {
+        "start": 570,
+        "end": 570,
+        "read": true
+      }
+    },
+    {
+      "id": "draft:toc.e1.n47:019",
+      "skillId": "e1.time",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "とけいの ながい はりは 6を さして います。「□じはん」の □に はいる かずは いくつですか？",
+      "answer": "12",
+      "hint": "みじかい はりが どこに あるか よく みよう。",
+      "hints": [
+        "みじかい はりが どこに あるか よく みよう。",
+        "みじかい はりが 1の すぐ まえの どの あいだに あるか みよう。",
+        "すぎた ほうの すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "すぎた かずを よむ",
+          "body": "12を すぎて 1の まえだから 12じはんだよ。"
+        }
+      ],
+      "explanation": "みじかい はりが 12と 1の あいだだから 12じはんだよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "まだ 1には とどいて いないよ。12じはんだよ。"
+        },
+        {
+          "answer": "11",
+          "explanation": "みじかい はりは 12を すぎて いるよ。"
+        }
+      ],
+      "pattern": "n47-b",
+      "clock": {
+        "start": 750,
+        "end": 750,
+        "read": true
+      }
+    },
+    {
+      "id": "draft:toc.e1.n47:020",
+      "skillId": "e1.time",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ゆうがた、ばんごはんを つくる じこくの とけいです。なんじはんですか？",
+      "answer": "5じはん",
+      "choices": [
+        "5じはん",
+        "4じはん",
+        "6じはん",
+        "5じ"
+      ],
+      "hint": "ながい はりは 6を さして いるよ。",
+      "hints": [
+        "ながい はりは 6を さして いるよ。",
+        "みじかい はりが 5と 6の あいだに あるよ。",
+        "とけいの じこくを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "はりを よむ",
+          "body": "5を すぎて いるから「5じはん」だよ。"
+        }
+      ],
+      "explanation": "ばんごはんを つくる じこくは「5じはん」だよ。",
+      "mistakes": [
+        {
+          "answer": "4じはん",
+          "explanation": "みじかい はりは 5を すぎて いるよ。"
+        },
+        {
+          "answer": "6じはん",
+          "explanation": "まだ 6には とどいて いないよ。5じはんだよ。"
+        },
+        {
+          "answer": "5じ",
+          "explanation": "ながい はりが 6だから 5じはんだよ。"
+        }
+      ],
+      "pattern": "n47-d",
+      "clock": {
+        "start": 330,
+        "end": 330,
+        "read": true
+      }
+    }
+  ]
+}
