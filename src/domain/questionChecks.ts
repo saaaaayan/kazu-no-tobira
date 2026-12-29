@@ -2,6 +2,15 @@
 export type CheckResult = 'ok' | 'fix';
 export type Check = { questionId: string; stageId: string; fingerprint: string; result: CheckResult; comment: string; updatedAt: string };
 export type CheckState = 'unchecked' | 'ok' | 'fix' | 'changed';
+export type CheckRecord = { result: CheckResult; comment: string; fingerprint: string; environment: string; recordedAt: string };
+const siteNames: Record<string, string> = { dev: '開発', test: 'テスト', prod: '本番' };
+
+/** One line of a question's history: where, when, the result and the comment. */
+export function historyLine(record: CheckRecord, current: string): string {
+  const when = new Date(record.recordedAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return [siteNames[record.environment] ?? '場所の記録なし', when, checkLabels[record.result],
+    record.fingerprint === current ? '' : '（直す前の問題）', record.comment].filter(Boolean).join('　');
+}
 export const checkLabels: Record<CheckState, string> = { unchecked: '未確認', ok: 'OK', fix: '要修正', changed: '再確認' };
 
 /** Changes whenever the question (text, answer, figure) changes. */

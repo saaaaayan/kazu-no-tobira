@@ -7,7 +7,7 @@ import { worldGrades, type WorldStage } from '../domain/worldCatalog';
 import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
-import { checkLabels, checkState, fingerprint, fixReport, type Check, type CheckResult, type CheckState } from '../domain/questionChecks';
+import { checkLabels, checkState, fingerprint, fixReport, historyLine, type Check, type CheckRecord, type CheckResult, type CheckState } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
 import { onlineBankFetch } from '../domain/onlineReview.web';
@@ -70,6 +70,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [playing, setPlaying] = useState<{ stage: WorldStage; question: BankQuestion; random: boolean; run: number }>();
   const [result, setResult] = useState<CheckResult>('ok');
   const [comment, setComment] = useState('');
+  const [history, setHistory] = useState<CheckRecord[]>([]);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -136,6 +137,17 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     })();
     return () => { live = false; setLoading(''); };
   }, [range]);
+
+  // The records of the question on screen, read again after each save.
+  const playingId = playing?.question.id;
+  const savedAt = playingId ? checks[playingId]?.updatedAt : undefined;
+  useEffect(() => {
+    let live = true;
+    setHistory([]);
+    if (playingId && shared) void api<CheckRecord[]>('check-history?id=' + encodeURIComponent(playingId))
+      .then(rows => { if (live) setHistory(rows); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [api, playingId, savedAt, shared]);
 
   const stateOf = (question: BankQuestion) => checkState(checks[question.id], fingerprint(question));
   const shown = items.filter(item => !filter || stateOf(item.question) === filter);
@@ -239,7 +251,10 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <button type="button" style={button} onClick={() => play(playing.stage, playing.question, playing.random)}>最初から</button>
         <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
       </div>
-      <p role="status" style={{ color: '#8a3a2f', margin: '8px 0 0' }}>{notice}</p></>}
+      <p role="status" style={{ color: '#8a3a2f', margin: '8px 0 0' }}>{notice}</p>
+      {history.length > 0 && <div><strong>これまでの記録</strong>
+        <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{history.map((record, i) =>
+          <li key={record.recordedAt + i} style={{ whiteSpace: 'pre-wrap' }}>{historyLine(record, fingerprint(playing.question))}</li>)}</ul></div>}</>}
     </div>
   </section>;
 

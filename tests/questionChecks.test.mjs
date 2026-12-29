@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkState, environmentOf, fingerprint, fixReport } from '../src/domain/questionChecks.ts';
-import { validateCheck } from '../server/question-checks.mjs';
+import { checkState, environmentOf, fingerprint, fixReport, historyLine } from '../src/domain/questionChecks.ts';
+import { createQuestionChecks, siteOf, validateCheck } from '../server/question-checks.mjs';
 
 const check = { questionId: 'q1', stageId: 'e1.n01', fingerprint: fingerprint({ a: 1 }), result: 'fix', comment: '図が\n小さい', updatedAt: '' };
 
@@ -25,4 +25,21 @@ test('each environment names itself', () => {
   assert.equal(environmentOf('dev-game.kazu-no-tobira.com').id, 'dev');
   assert.equal(environmentOf('test-game.kazu-no-tobira.com').id, 'test');
   assert.equal(environmentOf('game.kazu-no-tobira.com').id, 'prod');
+});
+
+test('each save adds to the history with the site it was written on', async () => {
+  assert.equal(siteOf('https://dev-game.kazu-no-tobira.com'), 'dev');
+  assert.equal(siteOf('https://test-game.kazu-no-tobira.com'), 'test');
+  assert.equal(siteOf(undefined), 'prod');
+  const sent = [];
+  const store = createQuestionChecks({ query: async (sql, values) => { sent.push({ sql, values }); return { rows: [check] }; } }, 'test');
+  await store.saveCheck(check, 'owner');
+  assert.match(sent[0].sql, /insert into question_catalog\.question_check_log/);
+  assert.equal(sent[0].values[6], 'test');
+});
+
+test('a history line names the site and says when the question has changed since', () => {
+  const record = { result: 'fix', comment: '図が小さい', fingerprint: 'old', environment: 'prod', recordedAt: '2026-12-30T00:00:00Z' };
+  assert.match(historyLine(record, 'new'), /^本番　12\/30 09:00　要修正　（直す前の問題）　図が小さい$/);
+  assert.match(historyLine({ ...record, environment: '' }, 'old'), /^場所の記録なし/);
 });
