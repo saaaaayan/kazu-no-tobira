@@ -3,7 +3,7 @@
 import type { BankQuestion } from './questionBank';
 
 export const devDraftsEnabled = process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS === '1';
-const questionDatabaseEnabled = process.env.EXPO_PUBLIC_KAZU_QUESTION_DB === '1';
+export const questionDatabaseEnabled = process.env.EXPO_PUBLIC_KAZU_QUESTION_DB === '1';
 // Replaced by the development values when a development build is made.
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
 const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
@@ -143,6 +143,16 @@ export async function fetchDevBank(name: string): Promise<{ questions: BankQuest
     : await fetch(new URL('dev-drafts/' + name + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
   if (!response.ok) throw new Error('問題を読み込めませんでした。');
   return response.json() as Promise<{ questions: BankQuestion[] }>;
+}
+
+export async function gradeOnServer(question: BankQuestion, answer: string) {
+  const response = await fetch(backend + '/functions/v1/guest-activity?grade=1', { method: 'POST',
+    headers: { apikey: publicKey, 'Content-Type': 'application/json' }, cache: 'no-store',
+    body: JSON.stringify({ question_id: question.id, version: question.screenVersion, answer }) })
+    .catch(() => undefined);
+  const result = await response?.json().catch(() => undefined);
+  if (!response?.ok || !result) throw new Error(result?.error ?? 'こたえを おくれなかったよ。もういちど おしてね。');
+  return result as { correct: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
 }
 
 export async function loadDevDraftRound(order: number, gradeId = 'e1'): Promise<BankQuestion[]> {

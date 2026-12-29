@@ -27,7 +27,7 @@ import { gradeOneKana } from './domain/gradeOneKana';
 import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
-import { hasDevDraftRound, loadDevDraftRound } from './domain/devDrafts';
+import { gradeOnServer, hasDevDraftRound, loadDevDraftRound } from './domain/devDrafts';
 import { MatchstickBoard } from './components/MatchstickBoard';
 import { isMatchstickSolution } from './domain/matchstick';
 import QuestionReadAloud from './components/QuestionReadAloud';
@@ -547,7 +547,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const spatialPictureChoices=Boolean(diagram?.kind==='countingBoard' &&
     (diagram.arrangement==='vertical-position' || diagram.arrangement==='position-row'));
   const hints = preparation ? [] : liveCard ? round?.liveHints ?? [] : bankQuestion?.hints ?? question?.guidedHints ?? (question ? [question.hint] : []);
-  const handwritingAllowed = question?.type === 'number' && (Boolean(preparation) || Boolean(liveCard) || Number.isInteger(Number(question.answer)) && Number(question.answer) >= 0);
+  const handwritingAllowed = question?.type === 'number' && (Boolean(preparation) || Boolean(liveCard) || Boolean(bankQuestion?.wholeAnswer) || !bankQuestion?.serverGraded && Number.isInteger(Number(question.answer)) && Number(question.answer) >= 0);
   const shownMode: AnswerMode = mode === 'handwriting' && !handwritingAllowed ? 'panel' : mode;
 
   async function showHint() {
@@ -591,12 +591,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     submitting.current = true;
     setSaving(true);
     setMessage('');
+    const serverGraded = bankQuestion?.serverGraded ? bankQuestion : undefined;
     const submitted = sticks ? Number(isMatchstickSolution(sticks,submittedAnswer)) : question.type === 'choice'
       ? question.choices?.indexOf(submittedAnswer) ?? -1
       : Number(submittedAnswer.normalize('NFKC').replaceAll('−', '-'));
     try {
       const graded=round.live ? await requestLiveGrade(round.live.origin,round.live.round.token,question.id,submittedAnswer) : undefined;
-      const correctAnswer=graded?.correct ?? (sticks ? isMatchstickSolution(sticks,submittedAnswer) : checkMathAnswer(question,submittedAnswer));
+      const judged=serverGraded ? await gradeOnServer(serverGraded,submittedAnswer) : undefined;
+      const correctAnswer=judged?.correct ?? graded?.correct ?? (sticks ? isMatchstickSolution(sticks,submittedAnswer) : checkMathAnswer(question,submittedAnswer));
       const newCorrect=round.correct+Number(correctAnswer);
       const result:Feedback=correctAnswer?'correct':'incorrect';
       const attempt = {
@@ -622,6 +624,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       }
       const problems=graded ? round.problems.map((item,index)=>index===round.index
         ? {...item,answer:graded.answer,explanation:graded.explanation,steps:graded.steps,clock:graded.clock??item.clock}
+        : item) : judged ? round.problems.map((item,index)=>index===round.index
+        ? {...item,...judged,clock:judged.clock??item.clock}
         : item) : round.problems;
       if (accountProgress && last && !round.stage.sampleOnly) {
         const restored=await requestLearnerProgress({action:'save',stageId:round.checkpoint?.id??round.stage.id,correct:newCorrect,perfect:newCorrect===10&&!round.usedHint&&!round.checkpoint});
@@ -645,7 +649,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       setRound({ ...round, problems, correct: newCorrect, results: [...round.results, result], feedback: result });
       if (!review) playSound(result);
     } catch (error) {
-      setMessage(round.live && error instanceof Error ? error.message : 'きろくを ほぞんできなかったよ。もういちど おしてね。');
+      setMessage((round.live || serverGraded) && error instanceof Error ? error.message : 'きろくを ほぞんできなかったよ。もういちど おしてね。');
     } finally {
       submitting.current = false;
       setSaving(false);
