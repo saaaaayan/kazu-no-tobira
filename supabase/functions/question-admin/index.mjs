@@ -1,4 +1,5 @@
 import { assertOwnProject } from '../../../server/environment.mjs';
+import { maintenanceGate } from '../../../server/maintenance.mjs';
 import pg from 'npm:pg@8.23.1';
 import { createSupabaseOwnerAuth } from '../../../server/supabase-owner-auth.mjs';
 import { createSupabaseQuestionReview } from '../../../server/supabase-question-review.mjs';
@@ -18,4 +19,6 @@ const projectUrl = Deno.env.get('SUPABASE_URL');
 if (!projectUrl) throw new Error('Missing hosted Auth configuration.');
 const auth = createSupabaseOwnerAuth(keys.default ?? Deno.env.get('SUPABASE_ANON_KEY'), store.isAdministratorSession, projectUrl);
 
-Deno.serve(onlineQuestionReview({ store, auth, webOrigin: Deno.env.get('KAZU_WEB_ORIGIN') }));
+const gate = request => maintenanceGate(request, { env: Deno.env, backend: projectUrl, key: keys.default ?? Deno.env.get('SUPABASE_ANON_KEY') });
+
+Deno.serve(onlineQuestionReview({ store, auth, gate, webOrigin: Deno.env.get('KAZU_WEB_ORIGIN') }));

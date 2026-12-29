@@ -26,6 +26,7 @@ export function buildLearnerAccount(target,{enabled=false,production=false,invit
   }
   const source=readFileSync(new URL('../src/domain/learnerAccount.web.ts',import.meta.url),'utf8');
   const helpers=['preparationQuest.ts','countingTokens.ts'].map(file=>readFileSync(new URL('../src/domain/'+file,import.meta.url),'utf8'));
+  helpers.push(readFileSync(new URL('../src/domain/maintenance.web.ts',import.meta.url),'utf8'));
   writeFileSync(resolve(out,'client.mjs'),[source,...helpers].map(code=>stripTypeScriptTypes(code,{mode:'strip'})).join('\n'));
   const htmlPath=resolve(out,'index.html');
   const html=readFileSync(htmlPath,'utf8').replace('</footer>','<p class="account-version">ver. '+releaseVersion+'</p></footer>');

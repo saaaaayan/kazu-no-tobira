@@ -1,4 +1,15 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,saveLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd} from './client.mjs';
+// Before anything reads the address: it decides whether the owner's check is offered.
+const ownerCheck=location.hash==='#owner-check';
+startMaintenanceGate(maintenanceAccess);
+onLearnerUnavailable(()=>void checkMaintenance(true));
+const refusedResultMessage='まえの ぼうけんの きろくを ほぞん できませんでした。おうちの方に お知らせください。';
+async function sendPending(player,grant){
+  const user=currentAccount?.account?.user_id;
+  if(!user||await checkMaintenance()==='stopped')return;
+  const {refused}=await sendPendingLearnerResults(user,player,grant);
+  if(refused)announceMaintenance(refusedResultMessage);
+}
 const ids=['restore-login','login','registration-info','signup','recover','resend','sent','confirmed','password','change-password','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','pin-entry','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
@@ -373,6 +384,7 @@ byId('cancel-preparation-load').addEventListener('click',()=>{
   if(!busy&&preparationGame)stopPreparation(preparationGame.form);
 });
 async function startPreparation(form){
+  if(!await maintenanceAllows('stage'))return;
   await run(async()=>{
     try{
       const deck=await loadPreparationDeck(preparationGrades[0]);
@@ -383,6 +395,7 @@ async function startPreparation(form){
 }
 async function answerPreparation(form,answer){
   if(busy||form.dataset.enrollmentStep!=='quest')return;
+  if(!await maintenanceAllows('question')){if(preparationGame?.form===form)preparationMessage(preparationGame,{action:'error',turn:preparationGame.turn,message:'いまは すすめないよ。もういちど おしてね。'});return;}
   const state=preparationRuns.get(form);
   if(!state)return;
   await run(async()=>{
@@ -469,6 +482,8 @@ async function launchPlayer(player,pin){
         }
         throw error;
       }
+      // Send what an interrupted round left behind before the game reads the record.
+      await sendPending(verified.id,verified.player_grant);
       const frame=document.createElement('iframe');
       frame.title='数のトビラの冒険';
       frame.referrerPolicy='no-referrer';
@@ -874,19 +889,24 @@ byId('retry-restore').addEventListener('click',()=>void run(restoreAccount));
 if(callback.type==='none'&&hasSavedLearnerLogin()){
   // A direct bookmark or reopened standalone account tab should resume through
   // the game title, not the bare account page. Keep the old-browser fallback.
-  if(!embeddedDialog&&!registrationEntry&&window.parent===window&&typeof document.createElement('dialog').showModal==='function'){
+  // The owner checks a stopped service from this page itself.
+  if(ownerCheck){}
+  else if(!embeddedDialog&&!registrationEntry&&window.parent===window&&typeof document.createElement('dialog').showModal==='function'){
     location.replace('/');
   }else{
     show('restore-login');
     void run(restoreAccount);
   }
 }else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
+// A recovery or confirmation link opened while stopped waits for the resume.
 if(callback.type!=='none')void run(async()=>{
+  await whenMaintenanceEnds();
   const next=await acceptLearnerCallback(callback);
   if(next==='recovery'||next==='invite')show('password');
   else if(next==='confirmed')show('confirmed');
   else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
 });
+onMaintenanceEnd(()=>void maintainLogin());
 
 function closeEmbeddedDialog(){
   if(!embeddedDialog||busy||progressPending)return;
@@ -952,9 +972,9 @@ window.addEventListener('message',async event=>{
   for(const button of byId('adventure').querySelectorAll('[data-logout]'))button.disabled=true;
   try{
     const result=message.action==='load'?await loadLearnerProgress(player,activeGrant):
-      await saveLearnerProgress(player,message.stageId,message.correct,message.perfect,activeGrant);
+      await saveLearnerResult({user:currentAccount.account.user_id,player,stage:message.stageId,correct:message.correct,perfect:message.perfect},activeGrant);
     reply({ok:true,progress:result.progress});
-  }catch(error){reply({ok:false});if(error instanceof LearnerPinRequired&&currentAccount){
+  }catch(error){reply({ok:false});if(message.action==='save'&&learnerResultWasRefused(error))announceMaintenance(refusedResultMessage);if(error instanceof LearnerPinRequired&&currentAccount){
       activeGrant=undefined;adventureReady=false;
       const p=currentAccount.players.find(row=>row.id===player);
       if(p){pendingPinPlayer=p.id;byId('pin-entry-name').textContent=p.nickname+' の ひみつのパスワード';show('pin-entry','ひみつのパスワードを いれなおしてね。');}
@@ -973,7 +993,7 @@ async function maintainLogin(){
   if(!byId('restore-login').hidden){void run(restoreAccount);return;}
   if(!learnerSignedIn())return;
   renewing=true;
-  try{await keepLearnerLoginAlive();}
+  try{await keepLearnerLoginAlive();if(activePlayer)await sendPending(activePlayer,activeGrant);}
   catch{
     if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインの有効期限が切れました。保護者の方がログインしてください。');}
     // A network failure leaves the current screen and saved session intact.
