@@ -45,16 +45,16 @@ test('a history line names the site and says when the question has changed since
 });
 
 test('the stage comes from the records, and content and screen are judged apart', () => {
-  const none = { id: 'q', machine: false, published: false, approved: false, contentCount: 0, contentCompanies: 0,
+  const none = { id: 'q', machine: false, published: false, approved: false, contentCount: 0, contentPassed: false,
     contentFail: false, screenPass: false, screenFail: false };
   assert.equal(stageOf(none).number, 3);
   assert.equal(stageOf({ ...none, published: true }).number, 5);
-  assert.equal(stageOf({ ...none, published: true, contentCount: 1, contentCompanies: 1 }).label, '審査中');
-  assert.equal(stageOf({ ...none, contentCount: 2, contentCompanies: 2 }).label, '承認待ち');
-  assert.equal(stageOf({ ...none, contentCount: 2, contentCompanies: 2, approved: true }).label, '承認済み');
-  assert.equal(stageOf({ ...none, contentCount: 2, contentCompanies: 2, screenFail: true }).label, '直し中');
-  assert.deepEqual([contentState(undefined), contentState({ ...none, contentCount: 1, contentCompanies: 1 }),
-    contentState({ ...none, contentFail: true }), contentState({ ...none, contentCompanies: 2 })], ['none', 'reviewing', 'fail', 'pass']);
+  assert.equal(stageOf({ ...none, published: true, contentCount: 1 }).label, '審査中');
+  assert.equal(stageOf({ ...none, contentCount: 2, contentPassed: true }).label, '承認待ち');
+  assert.equal(stageOf({ ...none, contentCount: 2, contentPassed: true, approved: true }).label, '承認済み');
+  assert.equal(stageOf({ ...none, contentCount: 2, contentPassed: true, screenFail: true }).label, '直し中');
+  assert.deepEqual([contentState(undefined), contentState({ ...none, contentCount: 1 }),
+    contentState({ ...none, contentFail: true }), contentState({ ...none, contentPassed: true })], ['none', 'reviewing', 'fail', 'pass']);
   assert.deepEqual([screenState(none, 'unchecked'), screenState({ ...none, screenPass: true }, 'unchecked'),
     screenState({ ...none, screenFail: true }, 'ok'), screenState(none, 'changed')], ['unchecked', 'ok', 'fix', 'changed']);
 });

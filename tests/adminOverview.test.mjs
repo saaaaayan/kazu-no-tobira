@@ -13,7 +13,7 @@ test('the admin page has three sections and the overview reads the records',()=>
   assert.doesNotMatch(overview,/stage-production/);
 });
 test('totals by island come from the records',()=>{
-  const row=id=>({id,machine:false,published:true,approved:false,contentCount:0,contentCompanies:0,contentFail:false,screenPass:false,screenFail:false});
+  const row=id=>({id,machine:false,published:true,approved:false,contentCount:0,contentPassed:false,contentFail:false,screenPass:false,screenFail:false});
   const {total,grades}=overviewByGrade([row('draft:toc.e1.n01:001'),{...row('draft:toc.e2.n01:001'),contentCount:1,contentFail:true}],
     [{questionId:'draft:toc.e1.n01:001',result:'ok'}],
     [{id:'toc.e1.n01',island:'e1',registered:1},{id:'toc.e1.n02',island:'e1',registered:0},{id:'toc.e2.n01',island:'e2',registered:1}]);

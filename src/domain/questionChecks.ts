@@ -15,12 +15,12 @@ export const checkLabels: Record<CheckState, string> = { unchecked: '未確認',
 
 /** What the database records about the current version of a question. */
 export type Progress = { id: string; machine: boolean; published: boolean; approved: boolean; contentCount: number;
-  contentCompanies: number; contentFail: boolean; screenPass: boolean; screenFail: boolean };
+  contentPassed: boolean; contentFail: boolean; screenPass: boolean; screenFail: boolean };
 
 /** The stage of QUESTION_PRODUCTION_FLOW, from the records only. Stage 9 (production) is not seen from here. */
 export function stageOf(p: Progress): { number: 3 | 4 | 5 | 6 | 7 | 8; label: string } {
   if (p.contentFail || p.screenFail) return { number: 7, label: '直し中' };
-  if (p.contentCompanies >= 2) return { number: 8, label: p.approved ? '承認済み' : '承認待ち' };
+  if (p.contentPassed) return { number: 8, label: p.approved ? '承認済み' : '承認待ち' };
   if (p.contentCount) return { number: 6, label: '審査中' };
   if (p.published) return { number: 5, label: 'この環境に反映' };
   return p.machine ? { number: 4, label: '機械の確認済み' } : { number: 3, label: '版あり' };
@@ -29,11 +29,11 @@ export function stageOf(p: Progress): { number: 3 | 4 | 5 | 6 | 7 | 8; label: st
 export type ContentState = 'none' | 'reviewing' | 'fail' | 'pass';
 export const contentLabels: Record<ContentState, string> = { none: '未審査', reviewing: '審査中', fail: '不合格', pass: '合格' };
 
-/** The content review: Claude and Codex, two companies to pass. */
+/** The content review. Who has to pass it is decided in the database: content_passed(). */
 export function contentState(p: Progress | undefined): ContentState {
   if (!p) return 'none';
   if (p.contentFail) return 'fail';
-  if (p.contentCompanies >= 2) return 'pass';
+  if (p.contentPassed) return 'pass';
   return p.contentCount ? 'reviewing' : 'none';
 }
 

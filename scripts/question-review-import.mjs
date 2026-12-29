@@ -32,7 +32,9 @@ export function reviewRows(result, versions, taskId, reviewedAt) {
     }
     return { id: review.id, mark: version, ai, model: result.model ?? '', company, role, kind,
       round: review.round ?? 1, result: review.result, task: result.taskId ?? taskId, at: result.reviewedAt ?? reviewedAt,
-      meta: review.screen === undefined ? {} : { screen: review.screen }, points };
+      // codexChecked: the version Codex reviewed, when this review checked that its points are fixed.
+      meta: { ...(review.screen === undefined ? {} : { screen: review.screen }),
+        ...(review.codexChecked ? { codexChecked: String(review.codexChecked) } : {}) }, points };
   });
 }
 
