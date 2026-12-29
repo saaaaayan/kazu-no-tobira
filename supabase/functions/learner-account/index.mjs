@@ -1,5 +1,8 @@
+import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
-const origins=new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']);
+import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
+assertOwnProject(Deno.env);
+const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend=Deno.env.get('SUPABASE_URL');
 const key=JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')??'{}').default??Deno.env.get('SUPABASE_ANON_KEY');
 const pool=new pg.Pool({connectionString:Deno.env.get('SUPABASE_DB_URL'),max:2,connectionTimeoutMillis:4000,idleTimeoutMillis:10000});
@@ -280,11 +283,18 @@ Deno.serve(async req=>{
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'apikey, authorization, content-type'}});
   if(!key||req.headers.get('apikey')!==key)return json(401,{error:'Unauthorized'});
   if(!['GET','POST'].includes(req.method))return json(405,{error:'Method not allowed'});
+  // Before authentication and any database work, so it holds during a restore.
+  const gate=await maintenanceGate(req,{env:Deno.env,backend,key});
+  if(isStatusRequest(req))return json(gate.status,gate.body);
+  if(gate.stopped)return json(503,gate.stopped);
   try{
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
     const data=req.method==='POST'?await body(req):null;
     if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel'].includes(data.action)))return json(400,{error:'Invalid request'});
+    // Closing: nothing new starts, while a round already being played can still be saved.
+    // A quest starts at the first island; a later grade continues one already being played.
+    if(gate.mode==='closing'&&data?.action==='preparation-start'&&data.grade===learnerGradeOrder[0])return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい クエストは はじめられないよ。'});
     if(data?.action==='parent-unlock'){
       // Reject revoked original sessions before password verification, then
       // recheck after temporary login/logout before granting management access.

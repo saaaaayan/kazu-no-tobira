@@ -1,4 +1,5 @@
-const origins = new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']);
+import { allowedOrigins } from './environment.mjs';
+const defaultOrigins = new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']);
 const base = '/question-admin/';
 const bodyLimit = 64 * 1024;
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -66,7 +67,8 @@ function exportQuestions(store, params, format, headers) {
   return new Response(stream, { headers });
 }
 
-export function onlineQuestionReview({ store, auth }) {
+export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
+  const origins = allowedOrigins(webOrigin, defaultOrigins);
   return async request => {
     const headers = new Headers({
       'Cache-Control': 'private, no-store',
@@ -87,6 +89,9 @@ export function onlineQuestionReview({ store, auth }) {
     }
     if (!['GET', 'POST'].includes(request.method)) return json(405, { error: '対応していない操作です。' });
     try {
+      // Answered before authentication touches the database.
+      const maintenance = gate && await gate(request);
+      if (maintenance?.stopped) return json(503, maintenance.stopped);
       const token = request.headers.get('authorization')?.match(/^Bearer ([\w.-]{1,8192})$/i)?.[1];
       if (!token) throw fail(401, '管理者ログインが必要です。');
       const identity = await auth.authenticate(token);

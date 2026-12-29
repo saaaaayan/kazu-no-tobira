@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { createTapGuard } from './domain/tapGuard';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { worldGrades, worldIslands, type WorldGrade, type WorldStage } from './domain/worldCatalog';
@@ -28,7 +29,8 @@ import { canAccessFeature, canAccessStage, freeAccess, hasPremium, type Entitlem
 import { readServerEntitlement } from './domain/serverEntitlement';
 import { canPlayWorldStage, progressAfterWorldAnswer, worldStageAction, type PlayMode } from './domain/playMode';
 import { adventureTitles } from './domain/titles';
-import { loadProgress, saveProgress } from './storage';
+import { loadProgress, saveProgress, loadGuestRecord, saveGuestRecord } from './storage';
+import { progressAfterGuestAnswer } from './domain/guestRecord';
 import {useGuestActivity} from './domain/guestActivity';
 import { applyNumberPadKey } from './domain/answerInput';
 import { TitleAlbum, WorldChest } from './components/WorldMap780';
@@ -49,7 +51,8 @@ import { MathText } from './components/MathText';
 import NumberPad from './components/NumberPad';
 import {isPortraitTitleLayout} from './domain/titleMenuLayout';
 import AdventureHome, { ModeBadge, ModeControls } from './components/AdventureHome';
-import { requestLearnerProgress } from './domain/learnerProgress';
+import { requestLearnerProgress, onLearnerProgressRefreshed } from './domain/learnerProgress';
+import { maintenanceAllows } from './domain/gameMaintenance';
 import { finishWorldStage } from './domain/worldProgress';
 import { trialStageForGrade, learnerTrialStart, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, checkpointPassed } from './domain/trialEntry';
 import { StudyPlanner } from './components/StudyPlanner';
@@ -101,8 +104,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const invalidLearnerFrame=!review && !preparation && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
     (!learnerStart || (new URLSearchParams(window.location.search).has('learner_release') && new URLSearchParams(window.location.search).get('learner_release')!==process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA));
   const uiPreview = publicPreview || Boolean(learnerStart);
+  const [tapGuard] = useState(createTapGuard);
   const isolated = uiPreview || Boolean(review) || Boolean(preparation);
-  const [progress, setProgress] = useState<Progress | undefined>(isolated && !accountProgress && !invalidLearnerFrame ? emptyProgress : undefined);
+  // A visitor playing the public build without signing in. The account and
+  // preparation frames keep their own records and never read these.
+  const guest = publicPreview && !learnerStart && !review && !preparation && !invalidLearnerFrame &&
+    (typeof window==='undefined' || !window.parent || window.parent===window);
+  const [progress, setProgress] = useState<Progress | undefined>(isolated && !guest && !accountProgress && !invalidLearnerFrame ? emptyProgress : undefined);
+  const [guestSaveFailed, setGuestSaveFailed] = useState(false);
   const [loadError, setLoadError] = useState(invalidLearnerFrame);
   const [soundOn, setSoundOn] = useState(soundEnabled);
   const [soundLevel, setSoundLevel] = useState(soundVolume);
@@ -110,11 +119,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const [musicLevel, setMusicLevel] = useState(musicVolume);
   const [screen, setScreen] = useState<Screen>('home');
   const [trialRound, setTrialRound] = useState(false);
-  const [playMode, setPlayMode] = useState<PlayMode>(isolated ? 'test' : 'normal');
+  const [playMode, setPlayMode] = useState<PlayMode>(isolated && !guest ? 'test' : 'normal');
   const [access, setAccess] = useState<Entitlement>(freeAccess);
   const [showPlanInfo, setShowPlanInfo] = useState(false);
   const [showWorkedSolution, setShowWorkedSolution] = useState(false);
   const starting = useRef(false);
+  const gating = useRef(false);
   const [loadingRound, setLoadingRound] = useState(false);
   const [startError, setStartError] = useState('');
   const testRoundSeed = useRef(0);
@@ -181,6 +191,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     };
   }, [review]);
 
+  useEffect(()=>accountProgress?onLearnerProgressRefreshed(setProgress):undefined,[accountProgress]);
   // Only the actual account parent can suspend the mounted, regular game
   // while the preparation frame temporarily owns the viewport and music.
   useEffect(()=>{
@@ -211,6 +222,17 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     );
     return () => { active = false; };
   }, [isolated,accountProgress,invalidLearnerFrame]);
+
+  useEffect(() => {
+    if (!guest) return;
+    let active = true;
+    // A browser that blocks storage must still be able to play.
+    loadGuestRecord().then(
+      saved => { if (active) setProgress(saved); },
+      () => { if (active) { setGuestSaveFailed(true); setProgress(emptyProgress); } },
+    );
+    return () => { active = false; };
+  }, [guest]);
 
   useEffect(() => {
     if (__DEV__ || isolated) return;
@@ -335,7 +357,18 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     } finally { starting.current=false; setLoadingRound(false); }
   }
 
-  function startCheckpoint(item:Checkpoint) {
+  // A stopped or closing service must not start anything new, and a child who
+  // cannot reach the server does not move on to another question.
+  async function passMaintenance(step:'stage'|'question'){
+    if(review||preparation)return true;
+    if(gating.current)return false;
+    gating.current=true;
+    try{return await maintenanceAllows(step);}finally{gating.current=false;}
+  }
+
+  async function startCheckpoint(item:Checkpoint) {
+    if (tapGuard.blocks()) return;
+    if (!await passMaintenance('stage')) return;
     if(invalidLearnerFrame || (learnerStart && (!progress || !learnerIslandAvailable(progress,learnerStart.grade.id,grade.id)))) return;
     if (learnerStart && (!progress||!learnerCheckpointAvailable(progress,learnerStart.grade.id,item))) return;
     if (!review) playSound('walk');
@@ -364,12 +397,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   function startLiveStudy(mode:'daily'|'review'|'remediation'|'diagnosis',skills:SkillId[]) {
     const stage=worldGrades[0].stages[0];
     const title={daily:'毎日の学習',review:'定期復習',remediation:'克服練習',diagnosis:'基礎をたしかめる'}[mode];
-    void startLive({...stage,title},mode,undefined,skills);
+    void passMaintenance('stage').then(open=>{if(open)void startLive({...stage,title},mode,undefined,skills);});
   }
 
   async function start(stage: WorldStage) {
+    if (tapGuard.blocks()) return;
     if (invalidLearnerFrame || !progress || starting.current || submitting.current || lessonWrite.current) return;
     if (learnerStart && !learnerStageAvailable(progress,learnerStart.grade.id,stage)) return;
+    if (!await passMaintenance('stage')) return;
     if (!review) playSound('walk');
     if (uiPreview) {
       if (stage.gradeId==='e1' && stage.kind==='normal') {
@@ -501,6 +536,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   }
 
   async function submit(selectedAnswer?: string) {
+    if (tapGuard.blocks()) return;
     if (!round || !progress || !question || (!isolated && !round.live && !canAccessStage(access, round.stage)) || round.feedback || submitting.current || saving ||
       (shownMode === 'handwriting' && (blockRef.current || drawing))) return;
     // 幼児の1タップ回答では、setStateの完了を待たず、押された数字をそのまま採点する。
@@ -561,6 +597,15 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         await saveProgress(saved);
         setProgress(saved);
       }
+      if (guest && !testing) {
+        const next=progressAfterGuestAnswer(progress,attempt,last
+          ? {stage:round.stage,checkpointId:round.checkpoint?.id,correct:newCorrect,total:round.problems.length,usedHint:round.usedHint}
+          : undefined);
+        setProgress(next);
+        // Failing to write must not stop the game; the notice says so.
+        await saveGuestRecord(next).then(()=>setGuestSaveFailed(false),()=>setGuestSaveFailed(true));
+      }
+      tapGuard.mark();
       setRound({ ...round, problems, correct: newCorrect, results: [...round.results, result], feedback: result });
       if (!review) playSound(result);
     } catch (error) {
@@ -571,8 +616,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     }
   }
 
-  function advance() {
+  async function advance() {
     if (!round || !round.feedback) return;
+    if (tapGuard.blocks()) return;
+    // The last answer only opens the result; anything before it asks a new question.
+    if (round.index < round.problems.length - 1 && !await passMaintenance('question')) return;
+    tapGuard.mark();
     resetAnswer();
     if (round.index === round.problems.length - 1) {
       setRound({ ...round, complete: true, hintLevel: 0 });
@@ -587,8 +636,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // Digit recognition grades the tracing automatically. Moving to the next
   // question is always an explicit tap on the feedback screen's button.
 
-  function startTrial(next: WorldGrade) {
+  async function startTrial(next: WorldGrade) {
+    if (tapGuard.blocks()) return;
     if (!uiPreview || learnerStart || review || starting.current || submitting.current || !progress) return;
+    if (!await passMaintenance('stage')) return;
     const stage = trialStageForGrade(next);
     if (!stage) return;
     const problems = uiPreviewRound(stage);
@@ -600,13 +651,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     setStartError('');
     setGrade(next);
     setTrialRound(true);
-    setPlayMode('test');
+    if (!guest) setPlayMode('test');
     setScreen('island');
     setRound({stage,problems,index:0,correct:0,results:[],dialogueOffset:0,usedHint:false,hintLevel:0});
     playSound('walk');
   }
 
   function goToIsland() {
+    if (tapGuard.blocks()) return;
     if (starting.current || submitting.current || lessonWrite.current) return;
     if(preparation){if(!saving)preparation.onStop();return;}
     if (review) { review.onClose(); return; }
@@ -651,7 +703,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const canContinueCheckpoint=learnerStart&&progress&&afterCheckpoint&&learnerStageAvailable(progress,learnerStart.grade.id,afterCheckpoint);
   const lessonStage = learning && (learning.target ?? grade.stages.find(stage => learning.lesson.linkedStageIds.includes(stage.id)));
   const canChallenge = lessonStage && progress && canPlayWorldStage(playMode, progress, lessonStage, access);
-  const newlyEarnedTitles = round && progress && !testing ? adventureTitles(progress).filter(t=>t.unlocked).length : 0;
+  const guestNotice = guestSaveFailed ? '開発中の体験版・この端末では記録を保存できません' : '開発中の体験版・記録はこの端末だけに保存します';
+  const newlyEarnedTitles = round && progress && !testing && !guest ? adventureTitles(progress).filter(t=>t.unlocked).length : 0;
   // Both maps and the question screen prioritize the child's next action.
   // The release notice remains on the title and in a small world-map footer.
   const worldMapFirst = !round && screen === 'world';
@@ -672,9 +725,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           style={[styles.shell,standardIslandMapFirst&&styles.preschoolShell,round && !round.complete && styles.playShell,screen==='world' && !round && styles.worldMapSlightlyWider,compactHome && styles.portraitHomeShell]}>
           {!round && screen !== 'lesson' && screen !== 'study-plan' && screen!=='home' && !worldMapFirst && !standardIslandMapFirst && <VersionNotice/>}
           {screen!=='home' && uiPreview && !standardIslandChildView && <View style={[styles.playPanel,compactHome && styles.portraitPreview]} testID="kazu-sample-only-preview">
-            {compactHome ? <Text accessibilityRole="header" style={styles.portraitPreviewText}>{accountProgress?'限定テスト・プレイヤー別記録':'試作版・幼児65／小1 50ステージ・記録なし'}</Text> : <>
+            {compactHome ? <Text accessibilityRole="header" style={styles.portraitPreviewText}>{accountProgress?'限定テスト・プレイヤー別記録':'試作版・幼児65／小1 50ステージ'}</Text> : <>
             <Text accessibilityRole="header" style={styles.answerHeading}>数のトビラ 試作版</Text>
-            <Text style={styles.explanation}>小1は全50ステージのカリキュラム確認用10問ずつを公開中です。以前の100問バンクは別途保管し、教材の見直し後に再統合します。幼児65ステージも遊べます。{accountProgress?'ステージの結果はプレイヤーごとに保存されます。':'試作版の回答記録は保存されません。'}</Text></>}
+            <Text style={styles.explanation}>小1は全50ステージのカリキュラム確認用10問ずつを公開中です。以前の100問バンクは別途保管し、教材の見直し後に再統合します。幼児65ステージも遊べます。{accountProgress?'ステージの結果はプレイヤーごとに保存されます。':guest?'ログインしないときの記録は、この端末だけに保存されます。':'試作版の回答記録は保存されません。'}</Text></>}
             <Text selectable style={compactHome ? styles.portraitVersion : styles.hintNote}>バージョン {RELEASE_VERSION}</Text>
           </View>}
           {__DEV__ && !review && !standardIslandChildView && <View style={styles.navigation}>
@@ -693,7 +746,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {!!startError && <Text accessibilityLiveRegion="polite" style={styles.error}>{startError}</Text>}
           {screen === 'home' && !round ? (
             <>
-              {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{accountProgress?'限定テスト・学習記録を保存':'開発中の体験版・ゲストの学習記録は保存されません'}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
+              {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{accountProgress?'限定テスト・学習記録を保存':guestNotice}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
               <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart ? startTrial : undefined}
                 onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
@@ -728,15 +781,15 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {progress && !round && screen === 'study' && <StudyWorkshop access={access} progress={progress} busy={saving}
             error={studyError} onLiveStart={gameOrigin?startLiveStudy:undefined} onAnswer={answerPractice} onBack={()=>setScreen('world')}/>}
           {progress && !round && screen === 'world' &&
-            <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id}/>}
-          {progress && !round && !testing && screen === 'world' && <GameButton label="まなびの広場" onPress={()=>{ setStudyError(''); setScreen('study'); }}/>}
-          {worldMapFirst && uiPreview && <View style={{alignItems:'center',padding:4}} testID="world-map-release-footer"><Text style={{color:'#596579',fontSize:11,textAlign:'center'}}>{accountProgress?'限定テスト・学習記録を保存':'開発中の体験版・ゲストの学習記録は保存されません'}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {RELEASE_VERSION}</Text></View>}
+            <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id} hideTitles={guest}/>}
+          {progress && !round && !testing && !guest && screen === 'world' && <GameButton label="まなびの広場" onPress={()=>{ setStudyError(''); setScreen('study'); }}/>}
+          {worldMapFirst && uiPreview && <View style={{alignItems:'center',padding:4}} testID="world-map-release-footer"><Text style={{color:'#596579',fontSize:11,textAlign:'center'}}>{accountProgress?'限定テスト・学習記録を保存':guestNotice}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {RELEASE_VERSION}</Text></View>}
           {progress && !round && screen === 'island' &&
             <IslandStageMap key={grade.id} grade={grade} progress={progress} mode={playMode} access={access} onCheckpoint={startCheckpoint} onBack={()=>setScreen('world')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}}
-              onTitles={()=>setScreen('titles')} onStart={start} onLearn={openLesson} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id}
+              onTitles={()=>setScreen('titles')} onStart={start} onLearn={openLesson} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id} hideTitles={guest}
               focusStageId={returnStageId} onFocusStagePosition={setMapStageOffset} onMapLayout={setMapTop}/>}
           {progress && !round && screen === 'titles' &&
-            <TitleAlbum progress={progress} onBack={()=>setScreen('world')}/>}
+            <TitleAlbum progress={guest ? emptyProgress : progress} onBack={()=>setScreen('world')}/>}
           {progress && screen === 'lesson' && !round && learning &&
             <UnitLearning key={learning.lesson.id} lesson={learning.lesson} progress={learning.progress}
               practice={testing} busy={saving} error={lessonError} onChange={updateLesson} onBack={goToIsland}
@@ -762,7 +815,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                   {!testing && !specialRound && round.usedHint && (
                     <Text style={styles.hintNote}>ヒントをつかったので、パーフェクトは 次のチャレンジで めざそう！</Text>
                   )}
-                  {!testing && cleared && <Text style={styles.rewardMessage}>しょうごう ずかん：{newlyEarnedTitles}こ はっけんずみ</Text>}
+                  {!testing && !guest && cleared && <Text style={styles.rewardMessage}>しょうごう ずかん：{newlyEarnedTitles}こ はっけんずみ</Text>}
                   {checkpointDue&&roundCheckpoint&&<GameButton label="かくにんテストへ" onPress={()=>startCheckpoint(roundCheckpoint)} gold/>}
                   {round.checkpoint&&learnerStart&&!checkpointCleared&&roundCheckpoint&&<><Text style={styles.hintNote}>8もん せいかいすると つぎに すすめるよ。</Text><GameButton label="もういちど ちょうせん" onPress={()=>startCheckpoint(roundCheckpoint)} gold/></>}
                   {canContinueCheckpoint&&afterCheckpoint&&<GameButton label="つぎの ステージへ" onPress={()=>start(afterCheckpoint)} gold/>}

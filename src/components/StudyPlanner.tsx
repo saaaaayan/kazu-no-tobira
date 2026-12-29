@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { createTapGuard } from '../domain/tapGuard';
 import { Text, TextInput, View } from 'react-native';
 import { canAccessFeature, type Entitlement } from '../domain/accessPlan';
 import { skillEvidence } from '../domain/studyPractice';
@@ -15,6 +16,7 @@ export function StudyPlanner({ access, progress, busy, error, onUpdate, onBack,o
 }) {
   const [view,setView]=useState<StudyMode|'report'>();
   const [answer,setAnswer]=useState('');
+  const [tapGuard] = useState(createTapGuard);
   const [last,setLast]=useState<{answer:number; correct:number; explanation:string}>();
   const now=new Date();
   const reviews=upcomingReviews(progress,now);
@@ -42,9 +44,10 @@ export function StudyPlanner({ access, progress, busy, error, onUpdate, onBack,o
   }
 
   async function submit() {
-    if (busy || !question || (view!=='daily' && view!=='review') || !/^[+-]?\d+$/.test(parsed)) return;
+    if (tapGuard.blocks() || busy || !question || (view!=='daily' && view!=='review') || !/^[+-]?\d+$/.test(parsed)) return;
     const value=Number(parsed);
     if (await onUpdate(previous=>answerStudyPlan(access,previous,view,question.id,value,new Date()))) {
+      tapGuard.mark();
       setLast({answer:value,correct:question.answer,explanation:question.explanation});
       setAnswer('');
     }
@@ -61,7 +64,7 @@ export function StudyPlanner({ access, progress, busy, error, onUpdate, onBack,o
           {last && <View style={styles.row}>
             <Text style={styles.body}>{last.answer===last.correct?'正解！':'正しい答えは '+last.correct+' です。'}</Text>
             <MathText value={last.explanation} style={styles.body}/>
-            {question && <Button label="次の問題へ" onPress={()=>setLast(undefined)}/>}
+            {question && <Button label="次の問題へ" onPress={()=>{if(tapGuard.blocks())return;tapGuard.mark();setLast(undefined);}}/>}
           </View>}
           {plan.completedAt ? <View style={styles.row}>
             <Text style={styles.title}>{view==='daily'?'今日の目標を達成！':'復習を完了しました'}</Text>

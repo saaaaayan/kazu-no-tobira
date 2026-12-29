@@ -7,3 +7,7 @@ entrypoint = "./functions/question-admin/index.mjs"
 [functions.guest-activity]
 verify_jwt = false
 entrypoint = "./functions/guest-activity/index.mjs"
+
+[functions.learner-account]
+verify_jwt = false
+entrypoint = "./functions/learner-account/index.mjs"
