@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradePublished, publishedBank } from '../server/published-bank.mjs';
+import { judge, publishedBank } from '../server/published-bank.mjs';
+import { play } from '../server/play.mjs';
 
 const version = 'a'.repeat(64);
 const sample = { id: 'draft:toc.e1.n01:001', type: 'number', question: 'いくつ？', answer: '3', explanation: 'かぞえる',
@@ -46,20 +47,22 @@ test('gives the whole question to the administrator check', async () => {
   assert.deepEqual(body.questions, [sample]);
 });
 
-test('judges an answer on the server and then returns the explanation', async () => {
-  const ask = answer => gradePublished(fakePool([row]), { question_id: sample.id, version, answer });
-  assert.deepEqual((await ask('３'))[1].correct, true);
-  const [status, body] = await ask('2');
-  assert.equal(status, 200);
-  assert.deepEqual([body.correct, body.answer, body.explanation], [false, '3', 'かぞえる']);
+test('judges an answer and then returns the explanation', () => {
+  assert.equal(judge(sample, '３').correct, true);
+  const wrong = judge(sample, '2');
+  assert.deepEqual([wrong.correct, wrong.answer, wrong.explanation], [false, '3', 'かぞえる']);
+  assert.equal(judge(sample, 'x'), undefined);
 });
 
-test('does not give the answer away for an empty, unreadable or outdated submission', async () => {
-  for (const [answer, mark, expected] of [['', version, 400], ['x', version, 400], ['3', 'b'.repeat(64), 409]]) {
-    const [status, body] = await gradePublished(fakePool([row]), { question_id: sample.id, version: mark, answer });
-    assert.equal(status, expected);
-    assert.equal(body.answer, undefined);
-  }
+test('gives nothing to a player without a key and never takes a second, different answer', async () => {
+  assert.equal((await play(fakePool([]), 'start', { secret: 'x', stageId: 'toc.e1.n01' }))[0], 401);
+  const secret = 'A'.repeat(43), attempt = '11111111-1111-4111-8111-111111111111';
+  const pool = fakePool([{ id: attempt, status: 'in_progress', input: '2', is_correct: false, suspended: false, ...row }]);
+  const [status, body] = await play(pool, 'answer', { secret, attempt, seq: 0, answer: '3' });
+  assert.equal(status, 409);
+  assert.equal(body.answer, undefined);
+  assert.equal((await play(pool, 'answer', { secret, attempt, seq: 0, answer: '2' }))[1].answer, '3');
+  assert.ok(!pool.log.some(entry => entry.sql.startsWith('insert into learning')));
 });
 
 test('sends no field that is not on the list of visible ones', async () => {

@@ -1,12 +1,10 @@
 // The published questions of one stage, for the game (C47). Only what has been published
 // and not suspended is used, and only under the read-only role. The game receives a
-// question without its answer; the answer is judged here.
+// question without its answer; the answer is judged on the server (play.mjs).
 import { checkMathAnswer, isValidMathAnswer } from '../src/domain/mathAnswer.ts';
 import { isMatchstickSolution } from '../src/domain/matchstick.ts';
 
 const stagePattern = /^toc\.[a-z0-9]+\.[ntscmf]\d{2,3}$/;
-const questionPattern = /^[A-Za-z0-9._:-]{1,250}$/;
-const versionPattern = /^[a-f0-9]{64}$/;
 // A suspension of one version leaves a newer published version in play.
 const notSuspended = `not exists (select 1 from question_catalog.suspensions s
   where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
@@ -15,7 +13,7 @@ const published = `select v.payload_text from question_catalog.publications p
   join question_catalog.versions v on v.version_id = p.version_id
   join question_catalog.stages t on t.id = p.stage_id`;
 
-async function read(pool, sql, values) {
+async function read(pool, sql, values, shape = row => JSON.parse(row.payload_text)) {
   const client = await pool.connect();
   let broken = false;
   try {
@@ -24,7 +22,7 @@ async function read(pool, sql, values) {
     await client.query("set local statement_timeout = '5s'");
     const { rows } = await client.query(sql, values);
     await client.query('commit');
-    return rows.map(row => JSON.parse(row.payload_text));
+    return rows.map(shape);
   } catch (error) {
     try { await client.query('rollback'); } catch { broken = true; }
     throw error;
@@ -54,18 +52,22 @@ export async function publishedBank(pool, stageId, { whole = false } = {}) {
   return [200, { stageId, questions: whole ? questions : questions.map(presentation) }];
 }
 
-export async function gradePublished(pool, body) {
-  const { question_id: id, version, answer } = body ?? {};
-  if (!questionPattern.test(id ?? '') || !versionPattern.test(version ?? '') ||
-      typeof answer !== 'string' || !answer || answer.length > 200) return [400, { error: 'こたえを確認してください。' }];
-  const [question] = await read(pool, `${published} where p.question_id = $1 and ${notSuspended}`, [id]);
-  if (!question) return [404, { error: 'この問題は、いま出していません。' }];
-  if (question.screenVersion !== version) return [409, { error: '問題が新しくなりました。地図にもどって、もういちど始めてね。' }];
+// The published questions of a stage with the version each one is, for fixing a round.
+export async function publishedQuestions(pool, stageId) {
+  const rows = await read(pool, `select v.payload_text, v.version_id from question_catalog.publications p
+    join question_catalog.versions v on v.version_id = p.version_id
+    join question_catalog.stages t on t.id = p.stage_id
+    where p.stage_id = $1 and ${notSuspended} order by p.question_id limit 200`, [stageId], row => row);
+  return rows.map(row => ({ question: JSON.parse(row.payload_text), versionId: row.version_id }));
+}
+
+// Judges one answer; nothing comes back for an answer that cannot be read.
+export function judge(question, answer) {
   const sticks = question.diagram?.kind === 'matchstick' ? question.diagram : undefined;
-  if (!sticks && !isValidMathAnswer(question, answer)) return [400, { error: 'こたえを確認してください。' }];
-  return [200, {
+  if (!sticks && !isValidMathAnswer(question, answer)) return;
+  return {
     correct: sticks ? isMatchstickSolution(sticks, answer) : checkMathAnswer(question, answer),
     answer: question.answer, explanation: question.explanation, steps: question.steps, mistakes: question.mistakes,
     solutionFigure: question.solutionFigure, clock: question.clock,
-  }];
+  };
 }

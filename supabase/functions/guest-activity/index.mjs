@@ -1,7 +1,8 @@
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
-import { gradePublished, publishedBank } from '../../../server/published-bank.mjs';
+import { play } from '../../../server/play.mjs';
+import { publishedBank } from '../../../server/published-bank.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend = Deno.env.get('SUPABASE_URL');
@@ -60,14 +61,15 @@ Deno.serve(async req => {
   try {
     const bank = req.method==='GET' ? new URL(req.url).searchParams.get('bank') : null;
     if (bank!==null) {
-      // With a token, this is the administrator's check screen and the questions are whole.
+      // Only the administrator's check screen reads whole stages; players start a round.
       const token=req.headers.get('authorization');
-      if (token && !await questionAdmin(token)) return json(403,{error:'管理者権限が必要です。'});
-      const [status,body]=await publishedBank(pool,bank,{whole:Boolean(token)});
+      if (!token || !await questionAdmin(token)) return json(403,{error:'管理者権限が必要です。'});
+      const [status,body]=await publishedBank(pool,bank,{whole:true});
       return json(status,body);
     }
-    if (req.method==='POST' && new URL(req.url).searchParams.has('grade')) {
-      const [status,body]=await gradePublished(pool,await readBody(req));
+    const action = new URL(req.url).searchParams.get('play');
+    if (req.method==='POST' && action!==null) {
+      const [status,body]=await play(pool,action,await readBody(req));
       return json(status,body);
     }
     if (req.method==='GET') {

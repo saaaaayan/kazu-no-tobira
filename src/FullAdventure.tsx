@@ -27,7 +27,8 @@ import { gradeOneKana } from './domain/gradeOneKana';
 import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
-import { gradeOnServer, hasDevDraftRound, loadDevDraftRound } from './domain/devDrafts';
+import { devBankName, hasDevDraftRound, loadDevDraftRound, questionDatabaseEnabled } from './domain/devDrafts';
+import { answerOnServer, startOnServer } from './domain/playServer';
 import { MatchstickBoard } from './components/MatchstickBoard';
 import { isMatchstickSolution } from './domain/matchstick';
 import QuestionReadAloud from './components/QuestionReadAloud';
@@ -84,6 +85,7 @@ const preschoolGuideTitles: Readonly<Record<string,string>> = {
   'preschool.n05': 'ならべても かずは おなじ',
 };
 type Round = {
+  attempt?: string;
   stage: WorldStage;
   problems: MathQuestion[];
   index: number;
@@ -420,11 +422,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         setLoadingRound(true);
         setStartError('');
         try {
-          const problems=await loadDevDraftRound(stage.order,stage.gradeId);
+          const played=questionDatabaseEnabled ? await startOnServer(devBankName(stage.order,stage.gradeId)) : undefined;
+          const problems=played?.questions ?? await loadDevDraftRound(stage.order,stage.gradeId);
           resetAnswer();
           setLearning(undefined);
           setScreen('island');
-          setRound({stage,problems,index:0,correct:0,results:[],
+          setRound({stage,problems,attempt:played?.attempt,index:0,correct:0,results:[],
             dialogueOffset:0,usedHint:false,hintLevel:0});
         } catch(error) {
           setStartError(error instanceof Error ? error.message : '問題を読み込めませんでした。');
@@ -597,7 +600,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       : Number(submittedAnswer.normalize('NFKC').replaceAll('−', '-'));
     try {
       const graded=round.live ? await requestLiveGrade(round.live.origin,round.live.round.token,question.id,submittedAnswer) : undefined;
-      const judged=serverGraded ? await gradeOnServer(serverGraded,submittedAnswer) : undefined;
+      const judged=serverGraded ? await answerOnServer(round.attempt ?? '',round.index,submittedAnswer) : undefined;
       const correctAnswer=judged?.correct ?? graded?.correct ?? (sticks ? isMatchstickSolution(sticks,submittedAnswer) : checkMathAnswer(question,submittedAnswer));
       const newCorrect=round.correct+Number(correctAnswer);
       const result:Feedback=correctAnswer?'correct':'incorrect';

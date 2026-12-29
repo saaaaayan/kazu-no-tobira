@@ -1,6 +1,9 @@
 // Grade-one and grade-two questions from content/drafts (C37). Not reviewed yet; every web build
 // shows them (owner's decision, 2026-12-30). The export sets the flag.
 import type { BankQuestion } from './questionBank';
+import { devDraftOrder, pickDevDraftRound } from './roundPick.ts';
+
+export { devDraftOrder, pickDevDraftRound };
 
 export const devDraftsEnabled = process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS === '1';
 export const questionDatabaseEnabled = process.env.EXPO_PUBLIC_KAZU_QUESTION_DB === '1';
@@ -145,56 +148,14 @@ export async function fetchDevBank(name: string): Promise<{ questions: BankQuest
   return response.json() as Promise<{ questions: BankQuestion[] }>;
 }
 
-export async function gradeOnServer(question: BankQuestion, answer: string) {
-  const response = await fetch(backend + '/functions/v1/guest-activity?grade=1', { method: 'POST',
-    headers: { apikey: publicKey, 'Content-Type': 'application/json' }, cache: 'no-store',
-    body: JSON.stringify({ question_id: question.id, version: question.screenVersion, answer }) })
-    .catch(() => undefined);
-  const result = await response?.json().catch(() => undefined);
-  if (!response?.ok || !result) throw new Error(result?.error ?? 'こたえを おくれなかったよ。もういちど おしてね。');
-  return result as { correct: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
+// The name of the bank behind a map pin: e1.n01, e1.t01, e1.s01.
+export function devBankName(order: number, gradeId = 'e1'): string {
+  const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
+  return gradeId + '.' + road + String(number).padStart(2, '0');
 }
 
 export async function loadDevDraftRound(order: number, gradeId = 'e1'): Promise<BankQuestion[]> {
-  const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
-  const bank = await fetchDevBank(gradeId + '.' + road + String(number).padStart(2, '0'));
+  const bank = await fetchDevBank(devBankName(order, gradeId));
   // Legend pins play what they hold.
   return pickDevDraftRound(bank.questions, order < 50 ? 10 : order < 70 ? 5 : bank.questions.length);
-}
-
-// Order within one round (DD_QUIZ 4.3): easy to hard; inside one difficulty, worded or
-// pictured questions before bare calculations, then choice before number input.
-export function devDraftOrder(questions: readonly BankQuestion[]): BankQuestion[] {
-  return [...questions].sort((a, b) => a.difficulty - b.difficulty ||
-    Number(bareCalculation(a)) - Number(bareCalculation(b)) ||
-    Number(a.type !== 'choice') - Number(b.type !== 'choice'));
-}
-
-function bareCalculation(item: BankQuestion): boolean {
-  if (item.diagram) return false;
-  const text = (item.question ?? '').replace(/｜([^｜《》]+)《[^《》]+》/g, '$1').replace(/\s/g, '');
-  return !text.replace(/(の)?(答え|こたえ)は|を(計算|けいさん)しましょう|は(いくつ|どれ|なん)(ですか)?|いくつですか/g, '')
-    .replace(/[0-9０-９\s＋－−×÷+\-*=＝□（）()？?。、]/g, '');
-}
-
-// Ten questions a round (five on the trial road), picked at random with at most three
-// (two) of one shape; the cap gives way only when the bank cannot fill the round.
-export function pickDevDraftRound(questions: readonly BankQuestion[], size: number,
-  random: () => number = Math.random): BankQuestion[] {
-  const cap = size >= 10 ? 3 : 2;
-  const shuffled = [...questions];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  const used = new Map<string, number>(), picked: BankQuestion[] = [], over: BankQuestion[] = [];
-  for (const item of shuffled) {
-    const shape = (item as BankQuestion & { pattern?: string }).pattern;
-    const count = shape ? used.get(shape) ?? 0 : 0;
-    if (picked.length >= size) break;
-    if (shape && count >= cap) { over.push(item); continue; }
-    if (shape) used.set(shape, count + 1);
-    picked.push(item);
-  }
-  return devDraftOrder([...picked, ...over.slice(0, size - picked.length)]);
 }
