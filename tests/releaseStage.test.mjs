@@ -12,3 +12,7 @@ test('the release band shows the stage, then nothing but the version once releas
   assert.equal(releaseNotice(guest,'released'),'');
   assert.equal(releaseNotice(failed,'released'),'この端末では記録を保存できません');
 });
+
+test('says that the server also keeps the record where it does', () => {
+  assert.match(releaseNotice({account:false,guestSaveFailed:false,server:true}), /サーバー/);
+});
