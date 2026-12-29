@@ -89,6 +89,8 @@ alter table question_catalog.review_responses add column checked_by text not nul
 alter table question_catalog.review_points add constraint review_points_once unique (review_id, item, kind, note);
 
 -- Publications: one row for each stage a question is played in.
+-- The old read policy on versions looks at the old table, so it goes first.
+drop policy serve_read_versions on question_catalog.versions;
 drop table question_catalog.publications;
 drop table question_catalog.release_items;
 alter table question_catalog.releases add column unreviewed_decision text not null default '';
@@ -183,7 +185,6 @@ revoke all on function question_catalog.publish(text,text,text,text,jsonb,text) 
 grant execute on function question_catalog.publish(text,text,text,text,jsonb,text) to kazu_question_publish;
 
 -- The game reads only what is published and not suspended, down to the rows themselves.
-drop policy serve_read_versions on question_catalog.versions;
 drop policy serve_read_stages on question_catalog.stages;
 grant select on question_catalog.publications, question_catalog.publication_states, question_catalog.islands
   to kazu_question_serve;
