@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BankQuestion } from '../domain/questionBank';
 import { hasStageBank } from '../domain/questionBank';
 import { worldGrades, type WorldStage } from '../domain/worldCatalog';
-import { hasDevDraftRound, devDraftTitle, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
+import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { checkLabels, checkState, fingerprint, fixReport, historyLine, contentLabels, contentState, screenState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState } from '../domain/questionChecks';
@@ -40,8 +40,7 @@ async function stageQuestions(stage: WorldStage): Promise<BankQuestion[]> {
   if (hasDevDraftRound(stage.gradeId, stage.kind, stage.order)) {
     const order = stage.order;
     const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
-    // The list to check is in question ID order, not in the order of play.
-    return [...await draftBank(stage.gradeId + '.' + road + String(number).padStart(2, '0'))].sort((a, b) => a.id.localeCompare(b.id));
+    return draftBank(stage.gradeId + '.' + road + String(number).padStart(2, '0'));
   }
   if (stage.gradeId === 'e1' && stage.kind === 'normal') return uiPreviewRound(stage, () => 0);
   if (hasStageBank(stage.id)) return file('question-banks/' + stage.id + '.v1.json');
@@ -68,6 +67,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [contentFilter, setContentFilter] = useState<'' | ContentState>('');
   const [stageFilter, setStageFilter] = useState('');
   const [readAt, setReadAt] = useState('');
+  const [sort, setSort] = useState<'id' | 'play'>('id');
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [shared, setShared] = useState<boolean>();
   const [items, setItems] = useState<Item[]>([]);
@@ -172,7 +172,13 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const stageNameOf = (question: BankQuestion) => progress[question.id] ? stageText(progress[question.id]) : '';
   const matches = (question: BankQuestion, screen: '' | CheckState = filter) => (!screen || screenOf(question) === screen) &&
     (!contentFilter || contentState(progress[question.id]) === contentFilter) && (!stageFilter || stageNameOf(question) === stageFilter);
-  const shown = items.filter(item => matches(item.question));
+  // Stages stay in their order; inside one stage, by question ID or in the order of play.
+  const ordered = useMemo(() => range.flatMap(target => {
+    const list = items.filter(item => item.stage.id === target.id).map(item => item.question);
+    const sorted = sort === 'play' ? devDraftOrder(list) : [...list].sort((a, b) => a.id.localeCompare(b.id));
+    return sorted.map(question => ({ stage: target, question }));
+  }), [items, range, sort]);
+  const shown = ordered.filter(item => matches(item.question));
   // Without any choice, a random question is one whose screen has not been looked at.
   const randomScreen = filter || (contentFilter || stageFilter ? '' : 'unchecked');
   const randomLabel = [contentFilter && '内容：' + contentLabels[contentFilter], randomScreen && '画面：' + checkLabels[randomScreen], stageFilter]
@@ -219,7 +225,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       setNotice('保存しました。');
       if (!next) return;
       if (playing.random) { await playRandom(playing.question.id); return; }
-      const following = items[items.findIndex(item => item.question.id === playing.question.id) + 1];
+      const following = ordered[ordered.findIndex(item => item.question.id === playing.question.id) + 1];
       if (following) play(following.stage, following.question, false);
       else { setPlaying(undefined); setNotice('一覧の最後の問題まで保存しました。'); }
     } catch (problem) {
@@ -313,6 +319,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
           <option value="">すべて</option>{(['normal', 'extra', 'secret'] as const).map(value => <option key={value} value={value}>{stageLabels[value]}</option>)}</select></label>
         <label>地点<br/><select value={stage?.id ?? ''} onChange={event => setStageId(event.target.value)}>
           <option value="">すべての地点</option>{gradeId && scope.map(item => <option key={item.id} value={item.id}>{rubyBase(stageName(item))}{counts(item.id)}</option>)}</select></label>
+        <label>並び順<br/><select value={sort} onChange={event => { setSort(event.target.value as typeof sort); setPage(0); }}>
+          <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option></select></label>
         <label>内容<br/><select value={contentFilter} onChange={event => { setContentFilter(event.target.value as typeof contentFilter); setPage(0); }}>
           <option value="">すべて</option>{(Object.keys(contentLabels) as ContentState[]).map(value => <option key={value} value={value}>{contentLabels[value]}</option>)}</select></label>
         <label>画面<br/><select value={filter} onChange={event => { setFilter(event.target.value as typeof filter); setPage(0); }}>
