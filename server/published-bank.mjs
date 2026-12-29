@@ -4,14 +4,16 @@
 import { checkMathAnswer, isValidMathAnswer } from '../src/domain/mathAnswer.ts';
 import { isMatchstickSolution } from '../src/domain/matchstick.ts';
 
-const stagePattern = /^toc\.[a-z]\d\.[nts]\d\d$/;
+const stagePattern = /^toc\.[a-z0-9]+\.[ntscmf]\d{2,3}$/;
 const questionPattern = /^[A-Za-z0-9._:-]{1,250}$/;
 const versionPattern = /^[a-f0-9]{64}$/;
+// A suspension of one version leaves a newer published version in play.
 const notSuspended = `not exists (select 1 from question_catalog.suspensions s
-  where s.lifted_at is null and (s.question_id = p.question_id or s.stage_id = p.stage_id
-    or s.island_id = split_part(p.stage_id, '.', 2)))`;
+  where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
+    and (s.question_id = p.question_id or s.stage_id = p.stage_id or s.island_id = t.island_id))`;
 const published = `select v.payload_text from question_catalog.publications p
-  join question_catalog.versions v on v.fingerprint = p.fingerprint`;
+  join question_catalog.versions v on v.version_id = p.version_id
+  join question_catalog.stages t on t.id = p.stage_id`;
 
 async function read(pool, sql, values) {
   const client = await pool.connect();
@@ -29,10 +31,14 @@ async function read(pool, sql, values) {
   } finally { client.release(broken); }
 }
 
-// What a player may see before answering: no answer, explanation, worked steps,
-// mistake notes or solution drawing.
+// What a player may see before answering. Fields are chosen one by one, so that a field
+// added to a question later is not sent until someone decides it may be.
+const visible = ['id', 'skillId', 'type', 'format', 'difficulty', 'prompt', 'question', 'hint', 'hints', 'guidedHints',
+  'diagram', 'figure', 'choices', 'role', 'pattern', 'topic', 'screenVersion', 'reviewVersion'];
 export function presentation(question) {
-  const { answer, answers, explanation, steps, mistakes, solutionFigure, clock, ...shown } = question;
+  const shown = Object.fromEntries(visible.filter(name => question[name] !== undefined)
+    .map(name => [name, question[name]]));
+  const { answer, clock } = question;
   return { ...shown, answer: '', explanation: '', steps: [], mistakes: [], serverGraded: true,
     // The handwriting pad is offered only for whole numbers from zero up.
     wholeAnswer: question.type === 'number' && Number.isInteger(Number(answer)) && Number(answer) >= 0,

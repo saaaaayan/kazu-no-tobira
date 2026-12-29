@@ -25,6 +25,7 @@ test('returns the published payloads of one stage under the read-only role', asy
   assert.equal(shown.explanation, '');
   assert.deepEqual([shown.steps, shown.mistakes, shown.solutionFigure], [[], [], undefined]);
   assert.equal(shown.serverGraded, true);
+  assert.equal(shown.answers, undefined);
   assert.equal(shown.wholeAnswer, true);
   assert.ok(pool.log.some(entry => entry.sql === 'set local role kazu_question_serve'));
   assert.equal(pool.log[0].sql, 'begin read only');
@@ -59,4 +60,11 @@ test('does not give the answer away for an empty, unreadable or outdated submiss
     assert.equal(status, expected);
     assert.equal(body.answer, undefined);
   }
+});
+
+test('sends no field that is not on the list of visible ones', async () => {
+  const secret = { payload_text: JSON.stringify({ ...sample, detailedExplanation: 'ひみつ', grading: { accept: ['3'] } }) };
+  const [, body] = await publishedBank(fakePool([secret]), 'toc.e1.n01');
+  assert.equal(body.questions[0].detailedExplanation, undefined);
+  assert.equal(body.questions[0].grading, undefined);
 });

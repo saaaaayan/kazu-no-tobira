@@ -8,8 +8,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS = '1'; // grade-one and grade-two titles
-const { worldGrades } = await import('../src/domain/worldCatalog.ts');
+const { worldIslands } = await import('../src/domain/worldCatalog.ts');
 const { gradeCurricula } = await import('../src/domain/curriculumStages.ts');
+const { checkpointsFor } = await import('../src/domain/stageStructure.ts');
 const { writeDevDrafts } = await import('./dev-draft-banks.mjs');
 
 const out = process.argv[2];
@@ -25,21 +26,49 @@ const banks = new Map(readdirSync(join(temp, 'dev-drafts'))
 
 const road = { normal: 'n', extra: 't', secret: 's' };
 const curriculumId = 'jp-2026';
-const islands = [], stages = [];
-for (const [position, grade] of worldGrades.filter(grade => grade.id !== 'preschool').entries()) {
+const islands = [], stages = [], units = [], ranges = [];
+// The thirteen school islands. The three advanced islands have no curriculum yet.
+const school = worldIslands.filter(island => !['sage', 'champion', 'cosmos'].includes(island.id));
+for (const [position, grade] of school.entries()) {
   islands.push({ id: grade.id, title: grade.title, name: grade.island, position: position + 1 });
   const first = { normal: 0 };
   first.extra = grade.stages.filter(stage => stage.kind === 'normal').length;
   first.secret = first.extra + grade.stages.filter(stage => stage.kind === 'extra').length;
   const rows = gradeCurricula[grade.id];
+  const unitIds = new Map();
+  const unitId = name => {
+    if (!name) return null;
+    if (!unitIds.has(name)) {
+      unitIds.set(name, grade.id + '.u' + String(unitIds.size + 1).padStart(2, '0'));
+      units.push({ id: unitIds.get(name), grade: grade.id, name, position: unitIds.size });
+    }
+    return unitIds.get(name);
+  };
+  const tocId = (letter, number) => 'toc.' + grade.id + '.' + letter + String(number).padStart(2, '0');
+  const normalIds = [];
   for (const stage of grade.stages) {
     const number = stage.order - first[stage.kind] + 1;
-    const id = 'toc.' + grade.id + '.' + road[stage.kind] + String(number).padStart(2, '0');
+    const id = tocId(road[stage.kind], number);
     const row = rows?.[stage.kind === 'normal' ? 'normal' : stage.kind === 'extra' ? 'trial' : 'legend'][number - 1];
-    const size = stage.kind === 'secret' ? 1 : stage.kind === 'extra' ? 5 : 10;
-    stages.push({ id, island: grade.id, title: stage.title, position: stage.order, unit: row?.[0] ?? banks.get(id)?.unit ?? '',
+    const size = stage.kind === 'secret' ? 1 : stage.kind === 'extra' || grade.id === 'preschool' ? 5 : 10;
+    const unit = row?.[0] ?? banks.get(id)?.unit ?? grade.units[stage.unitIndex]?.title ?? '';
+    if (stage.kind === 'normal') normalIds.push(id);
+    stages.push({ id, island: grade.id, title: stage.title, position: stage.order, unit, unit_id: unitId(unit),
       skill: row?.[2] ?? '', kind: stage.kind, number, size, beta: stage.kind === 'secret' ? 1 : size * 2 });
   }
+  // Tests draw from the adventure road: every five stages, the first half, and all of it.
+  const test = (letter, kind, number, title, sources) => {
+    const id = tocId(letter, number);
+    stages.push({ id, island: grade.id, title, position: number - 1, unit: '', unit_id: null, skill: '', kind,
+      number, size: null, beta: null });
+    for (const source of sources) ranges.push({ test: id, source });
+  };
+  for (const item of checkpointsFor(grade)) {
+    test('c', 'check', item.number, 'かくにんテスト ' + item.number,
+      normalIds.slice((item.number - 1) * 5, item.number * 5));
+  }
+  test('m', 'midterm', 1, 'ちゅうかんテスト', normalIds.slice(0, Math.floor(normalIds.length / 2)));
+  test('f', 'final', 1, 'がくねんまつテスト', normalIds);
 }
 const known = new Set(stages.map(stage => stage.id));
 
@@ -55,7 +84,8 @@ for (const bank of banks.values()) {
       pattern: question.pattern ?? null, role: question.role ?? null,
       review: question.reviewVersion, screen: question.screenVersion,
       search: [question.id, question.question].join(' ').normalize('NFKC').toLowerCase(),
-      exact: String(question.question) + '\n' + String(question.answer) });
+      exact: String(question.question) + '\n' + String(question.answer),
+      whole: question.type === 'number' && Number.isInteger(Number(question.answer)) && Number(question.answer) >= 0 });
   });
 }
 
@@ -71,32 +101,40 @@ const write = sql => {
   files.push(name);
 };
 
-write(block({ islands, stages }, `
+write(block({ islands, stages, units, ranges }, `
 insert into question_catalog.curricula (id, guideline) values ('${curriculumId}', '2026-12-30 承認のカリキュラム')
   on conflict (id) do nothing;
-insert into question_catalog.islands (id, title, name, position, grade_id)
-  select id, title, name, position, id from jsonb_to_recordset(d->'islands') as t(id text, title text, name text, position integer)
-  on conflict (id) do update set title = excluded.title, name = excluded.name;
+insert into question_catalog.islands (id, title, name, position, grade_id, curriculum_id)
+  select id, title, name, position, id, '${curriculumId}' from jsonb_to_recordset(d->'islands') as t(id text, title text, name text, position integer)
+  on conflict (id) do update set title = excluded.title, name = excluded.name, position = excluded.position,
+    curriculum_id = excluded.curriculum_id;
+insert into question_catalog.units (id, curriculum_id, grade_id, name, position)
+  select id, '${curriculumId}', grade, name, position
+    from jsonb_to_recordset(d->'units') as t(id text, grade text, name text, position integer)
+  on conflict (id) do update set name = excluded.name, position = excluded.position;
 insert into question_catalog.stages (id, island_id, grade_id, curriculum_id, title, child_title, position, unit, skill, kind,
-    number, round_size, beta_target)
-  select id, island, island, '${curriculumId}', title, title, position, unit, skill, kind, number, size, beta
+    number, round_size, beta_target, unit_id)
+  select id, island, island, '${curriculumId}', title, title, position, unit, skill, kind, number, size, beta, unit_id
     from jsonb_to_recordset(d->'stages') as t(id text, island text, title text, position integer, unit text, skill text,
-      kind text, number integer, size integer, beta integer)
+      kind text, number integer, size integer, beta integer, unit_id text)
   on conflict (id) do update set title = excluded.title, child_title = excluded.child_title, unit = excluded.unit,
-    skill = excluded.skill, round_size = excluded.round_size, beta_target = excluded.beta_target;`));
+    skill = excluded.skill, round_size = excluded.round_size, beta_target = excluded.beta_target,
+    unit_id = excluded.unit_id;
+insert into question_catalog.test_ranges (test_stage_id, version, source_stage_id)
+  select test, 1, source from jsonb_to_recordset(d->'ranges') as t(test text, source text) on conflict do nothing;`));
 
 for (let start = 0; start < questions.length; start += 200) {
   write(block(questions.slice(start, start + 200), `
 create temporary table incoming on commit drop as
   select * from jsonb_to_recordset(d) as t(id text, stage text, "order" integer, payload text, fp text, stem text,
-    format text, answer_format text, difficulty smallint, figure boolean, skill text, pattern text, role text,
+    format text, answer_format text, difficulty smallint, whole boolean, figure boolean, skill text, pattern text, role text,
     review text, screen text, search text, exact text);
 insert into question_catalog.versions (fingerprint, payload_text, question_id, number, previous, answer_format,
-    difficulty, pattern, skill_id, role, review_mark, screen_mark)
+    difficulty, pattern, skill_id, role, review_mark, screen_mark, whole_number, exposed)
   select i.fp, i.payload, i.id, coalesce((select max(v.number) from question_catalog.versions v where v.question_id = i.id), 0) + 1,
       (select q.fingerprint from question_catalog.questions q where q.id = i.id), i.answer_format, i.difficulty,
-      i.pattern, i.skill, i.role, i.review, i.screen from incoming i
-  on conflict (fingerprint) do nothing;
+      i.pattern, i.skill, i.role, i.review, i.screen, i.whole, 'yes' from incoming i
+  on conflict (fingerprint) do update set whole_number = excluded.whole_number, exposed = excluded.exposed;
 insert into question_catalog.questions (id, stage_id, stem, format, difficulty, has_figure, search, exact, active, status,
     fingerprint, created_at, updated_at, source, exposed)
   select id, stage, stem, format, difficulty, figure, search, exact, true, 'unreviewed', fp, now(), now(), 'draft', 'yes'
@@ -113,17 +151,10 @@ insert into question_catalog.stage_questions (question_id, stage_id) select id, 
 drop table incoming;`));
 }
 
-const release = 'dev-' + sha(questions.map(q => q.fp).join()).slice(0, 12);
-write(block(questions.map(({ id, fp, stage }) => ({ id, fp, stage })), `
-insert into question_catalog.releases (id, actor, approval, commit_sha, question_count)
-  values ('${release}', 'K30', '開発環境だけ。未審査の下書き（本人の指示 2026-12-30）', '${commit.replace(/[^0-9a-f]/g, '')}', ${questions.length})
-  on conflict (id) do nothing;
-insert into question_catalog.release_items (release_id, question_id, fingerprint, stage_id)
-  select '${release}', id, fp, stage from jsonb_to_recordset(d) as t(id text, fp text, stage text) on conflict do nothing;
-insert into question_catalog.publications (question_id, fingerprint, stage_id, release_id)
-  select id, fp, stage, '${release}' from jsonb_to_recordset(d) as t(id text, fp text, stage text)
-  on conflict (question_id) do update set fingerprint = excluded.fingerprint, stage_id = excluded.stage_id,
-    release_id = excluded.release_id, published_at = now()
-    where question_catalog.publications.fingerprint <> excluded.fingerprint;`));
+const release = 'dev-v03-' + sha(questions.map(q => q.fp).join()).slice(0, 12);
+const items = questions.map(q => ({ stage_id: q.stage, question_id: q.id, fingerprint: q.fp }));
+write(block(items, `
+perform question_catalog.publish('${release}', 'K30', '開発環境だけ', '${commit.replace(/[^0-9a-f]/g, '')}', d,
+  '2026-12-30 本人の指示。試作版の間、未審査の下書きを開発で出す');`));
 
 console.log(JSON.stringify({ islands: islands.length, stages: stages.length, questions: questions.length, files: files.length, release }));
