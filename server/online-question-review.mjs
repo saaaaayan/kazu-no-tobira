@@ -67,7 +67,7 @@ function exportQuestions(store, params, format, headers) {
   return new Response(stream, { headers });
 }
 
-export function onlineQuestionReview({ store, auth, webOrigin }) {
+export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
   const origins = allowedOrigins(webOrigin, defaultOrigins);
   return async request => {
     const headers = new Headers({
@@ -89,6 +89,9 @@ export function onlineQuestionReview({ store, auth, webOrigin }) {
     }
     if (!['GET', 'POST'].includes(request.method)) return json(405, { error: '対応していない操作です。' });
     try {
+      // Answered before authentication touches the database.
+      const maintenance = gate && await gate(request);
+      if (maintenance?.stopped) return json(503, maintenance.stopped);
       const token = request.headers.get('authorization')?.match(/^Bearer ([\w.-]{1,8192})$/i)?.[1];
       if (!token) throw fail(401, '管理者ログインが必要です。');
       const identity = await auth.authenticate(token);

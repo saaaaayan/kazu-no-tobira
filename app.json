@@ -2,7 +2,7 @@
   "expo": {
     "name": "数のトビラ",
     "slug": "kazu-no-tobira",
-    "version": "0.1.16",
+    "version": "0.1.17",
     "platforms": [
       "ios",
       "android",
