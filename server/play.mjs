@@ -8,6 +8,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
 const stagePattern = /^toc\.[a-z0-9]+\.[nts]\d{2,3}$/;
 const hash = value => createHash('sha256').update(value).digest('hex');
+// New keys a clock hour and a day. Anyone may ask for a key, so the total is what is bounded.
+export const issueLimits = { hour: 500, day: 3000 };
 const unknownPlayer = [401, { error: 'もういちど はじめてね。' }];
 
 async function work(pool, run) {
@@ -44,12 +46,42 @@ async function issue(pool) {
     await client.query("select set_config('kazu.learner', $1, true)", [id]);
     // Unused for ninety days: removed, with everything recorded for it.
     await client.query("delete from learning.learners where last_used_at < now() - interval '90 days'");
+    // Issues go one at a time, so that the limit cannot be passed by asking all at once.
+    await client.query('select pg_advisory_xact_lock(75419823)');
+    await client.query("delete from learning.issue_counts where hour < now() - interval '2 days'");
+    const { rows: [made] } = await client.query(`select
+      coalesce(sum(count) filter (where hour = date_trunc('hour', now())), 0)::int as hour,
+      coalesce(sum(count), 0)::int as day from learning.issue_counts where hour > now() - interval '24 hours'`);
+    if (made.hour >= issueLimits.hour || made.day >= issueLimits.day) {
+      return [429, { error: 'いま こみあっています。すこし まってから あそんでね。' }];
+    }
+    await client.query(`insert into learning.issue_counts (hour, count) values (date_trunc('hour', now()), 1)
+      on conflict (hour) do update set count = learning.issue_counts.count + 1`);
     await client.query('insert into learning.learners (id, secret_hash) values ($1, $2)', [id, hash(secret)]);
     return [200, { secret }];
   });
 }
 
-async function start(pool, { secret, stageId }) {
+// The round the player stopped in, if it can still be finished.
+async function openRound(client, learner) {
+  const { rows } = await client.query(`select a.id, a.stage_id, i.seq, v.payload_text, r.is_correct, r.used_hint,
+      exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
+        where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
+          and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id)) as suspended
+    from learning.attempts a
+    join learning.attempt_items i on i.attempt_id = a.id
+    join question_catalog.versions v on v.version_id = i.version_id
+    left join learning.attempt_answers r on r.attempt_id = a.id and r.seq = i.seq
+    where a.learner_id = $1 and a.status = 'in_progress' order by i.seq`, [learner]);
+  if (!rows.length) return;
+  const answered = rows.filter(row => typeof row.is_correct === 'boolean');
+  return { attempt: rows[0].id, stageId: rows[0].stage_id, rows, answered,
+    broken: rows.some(row => row.suspended && typeof row.is_correct !== 'boolean') };
+}
+
+// The same stage goes on where it stopped. Another stage, after any answer, starts only
+// when the player has agreed to give up the unfinished one.
+async function start(pool, { secret, stageId, discard }) {
   if (!stagePattern.test(stageId ?? '')) return [400, { error: '地点の指定を確認してください。' }];
   const questions = await publishedQuestions(pool, stageId);
   if (!questions.length) return [404, { error: '問題を準備中です。' }];
@@ -60,6 +92,16 @@ async function start(pool, { secret, stageId }) {
   return work(pool, async client => {
     const learner = await enter(client, secret);
     if (!learner) return unknownPlayer;
+    const open = await openRound(client, learner);
+    if (open && !open.broken && open.stageId === stageId) {
+      return [200, { attempt: open.attempt,
+        questions: open.rows.map(row => presentation(JSON.parse(row.payload_text))),
+        results: open.answered.map(row => row.is_correct),
+        usedHint: open.answered.some(row => row.used_hint) }];
+    }
+    if (open && !open.broken && open.answered.length && discard !== true) {
+      return [409, { error: 'とちゅうの ぼうけんが あります。', pending: open.stageId }];
+    }
     await client.query(`update learning.attempts set status = 'abandoned', ended_at = now()
       where learner_id = $1 and status = 'in_progress'`, [learner]);
     const attempt = randomUUID();
@@ -69,11 +111,11 @@ async function start(pool, { secret, stageId }) {
       await client.query(`insert into learning.attempt_items (attempt_id, seq, question_id, version_id)
         values ($1, $2, $3, $4)`, [attempt, seq, question.id, versions.get(question.id)]);
     }
-    return [200, { attempt, questions: picked.map(presentation) }];
+    return [200, { attempt, questions: picked.map(presentation), results: [], usedHint: false }];
   });
 }
 
-async function answer(pool, { secret, attempt, seq, answer: input }) {
+async function answer(pool, { secret, attempt, seq, answer: input, usedHint }) {
   if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
       typeof input !== 'string' || !input || input.length > 200) return [400, { error: 'こたえを確認してください。' }];
   return work(pool, async client => {
@@ -101,8 +143,8 @@ async function answer(pool, { secret, attempt, seq, answer: input }) {
     const judged = judge(question, input);
     if (!judged) return [400, { error: 'こたえを確認してください。' }];
     if (!again) {
-      await client.query('insert into learning.attempt_answers (attempt_id, seq, input, is_correct) values ($1, $2, $3, $4)',
-        [attempt, seq, input, judged.correct]);
+      await client.query(`insert into learning.attempt_answers (attempt_id, seq, input, is_correct, used_hint)
+        values ($1, $2, $3, $4, $5)`, [attempt, seq, input, judged.correct, usedHint === true]);
       const { rows: [sum] } = await client.query(`select
           (select count(*)::int from learning.attempt_items where attempt_id = $1) as total,
           count(*)::int as answered, count(*) filter (where is_correct)::int as correct

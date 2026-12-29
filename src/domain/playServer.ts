@@ -29,15 +29,21 @@ async function secret(renew = false): Promise<string> {
   return remembered;
 }
 
-export async function startOnServer(name: string) {
-  let reply = await call('start', { secret: await secret(), stageId: 'toc.' + name });
-  if (reply.status === 401) reply = await call('start', { secret: await secret(true), stageId: 'toc.' + name });
+// Nothing comes back when the player keeps the unfinished round of another stage.
+export async function startOnServer(name: string, giveUp: () => boolean) {
+  const stageId = 'toc.' + name;
+  let reply = await call('start', { secret: await secret(), stageId });
+  if (reply.status === 401) reply = await call('start', { secret: await secret(true), stageId });
+  if (reply.status === 409 && reply.result?.pending) {
+    if (!giveUp()) return;
+    reply = await call('start', { secret: await secret(), stageId, discard: true });
+  }
   if (!reply.ok) throw reply.error();
-  return reply.result as { attempt: string; questions: BankQuestion[] };
+  return reply.result as { attempt: string; questions: BankQuestion[]; results: boolean[]; usedHint: boolean };
 }
 
-export async function answerOnServer(attempt: string, seq: number, answer: string) {
-  const reply = await call('answer', { secret: await secret(), attempt, seq, answer });
+export async function answerOnServer(attempt: string, seq: number, answer: string, usedHint: boolean) {
+  const reply = await call('answer', { secret: await secret(), attempt, seq, answer, usedHint });
   if (!reply.ok) throw reply.error();
   return reply.result as { correct: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
 }

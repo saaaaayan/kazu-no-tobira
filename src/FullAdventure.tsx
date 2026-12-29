@@ -422,13 +422,17 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         setLoadingRound(true);
         setStartError('');
         try {
-          const played=questionDatabaseEnabled ? await startOnServer(devBankName(stage.order,stage.gradeId)) : undefined;
+          const played=questionDatabaseEnabled ? await startOnServer(devBankName(stage.order,stage.gradeId),
+            () => window.confirm('とちゅうの ぼうけんが あります。やめて、この ステージを はじめますか？')) : undefined;
+          if (questionDatabaseEnabled && !played) return;
           const problems=played?.questions ?? await loadDevDraftRound(stage.order,stage.gradeId);
+          // A round left part of the way goes on from the next question.
+          const results:Feedback[]=(played?.results ?? []).map(right=>right?'correct':'incorrect');
           resetAnswer();
           setLearning(undefined);
           setScreen('island');
-          setRound({stage,problems,attempt:played?.attempt,index:0,correct:0,results:[],
-            dialogueOffset:0,usedHint:false,hintLevel:0});
+          setRound({stage,problems,attempt:played?.attempt,index:results.length,correct:results.filter(item=>item==='correct').length,results,
+            dialogueOffset:0,usedHint:played?.usedHint ?? false,hintLevel:0});
         } catch(error) {
           setStartError(error instanceof Error ? error.message : '問題を読み込めませんでした。');
         } finally {
@@ -600,7 +604,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       : Number(submittedAnswer.normalize('NFKC').replaceAll('−', '-'));
     try {
       const graded=round.live ? await requestLiveGrade(round.live.origin,round.live.round.token,question.id,submittedAnswer) : undefined;
-      const judged=serverGraded ? await answerOnServer(round.attempt ?? '',round.index,submittedAnswer) : undefined;
+      const judged=serverGraded ? await answerOnServer(round.attempt ?? '',round.index,submittedAnswer,round.hintLevel>0) : undefined;
       const correctAnswer=judged?.correct ?? graded?.correct ?? (sticks ? isMatchstickSolution(sticks,submittedAnswer) : checkMathAnswer(question,submittedAnswer));
       const newCorrect=round.correct+Number(correctAnswer);
       const result:Feedback=correctAnswer?'correct':'incorrect';

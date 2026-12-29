@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { judge, publishedBank } from '../server/published-bank.mjs';
-import { play } from '../server/play.mjs';
+import { play, issueLimits } from '../server/play.mjs';
 
 const version = 'a'.repeat(64);
 const sample = { id: 'draft:toc.e1.n01:001', type: 'number', question: 'いくつ？', answer: '3', explanation: 'かぞえる',
@@ -70,4 +70,35 @@ test('sends no field that is not on the list of visible ones', async () => {
   const [, body] = await publishedBank(fakePool([secret]), 'toc.e1.n01');
   assert.equal(body.questions[0].detailedExplanation, undefined);
   assert.equal(body.questions[0].grading, undefined);
+});
+
+const secret = 'A'.repeat(43);
+const player = { id: '11111111-1111-4111-8111-111111111111' };
+function roundPool(open) {
+  const log = [];
+  return { log, connect: async () => ({ release() {}, query: async sql => {
+    log.push({ sql });
+    if (sql.includes('from learning.learners\n')) return { rows: [player] };
+    if (sql.startsWith('select a.id')) return { rows: open };
+    if (sql.includes('v.version_id from question_catalog.publications')) return { rows: [{ ...row, version_id: '1' }] };
+    return { rows: [] };
+  } }) };
+}
+
+test('goes on with the unfinished round and asks before giving it up', async () => {
+  const open = [{ id: 'kept', stage_id: 'toc.e1.n01', seq: 0, ...row, is_correct: true, used_hint: true, suspended: false }];
+  const [status, body] = await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n01' });
+  assert.deepEqual([status, body.attempt, body.results, body.usedHint], [200, 'kept', [true], true]);
+  assert.equal(body.questions[0].answer, '');
+  const other = roundPool(open);
+  const [refused, reason] = await play(other, 'start', { secret, stageId: 'toc.e1.n02' });
+  assert.deepEqual([refused, reason.pending], [409, 'toc.e1.n01']);
+  assert.ok(!other.log.some(entry => entry.sql.startsWith('update learning.attempts')));
+  assert.equal((await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n02', discard: true }))[0], 200);
+});
+
+test('stops issuing keys at the limit', async () => {
+  const pool = { connect: async () => ({ release() {}, query: async sql => ({
+    rows: sql.startsWith('select\n') ? [{ hour: issueLimits.hour, day: 0 }] : [] }) }) };
+  assert.equal((await play(pool, 'issue', {}))[0], 429);
 });
