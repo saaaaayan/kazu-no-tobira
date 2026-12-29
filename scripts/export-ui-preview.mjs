@@ -1,5 +1,5 @@
 import { writeDevDrafts } from './dev-draft-banks.mjs';
-import { writeDevIcons } from './dev-icon-font.mjs';
+import { writeFixedIcons } from './fixed-icon-font.mjs';
 import { developmentText, localizePreview } from './development-preview.mjs';
 import { addDevelopmentBanner } from './development-banner.mjs';
 import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
@@ -23,7 +23,6 @@ if (extra.length || (profile && !local && profile!=='--pages')) throw new Error(
 const pages=profile==='--pages' || Boolean(local);
 // Unapproved drafts can only enter a development build.
 const draftsDir=local ? process.env.KAZU_DEV_DRAFTS_DIR : undefined;
-const iconsDir=local ? process.env.KAZU_DEV_ICONS_DIR : undefined;
 const inside=relative(resolve('.expo'),target);
 if (!inside || isAbsolute(inside) || inside==='..' || inside.startsWith('..'+sep) || existsSync(target)) {
   throw new Error('Choose a new output directory inside .expo.');
@@ -173,7 +172,7 @@ if(pages){
   for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
 }
-if (iconsDir) console.log('DEV icons: '+writeDevIcons(iconsDir,target,['index.html','admin/index.html']));
+if (pages) console.log('Fixed icons: '+writeFixedIcons(resolve('assets/fixed-icons'),target,['index.html','admin/index.html']));
 writeFileSync(resolve(target,'version.json'),JSON.stringify({
   version,releaseVersion:RELEASE_VERSION,profile:local?'local-dev':'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(local ? readFileSync(resolve(target,entry)) : bundle),
   publishedBankQuestions:publicBankIds.length*100,bankSha256:bankFiles,
