@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BankQuestion } from '../domain/questionBank';
 import { hasStageBank } from '../domain/questionBank';
 import { worldGrades, type WorldStage } from '../domain/worldCatalog';
-import { hasDevDraftRound, devDraftTitle, devDraftOrder } from '../domain/devDrafts';
+import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { checkLabels, checkState, fingerprint, fixReport, type Check, type CheckResult, type CheckState } from '../domain/questionChecks';
@@ -30,7 +30,7 @@ async function stageQuestions(stage: WorldStage): Promise<BankQuestion[]> {
   if (hasDevDraftRound(stage.gradeId, stage.kind, stage.order)) {
     const order = stage.order;
     const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
-    return devDraftOrder(await file('dev-drafts/' + stage.gradeId + '.' + road + String(number).padStart(2, '0') + '.json'));
+    return devDraftOrder((await fetchDevBank(stage.gradeId + '.' + road + String(number).padStart(2, '0'))).questions);
   }
   if (stage.gradeId === 'e1' && stage.kind === 'normal') return uiPreviewRound(stage, () => 0);
   if (hasStageBank(stage.id)) return file('question-banks/' + stage.id + '.v1.json');

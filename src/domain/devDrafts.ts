@@ -3,6 +3,10 @@
 import type { BankQuestion } from './questionBank';
 
 export const devDraftsEnabled = process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS === '1';
+const questionDatabaseEnabled = process.env.EXPO_PUBLIC_KAZU_QUESTION_DB === '1';
+// Replaced by the development values when a development build is made.
+const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
+const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
 
 // Titles of n1–n50 in the approved grade-one curriculum. Only n1–n40 have drafts so far.
 const titles = [
@@ -131,11 +135,19 @@ export function devDraftTitle(gradeId: string, kind: string, order: number, enab
   return kind === 'normal' ? titles[order] : kind === 'extra' ? trialTitles[order - 50] : undefined;
 }
 
+// The development site reads what is published in its question database (C47). The test
+// and production builds still carry the drafts as files until their databases are set up.
+export async function fetchDevBank(name: string): Promise<{ questions: BankQuestion[] }> {
+  const response = questionDatabaseEnabled
+    ? await fetch(backend + '/functions/v1/guest-activity?bank=toc.' + name, { headers: { apikey: publicKey }, cache: 'no-store' })
+    : await fetch(new URL('dev-drafts/' + name + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
+  if (!response.ok) throw new Error('問題を読み込めませんでした。');
+  return response.json() as Promise<{ questions: BankQuestion[] }>;
+}
+
 export async function loadDevDraftRound(order: number, gradeId = 'e1'): Promise<BankQuestion[]> {
   const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
-  const response = await fetch(new URL('dev-drafts/' + gradeId + '.' + road + String(number).padStart(2, '0') + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
-  if (!response.ok) throw new Error('問題を読み込めませんでした。');
-  const bank = await response.json() as { questions: BankQuestion[] };
+  const bank = await fetchDevBank(gradeId + '.' + road + String(number).padStart(2, '0'));
   // Legend pins play what they hold.
   return pickDevDraftRound(bank.questions, order < 50 ? 10 : order < 70 ? 5 : bank.questions.length);
 }

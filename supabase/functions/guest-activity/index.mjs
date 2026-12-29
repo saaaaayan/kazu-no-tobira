@@ -1,6 +1,7 @@
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
+import { publishedBank } from '../../../server/published-bank.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend = Deno.env.get('SUPABASE_URL');
@@ -52,6 +53,11 @@ Deno.serve(async req => {
   if (isStatusRequest(req)) return json(gate.status,gate.body);
   if (gate.stopped) return json(503,gate.stopped);
   try {
+    const bank = req.method==='GET' ? new URL(req.url).searchParams.get('bank') : null;
+    if (bank!==null) {
+      const [status,body]=await publishedBank(pool,bank);
+      return json(status,body);
+    }
     if (req.method==='GET') {
       const token=req.headers.get('authorization');
       if (!token || !/^Bearer [\w.-]{1,8192}$/i.test(token)) return json(401,{error:'管理者ログインが必要です。'});

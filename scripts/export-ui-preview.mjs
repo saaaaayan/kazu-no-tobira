@@ -50,6 +50,7 @@ try {
       EXPO_PUBLIC_FOLDER:'.expo/ui-preview-empty-public',
       EXPO_PUBLIC_KAZU_UI_PREVIEW:'1',EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA:version,
       EXPO_PUBLIC_KAZU_DEV_DRAFTS:draftsDir?'1':'0',
+      EXPO_PUBLIC_KAZU_QUESTION_DB:local?'1':'0',
       EXPO_PUBLIC_KAZU_LEARNER_AUTH:pages?'1':'0',EXPO_PUBLIC_KAZU_ONLINE_REVIEW:pages?'1':'0'},
   });
 } finally {
@@ -184,6 +185,7 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   preschoolPlushPixelV2:true,preschoolFantasyTownV1:true,toyIslandPixelV1:true,allIslandPixelThemesV1:true,
   ...(pages ? {learnerAccountMode:'free-registration-test',learnerAccountVersioned:true,learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
-if (draftsDir) console.log('Draft questions: '+writeDevDrafts(draftsDir,target)+' questions');
+// A development build reads its questions from the database, so it carries none of them.
+if (draftsDir) console.log('Draft questions: '+writeDevDrafts(draftsDir,target,{banks:!local})+' questions');
 if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+RELEASE_VERSION+' ('+version+')');

@@ -47,7 +47,7 @@ export function mergeAdditions(draft, added, patterns) {
     ? { ...question, pattern: patterns[question.id] } : question) };
 }
 
-export function writeDevDrafts(draftsDir, target) {
+export function writeDevDrafts(draftsDir, target, { banks = true } = {}) {
   mkdirSync(resolve(target, 'dev-drafts'), { recursive: true });
   const read = path => JSON.parse(readFileSync(resolve(draftsDir, path), 'utf8'));
   const optional = path => existsSync(resolve(draftsDir, path)) ? read(path) : undefined;
@@ -65,7 +65,7 @@ export function writeDevDrafts(draftsDir, target) {
       const name = grade + '.' + letter + String(number).padStart(2, '0') + '.json';
       const draft = mergeAdditions(read('toc.' + name), optional('add/toc.' + name), patterns);
       const bank = convertDraft(draft, number, letter, grade);
-      writeFileSync(resolve(target, 'dev-drafts', name), JSON.stringify(bank) + '\n');
+      if (banks) writeFileSync(resolve(target, 'dev-drafts', name), JSON.stringify(bank) + '\n');
       count += bank.questions.length;
       versions.push(...bank.questions.map(question => ({ id: question.id, stageId: bank.stageId,
         review: question.reviewVersion, screen: question.screenVersion })));
