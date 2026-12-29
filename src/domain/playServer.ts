@@ -33,9 +33,10 @@ async function issue(): Promise<string> {
   return remembered;
 }
 
-async function secret(renew = false): Promise<string> {
-  const stored = renew ? undefined : remembered ?? kept();
-  if (stored) return remembered = stored;
+// `refused` is a key the server did not know. A key issued since then is used as it is.
+async function secret(refused?: string): Promise<string> {
+  const stored = remembered ?? kept();
+  if (stored && stored !== refused) return remembered = stored;
   // Two quick taps must not make two players.
   issuing ??= issue().finally(() => { issuing = undefined; });
   return issuing;
@@ -44,9 +45,10 @@ async function secret(renew = false): Promise<string> {
 // Nothing comes back when the player keeps the unfinished round of another stage.
 export async function startOnServer(name: string, giveUp: () => boolean) {
   const stageId = 'toc.' + name;
-  let reply = await call('start', { secret: await secret(), stageId });
+  const used = await secret();
+  let reply = await call('start', { secret: used, stageId });
   // Only a key the server says it does not know is replaced.
-  if (reply.result?.code === 'unknown_player') reply = await call('start', { secret: await secret(true), stageId });
+  if (reply.result?.code === 'unknown_player') reply = await call('start', { secret: await secret(used), stageId });
   if (reply.status === 409 && reply.result?.pendingAttempt) {
     if (!giveUp()) return;
     reply = await call('start', { secret: await secret(), stageId, discardAttempt: reply.result.pendingAttempt });

@@ -43,7 +43,7 @@ async function enter(client, secret) {
 
 async function issue(pool) {
   const id = randomUUID(), secret = randomBytes(32).toString('base64url');
-  return work(pool, async client => {
+  const reply = await work(pool, async client => {
     await client.query('set local role kazu_play');
     await client.query("select set_config('kazu.learner', $1, true)", [id]);
     // Issues go one at a time, so that the limit cannot be passed by asking all at once.
@@ -57,11 +57,16 @@ async function issue(pool) {
     }
     await client.query(`insert into learning.issue_counts (hour, count) values (date_trunc('hour', now()), 1)
       on conflict (hour) do update set count = learning.issue_counts.count + 1`);
-    // Unused for ninety days: removed, with everything recorded for it.
-    await client.query('select learning.purge_expired()');
     await client.query('insert into learning.learners (id, secret_hash) values ($1, $2)', [id, hash(secret)]);
     return [200, { secret }];
   });
+  // Unused for ninety days: removed with everything recorded for it, a few at a time and
+  // apart from the issue, so that a slow or failed removal never stops a new player.
+  await work(pool, async client => {
+    await client.query('set local role kazu_play');
+    await client.query('select learning.purge_expired()');
+  }).catch(error => console.error('Expired players were not removed:', error?.code ?? error?.name));
+  return reply;
 }
 
 // The round the player stopped in, if it can still be finished.
