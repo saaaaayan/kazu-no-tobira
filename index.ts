@@ -1,5 +1,6 @@
 import { registerRootComponent } from 'expo';
 import App from './src/FullAdventure';
+import { startGameMaintenanceGate } from './src/domain/gameMaintenance';
 
 // This product is written in Japanese. Browser auto-translation can replace
 // React-managed text nodes, corrupt labels, and interfere with button events.
@@ -28,4 +29,7 @@ const accountCallback = process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH === '1' &&
     return p.has('access_token') && ['invite','signup','recovery','magiclink','email_change'].includes(p.get('type')??'') || p.has('error_code');
   })();
 if(accountCallback)window.location.replace('/account/'+window.location.hash);
-else registerRootComponent(Root);
+else {
+  startGameMaintenanceGate();
+  registerRootComponent(Root);
+}

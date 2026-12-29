@@ -21,7 +21,7 @@ test('progress requests remain bound to verified selected player and never trans
  const screen=read('account/screen.mjs'),app=read('src/domain/learnerProgress.ts'),api=read('supabase/functions/learner-account/index.mjs');
  assert.match(screen,/activePlayer=verified.id/);
  assert.match(screen,/event.source!==frame\?\.contentWindow/);
- assert.match(screen,/saveLearnerProgress\(player,message.stageId/);
+ assert.match(screen,/saveLearnerResult\(\{user:currentAccount\.account\.user_id,player,stage:message\.stageId/);
  assert.match(app,/event.source!==window.parent/);
  assert.match(api,/where user_id=\$1 and id=\$2/);
  assert.match(api,/greatest\(p.best_correct,excluded.best_correct\)/);

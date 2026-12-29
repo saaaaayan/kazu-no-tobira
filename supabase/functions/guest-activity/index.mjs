@@ -1,5 +1,6 @@
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
+import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend = Deno.env.get('SUPABASE_URL');
@@ -47,6 +48,9 @@ Deno.serve(async req => {
   headers['Access-Control-Allow-Origin']=origin;
   if (req.method==='OPTIONS') return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'apikey, authorization, content-type'}});
   if (!key || req.headers.get('apikey')!==key) return json(401,{error:'Unauthorized'});
+  const gate=await maintenanceGate(req,{env:Deno.env,backend,key});
+  if (isStatusRequest(req)) return json(gate.status,gate.body);
+  if (gate.stopped) return json(503,gate.stopped);
   try {
     if (req.method==='GET') {
       const token=req.headers.get('authorization');

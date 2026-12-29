@@ -57,7 +57,8 @@ import { MathText } from './components/MathText';
 import NumberPad from './components/NumberPad';
 import {isPortraitTitleLayout} from './domain/titleMenuLayout';
 import AdventureHome, { ModeBadge, ModeControls } from './components/AdventureHome';
-import { requestLearnerProgress } from './domain/learnerProgress';
+import { requestLearnerProgress, onLearnerProgressRefreshed } from './domain/learnerProgress';
+import { maintenanceAllows } from './domain/gameMaintenance';
 import { finishWorldStage } from './domain/worldProgress';
 import { trialStageForGrade, learnerTrialStart, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, checkpointPassed } from './domain/trialEntry';
 import { StudyPlanner } from './components/StudyPlanner';
@@ -130,6 +131,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const [showPlanInfo, setShowPlanInfo] = useState(false);
   const [showWorkedSolution, setShowWorkedSolution] = useState(false);
   const starting = useRef(false);
+  const gating = useRef(false);
   const [loadingRound, setLoadingRound] = useState(false);
   const [startError, setStartError] = useState('');
   const testRoundSeed = useRef(0);
@@ -196,6 +198,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     };
   }, [review]);
 
+  useEffect(()=>accountProgress?onLearnerProgressRefreshed(setProgress):undefined,[accountProgress]);
   // Only the actual account parent can suspend the mounted, regular game
   // while the preparation frame temporarily owns the viewport and music.
   useEffect(()=>{
@@ -361,8 +364,18 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     } finally { starting.current=false; setLoadingRound(false); }
   }
 
-  function startCheckpoint(item:Checkpoint) {
+  // A stopped or closing service must not start anything new, and a child who
+  // cannot reach the server does not move on to another question.
+  async function passMaintenance(step:'stage'|'question'){
+    if(review||preparation)return true;
+    if(gating.current)return false;
+    gating.current=true;
+    try{return await maintenanceAllows(step);}finally{gating.current=false;}
+  }
+
+  async function startCheckpoint(item:Checkpoint) {
     if (tapGuard.blocks()) return;
+    if (!await passMaintenance('stage')) return;
     if(invalidLearnerFrame || (learnerStart && (!progress || !learnerIslandAvailable(progress,learnerStart.grade.id,grade.id)))) return;
     if (learnerStart && (!progress||!learnerCheckpointAvailable(progress,learnerStart.grade.id,item))) return;
     if (!review) playSound('walk');
@@ -391,13 +404,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   function startLiveStudy(mode:'daily'|'review'|'remediation'|'diagnosis',skills:SkillId[]) {
     const stage=worldGrades[0].stages[0];
     const title={daily:'毎日の学習',review:'定期復習',remediation:'克服練習',diagnosis:'基礎をたしかめる'}[mode];
-    void startLive({...stage,title},mode,undefined,skills);
+    void passMaintenance('stage').then(open=>{if(open)void startLive({...stage,title},mode,undefined,skills);});
   }
 
   async function start(stage: WorldStage) {
     if (tapGuard.blocks()) return;
     if (invalidLearnerFrame || !progress || starting.current || submitting.current || lessonWrite.current) return;
     if (learnerStart && !learnerStageAvailable(progress,learnerStart.grade.id,stage)) return;
+    if (!await passMaintenance('stage')) return;
     if (!review) playSound('walk');
     if (uiPreview) {
       if (hasDevDraftRound(stage.gradeId,stage.kind,stage.order)) {
@@ -637,9 +651,11 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     }
   }
 
-  function advance() {
+  async function advance() {
     if (!round || !round.feedback) return;
     if (tapGuard.blocks()) return;
+    // The last answer only opens the result; anything before it asks a new question.
+    if (round.index < round.problems.length - 1 && !await passMaintenance('question')) return;
     tapGuard.mark();
     resetAnswer();
     if (round.index === round.problems.length - 1) {
@@ -655,9 +671,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // Digit recognition grades the tracing automatically. Moving to the next
   // question is always an explicit tap on the feedback screen's button.
 
-  function startTrial(next: WorldGrade) {
+  async function startTrial(next: WorldGrade) {
     if (tapGuard.blocks()) return;
     if (!uiPreview || learnerStart || review || starting.current || submitting.current || !progress) return;
+    if (!await passMaintenance('stage')) return;
     const stage = trialStageForGrade(next);
     if (!stage) return;
     // The grade-one entry must show the same drafts as the map pin.
