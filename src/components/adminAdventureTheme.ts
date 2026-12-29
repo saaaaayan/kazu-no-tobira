@@ -26,16 +26,16 @@ export const adminAdventureTheme = String.raw`
 .kazu-admin-shell > header > button {position:relative;align-self:flex-start;}
 .kazu-admin-shell > header a {color:#f9e6b8;}
 .kazu-admin-shell nav[aria-label="管理者メニュー"] {display:flex;align-items:stretch!important;gap:9px!important;padding:0;margin:14px 0 18px!important;}
-.kazu-admin-shell button,.kazu-admin-shell nav a {
+.kazu-admin-shell button:not(.kazu-plain *),.kazu-admin-shell nav a {
   font:inherit;font-size:13px!important;font-weight:650!important;cursor:pointer;
   background:linear-gradient(180deg,#173a60,#0d2849)!important;color:#faedc8!important;
   border:1px solid #a88d56!important;border-radius:7px!important;min-height:40px!important;
   box-shadow:inset 0 1px 0 #ffffff12;box-sizing:border-box;line-height:1.4;
 }
 .kazu-admin-shell nav a {display:inline-flex;align-items:center;justify-content:center;}
-.kazu-admin-shell button:hover:not(:disabled),.kazu-admin-shell nav a:hover {border-color:#f5d785!important;background:#234b73!important;}
+.kazu-admin-shell button:hover:not(:disabled):not(.kazu-plain *),.kazu-admin-shell nav a:hover {border-color:#f5d785!important;background:#234b73!important;}
 .kazu-admin-shell button:focus-visible,.kazu-admin-shell a:focus-visible,.kazu-admin-shell input:focus-visible,.kazu-admin-shell select:focus-visible,.kazu-admin-shell textarea:focus-visible {outline:3px solid #e6bf61;outline-offset:3px;}
-.kazu-admin-shell button:disabled {opacity:.46;cursor:not-allowed;}
+.kazu-admin-shell button:disabled:not(.kazu-plain *) {opacity:.46;cursor:not-allowed;}
 .kazu-admin-shell nav button[aria-current="page"] {background:linear-gradient(180deg,#ffe5a0,#ddb75a)!important;color:#112a45!important;border-color:#fff0bd!important;box-shadow:0 2px 12px #d7ac4b30;}
 .kazu-admin-dark-panels > section,.kazu-admin-login > form {
   background:linear-gradient(150deg,#102d50,#0a213e 80%)!important;color:#f7f1e2!important;

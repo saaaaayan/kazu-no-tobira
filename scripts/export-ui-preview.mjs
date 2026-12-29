@@ -1,3 +1,5 @@
+import { writeDevDrafts } from './dev-draft-banks.mjs';
+import { writeDevIcons } from './dev-icon-font.mjs';
 import { developmentText, localizePreview } from './development-preview.mjs';
 import { addDevelopmentBanner } from './development-banner.mjs';
 import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
@@ -19,6 +21,9 @@ const [profile,...extra]=process.argv.slice(3);
 const local = profile === '--local-dev' ? developmentText(process.env) : undefined;
 if (extra.length || (profile && !local && profile!=='--pages')) throw new Error('Unknown UI preview export profile.');
 const pages=profile==='--pages' || Boolean(local);
+// Unapproved drafts can only enter a development build.
+const draftsDir=local ? process.env.KAZU_DEV_DRAFTS_DIR : undefined;
+const iconsDir=local ? process.env.KAZU_DEV_ICONS_DIR : undefined;
 const inside=relative(resolve('.expo'),target);
 if (!inside || isAbsolute(inside) || inside==='..' || inside.startsWith('..'+sep) || existsSync(target)) {
   throw new Error('Choose a new output directory inside .expo.');
@@ -44,6 +49,7 @@ try {
     env:{...env,EXPO_NO_DOTENV:'1',KAZU_DB_ONLY_PREVIEW:'1',KAZU_PUBLIC_BANK_FILES:'1',
       EXPO_PUBLIC_FOLDER:'.expo/ui-preview-empty-public',
       EXPO_PUBLIC_KAZU_UI_PREVIEW:'1',EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA:version,
+      EXPO_PUBLIC_KAZU_DEV_DRAFTS:draftsDir?'1':'0',
       EXPO_PUBLIC_KAZU_LEARNER_AUTH:pages?'1':'0',EXPO_PUBLIC_KAZU_ONLINE_REVIEW:pages?'1':'0'},
   });
 } finally {
@@ -167,6 +173,7 @@ if(pages){
   for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
 }
+if (iconsDir) console.log('DEV icons: '+writeDevIcons(iconsDir,target,['index.html','admin/index.html']));
 writeFileSync(resolve(target,'version.json'),JSON.stringify({
   version,releaseVersion:RELEASE_VERSION,profile:local?'local-dev':'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(local ? readFileSync(resolve(target,entry)) : bundle),
   publishedBankQuestions:publicBankIds.length*100,bankSha256:bankFiles,
@@ -177,5 +184,6 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   preschoolPlushPixelV2:true,preschoolFantasyTownV1:true,toyIslandPixelV1:true,allIslandPixelThemesV1:true,
   ...(pages ? {learnerAccountMode:'free-registration-test',learnerAccountVersioned:true,learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
+if (draftsDir) console.log('DEV drafts: '+writeDevDrafts(draftsDir,target)+' questions');
 if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+RELEASE_VERSION+' ('+version+')');

@@ -73,7 +73,7 @@ test('map pins, 65-stage curriculum navigation and game questions render categor
   const round=read('src/FullAdventure.tsx');
   assert.match(map,/style={\[styles\.pinCategoryBox/);
   assert.match(map,/stageCategoryName\(grade,stage\)/);
-  assert.match(map,/gradeOnePreviewStageInfo\(stage\)\?\.title : stageDisplayTitle\(stage\)/);
+  assert.match(map,/gradeOnePreviewStageInfo\(stage\)\?\.title : undefined\) \?\? stageDisplayTitle\(stage\)/);
   assert.match(map,/<IslandCurriculumPanel grade={grade} onStart={onStart}/);
   assert.match(panel,/この島のカリキュラム/);
   assert.match(panel,/data\.units\.map/);

@@ -4,6 +4,7 @@ import type {WorldStage} from './worldCatalog.ts';
  * the four domains of the elementary mathematics curriculum.
  * This is a preview only. It does not approve or rewrite existing bank data.
  */
+import { devDraftTitle, devDraftUnit } from './devDrafts.ts';
 const units=[
   {title:'かずと すうじ',domain:'数と計算',stages:[
     ['1〜5を かぞえよう','ものを ひとつずつ かぞえる'],
@@ -71,9 +72,13 @@ export const gradeOnePreviewUnits=units.map(unit=>({title:unit.title,domain:unit
 
 export function gradeOnePreviewStageInfo(stage:Pick<WorldStage,'gradeId'|'kind'|'order'>):
   {title:string;goal:string;unit:string;domain:string}|undefined {
+  const trial=stage.kind==='extra' ? devDraftTitle(stage.gradeId,stage.kind,stage.order) : undefined;
+  if(trial)return {title:trial,goal:'かいはつようの しれんの みちだよ',unit:'試練の道',domain:'下書き'};
   if(stage.gradeId!=='e1'||stage.kind!=='normal'||stage.order<0||stage.order>=50)return undefined;
   const unit=units[Math.floor(stage.order/5)];
   const [title,goal]=unit.stages[stage.order%5];
+  const draft=devDraftTitle(stage.gradeId,stage.kind,stage.order);
+  if(draft)return {title:draft,goal:'かいはつようの ちてんだよ',unit:devDraftUnit(stage.order),domain:'下書き'};
   // The final five stages combine two official subject areas, so the
   // individual stage—not the shared map row—owns its precise domain.
   const domain=stage.order===49?'総合':stage.order===48?'データの活用':
