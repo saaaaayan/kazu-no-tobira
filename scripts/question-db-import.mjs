@@ -1,7 +1,7 @@
-// Writes SQL that loads the curriculum and the drafts into the DEV question database
+// Writes SQL that loads the curriculum and the drafts into the DEV or test question database
 // and publishes the drafts there. Running it again changes nothing that is unchanged.
-//   node scripts/question-db-import.mjs <output folder> [commit]
-//   supabase db query --remote=<DEV ref> --file <output folder>/NNN.sql   (in order)
+//   node scripts/question-db-import.mjs <output folder> [commit] [test]
+//   supabase db query --remote=<DEV or test ref> --file <output folder>/NNN.sql   (in order)
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,6 +15,7 @@ const { writeDevDrafts } = await import('./dev-draft-banks.mjs');
 
 const out = process.argv[2];
 const commit = process.argv[3] ?? '';
+const site = process.argv[4] === 'test' ? { id: 'test', name: 'テスト' } : { id: 'dev', name: '開発' };
 if (!out) throw new Error('Give an output folder.');
 mkdirSync(out, { recursive: true });
 const temp = mkdtempSync(join(tmpdir(), 'question-db-'));
@@ -151,10 +152,10 @@ insert into question_catalog.stage_questions (question_id, stage_id) select id, 
 drop table incoming;`));
 }
 
-const release = 'dev-v03-' + sha(questions.map(q => q.fp).join()).slice(0, 12);
+const release = site.id + '-v03-' + sha(questions.map(q => q.fp).join()).slice(0, 12);
 const items = questions.map(q => ({ stage_id: q.stage, question_id: q.id, fingerprint: q.fp }));
 write(block(items, `
-perform question_catalog.publish('${release}', 'K30', '開発環境だけ', '${commit.replace(/[^0-9a-f]/g, '')}', d,
-  '2026-12-30 本人の指示。試作版の間、未審査の下書きを開発で出す');`));
+perform question_catalog.publish('${release}', 'K30', '${site.name}環境だけ', '${commit.replace(/[^0-9a-f]/g, '')}', d,
+  '2026-12-30 本人の指示。試作版の間、未審査の下書きを${site.name}で出す');`));
 
 console.log(JSON.stringify({ islands: islands.length, stages: stages.length, questions: questions.length, files: files.length, release }));

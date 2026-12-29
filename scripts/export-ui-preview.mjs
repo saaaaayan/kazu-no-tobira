@@ -21,6 +21,10 @@ const [profile,...extra]=process.argv.slice(3);
 const local = profile === '--local-dev' ? developmentText(process.env) : undefined;
 if (extra.length || (profile && !local && profile!=='--pages')) throw new Error('Unknown UI preview export profile.');
 const pages=profile==='--pages' || Boolean(local);
+// The development and test sites play through the question database. The production database has no
+// questions yet, so its build (and the staging workflow's rehearsal of it) stays on the drafts.
+const questionDatabase=Boolean(local) || (profile==='--pages' &&
+  process.env.CF_PAGES_BRANCH==='staging' && process.env.REHEARSE_PRODUCTION_RELEASE!=='true');
 // Grade-one and grade-two questions in content/drafts are in every web build. They are not reviewed yet
 // (owner's decision, 2026-12-30: acceptable while the game is a prototype).
 const draftsDir=pages ? resolve('content/drafts') : undefined;
@@ -50,7 +54,7 @@ try {
       EXPO_PUBLIC_FOLDER:'.expo/ui-preview-empty-public',
       EXPO_PUBLIC_KAZU_UI_PREVIEW:'1',EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA:version,
       EXPO_PUBLIC_KAZU_DEV_DRAFTS:draftsDir?'1':'0',
-      EXPO_PUBLIC_KAZU_QUESTION_DB:local?'1':'0',
+      EXPO_PUBLIC_KAZU_QUESTION_DB:questionDatabase?'1':'0',
       EXPO_PUBLIC_KAZU_LEARNER_AUTH:pages?'1':'0',EXPO_PUBLIC_KAZU_ONLINE_REVIEW:pages?'1':'0'},
   });
 } finally {
