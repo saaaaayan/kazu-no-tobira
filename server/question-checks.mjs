@@ -28,6 +28,25 @@ export function createQuestionChecks(pool, site = '') {
     async listChecks() {
       return (await pool.query(`select ${columns} from ${ns}.question_checks order by stage_id, question_id`)).rows;
     },
+    // What the records say about the current version of each question. The stage is worked out from these.
+    async questionProgress() {
+      return (await pool.query(`select q.id,
+          exists (select 1 from ${ns}.machine_checks m where m.fingerprint = q.fingerprint and m.passed) as machine,
+          exists (select 1 from ${ns}.publications p where p.question_id = q.id and p.version_id = v.version_id) as published,
+          exists (select 1 from ${ns}.approval_items a where a.question_id = q.id and a.version_id = v.version_id) as approved,
+          r.*
+        from ${ns}.questions q
+        join ${ns}.versions v on v.fingerprint = q.fingerprint
+        cross join lateral (select
+            count(*) filter (where kind = 'content')::int as "contentCount",
+            count(distinct company) filter (where kind = 'content' and role = 'independent' and result = 'pass')::int as "contentCompanies",
+            coalesce(bool_or(kind = 'content' and result = 'fail'), false) as "contentFail",
+            coalesce(bool_or(kind = 'screen' and result = 'pass'), false) as "screenPass",
+            coalesce(bool_or(kind = 'screen' and result = 'fail'), false) as "screenFail"
+          from (select distinct on (kind, ai) kind, ai, company, role, result from ${ns}.reviews
+                 where question_id = q.id and review_mark = v.review_mark
+                 order by kind, ai, round desc, reviewed_at desc, id desc) latest) r`)).rows;
+    },
     async checkHistory(questionId) {
       if (!text(questionId, 200)) throw invalid('問題を選んでください。');
       return (await pool.query(`select result, comment, fingerprint, environment, recorded_at as "recordedAt"

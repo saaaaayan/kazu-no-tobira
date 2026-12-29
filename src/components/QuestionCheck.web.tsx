@@ -7,7 +7,7 @@ import { worldGrades, type WorldStage } from '../domain/worldCatalog';
 import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
-import { checkLabels, checkState, fingerprint, fixReport, historyLine, type Check, type CheckRecord, type CheckResult, type CheckState } from '../domain/questionChecks';
+import { checkLabels, checkState, fingerprint, fixReport, historyLine, progressLine, stageOf, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
 import { onlineBankFetch } from '../domain/onlineReview.web';
@@ -71,6 +71,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [result, setResult] = useState<CheckResult>('ok');
   const [comment, setComment] = useState('');
   const [history, setHistory] = useState<CheckRecord[]>([]);
+  const [progress, setProgress] = useState<Record<string, Progress>>({});
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -115,6 +116,13 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         if (live) { setChecks(Object.fromEntries(readLocal().map(row => [row.questionId, row]))); setShared(false); }
       }
     })();
+    return () => { live = false; };
+  }, [api]);
+
+  useEffect(() => {
+    let live = true;
+    void api<Progress[]>('progress').then(rows => { if (live) setProgress(Object.fromEntries(rows.map(row => [row.id, row]))); })
+      .catch(() => undefined);
     return () => { live = false; };
   }, [api]);
 
@@ -214,6 +222,18 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       perStage: value === 'normal' ? 20 : value === 'extra' ? 10 : 1 })).filter(item => item.stages.length);
   }, [gradeId]);
 
+  const lineOf = (question: BankQuestion) => progress[question.id] ? progressLine(progress[question.id], stateOf(question)) : '';
+  const stageCounts = () => {
+    const found = new Map<string, number>();
+    for (const item of items) {
+      const row = progress[item.question.id];
+      if (!row) continue;
+      const stage = stageOf(row);
+      const label = `段階${stage.number} ${stage.label}`;
+      found.set(label, (found.get(label) ?? 0) + 1);
+    }
+    return [...found].sort().map(([label, count]) => `${label} ${count}問`).join('、');
+  };
   const fixes = Object.values(checks).filter(check => check.result === 'fix');
   const counts = (id: string) => {
     const rows = Object.values(checks).filter(check => check.stageId === id);
@@ -236,6 +256,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         {!wide && <button type="button" style={button} aria-expanded onClick={() => setOpen(false)}>▼ たたむ</button>}
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
         <span>正しい答え：{ruby(String(playing.question.answer))}</span><span>いまの記録：{checkLabels[stateOf(playing.question)]}</span>
+        <span>{lineOf(playing.question)}</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
         <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 6 }}>
@@ -287,10 +308,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     </div>
     <div className="kazu-plain" style={panel}>
       <p style={{ marginTop: 0 }}>{stage ? fullName(stage) : (gradeId ? gradeTitle(gradeId) : 'すべての学年') + 'のすべての地点'}　{shown.length} / {items.length}問。問題を押すと、実際の出題画面が開きます。{loading}</p>
+      {stageCounts() ? <p>{stageCounts()}（本番に公開しているかは、ここでは分かりません。本番は別に確認します）</p> : null}
       {shown.slice(at * PAGE, (at + 1) * PAGE).map(({ stage: target, question }) => { const state = stateOf(question); return <button key={target.id + question.id} type="button"
         onClick={() => play(target, question, false)} style={{ ...button, display: 'flex', gap: 10, width: '100%', textAlign: 'left', marginBottom: 6, background: '#fff' }}>
         <span style={{ background: stateColor[state], color: '#172846', borderRadius: 6, padding: '2px 8px', whiteSpace: 'nowrap', alignSelf: 'flex-start' }}>{checkLabels[state]}</span>
         <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{ruby(fullName(target))}</small>}{ruby(question.question)}
+          {lineOf(question) ? <small style={{ display: 'block', color: '#526382' }}>{lineOf(question)}</small> : null}
           {checks[question.id]?.comment ? <small style={{ display: 'block', color: '#8a3a2f' }}>{checks[question.id].comment}</small> : null}</span>
       </button>; })}
       {pages > 1 && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

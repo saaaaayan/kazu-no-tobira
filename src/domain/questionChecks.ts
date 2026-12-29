@@ -13,6 +13,37 @@ export function historyLine(record: CheckRecord, current: string): string {
 }
 export const checkLabels: Record<CheckState, string> = { unchecked: '未確認', ok: 'OK', fix: '要修正', changed: '再確認' };
 
+/** What the database records about the current version of a question. */
+export type Progress = { id: string; machine: boolean; published: boolean; approved: boolean; contentCount: number;
+  contentCompanies: number; contentFail: boolean; screenPass: boolean; screenFail: boolean };
+
+/** The stage of QUESTION_PRODUCTION_FLOW, from the records only. Stage 9 (production) is not seen from here. */
+export function stageOf(p: Progress): { number: 3 | 4 | 5 | 6 | 7 | 8; label: string } {
+  if (p.contentFail || p.screenFail) return { number: 7, label: '直し中' };
+  if (p.contentCompanies >= 2) return { number: 8, label: p.approved ? '承認済み' : '承認待ち' };
+  if (p.contentCount) return { number: 6, label: '審査中' };
+  if (p.published) return { number: 5, label: 'この環境に反映' };
+  return p.machine ? { number: 4, label: '機械の確認済み' } : { number: 3, label: '版あり' };
+}
+
+export function contentVerdict(p: Progress): string {
+  if (p.contentFail) return '不合格';
+  if (p.contentCompanies >= 2) return '合格';
+  return p.contentCount ? `審査中（${p.contentCompanies}/2社）` : '未審査';
+}
+
+/** The screen is judged by the screen review and by the owner's own checks. */
+export function screenVerdict(p: Progress, owner: CheckState): string {
+  if (p.screenFail || owner === 'fix') return '不合格';
+  if (owner === 'ok') return '合格（本人が確認）';
+  return p.screenPass ? '合格' : '未確認';
+}
+
+export function progressLine(p: Progress, owner: CheckState): string {
+  const stage = stageOf(p);
+  return `段階${stage.number} ${stage.label}　内容の審査：${contentVerdict(p)}　画面の確認：${screenVerdict(p, owner)}`;
+}
+
 /** Changes whenever the question (text, answer, figure) changes. */
 export function fingerprint(question: unknown): string {
   // The two approval marks are about the question, not part of it.

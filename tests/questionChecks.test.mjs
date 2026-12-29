@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkState, environmentOf, fingerprint, fixReport, historyLine } from '../src/domain/questionChecks.ts';
+import { checkState, environmentOf, fingerprint, fixReport, historyLine, progressLine, stageOf } from '../src/domain/questionChecks.ts';
 import { createQuestionChecks, siteOf, validateCheck } from '../server/question-checks.mjs';
 
 const check = { questionId: 'q1', stageId: 'e1.n01', fingerprint: fingerprint({ a: 1 }), result: 'fix', comment: '図が\n小さい', updatedAt: '' };
@@ -42,4 +42,26 @@ test('a history line names the site and says when the question has changed since
   const record = { result: 'fix', comment: '図が小さい', fingerprint: 'old', environment: 'prod', recordedAt: '2026-12-30T00:00:00Z' };
   assert.match(historyLine(record, 'new'), /^本番　12\/30 09:00　要修正　（直す前の問題）　図が小さい$/);
   assert.match(historyLine({ ...record, environment: '' }, 'old'), /^場所の記録なし/);
+});
+
+test('the stage comes from the records, and content and screen are judged apart', () => {
+  const none = { id: 'q', machine: false, published: false, approved: false, contentCount: 0, contentCompanies: 0,
+    contentFail: false, screenPass: false, screenFail: false };
+  assert.equal(stageOf(none).number, 3);
+  assert.equal(stageOf({ ...none, published: true }).number, 5);
+  assert.equal(stageOf({ ...none, published: true, contentCount: 1, contentCompanies: 1 }).label, '審査中');
+  assert.equal(stageOf({ ...none, contentCount: 2, contentCompanies: 2 }).label, '承認待ち');
+  assert.equal(stageOf({ ...none, contentCount: 2, contentCompanies: 2, approved: true }).label, '承認済み');
+  assert.equal(stageOf({ ...none, contentCount: 2, contentCompanies: 2, screenFail: true }).label, '直し中');
+  assert.equal(progressLine({ ...none, published: true }, 'ok'), '段階5 この環境に反映　内容の審査：未審査　画面の確認：合格（本人が確認）');
+});
+
+test('review results become rows against a version', async () => {
+  const { reviewRows, importSql } = await import('../scripts/question-review-import.mjs');
+  const [row] = reviewRows({ ai: 'Claude', model: 'm', reviews: [{ id: 'q1', result: 'pass', screen: false }] },
+    { q1: 'mark' }, 'b01', '2026-12-30T00:00:00Z');
+  assert.deepEqual([row.company, row.role, row.kind, row.mark, row.task], ['Anthropic', 'independent', 'content', 'mark', 'b01']);
+  assert.throws(() => reviewRows({ ai: 'Codex', reviews: [{ id: 'q1', result: 'fail' }] }, { q1: 'mark' }, 'b01', ''), /q1/);
+  assert.match(importSql([row], { dryRun: true }), /DRY RUN OK/);
+  assert.doesNotMatch(importSql([row]), /DRY RUN/);
 });
