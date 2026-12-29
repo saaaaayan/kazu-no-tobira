@@ -75,10 +75,13 @@ function tilePuzzle(d) {
       + line(186 + i * 30, 30, 210 + i * 30, 30, 'style="stroke-width:2"')).join('') + body };
 }
 
-function magicTriangle() {
+function magicTriangle(d = {}) {
   const points = [[160, 34], [105, 116], [50, 198], [160, 198], [270, 198], [215, 116]];
-  return { height: 232, body: line(160, 34, 50, 198) + line(50, 198, 270, 198) + line(270, 198, 160, 34)
-    + points.map(([x, y]) => circle(x, y, 22, PAPER)).join('') };
+  const side = d.cards ? '<line x1="160" y1="34" x2="50" y2="198" stroke="#f6d778" stroke-width="54" stroke-linecap="round" opacity="0.75"/>'
+    + text(52, 92, 'ここの わ', 13) : '';
+  const cards = (d.cards ?? []).map((n, i) => rect(31 + i * 44, 236, 36, 40, PAPER) + text(49 + i * 44, 263, n, 20)).join('');
+  return { height: d.cards ? 286 : 232, body: side + line(160, 34, 50, 198) + line(50, 198, 270, 198) + line(270, 198, 160, 34)
+    + points.map(([x, y]) => circle(x, y, 22, PAPER)).join('') + cards };
 }
 
 const ROD_SHAPES = ['twoTriangles', 'house', 'threeSquaresRow', 'window2x2', 'fourSquaresRowPlusOne', 'twoSeparateTriangles', 'threeSquares'];
@@ -279,16 +282,87 @@ function analogClock(d) {
 }
 
 function coinTypes(d) {
-  return { height: 56, body: d.coins.map((value, i) => {
+  const priced = d.priceFrom !== undefined, y = priced ? 70 : 28;
+  const coins = d.coins.map((value, i) => {
     const x = 160 + (i - (d.coins.length - 1) / 2) * 64;
-    return circle(x, 28, 24, value === 10 ? '#d99a62' : value === 5 ? '#e8cf6a' : '#eef0f4') + text(x, 33, value + '円', 14);
-  }).join('') };
+    return circle(x, y, 24, value === 10 ? '#d99a62' : value === 5 ? '#e8cf6a' : '#eef0f4') + text(x, y + 5, value + '円', 14);
+  }).join('');
+  if (!priced) return { height: 56, body: coins };
+  // A price tag above, and an open purse whose number of coins is asked.
+  return { height: 180, body: rect(90, 8, 140, 30, PAPER) + circle(102, 23, 4) + text(166, 29, `${d.priceFrom}円〜${d.priceTo}円`, 16)
+    + coins + poly('112,118 208,118 224,168 96,168', '#f4b9d0') + line(104, 108, 112, 118) + line(216, 108, 208, 118)
+    + text(160, 150, '？まい', 18) };
 }
 
 function numberSequence(d) {
+  if (d.layout === 'heights') {
+    // Each number is a pile of that many blocks; nothing marks where the pattern repeats.
+    const tall = Math.max(...d.values), base = 14 + tall * 22;
+    return { height: base + 30, body: d.values.map((value, i) => Array.from({ length: value }, (_, n) =>
+      rect(8 + i * 26, base - (n + 1) * 22, 22, 22, BLUE)).join('') + text(19 + i * 26, base + 20, value, 15)).join('')
+      + text(227, base - 4, '……', 14) + rect(246, base - 62, 68, 56, YELLOW)
+      + text(280, base - 40, `${d.targetIndex}ばんめ`, 12) + text(280, base - 16, '？', 20) };
+  }
   const step = 312 / (d.values.length + 1);
   return { height: 52, body: d.values.map((value, i) => rect(4 + i * step + 1, 8, step - 3, 36, PAPER) + text(4 + i * step + step / 2, 32, value, 16)).join('')
     + text(4 + d.values.length * step + step / 2, 32, '……', 14) };
+}
+
+// Both sides are level: the same box on each pan, and small blocks of one.
+function balanceScale(d) {
+  const box = (x, y) => rect(x, y, 30, 30, YELLOW) + text(x + 15, y + 22, '□', 18);
+  const pan = (cx, side) => {
+    const boxes = side.boxes ?? 0, blocks = side.blocks ?? 0;
+    const width = boxes * 34 + (blocks ? Math.ceil(blocks / 2) * 14 + 4 : 0), left = cx - width / 2;
+    return line(cx - 68, 74, cx + 68, 74) + line(cx, 74, cx, 100)
+      + Array.from({ length: boxes }, (_, i) => box(left + i * 34, 43)).join('')
+      + Array.from({ length: blocks }, (_, i) => rect(left + boxes * 34 + 4 + Math.floor(i / 2) * 14, 60 - (i % 2) * 14, 13, 13, BLUE)).join('');
+  };
+  return { height: 160, body: pan(84, d.left) + pan(236, d.right) + line(84, 100, 236, 100)
+    + poly('160,102 136,146 184,146', '#c9a27e') };
+}
+
+// Two tapes from the same start. Their lengths are 2 to 1 on purpose, not the answer.
+function tapeSumDifference(d) {
+  return { height: 128, body: text(24, 45, '●', 18) + rect(40, 30, 200, 22, RED) + text(24, 81, '▲', 18) + rect(40, 66, 100, 22, BLUE)
+    + line(140, 56, 140, 66, 'stroke-dasharray="3 3"') + brace(141, 240, 24, `ちがい ${d.difference}`, true)
+    + `<path d="M250 30h12v58h-12" fill="none" stroke="${INK}" stroke-width="2"/>` + text(288, 56, 'あわせて', 12) + text(288, 74, d.sum, 18) };
+}
+
+// The nine-by-nine table without its answers; one pair shows what "an answer appears" means.
+function kukuTableFrame() {
+  const size = 28, x0 = 20, y0 = 10;
+  let body = '';
+  for (let r = 0; r <= 9; r++) for (let c = 0; c <= 9; c++) {
+    const shown = (r === 2 && c === 3) || (r === 3 && c === 2);
+    body += rect(x0 + c * size, y0 + r * size, size, size, shown ? YELLOW : r && c ? PAPER : '#cfe0f8');
+    const value = shown ? r * c : !r && c ? c : r && !c ? r : !r && !c ? '×' : '';
+    if (value !== '') body += text(x0 + c * size + size / 2, y0 + r * size + 19, value, 13);
+  }
+  return { height: y0 * 2 + size * 10, body };
+}
+
+// The starting time, and a clock whose hands are not drawn.
+function clockLater(d) {
+  const empty = circle(250, 78, 56, PAPER) + Array.from({ length: 12 }, (_, i) => {
+    const a = (i + 1) * Math.PI / 6;
+    return text(250 + Math.sin(a) * 47, 82 - Math.cos(a) * 47, i + 1, 10);
+  }).join('') + circle(250, 78, 3, INK);
+  return { height: 172, body: clock(70, 78, 56, d.hour, d.minute) + text(160, 62, `${d.laterHours}じかん`, 12) + arrow(149, 80)
+    + text(160, 104, 'たつと', 12) + empty + text(70, 160, `${d.hour}じ`, 16) + text(250, 160, '？じ', 16) };
+}
+
+// Three unknowns at the corners, the product of two on each side.
+function productTriangle(d) {
+  const at = { [d.labels[0]]: [160, 40], [d.labels[1]]: [62, 188], [d.labels[2]]: [258, 188] };
+  const sides = d.edges.map(([a, b, product]) => {
+    const [x1, y1] = at[a], [x2, y2] = at[b], x = (x1 + x2) / 2, y = (y1 + y2) / 2;
+    return line(x1, y1, x2, y2) + rect(x - 45, y - 13, 90, 26, YELLOW) + text(x, y + 5, `かけると ${product}`, 13);
+  }).join('');
+  return { height: 224, body: sides + d.labels.map(label => {
+    const [x, y] = at[label];
+    return rect(x - 24, y - 24, 48, 48, PAPER) + text(x, y + 7, label, 20);
+  }).join('') };
 }
 
 function townMap(d) {
@@ -508,7 +582,7 @@ const makers = {
   solidShapeShowcase: showcase, shapeBoard, positionGrid, numberLineStep5: numberLine, ordinalLine,
   ordinalAdditionLine: ordinalAddition, ringTossScore: ringToss, increaseUnknownGain: increase,
   compareBundlesAndOnes: bundles, threeStepStory: story,
-  magicTriangle, coinTray, clockShowcase, analogClock, coinTypes, numberSequence, townMapGrid: townMap, unitMeasureBar: unitBars,
+  magicTriangle, balanceScale, tapeSumDifference, kukuTableFrame, clockLater, productTriangle, coinTray, clockShowcase, analogClock, coinTypes, numberSequence, townMapGrid: townMap, unitMeasureBar: unitBars,
   ...gradeTwoMakers,
 };
 
