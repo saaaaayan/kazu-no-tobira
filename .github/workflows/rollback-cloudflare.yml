@@ -1,0 +1,43 @@
+name: Roll back 数のトビラ screen on Cloudflare Pages
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Full SHA of the earlier production release to restore
+        required: true
+        type: string
+      current:
+        description: Full SHA of the release that is public now
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: game-production-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    environment:
+      name: production-cloudflare-migration
+      url: https://game.kazu-no-tobira.com/
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Restore the earlier Cloudflare deployment and verify it publicly
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_API_TOKEN }}
+          PRODUCTION_CLOUDFLARE_MIGRATION_ENABLED: ${{ vars.PRODUCTION_CLOUDFLARE_MIGRATION_ENABLED }}
+          TARGET: ${{ inputs.target }}
+          CURRENT: ${{ inputs.current }}
+        run: node scripts/cloudflare-production-rollback.mjs
