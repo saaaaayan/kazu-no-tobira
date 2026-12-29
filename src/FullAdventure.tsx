@@ -37,6 +37,7 @@ import { TitleAlbum, WorldChest } from './components/WorldMap780';
 import { WorldMap780, IslandStageMap } from './components/WorldScenes780';
 import VersionNotice from './components/VersionNotice';
 import { RELEASE_VERSION } from './releaseVersion';
+import { releaseNotice } from './releaseStage';
 import { CompanionMoment } from './components/AdventureCompanion';
 import { MagicMeter, ComboBadge, SparkleBurst } from './components/AdventureJuice';
 import { playSound, unlockSound, soundEnabled, setSoundEnabled, soundVolume, setSoundVolume } from './domain/gameSound';
@@ -703,7 +704,6 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const canContinueCheckpoint=learnerStart&&progress&&afterCheckpoint&&learnerStageAvailable(progress,learnerStart.grade.id,afterCheckpoint);
   const lessonStage = learning && (learning.target ?? grade.stages.find(stage => learning.lesson.linkedStageIds.includes(stage.id)));
   const canChallenge = lessonStage && progress && canPlayWorldStage(playMode, progress, lessonStage, access);
-  const guestNotice = guestSaveFailed ? '開発中の体験版・この端末では記録を保存できません' : '開発中の体験版・記録はこの端末だけに保存します';
   const newlyEarnedTitles = round && progress && !testing && !guest ? adventureTitles(progress).filter(t=>t.unlocked).length : 0;
   // Both maps and the question screen prioritize the child's next action.
   // The release notice remains on the title and in a small world-map footer.
@@ -746,7 +746,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {!!startError && <Text accessibilityLiveRegion="polite" style={styles.error}>{startError}</Text>}
           {screen === 'home' && !round ? (
             <>
-              {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{accountProgress?'限定テスト・学習記録を保存':guestNotice}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
+              {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed})}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
               <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart ? startTrial : undefined}
                 onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
@@ -783,7 +783,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {progress && !round && screen === 'world' &&
             <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id} hideTitles={guest}/>}
           {progress && !round && !testing && !guest && screen === 'world' && <GameButton label="まなびの広場" onPress={()=>{ setStudyError(''); setScreen('study'); }}/>}
-          {worldMapFirst && uiPreview && <View style={{alignItems:'center',padding:4}} testID="world-map-release-footer"><Text style={{color:'#596579',fontSize:11,textAlign:'center'}}>{accountProgress?'限定テスト・学習記録を保存':guestNotice}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {RELEASE_VERSION}</Text></View>}
+          {worldMapFirst && uiPreview && <View style={{alignItems:'center',padding:4}} testID="world-map-release-footer"><Text style={{color:'#596579',fontSize:11,textAlign:'center'}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed})}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {RELEASE_VERSION}</Text></View>}
           {progress && !round && screen === 'island' &&
             <IslandStageMap key={grade.id} grade={grade} progress={progress} mode={playMode} access={access} onCheckpoint={startCheckpoint} onBack={()=>setScreen('world')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}}
               onTitles={()=>setScreen('titles')} onStart={start} onLearn={openLesson} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id} hideTitles={guest}
