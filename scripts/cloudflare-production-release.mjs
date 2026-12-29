@@ -38,7 +38,7 @@ export async function checkPublicRoute(expected,expectedRelease){
  if(custom.version!==project.version||custom.releaseVersion!==project.releaseVersion||custom.indexSha256!==project.indexSha256||custom.entrySha256!==project.entrySha256)throw Error('Cloudflare project and public domain serve different manifests');
  return custom;
 }
-async function api(token,path='',method='GET'){
+export async function api(token,path='',method='GET'){
  const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+ACCOUNT+'/pages/projects/'+PROJECT+path,{method,headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(20000)});
  if(!r.ok)throw Error('Cloudflare '+method+' '+path+' failed with HTTP '+r.status);
  const b=await r.json();

@@ -21,5 +21,5 @@ test('title opens an in-page modal and keeps account tokens in the existing acco
  assert.match(account,/if\(!embeddedDialog\|\|busy\|\|progressPending\)return/);
  assert.match(account,/await logoutLearner\(\);\}finally\{show\('login'\);notifyDialog\(\{action:'close'\}\)/);
  assert.match(account,/frame.src=learnerTrialURL\(verified.start_grade\)/);
- assert.match(account,/saveLearnerProgress\(player,message.stageId/);
+ assert.match(account,/saveLearnerResult\(\{user:currentAccount\.account\.user_id,player,stage:message\.stageId/);
 });

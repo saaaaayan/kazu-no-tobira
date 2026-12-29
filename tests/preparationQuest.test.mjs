@@ -86,7 +86,7 @@ test('question controller advances all thirteen grades in 39 answers and recomme
  const deck=grade=>Array.from({length:7},(_,i)=>({id:grade+i}));
  preparationRuns.set(form,{grade:'preschool',deck:deck('preschool'),answers:[]});
  let calls=0,errors=0,failNext=false;
- const answer=runInNewContext(code+';answerPreparation',{busy:false,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async()=>{calls++;if(failNext){failNext=false;throw Error('offline');}return true;},loadPreparationDeck:async grade=>{loaded.push(grade);return deck(grade);},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError(){errors++;}});
+ const answer=runInNewContext(code+';answerPreparation',{busy:false,maintenanceAllows:async()=>true,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async()=>{calls++;if(failNext){failNext=false;throw Error('offline');}return true;},loadPreparationDeck:async grade=>{loaded.push(grade);return deck(grade);},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError(){errors++;}});
  failNext=true;await answer(form,'1');assert.equal(errors,1);assert.equal(preparationRuns.get(form).answers.length,0);
  for(let i=0;i<39;i++)await answer(form,'1');
  assert.deepEqual(loaded,Array.from(preparationGrades.slice(1)));
@@ -101,7 +101,7 @@ test('question controller treats pass as no independent correct answer and does 
  const preparationRuns=new WeakMap(),deck=Array.from({length:7},(_,i)=>({id:'p'+i}));
  preparationRuns.set(form,{grade:'preschool',deck,answers:[]});
  let gradesCalled=0;
- const answer=runInNewContext(code+';answerPreparation',{busy:false,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async()=>{gradesCalled++;return true;},loadPreparationDeck:async()=>{throw Error('unexpected advance');},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError:e=>{throw Error(String(e));}});
+ const answer=runInNewContext(code+';answerPreparation',{busy:false,maintenanceAllows:async()=>true,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async()=>{gradesCalled++;return true;},loadPreparationDeck:async()=>{throw Error('unexpected advance');},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError:e=>{throw Error(String(e));}});
  for(let i=0;i<4;i++)await answer(form,null);
  assert.equal(gradesCalled,0);
  assert.equal(form.dataset.enrollmentStep,'recommend');
@@ -126,7 +126,7 @@ test('controller recommends e1 after passing preschool and e1, then retiring at 
  const preparationRuns=new WeakMap(),loaded=[];
  const deck=grade=>Array.from({length:7},(_,i)=>({id:grade+i}));
  preparationRuns.set(form,{grade:'preschool',deck:deck('preschool'),answers:[]});
- const answer=runInNewContext(code+';answerPreparation',{busy:false,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async card=>!card.id.startsWith('e2'),loadPreparationDeck:async grade=>{loaded.push(grade);return deck(grade);},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError:(f,e)=>{throw e;}});
+ const answer=runInNewContext(code+';answerPreparation',{busy:false,maintenanceAllows:async()=>true,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async card=>!card.id.startsWith('e2'),loadPreparationDeck:async grade=>{loaded.push(grade);return deck(grade);},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError:(f,e)=>{throw e;}});
  for(let i=0;i<10;i++)await answer(form,'1');
  assert.deepEqual(loaded,['e1','e2']);
  assert.equal(form.dataset.enrollmentStep,'recommend');

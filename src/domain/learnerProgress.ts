@@ -28,6 +28,17 @@ export function decodeLearnerProgress(rows:unknown):Progress{
   return {...emptyProgress,stages,checkpoints};
 }
 
+// The account page sends the record again after it saved results left from a stop.
+export function onLearnerProgressRefreshed(listener:(progress:Progress)=>void):()=>void{
+  if(typeof window==='undefined'||window.parent===window)return ()=>{};
+  const receive=(event:MessageEvent)=>{
+    if(event.origin!==window.location.origin||event.source!==window.parent||event.data?.channel!==channel||event.data.refreshed!==true)return;
+    try{listener(decodeLearnerProgress(event.data.progress));}catch{}
+  };
+  window.addEventListener('message',receive);
+  return ()=>window.removeEventListener('message',receive);
+}
+
 export function requestLearnerProgress(request:Request):Promise<Progress>{
   if(typeof window==='undefined'||window.parent===window)return Promise.reject(new Error('No account frame'));
   const origin=window.location.origin;
