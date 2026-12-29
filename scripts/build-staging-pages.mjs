@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 const root=resolve('.expo/pages-staging');
 if(process.env.CF_PAGES_BRANCH!=='staging')throw Error('Staging deployment only.');
 if(!/^24\./.test(process.versions.node))throw Error('Use Node 24 for the existing production build.');
-import {stagingText as rewrite,verifyProduction,immutableInventory} from './release-environment.mjs';
+import {stagingText as rewrite,verifyProduction,immutableInventory,posixPath} from './release-environment.mjs';
 import {stagingBannerScript,stagingBannerAssets} from './staging-banner.mjs';
 
 const node=(script,...args)=>execFileSync(process.execPath,[script,...args],{stdio:'inherit'});
@@ -34,7 +34,7 @@ function visit(dir){
   if(!stat.isFile())throw Error('Unexpected output file');
   if(!/\.(?:html?|[cm]?js|css|json|map|svg|txt|xml|webmanifest)$/i.test(name))continue;
   // Question data and image bytes must stay exactly as in the approved build.
-  if(path.includes('/question-banks/'))continue;
+  if(posixPath(path).includes('/question-banks/'))continue;
   const before=readFileSync(path,'utf8'),after=rewrite(before);
   if(before!==after)writeFileSync(path,after);
  }
@@ -62,7 +62,7 @@ function addEnvironmentBanner(dir){
   let html=readFileSync(path,'utf8');
   // The approved art-review atlas intentionally omits optional HTML head/body tags.
   // Normalize only this known document, leaving every sprite and its styling intact.
-  if(path.endsWith('/art-review/index.html')&&!/<\/head>/i.test(html)){
+  if(posixPath(path).endsWith('/art-review/index.html')&&!/<\/head>/i.test(html)){
    if(!/<html\b[^>]*>/i.test(html)||!/<main\b/i.test(html)||!/<\/html>/i.test(html))throw Error('Unexpected art-review page shell');
    html=html.replace(/<html\b[^>]*>/i,tag=>tag+'<head>').replace(/<main\b/i,'</head><body><main').replace(/<\/html>/i,'</body></html>');
   }
