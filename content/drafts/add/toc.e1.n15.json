@@ -1,0 +1,467 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n15",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "ひきざんの おはなし",
+  "objective": "「のこり」と「ちがい」の場面を見分けて式にする。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n15:011",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "こうえんに ねこが 7ひき います。3びき おうちへ かえりました。のこりは なんびきですか？",
+      "answer": "4",
+      "hint": "はじめの 7ひきから かえった 3びきを ひこう。",
+      "hints": [
+        "はじめの 7ひきから かえった 3びきを ひこう。",
+        "7−3 を けいさんしよう。",
+        "のこりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "のこりを だす",
+          "body": "7−3＝4 で、のこりは 4ひきだよ。"
+        }
+      ],
+      "explanation": "7−3＝4 だから、のこりは 4ひきだよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "7から 3を ひくと 4ひきだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "7は 3と 4に わかれるよ。4ひきだよ。"
+        }
+      ],
+      "pattern": "n15-a",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 7,
+        "used": 3
+      }
+    },
+    {
+      "id": "draft:toc.e1.n15:012",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "いちごが 8こ、ぶどうが 5こ あります。いちごは ぶどうより なんこ おおいですか？",
+      "answer": "3",
+      "hint": "いちご 8こと ぶどう 5この ちがいを だそう。",
+      "hints": [
+        "いちご 8こと ぶどう 5この ちがいを だそう。",
+        "8−5 を けいさんしてね。",
+        "おおいかずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ちがいを だす",
+          "body": "8−5＝3 だから、3こ おおいよ。"
+        }
+      ],
+      "explanation": "8−5＝3 で、いちごは ぶどうより 3こ おおいよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "8から 5を ひくと 3だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "8は 5と 3に わかれるよ。3こだよ。"
+        }
+      ],
+      "pattern": "n15-b",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "いちご",
+            "token": "strawberry",
+            "count": 8
+          },
+          {
+            "label": "ぶどう",
+            "token": "grape",
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n15:013",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "おさらに どーなつが 8こ あります。5こ たべました。のこりは なんこかを もとめる しきは どれですか？",
+      "answer": "8−5＝3",
+      "choices": [
+        "8−3＝5",
+        "7−4＝3",
+        "8−4＝4",
+        "8−5＝3"
+      ],
+      "hint": "はじめの 8こから たべた 5こを ひくよ。",
+      "hints": [
+        "はじめの 8こから たべた 5こを ひくよ。",
+        "8と 5を − で つないだ しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきに する",
+          "body": "8こから 5こ たべたから「8−5＝3」だよ。"
+        }
+      ],
+      "explanation": "8こから 5こ ひくから「8−5＝3」だよ。",
+      "mistakes": [
+        {
+          "answer": "8−3＝5",
+          "explanation": "たべたのは 3こではなく 5こだよ。"
+        },
+        {
+          "answer": "7−4＝3",
+          "explanation": "はじめに あったのは 8こだよ。"
+        },
+        {
+          "answer": "8−4＝4",
+          "explanation": "たべたのは 5こだよ。"
+        }
+      ],
+      "pattern": "n15-c",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 8,
+        "used": 5
+      }
+    },
+    {
+      "id": "draft:toc.e1.n15:014",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。さくらんぼと みかんの かずの ちがいを もとめる しきは どれですか？",
+      "answer": "9−4＝5",
+      "choices": [
+        "9−4＝5",
+        "9−5＝4",
+        "8−3＝5",
+        "9−3＝6"
+      ],
+      "hint": "さくらんぼは 9こ、みかんは 4こ あるよ。",
+      "hints": [
+        "さくらんぼは 9こ、みかんは 4こ あるよ。",
+        "おおい 9から すくない 4を ひく しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ちがいの しき",
+          "body": "9こと 4この ちがいだから「9−4＝5」だよ。"
+        }
+      ],
+      "explanation": "さくらんぼ 9こと みかん 4この ちがいは「9−4＝5」だよ。",
+      "mistakes": [
+        {
+          "answer": "9−5＝4",
+          "explanation": "みかんは 5こではなく 4こだよ。"
+        },
+        {
+          "answer": "8−3＝5",
+          "explanation": "さくらんぼは 9こ あるよ。"
+        },
+        {
+          "answer": "9−3＝6",
+          "explanation": "みかんは 4こだよ。"
+        }
+      ],
+      "pattern": "n15-d",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "さくらんぼ",
+            "token": "cherry",
+            "count": 9
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n15:015",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ふうせんが 9こ あります。4こ そらへ とんで いきました。のこりは なんこですか？",
+      "answer": "5",
+      "hint": "9こから 4こ ひこう。",
+      "hints": [
+        "9こから 4こ ひこう。",
+        "9−4 を けいさんしてね。",
+        "のこりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "のこりを だす",
+          "body": "9−4＝5 で、のこりは 5こだよ。"
+        }
+      ],
+      "explanation": "9−4＝5 だから、のこりは 5こだよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "9から 4を ひくと 5こだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "9は 4と 5に わかれるよ。5こだよ。"
+        }
+      ],
+      "pattern": "n15-a",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 9,
+        "used": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n15:016",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "8−3＝5 の「のこり」を もとめる おはなしは どれですか？",
+      "answer": "とり 8わ、3わ とび のこり 5わ",
+      "choices": [
+        "とり 8わと かめ 3びきの ちがい",
+        "とり 8わ、3わ とび のこり 5わ",
+        "とり 8わ、5わ とび のこり 3わ",
+        "とり 7わ、2わ とび のこり 5わ"
+      ],
+      "hint": "ちがいではなく「のこり」を もとめる おはなしを さがそう。",
+      "hints": [
+        "ちがいではなく「のこり」を もとめる おはなしを さがそう。",
+        "はじめ 8、へったのが 3の おはなしだよ。",
+        "ただしい おはなしを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "のこりの おはなしを えらぶ",
+          "body": "8わいて 3わ とんで のこり 5わの「とり 8わ、3わ とび のこり 5わ」だよ。"
+        }
+      ],
+      "explanation": "8−3＝5 の「のこり」は「とり 8わ、3わ とび のこり 5わ」だよ。",
+      "mistakes": [
+        {
+          "answer": "とり 8わと かめ 3びきの ちがい",
+          "explanation": "それは「ちがい」を もとめる おはなしだよ。"
+        },
+        {
+          "answer": "とり 8わ、5わ とび のこり 3わ",
+          "explanation": "それは 8−5＝3 の おはなしだよ。"
+        },
+        {
+          "answer": "とり 7わ、2わ とび のこり 5わ",
+          "explanation": "それは 7−2＝5 の おはなしだよ。"
+        }
+      ],
+      "pattern": "n15-e"
+    },
+    {
+      "id": "draft:toc.e1.n15:017",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "7−4＝3 の「ちがい」を もとめる おはなしは どれですか？",
+      "answer": "ほし 7こと つき 4この ちがい",
+      "choices": [
+        "ほし 7こ、4こ けして のこり 3こ",
+        "ほし 7こと つき 3この ちがい",
+        "ほし 7こと つき 4この ちがい",
+        "ほし 8こと つき 5この ちがい"
+      ],
+      "hint": "のこりではなく「ちがい」を くらべる おはなしを さがそう。",
+      "hints": [
+        "のこりではなく「ちがい」を くらべる おはなしを さがそう。",
+        "7と 4を くらべて いる ものだよ。",
+        "ただしい おはなしを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ちがいの おはなしを えらぶ",
+          "body": "7こと 4こを くらべる「ほし 7こと つき 4この ちがい」だよ。"
+        }
+      ],
+      "explanation": "7−4＝3 の「ちがい」は「ほし 7こと つき 4この ちがい」だよ。",
+      "mistakes": [
+        {
+          "answer": "ほし 7こ、4こ けして のこり 3こ",
+          "explanation": "それは「のこり」を もとめる おはなしだよ。"
+        },
+        {
+          "answer": "ほし 7こと つき 3この ちがい",
+          "explanation": "それは 7−3＝4 の おはなしだよ。"
+        },
+        {
+          "answer": "ほし 8こと つき 5この ちがい",
+          "explanation": "それは 8−5＝3 の おはなしだよ。"
+        }
+      ],
+      "pattern": "n15-f"
+    },
+    {
+      "id": "draft:toc.e1.n15:018",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おさらに クッキーが 9まい、あめが 6こ のって います。あめは クッキーより なんこ すくないですか？",
+      "answer": "3",
+      "hint": "「なんこ すくないか」も おおい 9から すくない 6を ひくよ。",
+      "hints": [
+        "「なんこ すくないか」も おおい 9から すくない 6を ひくよ。",
+        "9−6 を けいさんしよう。",
+        "ちがいの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひきざんで だす",
+          "body": "9−6＝3 で、あめは 3こ すくないよ。"
+        }
+      ],
+      "explanation": "9−6＝3 だから、あめは クッキーより 3こ すくないよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "9から 6を ひくと 3だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "9は 6と 3に わかれるよ。3こだよ。"
+        }
+      ],
+      "pattern": "n15-b",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "クッキー",
+            "token": "cookie",
+            "count": 9
+          },
+          {
+            "label": "あめ",
+            "token": "candy",
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n15:019",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はこに いちごが 8こ ありました。8こ ぜんぶ たべました。のこりは なんこですか？",
+      "answer": "0",
+      "hint": "8こ ぜんぶ たべたから 8−8 だよ。",
+      "hints": [
+        "8こ ぜんぶ たべたから 8−8 だよ。",
+        "おなじ かずを ぜんぶ ひくと のこりは いくつかな？",
+        "のこりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ぜんぶ ひく",
+          "body": "8−8＝0 だから、のこりは 0こだよ。"
+        }
+      ],
+      "explanation": "8−8＝0 で、のこりは 0こだよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "8こ ぜんぶ たべたから のこりは 0こだよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "ぜんぶ たべたから 0こだよ。"
+        }
+      ],
+      "pattern": "n15-a",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 8,
+        "used": 8
+      }
+    },
+    {
+      "id": "draft:toc.e1.n15:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "かごに みかんが 10こ ありました。なんこか たべたら、のこりは 3こに なりました。たべた みかんは なんこですか？",
+      "answer": "7",
+      "hint": "はじめの 10こから のこりの 3こを ひくと、たべた かずが わかるよ。",
+      "hints": [
+        "はじめの 10こから のこりの 3こを ひくと、たべた かずが わかるよ。",
+        "10−3 を けいさんしよう。",
+        "たべた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たべた かずを だす",
+          "body": "10−3＝7。たべた みかんは 7こだよ。"
+        }
+      ],
+      "explanation": "10−3＝7（10−7＝3）だから、たべた みかんは 7こだよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3こは のこった かずだよ。たべたのは 10−3＝7こだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "10は 7と 3に わかれるよ。たべたのは 7こだよ。"
+        }
+      ],
+      "pattern": "n15-g"
+    }
+  ]
+}

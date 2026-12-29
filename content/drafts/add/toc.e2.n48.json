@@ -1,0 +1,694 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n48",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "｜分《わ》けて ひょうに する",
+  "objective": "知りたいことに合わせて分け方を決めて表にし、部屋番号など分けた結果を数で表す（4〜6種類・各15まで・合計2けた。2観点の表は扱わない）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n48:011",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n48-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "クラスで いちばん にんきの ｜花《はな》を ｜知《し》りたいです。なにで ｜分《わ》けて ｜数《かぞ》えると よいですか？",
+      "answer": "｜花《はな》の しゅるい",
+      "choices": [
+        "｜人《ひと》の ｜名前《なまえ》",
+        "｜花《はな》の しゅるい",
+        "たんじょうびの ｜月《つき》",
+        "ランドセルの ｜色《いろ》"
+      ],
+      "hint": "｜知《し》りたい ことに ｜合《あ》わせて ｜分《わ》けかたを きめるよ。",
+      "hints": [
+        "｜知《し》りたい ことに ｜合《あ》わせて ｜分《わ》けかたを きめるよ。",
+        "「いちばん にんきの ｜花《はな》」を ｜知《し》りたいんだね。",
+        "どの ｜分《わ》けかたが よいか えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》けかたを きめる",
+          "body": "｜花《はな》の しゅるいで ｜分《わ》けて ｜数《かぞ》えると わかるよ。"
+        }
+      ],
+      "explanation": "にんきの ｜花《はな》を ｜知《し》りたいので、｜花《はな》の しゅるいで ｜分《わ》けるよ。",
+      "mistakes": [
+        {
+          "answer": "｜人《ひと》の ｜名前《なまえ》",
+          "explanation": "｜名前《なまえ》では どの ｜花《はな》が にんきか わからないよ。"
+        },
+        {
+          "answer": "ランドセルの ｜色《いろ》",
+          "explanation": "｜花《はな》と かんけいの ある ことで ｜分《わ》けよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "dataTableGraph",
+        "description": "すきなはな4種類（チューリップ9、ひまわり11、さくら7、ばら5、計32人）の表。",
+        "mode": "table",
+        "title": "すきな はな",
+        "unit": "にん",
+        "showTotal": true,
+        "categories": [
+          {
+            "label": "チューリップ",
+            "count": 9
+          },
+          {
+            "label": "ひまわり",
+            "count": 11
+          },
+          {
+            "label": "さくら",
+            "count": 7
+          },
+          {
+            "label": "ばら",
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n48:012",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n48-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜絵《え》の くだものを ｜分《わ》けて ひょうに します。みかんは ｜何《なん》こと ｜書《か》きますか？",
+      "answer": "8",
+      "hint": "｜絵《え》の なかの みかんの れつを 1つずつ ｜数《かぞ》えよう。",
+      "hints": [
+        "｜絵《え》の なかの みかんの れつを 1つずつ ｜数《かぞ》えよう。",
+        "｜数《かぞ》えわすれが ないように じゅんに ｜数《かぞ》えよう。",
+        "｜何《なん》こか ｜数字《すうじ》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "みかんを ｜数《かぞ》える",
+          "body": "みかんは 8こ あるよ。"
+        }
+      ],
+      "explanation": "みかんは 8こ なので、ひょうに 8 と ｜書《か》くよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "もう 1かい みかんを ｜数《かぞ》えよう。8こあるよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "りんごは 6こ、みかんは 8こ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "りんご",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "みかん",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "いちご",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n48:013",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n48-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜絵《え》の おかしを ｜分《わ》けて ひょうに します。ドーナツは ｜何《なん》こと ｜書《か》きますか？",
+      "answer": "9",
+      "hint": "｜絵《え》の なかの ドーナツを 1つずつ ｜数《かぞ》えよう。",
+      "hints": [
+        "｜絵《え》の なかの ドーナツを 1つずつ ｜数《かぞ》えよう。",
+        "5こと 4こに ｜分《わ》けて ｜数《かぞ》えると まちがえにくいよ。",
+        "｜何《なん》こか いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ドーナツを ｜数《かぞ》える",
+          "body": "ドーナツは 9こ あるよ。"
+        }
+      ],
+      "explanation": "ドーナツは 9こ なので、ひょうに 9 と ｜書《か》くよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "もう 1かい ドーナツを ｜数《かぞ》えよう。9こあるよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "クッキーは 7こ、ドーナツは 9こ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "クッキー",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "ドーナツ",
+            "tokens": [
+              "donut",
+              "donut",
+              "donut",
+              "donut",
+              "donut",
+              "donut",
+              "donut",
+              "donut",
+              "donut"
+            ]
+          },
+          {
+            "label": "あめ",
+            "tokens": [
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n48:014",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n48-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "くつばこの ｜番《ばん》ごうは、1くみの 6｜番《ばん》を「106」、2くみの 9｜番《ばん》を「209」と ｜書《か》きます。「403」は だれの くつばこですか？",
+      "answer": "4くみの 3｜番《ばん》",
+      "choices": [
+        "3くみの 4｜番《ばん》",
+        "40くみの 3｜番《ばん》",
+        "4くみの 30｜番《ばん》",
+        "4くみの 3｜番《ばん》"
+      ],
+      "hint": "｜百《ひゃく》の くらいの ｜数字《すうじ》が くみ、のこりの 2けたが ｜番《ばん》だよ。",
+      "hints": [
+        "｜百《ひゃく》の くらいの ｜数字《すうじ》が くみ、のこりの 2けたが ｜番《ばん》だよ。",
+        "403 は ｜百《ひゃく》の くらいが 4、のこり 03 が 3｜番《ばん》 だよ。",
+        "｜正《ただ》しい ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "きまりを ｜見《み》る",
+          "body": "403 は 4くみの 3｜番《ばん》 だよ。"
+        }
+      ],
+      "explanation": "｜百《ひゃく》の くらいが くみ、｜下《した》2けたが ｜番《ばん》なので、4くみの 3｜番《ばん》 だよ。",
+      "mistakes": [
+        {
+          "answer": "3くみの 4｜番《ばん》",
+          "explanation": "くみと ｜番《ばん》が ぎゃくだよ。"
+        },
+        {
+          "answer": "4くみの 30｜番《ばん》",
+          "explanation": "03は 3｜番《ばん》 だよ。30｜番《ばん》は 430 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "dataTableGraph",
+        "description": "くつばこ番号のきまり図（1くみの6ばん→106、2くみの9ばん→209、403→？）。",
+        "mode": "codeGuide",
+        "title": "くつばこの ばんごう",
+        "examples": [
+          {
+            "group": "1くみ",
+            "item": "6ばん",
+            "code": "106"
+          },
+          {
+            "group": "2くみ",
+            "item": "9ばん",
+            "code": "209"
+          }
+        ],
+        "target": {
+          "code": "403",
+          "group": "？",
+          "item": "？"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n48:015",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n48-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "すきな ｜色《いろ》を ひょうに しました。いちばん ｜人《にん》｜数《ずう》が ｜少《すく》ないのは どれですか？",
+      "answer": "みどり",
+      "choices": [
+        "あか",
+        "あお",
+        "きいろ",
+        "みどり"
+      ],
+      "hint": "ひょうの 5つの ｜数《かず》を くらべよう。",
+      "hints": [
+        "ひょうの 5つの ｜数《かず》を くらべよう。",
+        "あか 9、あお 12、きいろ 6、みどり 4、しろ 5 だよ。",
+        "いちばん ｜小《ちい》さい ｜数《かず》の ｜色《いろ》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "くらべる",
+          "body": "4｜人《にん》の みどりが いちばん ｜少《すく》ないよ。"
+        }
+      ],
+      "explanation": "みどりが 4｜人《にん》で いちばん ｜少《すく》ないよ。",
+      "mistakes": [
+        {
+          "answer": "きいろ",
+          "explanation": "きいろは 6｜人《にん》、みどりは 4｜人《にん》だよ。"
+        },
+        {
+          "answer": "あお",
+          "explanation": "あおは 12｜人《にん》で いちばん ｜多《おお》いよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "dataTableGraph",
+        "description": "すきないろ5種類（あか9、あお12、きいろ6、みどり4、しろ5、計36人）の表。",
+        "mode": "table",
+        "title": "すきな いろ",
+        "unit": "にん",
+        "showTotal": true,
+        "categories": [
+          {
+            "label": "あか",
+            "count": 9
+          },
+          {
+            "label": "あお",
+            "count": 12
+          },
+          {
+            "label": "きいろ",
+            "count": 6
+          },
+          {
+            "label": "みどり",
+            "count": 4
+          },
+          {
+            "label": "しろ",
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n48:016",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n48-b",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "ホテルの へやの ｜番《ばん》ごうは、1かいの 5｜番《ばん》めを「105」、2かいの 11｜番《ばん》めを「211」と ｜書《か》きます。3かいの 6｜番《ばん》めは、なんばんに なりますか？",
+      "answer": "306",
+      "hint": "｜百《ひゃく》の くらいが かい、｜下《した》2けたが へやの ｜番《ばん》め だよ。",
+      "hints": [
+        "｜百《ひゃく》の くらいが かい、｜下《した》2けたが へやの ｜番《ばん》め だよ。",
+        "6｜番《ばん》めは 2けたで「06」と ｜書《か》くよ。",
+        "3と 06を ならべて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "きまりに あてはめる",
+          "body": "3かいの 6｜番《ばん》めは 306 だよ。"
+        }
+      ],
+      "explanation": "3かいと 06で 306 だよ。",
+      "mistakes": [
+        {
+          "answer": "36",
+          "explanation": "3けたで ｜書《か》くよ。｜十《じゅう》の くらいに 0を いれて 306 だよ。"
+        },
+        {
+          "answer": "360",
+          "explanation": "360は 60｜番《ばん》めに なって しまうよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "dataTableGraph",
+        "description": "ホテル部屋番号のきまり図（1かいの5ばんめ→105、2かいの11ばんめ→211、3かいの6ばんめ→？）。",
+        "mode": "codeGuide",
+        "title": "へやの ばんごう",
+        "examples": [
+          {
+            "group": "1かい",
+            "item": "5ばんめ",
+            "code": "105"
+          },
+          {
+            "group": "2かい",
+            "item": "11ばんめ",
+            "code": "211"
+          }
+        ],
+        "target": {
+          "code": "？",
+          "group": "3かい",
+          "item": "6ばんめ"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n48:017",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n48-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜公園《こうえん》で ｜見《み》つけた ｜虫《むし》を ひょうに しました。｜合計《ごうけい》は ｜何《なん》びきですか？",
+      "answer": "34",
+      "hint": "4つの しゅるいの ｜数《かず》を ぜんぶ たそう。",
+      "hints": [
+        "4つの しゅるいの ｜数《かず》を ぜんぶ たそう。",
+        "11 ＋ 9 ＝ 20 に なって ｜計算《けいさん》しやすいよ。",
+        "20 ＋ 8 ＋ 6 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ぜんぶ たす",
+          "body": "11 ＋ 9 ＝ 20、8 ＋ 6 ＝ 14。20 ＋ 14 ＝ 34ひき だよ。"
+        }
+      ],
+      "explanation": "11 ＋ 8 ＋ 9 ＋ 6 ＝ 34ひき だよ。",
+      "mistakes": [
+        {
+          "answer": "33",
+          "explanation": "11＋9＝20、8＋6＝14、20＋14＝34 だよ。"
+        },
+        {
+          "answer": "28",
+          "explanation": "バッタ 6ぴきも わすれずに たそう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "dataTableGraph",
+        "description": "みつけたむし4種類（ちょう11、とんぼ8、あり9、バッタ6、合計？）の表。",
+        "mode": "table",
+        "title": "みつけた むし",
+        "unit": "ひき",
+        "showTotal": true,
+        "totalHidden": true,
+        "categories": [
+          {
+            "label": "ちょう",
+            "count": 11
+          },
+          {
+            "label": "とんぼ",
+            "count": 8
+          },
+          {
+            "label": "あり",
+            "count": 9
+          },
+          {
+            "label": "バッタ",
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n48:018",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n48-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "28｜人《にん》の すきな おやつを ひょうに したら、｜合計《ごうけい》が 30｜人《にん》に なりました。どんな まちがいが ｜考《かんが》えられますか？",
+      "answer": "2｜人《ふたり》 ｜多《おお》く ｜数《かぞ》えた",
+      "choices": [
+        "2｜人《ふたり》 ｜数《かぞ》えわすれた",
+        "2｜人《ふたり》 ｜多《おお》く ｜数《かぞ》えた",
+        "まちがいは ない",
+        "10｜人《にん》 ｜多《おお》く ｜数《かぞ》えた"
+      ],
+      "hint": "もとの ｜人《にん》｜数《ずう》は 28｜人《にん》なのに、ひょうの ｜合計《ごうけい》は 30｜人《にん》だよ。",
+      "hints": [
+        "もとの ｜人《にん》｜数《ずう》は 28｜人《にん》なのに、ひょうの ｜合計《ごうけい》は 30｜人《にん》だよ。",
+        "30は 28より 2 ｜多《おお》いよ。",
+        "どんな まちがいか えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "くらべる",
+          "body": "30 − 28 ＝ 2｜人《ふたり》 ｜多《おお》いので、2｜人《ふたり》 ｜多《おお》く ｜数《かぞ》えたよ。"
+        }
+      ],
+      "explanation": "28｜人《にん》より 2｜人《ふたり》 ｜多《おお》い 30｜人《にん》なので、2｜人《ふたり》 ｜多《おお》く ｜数《かぞ》えたよ。",
+      "mistakes": [
+        {
+          "answer": "2｜人《ふたり》 ｜数《かぞ》えわすれた",
+          "explanation": "｜数《かぞ》えわすれると 28より ｜少《すく》なく なるよ。"
+        },
+        {
+          "answer": "まちがいは ない",
+          "explanation": "28｜人《にん》と 30｜人《にん》で あって いないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "dataTableGraph",
+        "description": "すきなおやつ4種類（ケーキ9、プリン8、アイス7、クッキー6、合計30人、本来28人）の表。",
+        "mode": "table",
+        "title": "すきな おやつ",
+        "unit": "にん",
+        "showTotal": true,
+        "expectedTotal": 28,
+        "categories": [
+          {
+            "label": "ケーキ",
+            "count": 9
+          },
+          {
+            "label": "プリン",
+            "count": 8
+          },
+          {
+            "label": "アイス",
+            "count": 7
+          },
+          {
+            "label": "クッキー",
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n48:019",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n48-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜花《はな》やさんで うれた ｜花《はな》の ひょうです。ゆりは ｜何《なん》｜本《ぼん》ですか？",
+      "answer": "8",
+      "hint": "｜合計《ごうけい》 35｜本《ほん》から、わかって いる 3つの ｜花《はな》の ｜本数《ほんすう》を ひこう。",
+      "hints": [
+        "｜合計《ごうけい》 35｜本《ほん》から、わかって いる 3つの ｜花《はな》の ｜本数《ほんすう》を ひこう。",
+        "12 ＋ 9 ＋ 6 ＝ 27｜本《ほん》 だよ。",
+        "35 − 27 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "わかって いる ｜分《ぶん》",
+          "body": "12 ＋ 9 ＋ 6 ＝ 27｜本《ほん》 だよ。"
+        },
+        {
+          "title": "ひく",
+          "body": "35 − 27 ＝ 8｜本《ぽん》 だよ。"
+        }
+      ],
+      "explanation": "35 − （12 ＋ 9 ＋ 6） ＝ 35 − 27 ＝ 8｜本《ぽん》 だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "12＋9＋6＝27、35−27＝8｜本《ぽん》 だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "35−27＝8｜本《ぽん》 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "dataTableGraph",
+        "description": "うれたはな4種類（ばら12、チューリップ9、ゆり？、かすみそう6、合計35本）の表。",
+        "mode": "table",
+        "title": "うれた はな",
+        "unit": "ほん",
+        "showTotal": true,
+        "expectedTotal": 35,
+        "categories": [
+          {
+            "label": "ばら",
+            "count": 12
+          },
+          {
+            "label": "チューリップ",
+            "count": 9
+          },
+          {
+            "label": "ゆり",
+            "count": 8,
+            "hidden": true
+          },
+          {
+            "label": "かすみそう",
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n48:020",
+      "skillId": "sk.data.chart.table_bar_line_pie",
+      "type": "number",
+      "format": "interval",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n48-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "36｜人《にん》に すきな きせつを ｜聞《き》いて ひょうに しました。｜数《かぞ》えわすれて いるのは ｜何《なん》｜人《にん》ですか？",
+      "answer": "4",
+      "hint": "ひょうの 4つの ｜数《かず》を ぜんぶ たして みよう。",
+      "hints": [
+        "ひょうの 4つの ｜数《かず》を ぜんぶ たして みよう。",
+        "10 ＋ 8 ＋ 7 ＋ 7 ＝ 32｜人《にん》 だよ。",
+        "36 − 32 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひょうの ｜合計《ごうけい》",
+          "body": "10 ＋ 8 ＋ 7 ＋ 7 ＝ 32｜人《にん》 だよ。"
+        },
+        {
+          "title": "たりない ｜人《にん》｜数《ずう》",
+          "body": "36 − 32 ＝ 4｜人《にん》 だよ。"
+        }
+      ],
+      "explanation": "ひょうの ｜合計《ごうけい》は 32｜人《にん》なので、36 − 32 ＝ 4｜人《にん》 ｜数《かぞ》えわすれて いるよ。",
+      "mistakes": [
+        {
+          "answer": "32",
+          "explanation": "32は ひょうの ｜合計《ごうけい》だよ。｜数《かぞ》えわすれは 36−32＝4｜人《にん》だよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "36−32＝4｜人《にん》 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "dataTableGraph",
+        "description": "すきなきせつ4種類（はる10、なつ8、あき7、ふゆ7、計32人、調査36人）の表。",
+        "mode": "table",
+        "title": "すきな きせつ",
+        "unit": "にん",
+        "showTotal": false,
+        "expectedTotal": 36,
+        "categories": [
+          {
+            "label": "はる",
+            "count": 10
+          },
+          {
+            "label": "なつ",
+            "count": 8
+          },
+          {
+            "label": "あき",
+            "count": 7
+          },
+          {
+            "label": "ふゆ",
+            "count": 7
+          }
+        ]
+      }
+    }
+  ]
+}

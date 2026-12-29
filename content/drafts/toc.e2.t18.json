@@ -1,0 +1,722 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.t18",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "｜水《みず》を はかる 2つの ます",
+  "objective": "2つのます（L・dL）の満たす・空ける・うつすのきまりを使って、3手順以内で決まったかさを作ったり残りを求めたりする。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-09",
+  "questions": [
+    {
+      "id": "draft:toc.e2.t18:001",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "intro",
+      "pattern": "t18-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "5Lます と 3Lます が あります。① 5Lます を いっぱいに する、② 5Lます から 3Lます が いっぱいに なるまで うつす。5Lます に のこる ｜水《みず》は どれですか？",
+      "answer": "2L",
+      "choices": [
+        "3L",
+        "2L",
+        "1L",
+        "8L"
+      ],
+      "hint": "はじめ 5Lます に 5L の ｜水《みず》が ｜入《はい》って いるよ。",
+      "hints": [
+        "はじめ 5Lます に 5L の ｜水《みず》が ｜入《はい》って いるよ。",
+        "3Lます が いっぱいに なるまで うつすと、3L だけ へるね。",
+        "5L から 3L を ひいた かさが のこるよ。"
+      ],
+      "steps": [
+        {
+          "title": "① 5Lますを いっぱいに する",
+          "body": "5Lます＝5L、3Lます＝0L。"
+        },
+        {
+          "title": "② 3Lますへ うつす",
+          "body": "3L うつるので、5Lますには 5−3＝2L のこります。"
+        }
+      ],
+      "explanation": "5L から 3L を うつすので、5Lますに のこる ｜水《みず》は 5−3＝2L です。",
+      "mistakes": [
+        {
+          "answer": "3L",
+          "explanation": "3L は 3Lますに うつった ｜水《みず》の かさです。5Lますに のこる かさを えらびましょう。"
+        },
+        {
+          "answer": "1L",
+          "explanation": "5−3＝2 なので 2L のこります。"
+        },
+        {
+          "answer": "8L",
+          "explanation": "5Lます から うつしたので へります。5＋3 に しないように しましょう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "5Lますと3Lますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "5Lます",
+            "capacity": 5,
+            "filled": 0,
+            "unit": "L"
+          },
+          {
+            "label": "3Lます",
+            "capacity": 3,
+            "filled": 0,
+            "unit": "L"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t18:002",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "intro",
+      "pattern": "t18-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "8dLます と 5dLます が あります。① 8dLます を いっぱいに する、② 8dLます から 5dLます が いっぱいに なるまで うつす。8dLます に のこる ｜水《みず》は ｜何《なん》dL ですか？",
+      "answer": "3",
+      "hint": "8dLます に 8dL の ｜水《みず》が ｜入《はい》って いるよ。",
+      "hints": [
+        "8dLます に 8dL の ｜水《みず》が ｜入《はい》って いるよ。",
+        "5dLます が いっぱいに なるまで うつすと、5dL へるね。",
+        "8−5 を ｜計算《けいさん》しよう。"
+      ],
+      "steps": [
+        {
+          "title": "① 8dLますを いっぱいに する",
+          "body": "8dLます＝8dL、5dLます＝0dL。"
+        },
+        {
+          "title": "② 5dLますへ うつす",
+          "body": "8−5＝3（dL）が 8dLますに のこります。"
+        }
+      ],
+      "explanation": "8dL から 5dL を うつすので、8dLますに のこるのは 8−5＝3dL です。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5dL は 5dLますに うつった ｜水《みず》です。8dLますの のこりは 3dL です。"
+        },
+        {
+          "answer": "4",
+          "explanation": "8−5＝3 なので 3dL です。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "8dLますと5dLますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "8dLます",
+            "capacity": 8,
+            "filled": 0,
+            "unit": "dL"
+          },
+          {
+            "label": "5dLます",
+            "capacity": 5,
+            "filled": 0,
+            "unit": "dL"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t18:003",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "intro",
+      "pattern": "t18-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "7Lます と 4Lます で、ぴったり 3L の ｜水《みず》を ｜作《つく》ります。｜正《ただ》しい やりかたは どれですか？",
+      "answer": "7Lから 4Lへ うつす",
+      "choices": [
+        "4Lから 7Lへ うつす",
+        "7Lと 4Lを あわせる",
+        "7Lから 4Lへ うつす",
+        "4Lを 2かい はかる"
+      ],
+      "hint": "7 と 4 の ちがいが 3（7−4＝3）に なる ことに めを つけよう。",
+      "hints": [
+        "7 と 4 の ちがいが 3（7−4＝3）に なる ことに めを つけよう。",
+        "7Lますを いっぱいに して、4Lますへ うつすと ｜何《なん》L のこるかな？",
+        "7−4＝3L に なる やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ちがいを ｜見《み》る",
+          "body": "7−4＝3 なので、7L から 4L を とりだします。"
+        },
+        {
+          "title": "やりかたを きめる",
+          "body": "7Lますを いっぱいに して 4Lますへ うつすと、7Lますに 3L のこります。"
+        }
+      ],
+      "explanation": "7Lますを いっぱいに して 4Lますへ うつすと、7−4＝3L が ぴったり のこります。",
+      "mistakes": [
+        {
+          "answer": "4Lから 7Lへ うつす",
+          "explanation": "4L を 7Lますへ うつしても 4L の ままです。"
+        },
+        {
+          "answer": "7Lと 4Lを あわせる",
+          "explanation": "7＋4＝11L に なり、3L より おおく なります。"
+        },
+        {
+          "answer": "4Lを 2かい はかる",
+          "explanation": "4＋4＝8L に なり、3L では ありません。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "7Lますと4Lますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "7Lます",
+            "capacity": 7,
+            "filled": 0,
+            "unit": "L"
+          },
+          {
+            "label": "4Lます",
+            "capacity": 4,
+            "filled": 0,
+            "unit": "L"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t18:004",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "t18-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "6dLます と 2dLます で、ぴったり 4dL を ｜作《つく》ります。① 6dLます を いっぱいに した あと、② つぎに する ことは どれですか？",
+      "answer": "2dLます 1こ｜分《ぶん》 うつす",
+      "choices": [
+        "2dLます 1こ｜分《ぶん》 うつす",
+        "2dLます 2こ｜分《ぶん》 うつす",
+        "2dLますの ｜水《みず》を たす",
+        "6dLますを からに する"
+      ],
+      "hint": "いま 6dLます に 6dL ｜入《はい》って いるよ。",
+      "hints": [
+        "いま 6dLます に 6dL ｜入《はい》って いるよ。",
+        "6dL を 4dL に するには、｜何《なん》dL へらせば よいかな？",
+        "6−4＝2dL へらすので、2dLます に ｜何《なん》こ｜分《ぶん》 うつすか えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "へらす かさ",
+          "body": "6−4＝2（dL）へらします。"
+        },
+        {
+          "title": "つぎの てじゅん",
+          "body": "6dLますから 2dLます 1こ｜分《ぶん》 うつすと、6−2＝4dL のこります。"
+        }
+      ],
+      "explanation": "6dLます から 2dLます 1こ｜分《ぶん》 うつすと、6−2＝4dL に なります。",
+      "mistakes": [
+        {
+          "answer": "2dLます 2こ｜分《ぶん》 うつす",
+          "explanation": "2こ｜分《ぶん》（4dL）うつすと 6−4＝2dL に なって しまいます。"
+        },
+        {
+          "answer": "2dLますの ｜水《みず》を たす",
+          "explanation": "たすと 6＋2＝8dL に なります。"
+        },
+        {
+          "answer": "6dLますを からに する",
+          "explanation": "からに すると 0dL に なって しまいます。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "6dLますと2dLますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "6dLます",
+            "capacity": 6,
+            "filled": 0,
+            "unit": "dL"
+          },
+          {
+            "label": "2dLます",
+            "capacity": 2,
+            "filled": 0,
+            "unit": "dL"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t18:005",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "t18-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "9Lます と 4Lます が あります。① 9Lますを いっぱいに する、② 4Lますへ うつす、③ 4Lますを からにして もう 1かい うつす。9Lますの のこりは ｜何《なん》L ですか？",
+      "answer": "1",
+      "hint": "1てじゅんずつ、9Lますの ｜水《みず》が どう かわるか おいかけよう。",
+      "hints": [
+        "1てじゅんずつ、9Lますの ｜水《みず》が どう かわるか おいかけよう。",
+        "②の あと、9Lますには 9−4＝5L のこるよ。",
+        "③で もう 1かい 4Lます へ うつすと、5−4＝｜何《なん》L のこるかな？"
+      ],
+      "steps": [
+        {
+          "title": "①② 1かいめ うつす",
+          "body": "9Lます＝9L → 4Lますへ うつして、9−4＝5L のこります。"
+        },
+        {
+          "title": "③ 2かいめ うつす",
+          "body": "4Lますを からに して もう 1かい うつすと、5−4＝1L のこります。"
+        }
+      ],
+      "explanation": "9L から 4L を 2かい うつすので、9−4＝5、5−4＝1L が のこります。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5L は 1かい うつした あとの のこりです。もう 1かい 4L うつしましょう。"
+        },
+        {
+          "answer": "2",
+          "explanation": "9−4−4＝1 なので 1L のこります。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "9Lますと4Lますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "9Lます",
+            "capacity": 9,
+            "filled": 0,
+            "unit": "L"
+          },
+          {
+            "label": "4Lます",
+            "capacity": 4,
+            "filled": 0,
+            "unit": "L"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t18:006",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "t18-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "8dLます と 3dLます が あります。① 8dLますを いっぱいに する、② 3dLますへ うつす、③ 3dLますを からにして もう 1かい うつす。8dLますの のこりは ｜何《なん》dL ですか？",
+      "answer": "2",
+      "hint": "②の あと 8dLますに のこる かさは 8−3＝5dL だよ。",
+      "hints": [
+        "②の あと 8dLますに のこる かさは 8−3＝5dL だよ。",
+        "③で 3dLます を からに して、5dL から もう 1かい 3dL うつすよ。",
+        "5−3 を ｜計算《けいさん》しよう。"
+      ],
+      "steps": [
+        {
+          "title": "①② 1かいめ うつす",
+          "body": "8−3＝5（dL）が 8dLますに のこります。"
+        },
+        {
+          "title": "③ 2かいめ うつす",
+          "body": "5−3＝2（dL）が 8dLますに のこります。"
+        }
+      ],
+      "explanation": "8dL から 3dL を 2かい うつすので、8−3＝5、5−3＝2dL のこります。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5dL は 1かいめ うつした あとの のこりです。もう 1かい 3dL うつしましょう。"
+        },
+        {
+          "answer": "3",
+          "explanation": "3dL は 3dLますに ｜入《はい》った ｜水《みず》です。8dLますの のこりは 2dL です。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "8dLますと3dLますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "8dLます",
+            "capacity": 8,
+            "filled": 0,
+            "unit": "dL"
+          },
+          {
+            "label": "3dLます",
+            "capacity": 3,
+            "filled": 0,
+            "unit": "dL"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t18:007",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "t18-d",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "5Lます と 3Lます が あります。① 3Lますを いっぱいに して 5Lますへ うつす、② もう 1かい 3Lますを いっぱいに する、③ 5Lますが いっぱいに なるまで うつす。3Lますの のこりは どれですか？",
+      "answer": "1L",
+      "choices": [
+        "2L",
+        "3L",
+        "0L",
+        "1L"
+      ],
+      "hint": "①の あと、5Lますには 3L ｜入《はい》って いるよ。5Lますは あと ｜何《なん》L ｜入《はい》るかな？",
+      "hints": [
+        "①の あと、5Lますには 3L ｜入《はい》って いるよ。5Lますは あと ｜何《なん》L ｜入《はい》るかな？",
+        "5−3＝2L だけ ｜入《はい》るよ。",
+        "③で 3Lますの 3L から 2L だけ うつすと、3Lますに ｜何《なん》L のこるかな？"
+      ],
+      "steps": [
+        {
+          "title": "5Lますの あき",
+          "body": "①の あと 5Lますは 3L なので、あと 5−3＝2L ｜入《はい》ります。"
+        },
+        {
+          "title": "3Lますの のこり",
+          "body": "③で 3L の うち 2L を うつすと、3−2＝1L が 3Lますに のこります。"
+        }
+      ],
+      "explanation": "5Lますは あと 2L ｜入《はい》るので、3Lますから 2L うつして 3−2＝1L のこります。",
+      "mistakes": [
+        {
+          "answer": "2L",
+          "explanation": "2L は 5Lますに あとから うつした かさです。3Lますに のこるのは 3−2＝1L です。"
+        },
+        {
+          "answer": "3L",
+          "explanation": "2L うつしたので、3Lますの ｜水《みず》は 1L に へります。"
+        },
+        {
+          "answer": "0L",
+          "explanation": "3＋3＝6L で 5Lますより 1L おおいので、1L のこります。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "5Lますと3Lますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "L",
+        "containers": [
+          {
+            "label": "5Lます",
+            "capacity": 5,
+            "filled": 0,
+            "unit": "L"
+          },
+          {
+            "label": "3Lます",
+            "capacity": 3,
+            "filled": 0,
+            "unit": "L"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t18:008",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "t18-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "7dLます と 5dLます が あります。① 5dLますを いっぱいに して 7dLますへ うつす、② もう 1かい 5dLますを いっぱいに する、③ 7dLますが いっぱいに なるまで うつす。5dLますの のこりは ｜何《なん》dL ですか？",
+      "answer": "3",
+      "hint": "①の あと、7dLます には 5dL ｜入《はい》って いるよ。",
+      "hints": [
+        "①の あと、7dLます には 5dL ｜入《はい》って いるよ。",
+        "7dLます は あと 7−5＝2dL で いっぱいに なるね。",
+        "③で 5dLます から 2dL うつすと、5dLます に ｜何《なん》dL のこるかな？"
+      ],
+      "steps": [
+        {
+          "title": "7dLますの あき",
+          "body": "7−5＝2（dL）だけ ｜入《はい》ります。"
+        },
+        {
+          "title": "5dLますの のこり",
+          "body": "5−2＝3（dL）が 5dLますに のこります（5＋5−7＝3）。"
+        }
+      ],
+      "explanation": "7dLますは あと 2dL ｜入《はい》るので、5dLますから 2dL うつして 5−2＝3dL のこります。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "2dL は 7dLますに あとから うつした かさです。5dLますの のこりは 5−2＝3dL です。"
+        },
+        {
+          "answer": "4",
+          "explanation": "5＋5＝10dL から 7dL を ひくと 3dL のこります。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "7dLますと5dLますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "7dLます",
+            "capacity": 7,
+            "filled": 0,
+            "unit": "dL"
+          },
+          {
+            "label": "5dLます",
+            "capacity": 5,
+            "filled": 0,
+            "unit": "dL"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t18:009",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "t18-e",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1Lます と 3dLます が あります。① 1Lますを いっぱいに する、② 3dLますへ うつす、③ 3dLますを からにして もう 1かい うつす。1Lますの のこりは どれですか？",
+      "answer": "4dL",
+      "choices": [
+        "7dL",
+        "4dL",
+        "3dL",
+        "6dL"
+      ],
+      "hint": "1L は ｜何《なん》dL だったか おもいだそう。1L＝10dL だよ。",
+      "hints": [
+        "1L は ｜何《なん》dL だったか おもいだそう。1L＝10dL だよ。",
+        "②で 10dL から 3dL うつすと 7dL のこるね。",
+        "③で もう 1かい 3dL うつすと、7−3＝｜何《なん》dL のこるかな？"
+      ],
+      "steps": [
+        {
+          "title": "1L を dL に なおす",
+          "body": "1L＝10dL。"
+        },
+        {
+          "title": "3dL を 2かい うつす",
+          "body": "10−3＝7、7−3＝4（dL）が 1Lますに のこります。"
+        }
+      ],
+      "explanation": "1L＝10dL から 3dL を 2かい うつすので、10−3−3＝4dL のこります。",
+      "mistakes": [
+        {
+          "answer": "7dL",
+          "explanation": "7dL は 1かいめ うつした あとの のこりです。もう 1かい 3dL うつしましょう。"
+        },
+        {
+          "answer": "3dL",
+          "explanation": "3dL は 3dLますの ｜水《みず》です。1Lますの のこりは 4dL です。"
+        },
+        {
+          "answer": "6dL",
+          "explanation": "6dL は 2かいで うつした ｜水《みず》の ぜんぶです。10−6＝4dL が のこります。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "1Lますと3dLますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "1Lます",
+            "capacity": 10,
+            "filled": 0,
+            "unit": "dL"
+          },
+          {
+            "label": "3dLます",
+            "capacity": 3,
+            "filled": 0,
+            "unit": "dL"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.t18:010",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "t18-e",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1Lます と 4dLます が あります。ぴったり 2dL を 1Lます に のこす やりかたは どれですか？",
+      "answer": "1Lから 4dLを 2かい うつす",
+      "choices": [
+        "1Lから 4dLを 1かい うつす",
+        "4dLを 2かい 1Lへ ｜入《い》れる",
+        "1Lから 4dLを 2かい うつす",
+        "1Lから 4dLを 3かい うつす"
+      ],
+      "hint": "1L＝10dL で ｜考《かんが》えよう。",
+      "hints": [
+        "1L＝10dL で ｜考《かんが》えよう。",
+        "10dL から 4dL を 1かい うつすと 6dL に なるよ。",
+        "のこりの 6dL から さらに 4dL うつすと 2dL に なるよ。なんかい うつしたか ｜数《かぞ》えよう。"
+      ],
+      "steps": [
+        {
+          "title": "1L＝10dL で ｜考《かんが》える",
+          "body": "10−4＝6、6−4＝2（dL）。"
+        },
+        {
+          "title": "やりかたを えらぶ",
+          "body": "1Lますを いっぱいに して、4dLますへ 2かい うつすと 2dL のこります。"
+        }
+      ],
+      "explanation": "1L＝10dL から 4dL を 2かい うつすと、10−4−4＝2dL が 1Lますに のこります。",
+      "mistakes": [
+        {
+          "answer": "1Lから 4dLを 1かい うつす",
+          "explanation": "1かい だけだと 10−4＝6dL のこります。"
+        },
+        {
+          "answer": "4dLを 2かい 1Lへ ｜入《い》れる",
+          "explanation": "4＋4＝8dL に なり、2dL より おおく なります。"
+        },
+        {
+          "answer": "1Lから 4dLを 3かい うつす",
+          "explanation": "4×3＝12dL は 10dL より ｜大《おお》きいので 3かいは うつせません。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "mode": "compareTwoContainers",
+        "description": "1Lますと4dLますの空の2つのますと、操作のきまり（いっぱいにする・からにする・うつす）を示す図（答えの水量は示さない）。",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "1Lます",
+            "capacity": 10,
+            "filled": 0,
+            "unit": "dL"
+          },
+          {
+            "label": "4dLます",
+            "capacity": 4,
+            "filled": 0,
+            "unit": "dL"
+          }
+        ],
+        "rules": [
+          "いっぱいに する",
+          "からに する",
+          "うつす"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,645 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n31",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "2ずつ・5ずつ・10ずつ かぞえよう",
+  "objective": "2ずつ・5ずつまとめて合計を答える（20まで）。21〜100は10こずつの束にして、束の数とばらの数を分けて答える。",
+  "draftStatus": "draft",
+  "taskId": "T20261227-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n31:001",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "さくらんぼが 2こずつ 4つの れつに ならんで います。ぜんぶで なんこですか？",
+      "answer": "8",
+      "hint": "2こずつの まとまりで かぞえてみよう。",
+      "hints": [
+        "2こずつの まとまりで かぞえてみよう。",
+        "2、4、6 と 2ずつ ふやして かぞえるよ。",
+        "4つめの れつまで 2ずつ かぞえた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2ずつ かぞえる",
+          "body": "2、4、6、8 と 2ずつ 4かい かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぜんぶで 8こだよ。"
+        }
+      ],
+      "explanation": "2、4、6、8 と 2ずつ かぞえると 8こだよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "3れつで 6こだよ。もう 1れつの 2こを かぞえて 8こだよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "5れつだと 10こだよ。4れつだから 8こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "cherry",
+              "cherry"
+            ]
+          },
+          {
+            "tokens": [
+              "cherry",
+              "cherry"
+            ]
+          },
+          {
+            "tokens": [
+              "cherry",
+              "cherry"
+            ]
+          },
+          {
+            "tokens": [
+              "cherry",
+              "cherry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n31:002",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "tenEqualShare",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ほしが 5こずつ 3つの れつに ならんで います。ぜんぶで なんこですか？",
+      "answer": "15",
+      "hint": "5こずつの まとまりで かぞえよう。",
+      "hints": [
+        "5こずつの まとまりで かぞえよう。",
+        "1れつめで 5、2れつめで 10 に なるよ。",
+        "もう 1れつの 5を あわせると いくつかな。"
+      ],
+      "steps": [
+        {
+          "title": "5ずつ かぞえる",
+          "body": "5、10、15 と 5ずつ 3かい かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぜんぶで 15こだよ。"
+        }
+      ],
+      "explanation": "5、10、15 と 5ずつ かぞえると 15こだよ。",
+      "mistakes": [
+        {
+          "answer": "10",
+          "explanation": "2れつで 10こだよ。3れつあるから 15こだよ。"
+        },
+        {
+          "answer": "20",
+          "explanation": "4れつだと 20こだよ。3れつだから 15こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n31:003",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "hundredBundle",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10の まとまりが なんこ ありますか？",
+      "answer": "3",
+      "hint": "「10」と かいて ある まとまりを かぞえよう。",
+      "hints": [
+        "「10」と かいて ある まとまりを かぞえよう。",
+        "ばらは 0こだよ。10の まとまりの かずだけを かぞえてね。",
+        "ひだりから 1、2 と かぞえてみよう。"
+      ],
+      "steps": [
+        {
+          "title": "10の まとまりを かぞえる",
+          "body": "「10」の まとまりが 3つ あるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "10の まとまりは 3こだよ。"
+        }
+      ],
+      "explanation": "10の まとまりは 3こ あるよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "もういちど 10の まとまりを かぞえてみよう。3こ あるよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "10の まとまりは 3こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 3,
+        "ones": 0
+      }
+    },
+    {
+      "id": "draft:toc.e1.n31:004",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "いちごが 2こずつ 7つの れつに ならんで います。ぜんぶで なんこですか？",
+      "answer": "14",
+      "hint": "2、4、6、8、10 と 2ずつ かぞえて いこう。",
+      "hints": [
+        "2、4、6、8、10 と 2ずつ かぞえて いこう。",
+        "5れつで 10こに なるよ。",
+        "のこりの 2れつ（4こ）を 10に あわせよう。"
+      ],
+      "steps": [
+        {
+          "title": "2ずつ かぞえる",
+          "body": "2、4、6、8、10、12、14 と 7かい かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぜんぶで 14こだよ。"
+        }
+      ],
+      "explanation": "2ずつ 7かい かぞえると 14こだよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "6れつで 12こだよ。もう 1れつ 2こ ふえて 14こだよ。"
+        },
+        {
+          "answer": "16",
+          "explanation": "8れつだと 16こだよ。7れつだから 14こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n31:005",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "tenEqualShare",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "クッキーが 5まいずつ 4つの れつに ならんで います。ぜんぶで なんまいですか？",
+      "answer": "20",
+      "choices": [
+        "10",
+        "15",
+        "20",
+        "9"
+      ],
+      "hint": "5まいずつの まとまりで かぞえよう。",
+      "hints": [
+        "5まいずつの まとまりで かぞえよう。",
+        "5、10、15 と 3れつめまで かぞえたよ。",
+        "4れつめの 5まいを あわせると いくつかな。"
+      ],
+      "steps": [
+        {
+          "title": "5ずつ かぞえる",
+          "body": "5、10、15、20 と 4かい かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぜんぶで 20まいだよ。"
+        }
+      ],
+      "explanation": "5、10、15、20 と 5ずつ 4かい かぞえると 20まいだよ。",
+      "mistakes": [
+        {
+          "answer": "10",
+          "explanation": "2れつで 10まいだよ。4れつ あるよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "3れつで 15まいだよ。もう 1れつ 5まい あるよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "5と 4を たすのではなく、5を 4かい かぞえるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n31:006",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "hundredBundle",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えを みてね。10の まとまりは いくつ ありますか？",
+      "answer": "5",
+      "hint": "ばらの まるではなく、「10」と かいた まとまりを かぞえよう。",
+      "hints": [
+        "ばらの まるではなく、「10」と かいた まとまりを かぞえよう。",
+        "10の まとまりが 1れつに なんこ ならんで いるか みてね。",
+        "ひだりから じゅんに かぞえて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10の まとまりを かぞえる",
+          "body": "「10」の まとまりは 5こ あるよ（ばらは 4こ）。"
+        },
+        {
+          "title": "こたえ",
+          "body": "10の まとまりは 5こだよ。"
+        }
+      ],
+      "explanation": "10の まとまりが 5こ、ばらが 4こ。10の まとまりは 5こだよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4こは ばらの かずだよ。10の まとまりは 5こだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "10の まとまりを もういちど かぞえてみよう。5こ あるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 5,
+        "ones": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n31:007",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "あめが 2こずつ 9つの れつに ならんで います。ぜんぶで なんこですか？",
+      "answer": "18",
+      "hint": "まず 5れつぶん（10こ）を ひとまとまりに みよう。",
+      "hints": [
+        "まず 5れつぶん（10こ）を ひとまとまりに みよう。",
+        "のこりは 4れつ（2、4、6、8）だよ。",
+        "10と 8を あわせると いくつかな。"
+      ],
+      "steps": [
+        {
+          "title": "2ずつ かぞえる",
+          "body": "2、4、6、8、10、12、14、16、18 と 9かい かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぜんぶで 18こだよ。"
+        }
+      ],
+      "explanation": "2ずつ 9かい かぞえると 18こだよ。",
+      "mistakes": [
+        {
+          "answer": "16",
+          "explanation": "8れつで 16こだよ。9れつあるから 18こだよ。"
+        },
+        {
+          "answer": "20",
+          "explanation": "10れつで 20こだよ。9れつだから 18こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "tokens": [
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "tokens": [
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "tokens": [
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "tokens": [
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "tokens": [
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "tokens": [
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "tokens": [
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "tokens": [
+              "candy",
+              "candy"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n31:008",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの 10の まとまりと ばらの かずは どれですか？",
+      "answer": "10が 4つと ばら 6こ",
+      "choices": [
+        "10が 4つと ばら 6こ",
+        "10が 6つと ばら 4こ",
+        "10が 4つと ばら 5こ",
+        "10が 5つと ばら 6こ"
+      ],
+      "hint": "ひだりの「10」の まとまりが いくつ あるか かぞえよう。",
+      "hints": [
+        "ひだりの「10」の まとまりが いくつ あるか かぞえよう。",
+        "みぎの ばらの まるが なんこ あるか かぞえよう。",
+        "10の まとまりと ばらの かずが どちらも あう ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "わけて かぞえる",
+          "body": "10の まとまりは 4つ、ばらは 6こ あるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「10が 4つと ばら 6こ」だよ。"
+        }
+      ],
+      "explanation": "10の まとまりが 4つと ばらが 6こ あるよ。",
+      "mistakes": [
+        {
+          "answer": "10が 6つと ばら 4こ",
+          "explanation": "10の まとまりと ばらが ぎゃくだよ。"
+        },
+        {
+          "answer": "10が 4つと ばら 5こ",
+          "explanation": "ばらは うえ 5こと した 1こで 6こだよ。"
+        },
+        {
+          "answer": "10が 5つと ばら 6こ",
+          "explanation": "10の まとまりは 4つだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 4,
+        "ones": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n31:009",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "hundredBundle",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えを みてね。10の まとまりが ぜんぶで なんこ ありますか？",
+      "answer": "10",
+      "hint": "うえの れつと したの れつに 5こずつ ならんで いるよ。",
+      "hints": [
+        "うえの れつと したの れつに 5こずつ ならんで いるよ。",
+        "5こと 5こを あわせた かずだよ。",
+        "まとまりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "5こずつ かぞえる",
+          "body": "うえ 5こ、した 5こで あわせて 10こ あるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "10の まとまりは 10こだよ。"
+        }
+      ],
+      "explanation": "5こと 5こで 10の まとまりが 10こ あるよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "うえの れつだけで 5こだよ。したの れつも あわせて 10こだよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "もういちど かぞえてみよう。うえ 5こ、した 5こで 10こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 10,
+        "ones": 0
+      }
+    },
+    {
+      "id": "draft:toc.e1.n31:010",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "10の まとまりと ばらの かずを かぞえてね。ただしい くみは どれですか？",
+      "answer": "10が 8つと ばら 2こ",
+      "choices": [
+        "10が 7つと ばら 2こ",
+        "10が 8つと ばら 3こ",
+        "10が 2つと ばら 8こ",
+        "10が 8つと ばら 2こ"
+      ],
+      "hint": "10の まとまりは うえ 5こと した 3こだよ。",
+      "hints": [
+        "10の まとまりは うえ 5こと した 3こだよ。",
+        "みぎの ばらの まるが なんこ あるか かぞえよう。",
+        "10の まとまりと ばらの かずが あう ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "わけて かぞえる",
+          "body": "10の まとまりは 5と 3で 8つ、ばらは 2こ あるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「10が 8つと ばら 2こ」だよ。"
+        }
+      ],
+      "explanation": "10の まとまりが 8つと ばらが 2こ あるよ。",
+      "mistakes": [
+        {
+          "answer": "10が 7つと ばら 2こ",
+          "explanation": "10の まとまりは 5と 3で 8つだよ。"
+        },
+        {
+          "answer": "10が 8つと ばら 3こ",
+          "explanation": "ばらは 2こだよ。"
+        },
+        {
+          "answer": "10が 2つと ばら 8こ",
+          "explanation": "10の まとまりと ばらが ぎゃくだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 8,
+        "ones": 2
+      }
+    }
+  ]
+}

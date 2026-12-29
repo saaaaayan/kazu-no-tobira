@@ -1,0 +1,471 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n24",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "しきと ずで せつめい",
+  "objective": "式と図（ブロック図）を対応させる（和が11〜18）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n24:011",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの たまを あわせる しきは どれですか？",
+      "answer": "9＋3＝12",
+      "choices": [
+        "9＋2＝11",
+        "9＋3＝12",
+        "8＋4＝12",
+        "9＋4＝13"
+      ],
+      "hint": "はこの なかに 9こ、そとに 3こ あるよ。",
+      "hints": [
+        "はこの なかに 9こ、そとに 3こ あるよ。",
+        "9と 3を ＋ で つないだ しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ずを しきに する",
+          "body": "なかに 9こ、そとに 3こで 12こ。「9＋3＝12」だよ。"
+        }
+      ],
+      "explanation": "なか 9こと そと 3こで「9＋3＝12」だよ。",
+      "mistakes": [
+        {
+          "answer": "9＋2＝11",
+          "explanation": "そとの たまは 2こではなく 3こだよ。"
+        },
+        {
+          "answer": "8＋4＝12",
+          "explanation": "なかの たまは 9こ あるよ。"
+        },
+        {
+          "answer": "9＋4＝13",
+          "explanation": "そとの たまは 3こだよ。"
+        }
+      ],
+      "pattern": "n24-a",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 9,
+        "outside": 3
+      }
+    },
+    {
+      "id": "draft:toc.e1.n24:012",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "target",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はこの なかを 10こに する ために、そとの 6こから なんこ うつしますか？",
+      "answer": "2",
+      "hint": "はこの なかに 8こ はいって いるよ。",
+      "hints": [
+        "はこの なかに 8こ はいって いるよ。",
+        "あいて いる ますの かずだけ そとから うつすよ。",
+        "うつす かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "あきを たしかめる",
+          "body": "8こに 2こ うつすと 10こに なるよ。うつすのは 2こだよ。"
+        }
+      ],
+      "explanation": "8は あと 2で 10だから、そとから 2こ うつすよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "8に 1うつすと 9こで たりないよ。2こだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "8に 3うつすと 10を こえるよ。2こだよ。"
+        }
+      ],
+      "pattern": "n24-b",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 8,
+        "outside": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n24:013",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "9＋6 の えで、10を つくる うごかしかたは どれですか？",
+      "answer": "1こ うつし 10と 5に する",
+      "choices": [
+        "2こ うつし 11と 4に する",
+        "3こ うつし 12と 3に する",
+        "1こ うつし 10と 5に する",
+        "6こ ぜんぶ うつす"
+      ],
+      "hint": "はこの なかは 9こだから、あきは 1こだよ。",
+      "hints": [
+        "はこの なかは 9こだから、あきは 1こだよ。",
+        "1こ うつすと そとに なんこ のこるかな？",
+        "10と のこりに なる ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "うごかしかたを みる",
+          "body": "そとの 6こから 1こ うつすと、なか 10こ、そと 5こに なるよ。"
+        }
+      ],
+      "explanation": "9＋6 は「1こ うつし 10と 5に する」だよ。",
+      "mistakes": [
+        {
+          "answer": "2こ うつし 11と 4に する",
+          "explanation": "はこの あきは 1こだけだよ。"
+        },
+        {
+          "answer": "3こ うつし 12と 3に する",
+          "explanation": "10の はこには 1こだけ うつすよ。"
+        },
+        {
+          "answer": "6こ ぜんぶ うつす",
+          "explanation": "10の はこには 1こしか はいらないよ。"
+        }
+      ],
+      "pattern": "n24-c",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 9,
+        "outside": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n24:014",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "はこの なかと そとの たまの しきは どれですか？",
+      "answer": "7＋5＝12",
+      "choices": [
+        "7＋4＝11",
+        "8＋4＝12",
+        "7＋6＝13",
+        "7＋5＝12"
+      ],
+      "hint": "はこの なかに 7こ、そとに 5こ あるよ。",
+      "hints": [
+        "はこの なかに 7こ、そとに 5こ あるよ。",
+        "7と 5を ＋ で つないだ しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ずを しきに する",
+          "body": "なかに 7こ、そとに 5こで 12こ。「7＋5＝12」だよ。"
+        }
+      ],
+      "explanation": "なか 7こと そと 5こで「7＋5＝12」だよ。",
+      "mistakes": [
+        {
+          "answer": "7＋4＝11",
+          "explanation": "そとの たまは 4こではなく 5こだよ。"
+        },
+        {
+          "answer": "8＋4＝12",
+          "explanation": "なかの たまは 7こだよ。"
+        },
+        {
+          "answer": "7＋6＝13",
+          "explanation": "そとの たまは 5こだよ。"
+        }
+      ],
+      "pattern": "n24-a",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 7,
+        "outside": 5
+      }
+    },
+    {
+      "id": "draft:toc.e1.n24:015",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "target",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はこの なかを 10こに する ために、そとの 7こから 1こ うつしました。そとに のこる たまは なんこですか？",
+      "answer": "6",
+      "hint": "そとに 7こ あって、1こ うつしたよ。",
+      "hints": [
+        "そとに 7こ あって、1こ うつしたよ。",
+        "7−1 を けいさんしよう。",
+        "そとに のこる かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "そとの のこりを だす",
+          "body": "7−1＝6。そとに 6こ のこるよ。"
+        }
+      ],
+      "explanation": "7こから 1こ うつすと、そとに 6こ のこるよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "7から 1を ひくと 6こだよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "1こ はこへ うつしたから 6こだよ。"
+        }
+      ],
+      "pattern": "n24-d",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 9,
+        "outside": 7
+      }
+    },
+    {
+      "id": "draft:toc.e1.n24:016",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "carryPackTarget",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "7＋9＝16 を 10の はこの えで あらわす ならべかたは どれですか？",
+      "answer": "なかに 7こ、そとに 9こ",
+      "choices": [
+        "なかに 7こ、そとに 9こ",
+        "なかに 7こ、そとに 8こ",
+        "なかに 6こ、そとに 9こ",
+        "なかに 8こ、そとに 8こ"
+      ],
+      "hint": "はじめの 7こを はこの なかに おくよ。",
+      "hints": [
+        "はじめの 7こを はこの なかに おくよ。",
+        "たす かずの 9こを はこの そとに おこう。",
+        "ただしい ならべかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを えに する",
+          "body": "7＋9 だから「なかに 7こ、そとに 9こ」だよ。"
+        }
+      ],
+      "explanation": "7＋9＝16 は「なかに 7こ、そとに 9こ」だよ。",
+      "mistakes": [
+        {
+          "answer": "なかに 7こ、そとに 8こ",
+          "explanation": "それは 7＋8＝15 の ならべかただよ。"
+        },
+        {
+          "answer": "なかに 6こ、そとに 9こ",
+          "explanation": "それは 6＋9＝15 の ならべかただよ。"
+        },
+        {
+          "answer": "なかに 8こ、そとに 8こ",
+          "explanation": "しきは 7＋9 だよ。"
+        }
+      ],
+      "pattern": "n24-e"
+    },
+    {
+      "id": "draft:toc.e1.n24:017",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "8＋7 の えで、10を つくる うごかしかたは どれですか？",
+      "answer": "2こ うつし 10と 5に する",
+      "choices": [
+        "1こ うつし 9と 6に する",
+        "2こ うつし 10と 5に する",
+        "3こ うつし 11と 4に する",
+        "4こ うつし 12と 3に する"
+      ],
+      "hint": "はこの なかは 8こだから、あきは 2こだよ。",
+      "hints": [
+        "はこの なかは 8こだから、あきは 2こだよ。",
+        "そとの 7こから 2こ うつすと のこりは いくつかな？",
+        "10と のこりに なる ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "うごかしかたを みる",
+          "body": "7こから 2こ うつすと、なか 10こ、そと 5こに なるよ。"
+        }
+      ],
+      "explanation": "8＋7 は「2こ うつし 10と 5に する」だよ。",
+      "mistakes": [
+        {
+          "answer": "1こ うつし 9と 6に する",
+          "explanation": "8に 1では 9になり 10に ならないよ。"
+        },
+        {
+          "answer": "3こ うつし 11と 4に する",
+          "explanation": "はこの あきは 2こだよ。"
+        },
+        {
+          "answer": "4こ うつし 12と 3に する",
+          "explanation": "はこの あきは 2こだよ。"
+        }
+      ],
+      "pattern": "n24-c",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 8,
+        "outside": 7
+      }
+    },
+    {
+      "id": "draft:toc.e1.n24:018",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ずを みてね。ぜんぶの たまの かずを もとめる しきは どれですか？",
+      "answer": "5＋8＝13",
+      "choices": [
+        "5＋7＝12",
+        "6＋7＝13",
+        "5＋8＝13",
+        "5＋9＝14"
+      ],
+      "hint": "はこの なかに 5こ、そとに 8こ あるよ。",
+      "hints": [
+        "はこの なかに 5こ、そとに 8こ あるよ。",
+        "5と 8を ＋ で つないだ しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ずを しきに する",
+          "body": "なかに 5こ、そとに 8こで 13こ。「5＋8＝13」だよ。"
+        }
+      ],
+      "explanation": "なか 5こと そと 8こで「5＋8＝13」だよ。",
+      "mistakes": [
+        {
+          "answer": "5＋7＝12",
+          "explanation": "そとの たまは 7こではなく 8こだよ。"
+        },
+        {
+          "answer": "6＋7＝13",
+          "explanation": "なかの たまは 5こだよ。"
+        },
+        {
+          "answer": "5＋9＝14",
+          "explanation": "そとの たまは 8こだよ。"
+        }
+      ],
+      "pattern": "n24-a",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 5,
+        "outside": 8
+      }
+    },
+    {
+      "id": "draft:toc.e1.n24:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "target",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はこの なかを 10こに する ために、そとの 7こから たまを うつします。うつした あと、そとに のこる たまは なんこですか？",
+      "answer": "3",
+      "hint": "はこの なかは 6こ。10こに するには 4こ うつすよ。",
+      "hints": [
+        "はこの なかは 6こ。10こに するには 4こ うつすよ。",
+        "そとの 7こから 4こ うつすと なんこ のこるかな？",
+        "そとに のこる かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "うつす かず",
+          "body": "6は あと 4で 10だから 4こ うつすよ。"
+        },
+        {
+          "title": "そとの のこり",
+          "body": "7−4＝3。そとに 3こ のこるよ。"
+        }
+      ],
+      "explanation": "4こ うつすから、そとに のこるのは 7−4＝3こだよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4こは はこへ うつした かずだよ。そとに のこるのは 3こだよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "7から 4を ひくと 3こだよ。"
+        }
+      ],
+      "pattern": "n24-d",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 6,
+        "outside": 7
+      }
+    },
+    {
+      "id": "draft:toc.e1.n24:020",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "carryPackTarget",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はこの なかに 6こ、そとに 8こ たまが あります。そとから はこに うつして 10を つくると、ぜんぶで なんこに なりますか？",
+      "answer": "14",
+      "hint": "6に 4うつして 10を つくると、そとに 4こ のこるよ。",
+      "hints": [
+        "6に 4うつして 10を つくると、そとに 4こ のこるよ。",
+        "10と 4を あわせた かずを かんがえよう。",
+        "ぜんぶの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくって たす",
+          "body": "6＋4＝10、10＋4＝14。ぜんぶで 14こだよ。"
+        }
+      ],
+      "explanation": "6＋8＝14 で、ぜんぶで 14こだよ。",
+      "mistakes": [
+        {
+          "answer": "13",
+          "explanation": "8を 4と 4に わけて 10＋4＝14だよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "6＋8＝14 だよ。"
+        }
+      ],
+      "pattern": "n24-f",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 6,
+        "outside": 8
+      }
+    }
+  ]
+}

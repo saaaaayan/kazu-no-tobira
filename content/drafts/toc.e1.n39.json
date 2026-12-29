@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n39",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "かたちを つくる・わける",
+  "objective": "色板や棒で形を作り、分ける。ずらす・回す・裏返すで形を変える（色板と棒は合わせて20まで）。",
+  "draftStatus": "draft",
+  "taskId": "T20261227-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n39:001",
+      "skillId": "e1.shapes",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えの しかくは、さんかくの いろいた なんまいで できて いますか？",
+      "answer": "2",
+      "hint": "しかくの なかの ななめの せんを みてね。",
+      "hints": [
+        "しかくの なかの ななめの せんを みてね。",
+        "ひだりうえと みぎしたに さんかくが わかれて いるよ。",
+        "さんかくの いろいたの まいすうを かぞえよう。"
+      ],
+      "steps": [
+        {
+          "title": "かぞえる",
+          "body": "ななめの せんで さんかくが 2まいに わかれて いるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "いろいたは 2まいだよ。"
+        }
+      ],
+      "explanation": "しかく 1つは さんかくの いろいた 2まいで できるよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "ななめの せんで 2まいの さんかくに わかれて いるよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "さんかくを 1まいずつ かぞえてみよう。2まいだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "正方形を対角線1本で2枚の直角二等辺三角形の色板に分けた図。",
+        "mode": "tiles",
+        "shape": "square",
+        "parts": "triangle",
+        "count": 2
+      }
+    },
+    {
+      "id": "draft:toc.e1.n39:002",
+      "skillId": "e1.shapes",
+      "type": "number",
+      "format": "target",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おなじ ながさの ぼうで、さんかくを 1つ つくります。ぼうは なんぼん いりますか？",
+      "answer": "3",
+      "hint": "さんかくの まわりの まっすぐな せんが なんぼん あるか かぞえよう。",
+      "hints": [
+        "さんかくの まわりの まっすぐな せんが なんぼん あるか かぞえよう。",
+        "ひだり、みぎ、したの せんを 1ぽんずつ かぞえてね。",
+        "いる ぼうの ほんすうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "せんを かぞえる",
+          "body": "さんかくの まわりは まっすぐな せんが 3ぼんだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぼうは 3ぼん いるよ。"
+        }
+      ],
+      "explanation": "さんかくを 1つ つくるには ぼうが 3ぼん いるよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "2ほんでは まわりが とじないよ。3ぼん いるよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "4ほんは しかくを つくる ときの ほんすうだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "同じ長さの棒3本で正三角形を1つ作った図。",
+        "mode": "rods",
+        "shape": "triangle",
+        "parts": "rod",
+        "count": 3
+      }
+    },
+    {
+      "id": "draft:toc.e1.n39:003",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "しかくい かみを ななめに まっすぐ 1かい きると、なにが できますか？",
+      "answer": "さんかく 2まい",
+      "choices": [
+        "さんかく 2まい",
+        "まる 2まい",
+        "しかく 2まい",
+        "さんかく 3まい"
+      ],
+      "hint": "かどから むかいあう かどへ ななめに きる イメージを してみよう。",
+      "hints": [
+        "かどから むかいあう かどへ ななめに きる イメージを してみよう。",
+        "とがった かどが 3つ ある かたちが 2つ できるよ。",
+        "できた かたちと まいすうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ななめに きる",
+          "body": "しかくを ななめに 1かい きると、さんかくが 2まい できるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「さんかく 2まい」だよ。"
+        }
+      ],
+      "explanation": "しかくを ななめに 1かい きると「さんかく 2まい」に わかれるよ。",
+      "mistakes": [
+        {
+          "answer": "まる 2まい",
+          "explanation": "まっすぐ きるから まるには ならないよ。"
+        },
+        {
+          "answer": "しかく 2まい",
+          "explanation": "たてや よこに きると しかく 2まいだけど、ななめは さんかく 2まいだよ。"
+        },
+        {
+          "answer": "さんかく 3まい",
+          "explanation": "1かい きると 2まいに わかれるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "正方形の折り紙に対角線の切り取り点線1本を引いた図。",
+        "mode": "split",
+        "shape": "square",
+        "parts": "triangle",
+        "count": 2
+      }
+    },
+    {
+      "id": "draft:toc.e1.n39:004",
+      "skillId": "e1.shapes",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えの ながい しかくは、さんかくの いろいた なんまいで できて いますか？",
+      "answer": "4",
+      "hint": "ちいさな しかく 1つに さんかくが 2まい つかわれて いるよ。",
+      "hints": [
+        "ちいさな しかく 1つに さんかくが 2まい つかわれて いるよ。",
+        "ちいさな しかくが 2つ ならんで いるよ。",
+        "さんかくの いろいたを 1まいずつ かぞえてみよう。"
+      ],
+      "steps": [
+        {
+          "title": "かぞえる",
+          "body": "ひだりの しかくに 2まい、みぎの しかくに 2まい あるよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "2＋2＝4。いろいたは 4まいだよ。"
+        }
+      ],
+      "explanation": "しかく 2つぶんで さんかくの いろいたは 4まいだよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "2まいは しかく 1つぶんだよ。2つ ならんで いるから 4まいだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "1まいずつ ゆびさして かぞえてみよう。4まい あるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "正方形2つを横に並べた長方形を、それぞれの対角線で分けて計4枚の三角形の色板で構成した図。",
+        "mode": "tiles",
+        "shape": "rectangle",
+        "parts": "triangle",
+        "count": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n39:005",
+      "skillId": "e1.shapes",
+      "type": "number",
+      "format": "target",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おなじ ながさの ぼうで、しかくを 1つ つくります。ぼうは なんぼん いりますか？",
+      "answer": "4",
+      "hint": "しかくの まわりの まっすぐな せんが なんぼん あるか かぞえよう。",
+      "hints": [
+        "しかくの まわりの まっすぐな せんが なんぼん あるか かぞえよう。",
+        "うえ、した、ひだり、みぎに 1ぽんずつ おくよ。",
+        "いる ぼうの ほんすうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "せんを かぞえる",
+          "body": "うえ・した・ひだり・みぎの 4ほんだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぼうは 4ほん いるよ。"
+        }
+      ],
+      "explanation": "しかくを 1つ つくるには ぼうが 4ほん いるよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3ぼんは さんかくの ほんすうだよ。しかくは 4ほんだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "しかくの まわりは 4ほんだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "同じ長さの棒4本で正方形を1つ作った図。",
+        "mode": "rods",
+        "shape": "square",
+        "parts": "rod",
+        "count": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n39:006",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "しかくい かみを たてに まんなかで まっすぐ 1かい きると、なにが できますか？",
+      "answer": "しかく 2まい",
+      "choices": [
+        "さんかく 2まい",
+        "しかく 2まい",
+        "まる 2まい",
+        "しかく 4まい"
+      ],
+      "hint": "おりがみを はんぶんに おって、おりめに そって きる イメージを してみよう。",
+      "hints": [
+        "おりがみを はんぶんに おって、おりめに そって きる イメージを してみよう。",
+        "ほそながい しかくが 2つ できるよ。",
+        "できた かたちと まいすうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たてに きる",
+          "body": "たてに まんなかで 1かい きると、ほそながい しかくが 2まい できるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「しかく 2まい」だよ。"
+        }
+      ],
+      "explanation": "しかくを たてに 1かい きると「しかく 2まい」に わかれるよ。",
+      "mistakes": [
+        {
+          "answer": "さんかく 2まい",
+          "explanation": "ななめに きると さんかくだけど、たてに きると しかくだよ。"
+        },
+        {
+          "answer": "まる 2まい",
+          "explanation": "まっすぐ きるから まるには ならないよ。"
+        },
+        {
+          "answer": "しかく 4まい",
+          "explanation": "1かい きると 2まいに わかれるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "正方形の紙の中央に縦の切り取り点線1本を引いた図。",
+        "mode": "split",
+        "shape": "square",
+        "parts": "rectangle",
+        "count": 2
+      }
+    },
+    {
+      "id": "draft:toc.e1.n39:007",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "さんかく 2まいの しかくから、1まいを うらがえして、えの ように つけかえました。できた かたちは どれですか？",
+      "answer": "おおきな さんかく",
+      "choices": [
+        "まる",
+        "ほし",
+        "おおきな さんかく",
+        "おなじ しかく"
+      ],
+      "hint": "さんかく 2まいの みじかい せんどうしを ぴたっと あわせて みよう。",
+      "hints": [
+        "さんかく 2まいの みじかい せんどうしを ぴたっと あわせて みよう。",
+        "1まいを うらがえして となりに おくと、かどが 3つの かたちに なるよ。",
+        "さんかく 2まいで できる べつの かたちを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "うらがえして つける",
+          "body": "さんかく 2まいを つけかえると、1つの おおきな さんかくが できるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「おおきな さんかく」だよ。"
+        }
+      ],
+      "explanation": "さんかく 2まいの 1まいを うらがえして つけかえると「おおきな さんかく」に なるよ。",
+      "mistakes": [
+        {
+          "answer": "まる",
+          "explanation": "まっすぐな いろいたでは まるは つくれないよ。"
+        },
+        {
+          "answer": "ほし",
+          "explanation": "さんかく 2まいでは ほしは つくれないよ。"
+        },
+        {
+          "answer": "おなじ しかく",
+          "explanation": "うらがえして つけかえると、しかくとは ちがう おおきな さんかくに なるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "三角形2枚で作った正方形から、右の1枚を裏返して並べて大きな三角形に変える手順図。",
+        "mode": "tiles",
+        "shape": "largeTriangle",
+        "parts": "triangle",
+        "count": 2,
+        "transform": "flip"
+      }
+    },
+    {
+      "id": "draft:toc.e1.n39:008",
+      "skillId": "e1.shapes",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えの おおきな さんかくは、ちいさな さんかくの いろいた なんまいで できて いますか？",
+      "answer": "4",
+      "hint": "うえに 1まい、したの だんに なんまい ならんで いるか みてみよう。",
+      "hints": [
+        "うえに 1まい、したの だんに なんまい ならんで いるか みてみよう。",
+        "したの だんには さかさまの さんかくも 1まい はいって いるよ。",
+        "ぜんぶで なんまいか 1まいずつ かぞえよう。"
+      ],
+      "steps": [
+        {
+          "title": "だんごとに かぞえる",
+          "body": "うえの だんに 1まい、したの だんに 3まい あるよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "1＋3＝4。いろいたは 4まいだよ。"
+        }
+      ],
+      "explanation": "うえ 1まいと した 3まいで、ぜんぶで 4まいだよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "したの だんの まんなかの さかさまの 1まいも わすれずに かぞえよう。4まいだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "1まいずつ ゆびで おさえて かぞえてみよう。4まいだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "小さい正三角形の色板4枚（上段1枚、下段3枚うち中央1枚は逆向き）で作った大きい正三角形の図。",
+        "mode": "tiles",
+        "shape": "largeTriangle",
+        "parts": "triangle",
+        "count": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n39:009",
+      "skillId": "e1.shapes",
+      "type": "number",
+      "format": "target",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えのように、ぼうで しかくを 2つ ならべて つくります。まんなかの ぼうは いっしょに つかう とき、ぼうは ぜんぶで なんぼん いりますか？",
+      "answer": "7",
+      "hint": "ひだりの しかくに ぼうが 4ほん いるよ。",
+      "hints": [
+        "ひだりの しかくに ぼうが 4ほん いるよ。",
+        "みぎの しかくは まんなかの 1ぽんを いっしょに つかうから、あと 3ぼん だけ たせば いいよ。",
+        "4と 3を あわせた ほんすうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "いっしょに つかう ぼう",
+          "body": "ひだりに 4ほん、みぎに 3ぼん つけるよ（まんなかは 1ぽん）。"
+        },
+        {
+          "title": "あわせる",
+          "body": "4＋3＝7。ぼうは ぜんぶで 7ほんだよ。"
+        }
+      ],
+      "explanation": "まんなかの ぼうを いっしょに つかうから、4＋3＝7ほんだよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "まんなかの ぼうは 2ほんではなく 1ぽん だけだよ。4＋3＝7ほんだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "うえ 2ほん、した 2ほん、たて 3ぼんで 7ほんだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "同じ長さの棒で正方形を横に2つ並べて作り、中央の縦棒1本を共有して計7本でできた図。",
+        "mode": "rods",
+        "shape": "twoSquares",
+        "parts": "rod",
+        "count": 7
+      }
+    },
+    {
+      "id": "draft:toc.e1.n39:010",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "さんかく 2まいの しかくから、1まいを えの ように ずらしました。できた かたちは どれですか？",
+      "answer": "ななめの しかく",
+      "choices": [
+        "まる",
+        "おなじ まっすぐな しかく",
+        "ほし",
+        "ななめの しかく"
+      ],
+      "hint": "しかくを つくって いた 2まいの さんかくの 1まいを、すこし よこに ずらして つけかえたよ。",
+      "hints": [
+        "しかくを つくって いた 2まいの さんかくの 1まいを、すこし よこに ずらして つけかえたよ。",
+        "かどは 4つ あるけれど、ななめに かたむいた かたちだよ。",
+        "えの できあがりの かたちに あう ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ずらして つける",
+          "body": "さんかく 2まいを ずらして つけると、かどが 4つの ななめの しかくに なるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「ななめの しかく」だよ。"
+        }
+      ],
+      "explanation": "さんかく 2まいの 1まいを ずらして つけかえると「ななめの しかく」に なるよ。",
+      "mistakes": [
+        {
+          "answer": "まる",
+          "explanation": "まっすぐな いろいたでは まるには ならないよ。"
+        },
+        {
+          "answer": "おなじ まっすぐな しかく",
+          "explanation": "1まいを ずらしたから かたちが かわって ななめに なるよ。"
+        },
+        {
+          "answer": "ほし",
+          "explanation": "かどが 4つの ななめの しかくに なるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "shapeBoard",
+        "description": "三角形2枚の正方形から1枚をずらして斜めの四角（平行四辺形）に変える図。",
+        "mode": "tiles",
+        "shape": "slantedSquare",
+        "parts": "triangle",
+        "count": 2,
+        "transform": "slide"
+      }
+    }
+  ]
+}

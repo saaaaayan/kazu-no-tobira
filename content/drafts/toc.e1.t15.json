@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.t15",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "くりあがりの ひみつと まちがいさがし",
+  "objective": "まちがった計算の理由を選び、直す。",
+  "draftStatus": "draft",
+  "taskId": "T20261227-K40-14",
+  "questions": [
+    {
+      "id": "draft:toc.e1.t15:001",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "8＋5＝8＋2＋□",
+      "answer": "3",
+      "hint": "8は あと 2で 10。",
+      "hints": [
+        "8は あと 2で 10。",
+        "5を 2と いくつに わける？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "8は あと 2で 10。 5を 2と いくつに わける？"
+        },
+        {
+          "title": "こたえ",
+          "body": "5は 2と 3。8＋2＋3だから、□は 3。"
+        }
+      ],
+      "explanation": "5は 2と 3。8＋2＋3だから、□は 3。",
+      "mistakes": []
+    },
+    {
+      "id": "draft:toc.e1.t15:002",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "9＋6＝10＋□",
+      "answer": "5",
+      "hint": "9は あと 1で 10。",
+      "hints": [
+        "9は あと 1で 10。",
+        "6から 1を つかうと のこりは？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "9は あと 1で 10。 6から 1を つかうと のこりは？"
+        },
+        {
+          "title": "こたえ",
+          "body": "6は 1と 5。9＋1＋5＝10＋5。"
+        }
+      ],
+      "explanation": "6は 1と 5。9＋1＋5＝10＋5。",
+      "mistakes": []
+    },
+    {
+      "id": "draft:toc.e1.t15:003",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "7＋□＝10＋4",
+      "answer": "7",
+      "hint": "みぎは いくつ？",
+      "hints": [
+        "みぎは いくつ？",
+        "7と いくつで 14？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "みぎは いくつ？ 7と いくつで 14？"
+        },
+        {
+          "title": "こたえ",
+          "body": "10＋4＝14。7＋7＝14。"
+        }
+      ],
+      "explanation": "10＋4＝14。7＋7＝14。",
+      "mistakes": []
+    },
+    {
+      "id": "draft:toc.e1.t15:004",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "まちがいは どれ？",
+      "answer": "9＋4＝14",
+      "choices": [
+        "8＋6＝14",
+        "7＋5＝12",
+        "9＋4＝14",
+        "6＋6＝12"
+      ],
+      "hint": "1つずつ たしかめよう。",
+      "hints": [
+        "1つずつ たしかめよう。",
+        "10を つくって たしかめよう。",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "1つずつ たしかめよう。 10を つくって たしかめよう。"
+        },
+        {
+          "title": "こたえ",
+          "body": "9＋4は 13だよ。"
+        }
+      ],
+      "explanation": "9＋4は 13だよ。",
+      "mistakes": []
+    },
+    {
+      "id": "draft:toc.e1.t15:005",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "8＋2＝10、10＋6＝16。8＋6の ただしい こたえは？",
+      "answer": "14",
+      "hint": "6の うち 2は もう つかったよ。",
+      "hints": [
+        "6の うち 2は もう つかったよ。",
+        "のこりは いくつ？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "6の うち 2は もう つかったよ。 のこりは いくつ？"
+        },
+        {
+          "title": "こたえ",
+          "body": "6は 2と 4。10＋4＝14。"
+        }
+      ],
+      "explanation": "6は 2と 4。10＋4＝14。",
+      "mistakes": []
+    },
+    {
+      "id": "draft:toc.e1.t15:006",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "9＋□＝8＋7",
+      "answer": "6",
+      "hint": "みぎは いくつ？",
+      "hints": [
+        "みぎは いくつ？",
+        "9と いくつで おなじに なる？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "みぎは いくつ？ 9と いくつで おなじに なる？"
+        },
+        {
+          "title": "こたえ",
+          "body": "8＋7＝15。9＋6＝15。"
+        }
+      ],
+      "explanation": "8＋7＝15。9＋6＝15。",
+      "mistakes": []
+    },
+    {
+      "id": "draft:toc.e1.t15:007",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "carryCompare",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "●＋●＝14　●＋8＝？",
+      "answer": "15",
+      "hint": "おなじ かず 2つで 14。",
+      "hints": [
+        "おなじ かず 2つで 14。",
+        "●が わかったら 8を たす。",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "おなじ かず 2つで 14。 ●が わかったら 8を たす。"
+        },
+        {
+          "title": "こたえ",
+          "body": "●は 7。7＋8＝15。"
+        }
+      ],
+      "explanation": "●は 7。7＋8＝15。",
+      "mistakes": []
+    },
+    {
+      "id": "draft:toc.e1.t15:008",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "□が いちばん おおきい しきは どれ？",
+      "answer": "6＋□＝15",
+      "choices": [
+        "7＋□＝15",
+        "9＋□＝15",
+        "6＋□＝15",
+        "8＋□＝15"
+      ],
+      "hint": "こたえは どれも 15。",
+      "hints": [
+        "こたえは どれも 15。",
+        "はじめの かずが ちいさいと □は？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "こたえは どれも 15。 はじめの かずが ちいさいと □は？"
+        },
+        {
+          "title": "こたえ",
+          "body": "はじめの かずが いちばん ちいさい 6＋□＝15 の □が いちばん おおきい（9）。"
+        }
+      ],
+      "explanation": "はじめの かずが いちばん ちいさい 6＋□＝15 の □が いちばん おおきい（9）。",
+      "mistakes": []
+    },
+    {
+      "id": "draft:toc.e1.t15:009",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "carryFindFirstGain",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "▲＋▲＋▲＝18　▲＋7＝？",
+      "answer": "13",
+      "hint": "おなじ かず 3つで 18。",
+      "hints": [
+        "おなじ かず 3つで 18。",
+        "▲に いろいろな かずを いれて みよう。",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "おなじ かず 3つで 18。 ▲に いろいろな かずを いれて みよう。"
+        },
+        {
+          "title": "こたえ",
+          "body": "▲は 6。6＋7＝13。"
+        }
+      ],
+      "explanation": "▲は 6。6＋7＝13。",
+      "mistakes": []
+    },
+    {
+      "id": "draft:toc.e1.t15:010",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "carryFindFirstGain",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "8＋□が 10より おおきく なる □は、1から 9で いくつ ある？",
+      "answer": "7",
+      "hint": "8＋2は ちょうど 10。",
+      "hints": [
+        "8＋2は ちょうど 10。",
+        "ちょうど 10は はいる？",
+        "こたえを たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "かんがえる",
+          "body": "8＋2は ちょうど 10。 ちょうど 10は はいる？"
+        },
+        {
+          "title": "こたえ",
+          "body": "□は 3から 9まで。7つ。"
+        }
+      ],
+      "explanation": "□は 3から 9まで。7つ。",
+      "mistakes": []
+    }
+  ]
+}

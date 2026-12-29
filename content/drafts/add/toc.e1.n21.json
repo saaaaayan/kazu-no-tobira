@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n21",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "10を つくろう",
+  "objective": "あといくつで10になるかが分かる。8は10より2小さい、のように差としても見る。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n21:011",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "target",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10の わくに まるが 4こ はいって います。あと なんこ いれると 10こに なりますか？",
+      "answer": "6",
+      "hint": "あいて いる ますの かずを かぞえよう。",
+      "hints": [
+        "あいて いる ますの かずを かぞえよう。",
+        "10は 4と いくつに わかれるかな？",
+        "あいて いる かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "4こと 6こで 10こ。あと 6こだよ。"
+        }
+      ],
+      "explanation": "4＋6＝10 だから、あと 6こ いれると 10こに なるよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "4と 5では 9こだよ。10こに するには 6こだよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "4と 7では 10を こえるよ。6こだよ。"
+        }
+      ],
+      "pattern": "n21-a",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n21:012",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "10の わくに まるが 9こ あります。あと なんこで 10こに なるかを あらわす しきは どれですか？",
+      "answer": "9＋1＝10",
+      "choices": [
+        "9＋1＝10",
+        "8＋2＝10",
+        "9−1＝8",
+        "7＋3＝10"
+      ],
+      "hint": "わくの なかの まるは 9こだよ。",
+      "hints": [
+        "わくの なかの まるは 9こだよ。",
+        "あいて いる 1こを たして 10に なる しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきに する",
+          "body": "9こと 1こで 10こだから「9＋1＝10」だよ。"
+        }
+      ],
+      "explanation": "9こに 1こ たして 10こだから「9＋1＝10」だよ。",
+      "mistakes": [
+        {
+          "answer": "8＋2＝10",
+          "explanation": "わくの まるは 8こではなく 9こだよ。"
+        },
+        {
+          "answer": "9−1＝8",
+          "explanation": "10に するから たしざんだよ。"
+        },
+        {
+          "answer": "7＋3＝10",
+          "explanation": "わくの まるは 9こだよ。"
+        }
+      ],
+      "pattern": "n21-b",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 9
+      }
+    },
+    {
+      "id": "draft:toc.e1.n21:013",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "6は 10より いくつ ちいさいですか？",
+      "answer": "4",
+      "hint": "10の わくに 6こ はいって いるよ。",
+      "hints": [
+        "10の わくに 6こ はいって いるよ。",
+        "あいて いる ますが 10との ちがいだよ。",
+        "ちがいの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10との ちがい",
+          "body": "10−6＝4 だから、6は 10より 4 ちいさいよ。"
+        }
+      ],
+      "explanation": "6は 10より 4 ちいさいよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "6と 3では 9だよ。10との ちがいは 4だよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "6と 5では 10を こえるよ。4だよ。"
+        }
+      ],
+      "pattern": "n21-c",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n21:014",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "4と 10を くらべた とき、ただしい のは どれですか？",
+      "answer": "4は 10より 6 ちいさい",
+      "choices": [
+        "4は 10より 5 ちいさい",
+        "4は 10より 6 ちいさい",
+        "4は 10より 7 ちいさい",
+        "4は 10より 6 おおきい"
+      ],
+      "hint": "10の わくに 4こ はいって いて、あいて いる ますを かぞえよう。",
+      "hints": [
+        "10の わくに 4こ はいって いて、あいて いる ますを かぞえよう。",
+        "4は 10より おおきいか ちいさいかも みてね。",
+        "ただしい ぶんを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "10と くらべる",
+          "body": "10−4＝6 だから「4は 10より 6 ちいさい」だよ。"
+        }
+      ],
+      "explanation": "4は 10より 6 ちいさいよ。",
+      "mistakes": [
+        {
+          "answer": "4は 10より 5 ちいさい",
+          "explanation": "4と 5では 9だよ。ちがいは 6だよ。"
+        },
+        {
+          "answer": "4は 10より 7 ちいさい",
+          "explanation": "ちがいは 7ではなく 6だよ。"
+        },
+        {
+          "answer": "4は 10より 6 おおきい",
+          "explanation": "4は 10より ちいさい かずだよ。"
+        }
+      ],
+      "pattern": "n21-g",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n21:015",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "2 ＋ □ ＝ 10。□に はいる かずは いくつですか？",
+      "answer": "8",
+      "hint": "2に いくつ たすと 10に なるかな？",
+      "hints": [
+        "2に いくつ たすと 10に なるかな？",
+        "10は 2と いくつに わかれるか かんがえよう。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "2＋8＝10 だから、□ は 8だよ。"
+        }
+      ],
+      "explanation": "2と 8で 10だから、□ は 8だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "2＋7＝9 で 10に たりないよ。8だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "2＋9は 10を こえるよ。8だよ。"
+        }
+      ],
+      "pattern": "n21-d"
+    },
+    {
+      "id": "draft:toc.e1.n21:016",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "7 ＋ □ ＝ 10。□に はいる かずは いくつですか？",
+      "answer": "3",
+      "hint": "7に いくつ たすと 10に なるかな？",
+      "hints": [
+        "7に いくつ たすと 10に なるかな？",
+        "10は 7と いくつに わかれるか かんがえよう。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "7＋3＝10 だから、□ は 3だよ。"
+        }
+      ],
+      "explanation": "7と 3で 10だから、□ は 3だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "7＋2＝9 で 10に たりないよ。3だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "7＋4は 10を こえるよ。3だよ。"
+        }
+      ],
+      "pattern": "n21-d"
+    },
+    {
+      "id": "draft:toc.e1.n21:017",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "1 ＋ □ ＝ 10。□に はいる かずは いくつですか？",
+      "answer": "9",
+      "hint": "1に いくつ たすと 10に なるかな？",
+      "hints": [
+        "1に いくつ たすと 10に なるかな？",
+        "10は 1と いくつに わかれるか かんがえよう。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "1＋9＝10 だから、□ は 9だよ。"
+        }
+      ],
+      "explanation": "1と 9で 10だから、□ は 9だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "1＋8＝9 で 10に たりないよ。9だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "1＋10は 10を こえるよ。9だよ。"
+        }
+      ],
+      "pattern": "n21-d"
+    },
+    {
+      "id": "draft:toc.e1.n21:018",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "□ ＋ 6 ＝ 10。□に はいる かずは いくつですか？",
+      "answer": "4",
+      "hint": "いくつに 6を たすと 10に なるかな？",
+      "hints": [
+        "いくつに 6を たすと 10に なるかな？",
+        "10は いくつと 6に わかれるか かんがえよう。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "4＋6＝10 だから、□ は 4だよ。"
+        }
+      ],
+      "explanation": "4と 6で 10だから、□ は 4だよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3＋6＝9 で 10に たりないよ。4だよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "5＋6は 10を こえるよ。4だよ。"
+        }
+      ],
+      "pattern": "n21-e"
+    },
+    {
+      "id": "draft:toc.e1.n21:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "□ ＋ 4 ＝ 10。□に はいる かずは いくつですか？",
+      "answer": "6",
+      "hint": "いくつに 4を たすと 10に なるかな？",
+      "hints": [
+        "いくつに 4を たすと 10に なるかな？",
+        "10は いくつと 4に わかれるか かんがえよう。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "6＋4＝10 だから、□ は 6だよ。"
+        }
+      ],
+      "explanation": "6と 4で 10だから、□ は 6だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5＋4＝9 で 10に たりないよ。6だよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "7＋4は 10を こえるよ。6だよ。"
+        }
+      ],
+      "pattern": "n21-e"
+    },
+    {
+      "id": "draft:toc.e1.n21:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − □ ＝ 3。□に はいる かずは いくつですか？",
+      "answer": "7",
+      "hint": "10から いくつ ひくと 3に なるかな？",
+      "hints": [
+        "10から いくつ ひくと 3に なるかな？",
+        "10は 3と いくつに わかれるか かんがえよう。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10の わかれかた",
+          "body": "10−7＝3 だから、□ は 7だよ。"
+        }
+      ],
+      "explanation": "10は 7と 3だから、10−7＝3。□ は 7だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "10−6＝4 だよ。3に なるのは 7だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "10−8＝2 だよ。3に なるのは 7だよ。"
+        }
+      ],
+      "pattern": "n21-f"
+    }
+  ]
+}

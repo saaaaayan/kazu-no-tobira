@@ -1,0 +1,491 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n26",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "cm と mm",
+  "objective": "1cm＝10mm を使う。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-05",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n26:001",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》の ものさしを みます。1cm は ｜何《なん》mm と ｜同《おな》じ ｜長《なが》さですか？",
+      "answer": "10mm",
+      "choices": [
+        "10mm",
+        "5mm",
+        "100mm",
+        "1mm"
+      ],
+      "hint": "0から 1cm までの あいだに、｜小《ちい》さい ｜目《め》もりが いくつ あるか かぞえよう。",
+      "hints": [
+        "0から 1cm までの あいだに、｜小《ちい》さい ｜目《め》もりが いくつ あるか かぞえよう。",
+        "1cm は 1mm の ｜目《め》もりが 10こ｜分《ぶん》 だよ。",
+        "あてはまる ｜長《なが》さを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜目《め》もりを かぞえる",
+          "body": "1cm の あいだは 1mm の ｜目《め》もり 10こ｜分《ぶん》に ｜分《わ》かれて いるよ。"
+        },
+        {
+          "title": "｜答《こた》えを きめる",
+          "body": "1cm＝10mm だから、「10mm」だよ。"
+        }
+      ],
+      "explanation": "1cm は 1mm が 10こ｜分《ぶん》なので、1cm＝10mm だよ。",
+      "mistakes": [
+        {
+          "answer": "5mm",
+          "explanation": "5mm は 1cm の ｜半分《はんぶん》の ｜長《なが》さだよ。1cm は 10mm だよ。"
+        },
+        {
+          "answer": "100mm",
+          "explanation": "100mm は 10cm の ｜長《なが》さだよ。1cm は 10mm だよ。"
+        },
+        {
+          "answer": "1mm",
+          "explanation": "1mm は 1cm を 10こに ｜分《わ》けた 1つ｜分《ぶん》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から3cmまで1mm刻みで目盛りがついたものさし。0から1cm（10mm）の区間が色帯で強調されている図。",
+        "maxCm": 3,
+        "objectLabel": "てーぷ",
+        "startMm": 0,
+        "endMm": 10
+      }
+    },
+    {
+      "id": "draft:toc.e2.n26:002",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "4cm の けしごむの ｜長《なが》さを mm で あらわすと、どれですか？",
+      "answer": "40mm",
+      "choices": [
+        "4mm",
+        "14mm",
+        "400mm",
+        "40mm"
+      ],
+      "hint": "1cm＝10mm を つかって かんがえよう。",
+      "hints": [
+        "1cm＝10mm を つかって かんがえよう。",
+        "4cm は 10mm が 4つ｜分《ぶん》だよ。",
+        "10、20、30 と かぞえて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "1cm＝10mm で ｜考《かんが》える",
+          "body": "4cm は 10mm が 4つ｜分《ぶん》だよ。"
+        },
+        {
+          "title": "mm に ｜直《なお》す",
+          "body": "10mm×4 で「40mm」に なるよ。"
+        }
+      ],
+      "explanation": "1cm＝10mm だから、4cm は「40mm」だよ。",
+      "mistakes": [
+        {
+          "answer": "4mm",
+          "explanation": "4mm は 1cm より みじかい ｜長《なが》さだよ。4cm は 40mm だよ。"
+        },
+        {
+          "answer": "14mm",
+          "explanation": "10＋4 ではなく、10mm が 4つ｜分《ぶん》で 40mm だよ。"
+        },
+        {
+          "answer": "400mm",
+          "explanation": "400mm は 40cm だよ。4cm は 40mm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から6cmまで目盛りのあるものさしの上に、0から4cm（40mm）の消しゴムを置いた図。",
+        "maxCm": 6,
+        "objectLabel": "けしごむ",
+        "startMm": 0,
+        "endMm": 40
+      }
+    },
+    {
+      "id": "draft:toc.e2.n26:003",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》の クリップは、2cm より 3mm ｜長《なが》いです。この ｜長《なが》さの ｜書《か》きかたは どれですか？",
+      "answer": "2cm 3mm",
+      "choices": [
+        "23cm",
+        "3cm 2mm",
+        "2cm 3mm",
+        "5mm"
+      ],
+      "hint": "cm の ｜数《かず》と mm の ｜数《かず》を それぞれ たしかめよう。",
+      "hints": [
+        "cm の ｜数《かず》と mm の ｜数《かず》を それぞれ たしかめよう。",
+        "cm は 2、はしたの mm は 3 だよ。",
+        "cm と mm を ならべて ｜書《か》いた ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "cm と mm を わけて みる",
+          "body": "2cm と 3mm が あわさった ｜長《なが》さだよ。"
+        },
+        {
+          "title": "｜書《か》きかたを えらぶ",
+          "body": "「2cm 3mm」と ｜書《か》くよ。"
+        }
+      ],
+      "explanation": "2cm より 3mm ｜長《なが》い ｜長《なが》さは「2cm 3mm」（23mm）と ｜書《か》くよ。",
+      "mistakes": [
+        {
+          "answer": "23cm",
+          "explanation": "23cm ではなく 23mm（2cm 3mm）だよ。"
+        },
+        {
+          "answer": "3cm 2mm",
+          "explanation": "cm と mm の ｜数字《すうじ》が ぎゃくに なって いるよ。"
+        },
+        {
+          "answer": "5mm",
+          "explanation": "2cm と 3mm を そのまま たして 5mm には しないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から5cmまでのものさしに、0から2cm 3mm（23mm）の位置までクリップを置いた図。",
+        "maxCm": 5,
+        "objectLabel": "くりっぷ",
+        "startMm": 0,
+        "endMm": 23
+      }
+    },
+    {
+      "id": "draft:toc.e2.n26:004",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1cm を 10こに ｜同《おな》じ ｜長《なが》さで ｜分《わ》けた 1つ｜分《ぶん》の たんいは どれですか？",
+      "answer": "mm",
+      "choices": [
+        "cm",
+        "｜円《えん》",
+        "｜分《ふん》",
+        "mm"
+      ],
+      "hint": "cm より ｜小《ちい》さい ｜長《なが》さの たんいを おもいだそう。",
+      "hints": [
+        "cm より ｜小《ちい》さい ｜長《なが》さの たんいを おもいだそう。",
+        "「ミリメートル」と ｜読《よ》む たんいだよ。",
+        "1cm＝10□ に あてはまる たんいを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜長《なが》さの たんいを たしかめる",
+          "body": "1cm を 10こに ｜分《わ》けた 1つ｜分《ぶん》は 1ミリメートルだよ。"
+        },
+        {
+          "title": "きごうを えらぶ",
+          "body": "きごうは「mm」だよ。"
+        }
+      ],
+      "explanation": "1cm を 10こに ｜分《わ》けた 1つ｜分《ぶん》の たんいは「mm」（ミリメートル）だよ。",
+      "mistakes": [
+        {
+          "answer": "cm",
+          "explanation": "cm は 10mm が あつまった たんいだよ。10こに ｜分《わ》けた 1つ｜分《ぶん》は mm だよ。"
+        },
+        {
+          "answer": "｜円《えん》",
+          "explanation": "｜円《えん》は お｜金《かね》の たんいだよ。"
+        },
+        {
+          "answer": "｜分《ふん》",
+          "explanation": "｜分《ふん》は ｜時間《じかん》の たんいだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n26:005",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "6cm 4mm の テープと 62mm の テープでは、どちらが ｜長《なが》いですか？",
+      "answer": "6cm 4mm の テープ",
+      "choices": [
+        "62mm の テープ",
+        "6cm 4mm の テープ",
+        "どちらも ｜同《おな》じ",
+        "くらべられない"
+      ],
+      "hint": "たんいを mm に そろえて くらべて みよう。",
+      "hints": [
+        "たんいを mm に そろえて くらべて みよう。",
+        "6cm は 60mm だよ。それに 4mm を たすと ｜何《なん》mm かな？",
+        "2つの ｜長《なが》さを くらべて ｜長《なが》い ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "mm に そろえる",
+          "body": "6cm 4mm は 60mm＋4mm＝64mm だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "64mm と 62mm を くらべると、「6cm 4mm の テープ」の ほうが 2mm ｜長《なが》いよ。"
+        }
+      ],
+      "explanation": "6cm 4mm＝64mm なので、62mm より「6cm 4mm の テープ」が ｜長《なが》いよ。",
+      "mistakes": [
+        {
+          "answer": "62mm の テープ",
+          "explanation": "6cm 4mm は 64mm だから、62mm より ｜長《なが》いよ。"
+        },
+        {
+          "answer": "どちらも ｜同《おな》じ",
+          "explanation": "64mm と 62mm で 2mm ちがうよ。"
+        },
+        {
+          "answer": "くらべられない",
+          "explanation": "1cm＝10mm で mm に そろえれば くらべられるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n26:006",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 1,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "3cm の テープは ｜何《なん》mm ですか？",
+      "answer": "30",
+      "hint": "1cm＝10mm だよ。",
+      "hints": [
+        "1cm＝10mm だよ。",
+        "3cm は 10mm が 3つ｜分《ぶん》だよ。",
+        "10、20 と かぞえて ｜数字《すうじ》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "1cm＝10mm を つかう",
+          "body": "3cm は 10mm が 3つ｜分《ぶん》で 30mm だよ。"
+        }
+      ],
+      "explanation": "1cm＝10mm なので、3cm＝30mm だよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3は cm の ｜数《かず》だよ。mm に ｜直《なお》すと 30mm だよ。"
+        },
+        {
+          "answer": "13",
+          "explanation": "10＋3 ではなく、10が 3つ｜分《ぶん》で 30mm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から5cmまでのものさしに、0から3cm（30mm）のテープを置いた図。",
+        "maxCm": 5,
+        "objectLabel": "てーぷ",
+        "startMm": 0,
+        "endMm": 30
+      }
+    },
+    {
+      "id": "draft:toc.e2.n26:007",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "70mm の クレヨンは ｜何《なん》cm ですか？",
+      "answer": "7",
+      "hint": "10mm が 1cm に なるよ。",
+      "hints": [
+        "10mm が 1cm に なるよ。",
+        "70mm の なかに 10mm は いくつ あるかな？",
+        "cm の ｜数字《すうじ》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10mm＝1cm を つかう",
+          "body": "70mm は 10mm が 7つ｜分《ぶん》だよ。"
+        },
+        {
+          "title": "cm に ｜直《なお》す",
+          "body": "70mm＝7cm だから、7だよ。"
+        }
+      ],
+      "explanation": "10mm＝1cm なので、70mm＝7cm だよ。",
+      "mistakes": [
+        {
+          "answer": "70",
+          "explanation": "70は mm の ｜数《かず》だよ。10mm が 1cm だから 7cm だよ。"
+        },
+        {
+          "answer": "17",
+          "explanation": "70mm は 10mm が 7つ｜分《ぶん》なので 7cm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から9cmまでのものさしに、0から7cm（70mm）のクレヨンを置いた図。",
+        "maxCm": 9,
+        "objectLabel": "くれよん",
+        "startMm": 0,
+        "endMm": 70
+      }
+    },
+    {
+      "id": "draft:toc.e2.n26:008",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "5cm 4mm の ふせんは、ぜんぶで ｜何《なん》mm ですか？",
+      "answer": "54",
+      "hint": "まず 5cm が ｜何《なん》mm か かんがえよう。",
+      "hints": [
+        "まず 5cm が ｜何《なん》mm か かんがえよう。",
+        "5cm＝50mm に、のこりの 4mm を あわせるよ。",
+        "ぜんぶの mm の ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "5cm を mm に ｜直《なお》す",
+          "body": "5cm＝50mm だよ。"
+        },
+        {
+          "title": "4mm を あわせる",
+          "body": "50mm＋4mm＝54mm だから、54だよ。"
+        }
+      ],
+      "explanation": "5cm＝50mm に 4mm を あわせて 54mm だよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "5＋4＝9 にして しまったよ。5cm は 50mm だから 54mm だよ。"
+        },
+        {
+          "answer": "45",
+          "explanation": "5cm が 50mm、4mm が 4だから 54mm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から8cmまでのものさしに、0から5cm 4mm（54mm）のふせんを置いた図。",
+        "maxCm": 8,
+        "objectLabel": "ふせん",
+        "startMm": 0,
+        "endMm": 54
+      }
+    },
+    {
+      "id": "draft:toc.e2.n26:009",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "12cm 8mm の えんぴつは、ぜんぶで ｜何《なん》mm ですか？",
+      "answer": "128",
+      "hint": "10cm は 100mm、2cm は 20mm だよ。",
+      "hints": [
+        "10cm は 100mm、2cm は 20mm だよ。",
+        "だから 12cm は 120mm に なるよ。",
+        "120mm に 8mm を あわせた ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "12cm を mm に ｜直《なお》す",
+          "body": "12cm は 10mm が 12こ｜分《ぶん》で 120mm だよ。"
+        },
+        {
+          "title": "8mm を あわせる",
+          "body": "120mm＋8mm＝128mm だから、128だよ。"
+        }
+      ],
+      "explanation": "12cm＝120mm に 8mm を あわせて 128mm だよ。",
+      "mistakes": [
+        {
+          "answer": "20",
+          "explanation": "12＋8＝20 にして しまったよ。12cm は 120mm だよ。"
+        },
+        {
+          "answer": "120",
+          "explanation": "120mm は 12cm だけだよ。8mm も あわせて 128mm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "rulerMeasure",
+        "description": "0から15cmまでのものさしに、0から12cm 8mm（128mm）の鉛筆を置いた図。",
+        "maxCm": 15,
+        "objectLabel": "えんぴつ",
+        "startMm": 0,
+        "endMm": 128
+      }
+    },
+    {
+      "id": "draft:toc.e2.n26:010",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "18cm の テープと 150mm の テープが あります。｜長《なが》い ほうは みじかい ほうより ｜何《なん》cm ｜長《なが》いですか？",
+      "answer": "3",
+      "hint": "150mm を cm に ｜直《なお》して たんいを そろえよう。",
+      "hints": [
+        "150mm を cm に ｜直《なお》して たんいを そろえよう。",
+        "10mm＝1cm だから、150mm は 15cm だよ。",
+        "18cm と 15cm の ちがいを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たんいを cm に そろえる",
+          "body": "150mm は 10mm が 15こ｜分《ぶん》だから 15cm だよ。"
+        },
+        {
+          "title": "ちがいを だす",
+          "body": "18−15＝3 で、3cm ｜長《なが》いよ。"
+        }
+      ],
+      "explanation": "150mm＝15cm なので、18−15＝3cm ｜長《なが》いよ。",
+      "mistakes": [
+        {
+          "answer": "30",
+          "explanation": "30は mm の ｜数《かず》だよ。きかれて いるのは ｜何《なん》cm だから 3だよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "15は 150mm を cm に ｜直《なお》した ｜長《なが》さだよ。18cm との ちがいは 3cm だよ。"
+        }
+      ]
+    }
+  ]
+}

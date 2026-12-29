@@ -1,0 +1,471 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n12",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "くり｜下《さ》がりの ある ひっ｜算《ざん》",
+  "objective": "くり下がりのある2けた−1〜2けたおよび百の位が1の3けた−2けた（答えが2けた）を筆算し、およその答えも考える。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n12:011",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n12-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "71｜円《えん》 もって います。39｜円《えん》の あめを ｜買《か》うと、のこりは およそ ｜何《なん》｜円《えん》ですか？",
+      "answer": "およそ 30｜円《えん》",
+      "choices": [
+        "およそ 40｜円《えん》",
+        "およそ 20｜円《えん》",
+        "およそ 50｜円《えん》",
+        "およそ 30｜円《えん》"
+      ],
+      "hint": "71と 39を それぞれ ｜近《ちか》い きりの よい ｜数《かず》で ｜見《み》よう。",
+      "hints": [
+        "71と 39を それぞれ ｜近《ちか》い きりの よい ｜数《かず》で ｜見《み》よう。",
+        "71は およそ 70、39は およそ 40 だよ。",
+        "70 − 40 を ｜計算《けいさん》して えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜近《ちか》い ｜数《かず》で ｜見《み》る",
+          "body": "71は およそ 70、39は およそ 40 だよ。"
+        },
+        {
+          "title": "ひく",
+          "body": "70 − 40 ＝ 30 で およそ 30｜円《えん》 だよ。"
+        }
+      ],
+      "explanation": "71は 70、39は 40に ｜近《ちか》いので、70−40＝30で およそ 30｜円《えん》 だよ。",
+      "mistakes": [
+        {
+          "answer": "およそ 40｜円《えん》",
+          "explanation": "39は 30ではなく 40に ｜近《ちか》いよ。"
+        },
+        {
+          "answer": "およそ 20｜円《えん》",
+          "explanation": "70−40＝30 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "もっていた71えんから、かった39えんをひいたのこり？えんのテープ図。",
+        "whole": {
+          "label": "もっていた",
+          "value": 71
+        },
+        "parts": [
+          {
+            "label": "かった",
+            "value": 39
+          },
+          {
+            "label": "のこり",
+            "value": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n12:012",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "52 − 17 ＝ ？",
+      "answer": "35",
+      "choices": [
+        "45",
+        "35",
+        "34",
+        "43"
+      ],
+      "hint": "｜一《いち》の くらいは 2から 7を ひけないよ。",
+      "hints": [
+        "｜一《いち》の くらいは 2から 7を ひけないよ。",
+        "｜十《じゅう》の くらいから 1 かりて 12−7＝5 だよ。",
+        "｜十《じゅう》の くらいは 4−1 だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "｜十《じゅう》から 1 かりて 12 − 7 ＝ 5 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "4 − 1 ＝ 3。あわせて 35 だよ。"
+        }
+      ],
+      "explanation": "52 − 17 ＝ 35 だよ。",
+      "mistakes": [
+        {
+          "answer": "45",
+          "explanation": "｜十《じゅう》の くらいは 1 へって 4に なって いるよ。"
+        },
+        {
+          "answer": "43",
+          "explanation": "7−2 ではなく 12−7 を ｜計算《けいさん》しよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n12:013",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "34 − 9 ＝ ？",
+      "answer": "25",
+      "hint": "｜一《いち》の くらいは 4から 9を ひけないので 1 かりるよ。",
+      "hints": [
+        "｜一《いち》の くらいは 4から 9を ひけないので 1 かりるよ。",
+        "14 − 9 ＝ 5 だよ。",
+        "｜十《じゅう》の くらいは 3から 1 へって 2に なるよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "14 − 9 ＝ 5 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "3が 2に なるので 25 だよ。"
+        }
+      ],
+      "explanation": "34 − 9 ＝ 25 だよ。",
+      "mistakes": [
+        {
+          "answer": "35",
+          "explanation": "｜十《じゅう》の くらいから 1 かりたので 2に なるよ。"
+        },
+        {
+          "answer": "24",
+          "explanation": "14−9＝5 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n12:014",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n12-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "82 − 36 の ひっ｜算《ざん》で、｜十《じゅう》の くらいから 1 かりました。｜十《じゅう》の くらいの 8は いくつに かわりますか？",
+      "answer": "7",
+      "choices": [
+        "7",
+        "9",
+        "8",
+        "6"
+      ],
+      "hint": "｜十《じゅう》の くらいから 10を 1つ ｜一《いち》の くらいに わたすよ。",
+      "hints": [
+        "｜十《じゅう》の くらいから 10を 1つ ｜一《いち》の くらいに わたすよ。",
+        "10が 8つ あった ところから 1つ へるよ。",
+        "8から 1 へった ｜数《かず》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "1 かりる",
+          "body": "｜十《じゅう》の くらいは 8から 1 へって 7に なるよ。"
+        },
+        {
+          "title": "たしかめる",
+          "body": "7−3＝4、12−6＝6 で 46 に なるよ。"
+        }
+      ],
+      "explanation": "｜十《じゅう》の くらいから 1 かりるので、8は 7に かわるよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "1 かりたので 8の ままではなく 7に へるよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "ふえるのではなく 1 へるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "hissanLayout",
+        "description": "82−36の筆算で、十の位から1くり下げる図。",
+        "op": "-",
+        "top": 82,
+        "bottom": 36,
+        "showBorrowGuide": true,
+        "highlightPlace": "tens"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n12:015",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n12-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "おり｜紙《かみ》が 54まい ありました。つるを おるのに 19まい つかいました。のこりは ｜何《なん》まいですか？",
+      "answer": "35",
+      "hint": "54 − 19 を ひっ｜算《ざん》で ｜計算《けいさん》しよう。",
+      "hints": [
+        "54 − 19 を ひっ｜算《ざん》で ｜計算《けいさん》しよう。",
+        "｜一《いち》の くらいは 14 − 9 ＝ 5 だよ。",
+        "｜十《じゅう》の くらいは 4 − 1 だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "｜十《じゅう》から 1 かりて 14 − 9 ＝ 5 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "4 − 1 ＝ 3。のこりは 35まい だよ。"
+        }
+      ],
+      "explanation": "54 − 19 ＝ 35まい だよ。",
+      "mistakes": [
+        {
+          "answer": "45",
+          "explanation": "｜十《じゅう》の くらいは 1 かりたので 4−1＝3 だよ。"
+        },
+        {
+          "answer": "34",
+          "explanation": "14−9＝5 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "はじめ54まいを、つかった19まいとのこり？まいに分けたテープ図。",
+        "whole": {
+          "label": "はじめ",
+          "value": 54
+        },
+        "parts": [
+          {
+            "label": "つかった",
+            "value": 19
+          },
+          {
+            "label": "のこり",
+            "value": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n12:016",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "80 − 46 ＝ ？",
+      "answer": "34",
+      "hint": "｜一《いち》の くらいは 0から 6を ひけないので 1 かりるよ。",
+      "hints": [
+        "｜一《いち》の くらいは 0から 6を ひけないので 1 かりるよ。",
+        "10 − 6 ＝ 4 だよ。",
+        "｜十《じゅう》の くらいは 7 − 4 だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "10 − 6 ＝ 4 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "7 − 4 ＝ 3。あわせて 34 だよ。"
+        }
+      ],
+      "explanation": "80 − 46 ＝ 34 だよ。",
+      "mistakes": [
+        {
+          "answer": "44",
+          "explanation": "｜十《じゅう》の くらいは 1 かりて 7に なって いるよ。"
+        },
+        {
+          "answer": "46",
+          "explanation": "0−6 は ひけないので 10−6＝4 に なるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n12:017",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "73 − 28 ＝ ？",
+      "answer": "45",
+      "hint": "｜一《いち》の くらいは 13 − 8 ＝ 5 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 13 − 8 ＝ 5 だよ。",
+        "｜十《じゅう》の くらいは 6 − 2 だよ。",
+        "あわせて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "13 − 8 ＝ 5 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "6 − 2 ＝ 4。あわせて 45 だよ。"
+        }
+      ],
+      "explanation": "73 − 28 ＝ 45 だよ。",
+      "mistakes": [
+        {
+          "answer": "55",
+          "explanation": "｜十《じゅう》の くらいは 6−2＝4 だよ。"
+        },
+        {
+          "answer": "44",
+          "explanation": "13−8＝5 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n12:018",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n12-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "シールを 132まい あつめました。アルバムに 65まい はりました。のこりは ｜何《なん》まいですか？",
+      "answer": "67",
+      "hint": "132 − 65 を ひっ｜算《ざん》で ｜計算《けいさん》しよう。",
+      "hints": [
+        "132 − 65 を ひっ｜算《ざん》で ｜計算《けいさん》しよう。",
+        "｜一《いち》の くらいは 12 − 5 ＝ 7 だよ。",
+        "｜十《じゅう》の くらいは 2から 6を ひけないので ｜百《ひゃく》から かりて 12 − 6 だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "12 − 5 ＝ 7 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "｜百《ひゃく》から 1 かりて 12 − 6 ＝ 6。のこりは 67まい だよ。"
+        }
+      ],
+      "explanation": "132 − 65 ＝ 67まい だよ。",
+      "mistakes": [
+        {
+          "answer": "77",
+          "explanation": "｜十《じゅう》の くらいは 1 かりたので 12−6＝6 だよ。"
+        },
+        {
+          "answer": "68",
+          "explanation": "12−5＝7 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "hissanLayout",
+        "description": "132−65の筆算（一の位と十の位でくり下がり、答え67）。",
+        "op": "-",
+        "top": 132,
+        "bottom": 65,
+        "showBorrowGuide": true
+      }
+    },
+    {
+      "id": "draft:toc.e2.n12:019",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "105 − 38 ＝ ？",
+      "answer": "67",
+      "hint": "｜十《じゅう》の くらいが 0 なので、｜百《ひゃく》の くらいから くり｜下《さ》げるよ。",
+      "hints": [
+        "｜十《じゅう》の くらいが 0 なので、｜百《ひゃく》の くらいから くり｜下《さ》げるよ。",
+        "100が 90と 10に ｜分《わ》かれて、｜一《いち》の くらいは 15 − 8 ＝ 7 だよ。",
+        "｜十《じゅう》の くらいは 9 − 3 だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "15 − 8 ＝ 7 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "｜十《じゅう》の くらいは 9に なるので 9 − 3 ＝ 6。67 だよ。"
+        }
+      ],
+      "explanation": "105 − 38 ＝ 67 だよ。",
+      "mistakes": [
+        {
+          "answer": "77",
+          "explanation": "｜十《じゅう》の くらいは 10から 1 わたして 9に なるよ。"
+        },
+        {
+          "answer": "68",
+          "explanation": "15−8＝7 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n12:020",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "141 − 76 ＝ ？",
+      "answer": "65",
+      "hint": "｜一《いち》の くらいは 11 − 6 ＝ 5 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 11 − 6 ＝ 5 だよ。",
+        "｜十《じゅう》の くらいは 3から 7を ひけないので ｜百《ひゃく》から かりるよ。",
+        "13 − 7 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "11 − 6 ＝ 5 だよ。"
+        },
+        {
+          "title": "｜十《じゅう》の くらい",
+          "body": "13 − 7 ＝ 6。あわせて 65 だよ。"
+        }
+      ],
+      "explanation": "141 − 76 ＝ 65 だよ。",
+      "mistakes": [
+        {
+          "answer": "75",
+          "explanation": "｜十《じゅう》の くらいは 1 わたして 13−7＝6 だよ。"
+        },
+        {
+          "answer": "64",
+          "explanation": "11−6＝5 だよ。"
+        }
+      ]
+    }
+  ]
+}

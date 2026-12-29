@@ -1,6 +1,6 @@
-// DEV only (K50 icons): the app's emoji are drawn with the fixed icons by packing them into a
-// colour bitmap font (sbix), so no screen or question has to change. The images are read from
-// KAZU_DEV_ICONS_DIR and are not part of this repository.
+// Fixed icons (K50): the app's emoji are drawn with them by packing the pictures into a
+// colour bitmap font (sbix), so no screen or question has to change. The pictures are in
+// assets/fixed-icons and every web build (development, test and production) uses them.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -80,13 +80,13 @@ function pageScript(url) {
     + `walk(document.documentElement);})();</script>`;
 }
 
-export function writeDevIcons(iconsDir, target, pages) {
-  mkdirSync(resolve(target, 'dev-drafts'), { recursive: true });
+export function writeFixedIcons(iconsDir, target, pages) {
+  mkdirSync(resolve(target, 'fonts'), { recursive: true });
   const font = buildIconFont(n => readFileSync(resolve(iconsDir, 'icon-' + String(n).padStart(2, '0') + '.png')));
-  writeFileSync(resolve(target, 'dev-drafts', 'kazu-icons.ttf'), font);
+  writeFileSync(resolve(target, 'fonts', 'kazu-icons.ttf'), font);
   for (const page of pages) {
     const path = resolve(target, page);
-    writeFileSync(path, readFileSync(path, 'utf8').replace('</head>', () => pageScript('/kazu-no-tobira/dev-drafts/kazu-icons.ttf') + '</head>'));
+    writeFileSync(path, readFileSync(path, 'utf8').replace('</head>', () => pageScript('/kazu-no-tobira/fonts/kazu-icons.ttf') + '</head>'));
   }
   return new Set(Object.values(iconOf)).size;
 }

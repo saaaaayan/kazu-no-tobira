@@ -1,0 +1,699 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n17",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "かけ｜算《ざん》の しき",
+  "objective": "場面を×の式に表し、式に合う場面や図を選び、「何ばい」を知って全部で30までの答えを図やたし算で求める。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-04",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n17:001",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜絵《え》の りんごの ぜんぶの ｜数《かず》を かけ｜算《ざん》の しきに すると、どれですか？",
+      "answer": "3×4＝12",
+      "choices": [
+        "3×4＝12",
+        "4×3＝12",
+        "3＋4＝7",
+        "4＋4＝8"
+      ],
+      "hint": "かけ｜算《ざん》は「1つ｜分《ぶん》の ｜数《かず》×いくつ｜分《ぶん》」で ｜書《か》くよ。",
+      "hints": [
+        "かけ｜算《ざん》は「1つ｜分《ぶん》の ｜数《かず》×いくつ｜分《ぶん》」で ｜書《か》くよ。",
+        "1さら（1つ｜分《ぶん》）に 3こ、おさら（いくつ｜分《ぶん》）が 4さらだよ。",
+        "1つ｜分《ぶん》と いくつ｜分《ぶん》の じゅんばんに ｜合《あ》う しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "1つ｜分《ぶん》といくつ｜分《ぶん》",
+          "body": "1さらに 3こ、おさらが 4さら あるよ。"
+        },
+        {
+          "title": "かけ｜算《ざん》の しき",
+          "body": "「3×4＝12」だよ（3＋3＋3＋3＝12）。"
+        }
+      ],
+      "explanation": "1つ｜分《ぶん》が 3、いくつ｜分《ぶん》が 4 だから、しきは「3×4＝12」だよ。",
+      "mistakes": [
+        {
+          "answer": "4×3＝12",
+          "explanation": "4×3 は 4こずつ 3さらの しきだよ。いまは 3こずつ 4さらだよ。"
+        },
+        {
+          "answer": "3＋4＝7",
+          "explanation": "ぜんぶの ｜数《かず》は 3＋3＋3＋3 だから、かけ｜算《ざん》の 3×4＝12 だよ。"
+        },
+        {
+          "answer": "4＋4＝8",
+          "explanation": "りんごは 3こずつ 4さら あるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1さらめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "2さらめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "3さらめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "4さらめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:002",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "「5×3」の しきに ｜合《あ》う お｜話《はなし》は どれですか？",
+      "answer": "1はこ 5この あめが 3はこ",
+      "choices": [
+        "1はこ 3この あめが 5はこ",
+        "1はこ 5この あめが 3はこ",
+        "あめ 5こと 3こを ｜合《あ》わせた",
+        "あめ 5こから 3こ ｜食《た》べた"
+      ],
+      "hint": "5×3 の ｜前《まえ》の 5が「1つ｜分《ぶん》」、うしろの 3が「いくつ｜分《ぶん》」だよ。",
+      "hints": [
+        "5×3 の ｜前《まえ》の 5が「1つ｜分《ぶん》」、うしろの 3が「いくつ｜分《ぶん》」だよ。",
+        "5こずつが 3つ｜分《ぶん》 ある お｜話《はなし》を さがそう。",
+        "｜正《ただ》しい お｜話《はなし》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを よむ",
+          "body": "5×3 は「5こずつ 3つ｜分《ぶん》」と いう いみだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「1はこ 5この あめが 3はこ」が ｜合《あ》うよ。"
+        }
+      ],
+      "explanation": "5×3 は 1つ｜分《ぶん》が 5、いくつ｜分《ぶん》が 3 だから、「1はこ 5この あめが 3はこ」だよ。",
+      "mistakes": [
+        {
+          "answer": "1はこ 3この あめが 5はこ",
+          "explanation": "それは 3×5 の お｜話《はなし》だよ。"
+        },
+        {
+          "answer": "あめ 5こと 3こを ｜合《あ》わせた",
+          "explanation": "それは 5＋3 の たし｜算《ざん》だよ。"
+        },
+        {
+          "answer": "あめ 5こから 3こ ｜食《た》べた",
+          "explanation": "それは 5−3 の ひき｜算《ざん》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1はこめ",
+            "tokens": [
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "label": "2はこめ",
+            "tokens": [
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "label": "3はこめ",
+            "tokens": [
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:003",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "「6×4」の しきで、「1つ｜分《ぶん》の ｜数《かず》」と「いくつ｜分《ぶん》」は どれですか？",
+      "answer": "1つ｜分《ぶん》が 6、いくつ｜分《ぶん》が 4",
+      "choices": [
+        "1つ｜分《ぶん》が 4、いくつ｜分《ぶん》が 6",
+        "1つ｜分《ぶん》が 10、いくつ｜分《ぶん》が 4",
+        "1つ｜分《ぶん》が 6、いくつ｜分《ぶん》が 4",
+        "1つ｜分《ぶん》が 6、いくつ｜分《ぶん》が 24"
+      ],
+      "hint": "かけ｜算《ざん》は「1つ｜分《ぶん》×いくつ｜分《ぶん》」の じゅんだよ。",
+      "hints": [
+        "かけ｜算《ざん》は「1つ｜分《ぶん》×いくつ｜分《ぶん》」の じゅんだよ。",
+        "×の ｜左《ひだり》が 1つ｜分《ぶん》、×の ｜右《みぎ》が いくつ｜分《ぶん》だよ。",
+        "6と 4の それぞれの はたらきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを みる",
+          "body": "6×4 は 6が 1つ｜分《ぶん》、4が いくつ｜分《ぶん》だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「1つ｜分《ぶん》が 6、いくつ｜分《ぶん》が 4」だよ。"
+        }
+      ],
+      "explanation": "かけ｜算《ざん》は「1つ｜分《ぶん》×いくつ｜分《ぶん》」だから、「1つ｜分《ぶん》が 6、いくつ｜分《ぶん》が 4」だよ。",
+      "mistakes": [
+        {
+          "answer": "1つ｜分《ぶん》が 4、いくつ｜分《ぶん》が 6",
+          "explanation": "じゅんばんが ぎゃくだよ。×の ｜左《ひだり》の 6が 1つ｜分《ぶん》だよ。"
+        },
+        {
+          "answer": "1つ｜分《ぶん》が 10、いくつ｜分《ぶん》が 4",
+          "explanation": "6と 4を たすのでは ないよ。"
+        },
+        {
+          "answer": "1つ｜分《ぶん》が 6、いくつ｜分《ぶん》が 24",
+          "explanation": "24は ぜんぶの ｜数《かず》だよ。いくつ｜分《ぶん》は 4だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n17:004",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "target",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜赤《あか》の テープは ブロック 4こ｜分《ぶん》です。｜青《あお》の テープは その 3ばいの ｜長《なが》さです。｜青《あお》の ｜長《なが》さを もとめる しきは どれですか？",
+      "answer": "4×3＝12",
+      "choices": [
+        "4＋3＝7",
+        "4×2＝8",
+        "3×4＝12",
+        "4×3＝12"
+      ],
+      "hint": "4こ｜分《ぶん》の「3ばい」は、4こ｜分《ぶん》が 3つ｜分《ぶん》 と いう ことだよ。",
+      "hints": [
+        "4こ｜分《ぶん》の「3ばい」は、4こ｜分《ぶん》が 3つ｜分《ぶん》 と いう ことだよ。",
+        "もとの 4が 1つ｜分《ぶん》、3ばいの 3が いくつ｜分《ぶん》だよ。",
+        "もとの ｜長《なが》さ×｜何《なん》ばい の じゅんばんで えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "「3ばい」の いみ",
+          "body": "4の 3ばいは、4が 3つ｜分《ぶん》（4＋4＋4＝12）だよ。"
+        },
+        {
+          "title": "かけ｜算《ざん》に する",
+          "body": "しきは「4×3＝12」だよ。"
+        }
+      ],
+      "explanation": "4こ｜分《ぶん》の 3ばいは 4が 3つ｜分《ぶん》だから、しきは「4×3＝12」だよ。",
+      "mistakes": [
+        {
+          "answer": "4＋3＝7",
+          "explanation": "3こ ふえるのではなく、4の 3つ｜分《ぶん》（3ばい）だから かけ｜算《ざん》だよ。"
+        },
+        {
+          "answer": "4×2＝8",
+          "explanation": "2ばいではなく 3ばいだよ。"
+        },
+        {
+          "answer": "3×4＝12",
+          "explanation": "もとの ｜長《なが》さの 4が ｜先《さき》に くる「4×3＝12」だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "赤のテープ（ブロック4こ分）と、その3ばいの長さの青のテープ（4こ分×3＝12こ分）を並べた図。",
+        "mode": "timesTape",
+        "baseLabel": "あか",
+        "baseValue": 4,
+        "multiple": 3,
+        "targetLabel": "あお（3ばい）",
+        "unitName": "ブロック",
+        "unknown": "target"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:005",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "「4×5」と ｜同《おな》じ いみの たし｜算《ざん》は どれですか？",
+      "answer": "4＋4＋4＋4＋4＝20",
+      "choices": [
+        "4＋4＋4＋4＋4＝20",
+        "5＋5＋5＋5＝20",
+        "4＋5＝9",
+        "4＋4＋4＋4＝16"
+      ],
+      "hint": "4×5 は「4が 5つ｜分《ぶん》」と いう いみだよ。",
+      "hints": [
+        "4×5 は「4が 5つ｜分《ぶん》」と いう いみだよ。",
+        "4を 5かい たした しきを さがそう。",
+        "4の ｜数《かず》を ｜数《かぞ》えて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを よむ",
+          "body": "4×5 は 4が 5つ｜分《ぶん》だから、4を 5かい たすよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「4＋4＋4＋4＋4＝20」だよ。"
+        }
+      ],
+      "explanation": "4×5 は 4を 5かい たす いみだから、「4＋4＋4＋4＋4＝20」だよ。",
+      "mistakes": [
+        {
+          "answer": "5＋5＋5＋5＝20",
+          "explanation": "それは 5が 4つ｜分《ぶん》（5×4）の しきだよ。"
+        },
+        {
+          "answer": "4＋5＝9",
+          "explanation": "かけ｜算《ざん》は ｜同《おな》じ ｜数《かず》を くりかえし たすよ。"
+        },
+        {
+          "answer": "4＋4＋4＋4＝16",
+          "explanation": "4が 4つしか ないよ。5つ｜分《ぶん》 たそう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n17:006",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜絵《え》を ｜見《み》て、6×3 の ｜答《こた》えを たし｜算《ざん》で もとめましょう。",
+      "answer": "18",
+      "hint": "6×3 は、6が 3つ｜分《ぶん》だよ。",
+      "hints": [
+        "6×3 は、6が 3つ｜分《ぶん》だよ。",
+        "6＋6＋6 を ｜計算《けいさん》しよう。",
+        "6＋6＝12 に もう 1つ 6を たそう。"
+      ],
+      "steps": [
+        {
+          "title": "たし｜算《ざん》に する",
+          "body": "6×3＝6＋6＋6 だよ。"
+        },
+        {
+          "title": "｜計算《けいさん》する",
+          "body": "6＋6＝12、12＋6＝18。｜答《こた》えは 18だよ。"
+        }
+      ],
+      "explanation": "6×3 は 6＋6＋6＝18 だから、｜答《こた》えは 18だよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "6＋3 ではなく、6を 3かい たすよ。"
+        },
+        {
+          "answer": "12",
+          "explanation": "12は 6×2 だよ。もう 6たして 18だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1さらめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "2さらめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "3さらめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:007",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜赤《あか》の テープは ブロック 2こ｜分《ぶん》、｜青《あお》の テープは ブロック 8こ｜分《ぶん》です。｜青《あお》は ｜赤《あか》の ｜何《なん》ばいですか？",
+      "answer": "4",
+      "hint": "｜青《あお》の テープの なかに、｜赤《あか》（2こ｜分《ぶん》）が いくつ｜分《ぶん》 ｜入《はい》って いるか ｜数《かぞ》えよう。",
+      "hints": [
+        "｜青《あお》の テープの なかに、｜赤《あか》（2こ｜分《ぶん》）が いくつ｜分《ぶん》 ｜入《はい》って いるか ｜数《かぞ》えよう。",
+        "2＋2＋2＋2＝8 だよ。",
+        "2こ｜分《ぶん》が いくつ あつまって いるか いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "いくつ｜分《ぶん》か ｜数《かぞ》える",
+          "body": "2こ｜分《ぶん》が 4つ｜分《ぶん》で 8こ｜分《ぶん》に なるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "｜青《あお》は ｜赤《あか》の 4ばいだよ。"
+        }
+      ],
+      "explanation": "2こ｜分《ぶん》が 4つ あつまると 8こ｜分《ぶん》だから、4ばいだよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "8−2 の ちがいではなく、2が いくつ｜分《ぶん》か（｜何《なん》ばいか）を かぞえるよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "2は ｜赤《あか》 1つ｜分《ぶん》の ブロックの ｜数《かず》だよ。4つ｜分《ぶん》だから 4ばいだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "赤のテープ（ブロック2こ分）と青のテープ（ブロック8こ分、2こ分が4つ分）を比べた図。",
+        "mode": "timesTape",
+        "baseLabel": "あか",
+        "baseValue": 2,
+        "multiple": 4,
+        "targetLabel": "あお",
+        "unitName": "ブロック",
+        "unknown": "multiple"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:008",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜絵《え》を ｜見《み》て、7×4 の ｜答《こた》えを たし｜算《ざん》で もとめましょう。",
+      "answer": "28",
+      "hint": "7×4 は、7が 4つ｜分《ぶん》だよ。",
+      "hints": [
+        "7×4 は、7が 4つ｜分《ぶん》だよ。",
+        "7＋7＋7＋7 を ｜計算《けいさん》しよう。",
+        "7＋7＝14 だから、14＋14 を ｜計算《けいさん》すると はやいよ。"
+      ],
+      "steps": [
+        {
+          "title": "たし｜算《ざん》に する",
+          "body": "7×4＝7＋7＋7＋7 だよ。"
+        },
+        {
+          "title": "｜計算《けいさん》する",
+          "body": "7＋7＝14、14＋14＝28。｜答《こた》えは 28だよ。"
+        }
+      ],
+      "explanation": "7＋7＋7＋7＝28 だから、7×4＝28 だよ。",
+      "mistakes": [
+        {
+          "answer": "21",
+          "explanation": "21は 7×3 だよ。もう 7たして 28だよ。"
+        },
+        {
+          "answer": "11",
+          "explanation": "7＋4 ではなく、7を 4かい たすよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1れつめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "label": "2れつめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "label": "3れつめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "label": "4れつめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:009",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "target",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜赤《あか》の リボンは ブロック 5こ｜分《ぶん》です。｜青《あお》の リボンは その 6ばいです。｜青《あお》の リボンは ブロック ｜何《なん》こ｜分《ぶん》ですか？",
+      "answer": "30",
+      "hint": "5の 6ばいは、5×6 だよ。",
+      "hints": [
+        "5の 6ばいは、5×6 だよ。",
+        "5を 6かい たしてみよう。",
+        "5＋5＝10 が 3くみ できるよ。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "5の 6ばいだから、5×6 だよ。"
+        },
+        {
+          "title": "たし｜算《ざん》で だす",
+          "body": "5＋5＋5＋5＋5＋5＝30。ブロック 30こ｜分《ぶん》だよ。"
+        }
+      ],
+      "explanation": "5×6＝30 だから、｜青《あお》の リボンは ブロック 30こ｜分《ぶん》だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "5＋6 ではなく、5の 6つ｜分《ぶん》（5×6）だよ。"
+        },
+        {
+          "answer": "25",
+          "explanation": "25は 5ばいだよ。6ばいは もう 5ふえて 30だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "赤のリボン（ブロック5こ分）と、その6ばいの青のリボン（5こ分×6＝30こ分）の図。",
+        "mode": "timesTape",
+        "baseLabel": "あか",
+        "baseValue": 5,
+        "multiple": 6,
+        "targetLabel": "あお（6ばい）",
+        "unitName": "ブロック",
+        "unknown": "target"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:010",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1はこに 4こずつ ｜入《はい》った みかんが 7はこ あります。4×7 の ｜答《こた》えは いくつですか？",
+      "answer": "28",
+      "hint": "4×7 は 4を 7かい たすよ。",
+      "hints": [
+        "4×7 は 4を 7かい たすよ。",
+        "4、8、12、16 と 4ずつ ふやして ｜数《かぞ》えよう。",
+        "7はこ｜分《ぶん》の ぜんぶの ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "4ずつ たす",
+          "body": "4、8、12、16、20、24、28 と 7かい たすよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "4×7＝28。ぜんぶで 28こだよ。"
+        }
+      ],
+      "explanation": "4を 7かい たすと 28だから、4×7＝28 だよ。",
+      "mistakes": [
+        {
+          "answer": "24",
+          "explanation": "24は 6はこ｜分《ぶん》（4×6）だよ。もう 4たして 28だよ。"
+        },
+        {
+          "answer": "11",
+          "explanation": "4＋7 ではなく、4を 7かい たすよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1はこめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "2はこめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "3はこめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "4はこめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "5はこめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "6はこめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "7はこめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

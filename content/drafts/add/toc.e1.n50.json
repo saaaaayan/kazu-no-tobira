@@ -1,0 +1,617 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n50",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "えや ずから くらべて よみとる",
+  "objective": "項目4つまで・1項目10個までの絵の図から、多い・少ない・違い・同じ数などの特徴を読み取る。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n50:011",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "おみせの くだものの えの ずです。いちばん おおい くだものは どれですか？",
+      "answer": "ぶどう",
+      "choices": [
+        "ばなな",
+        "ぶどう",
+        "さくらんぼ"
+      ],
+      "hint": "いちばん みぎまで のびて いる れつを さがそう。",
+      "hints": [
+        "いちばん みぎまで のびて いる れつを さがそう。",
+        "ばなな 4、ぶどう 8、さくらんぼ 6 だよ。",
+        "いちばん おおい くだものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "いちばん おおい もの",
+          "body": "8こ ある「ぶどう」が いちばん おおいよ。"
+        }
+      ],
+      "explanation": "いちばん おおいのは「ぶどう」だよ。",
+      "mistakes": [
+        {
+          "answer": "ばなな",
+          "explanation": "ばななは 4こで いちばん すくないよ。"
+        },
+        {
+          "answer": "さくらんぼ",
+          "explanation": "さくらんぼは 6こ、ぶどうは 8こだよ。"
+        }
+      ],
+      "pattern": "n50-a",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "ばなな",
+            "token": "banana",
+            "count": 4
+          },
+          {
+            "label": "ぶどう",
+            "token": "grape",
+            "count": 8
+          },
+          {
+            "label": "さくらんぼ",
+            "token": "cherry",
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n50:012",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "こうえんの いきものの えの ずです。いちばん すくない いきものは どれですか？",
+      "answer": "さかな",
+      "choices": [
+        "とり",
+        "かめ",
+        "ちょうちょ",
+        "さかな"
+      ],
+      "hint": "いちばん みじかい れつを さがそう。",
+      "hints": [
+        "いちばん みじかい れつを さがそう。",
+        "それぞれの かずを かぞえて たしかめてね。",
+        "いちばん すくない いきものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "いちばん すくない もの",
+          "body": "3びきの「さかな」が いちばん すくないよ。"
+        }
+      ],
+      "explanation": "いちばん すくないのは「さかな」だよ。",
+      "mistakes": [
+        {
+          "answer": "とり",
+          "explanation": "とりは 7わ いるよ。"
+        },
+        {
+          "answer": "かめ",
+          "explanation": "かめは 5ひき、さかなは 3びきだよ。"
+        },
+        {
+          "answer": "ちょうちょ",
+          "explanation": "ちょうちょは 8ぴきで いちばん おおいよ。"
+        }
+      ],
+      "pattern": "n50-a",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "とり",
+            "token": "bird",
+            "count": 7
+          },
+          {
+            "label": "さかな",
+            "token": "fish",
+            "count": 3
+          },
+          {
+            "label": "かめ",
+            "token": "turtle",
+            "count": 5
+          },
+          {
+            "label": "ちょうちょ",
+            "token": "butterfly",
+            "count": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n50:013",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おかしの えの ずです。どーなつは なんこ ありますか？",
+      "answer": "8",
+      "hint": "どーなつの れつを みつけよう。",
+      "hints": [
+        "どーなつの れつを みつけよう。",
+        "ひだりから ひとつずつ かぞえてね。",
+        "どーなつの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "どーなつを かぞえる",
+          "body": "1、2、3、4、5、6、7、8。どーなつは 8こだよ。"
+        }
+      ],
+      "explanation": "どーなつは 8こ あるよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "もう 1こ あるよ。8こだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "6こは クッキーの かずだよ。どーなつは 8こだよ。"
+        }
+      ],
+      "pattern": "n50-b",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "クッキー",
+            "token": "cookie",
+            "count": 6
+          },
+          {
+            "label": "どーなつ",
+            "token": "donut",
+            "count": 8
+          },
+          {
+            "label": "あめ",
+            "token": "candy",
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n50:014",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "interval",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ずを みてね。りんごは みかんより なんこ おおいですか？",
+      "answer": "5",
+      "hint": "りんごの かずと みかんの かずを かぞえよう。",
+      "hints": [
+        "りんごの かずと みかんの かずを かぞえよう。",
+        "りんご 9こ、みかん 4こ。ちがいは 9−4 だよ。",
+        "おおいかずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ちがいを だす",
+          "body": "9−4＝5。りんごは 5こ おおいよ。"
+        }
+      ],
+      "explanation": "9−4＝5 で、りんごは みかんより 5こ おおいよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4こは みかんの かずだよ。ちがいは 9−4＝5こだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "9から 4を ひくと 5こだよ。"
+        }
+      ],
+      "pattern": "n50-c",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 9
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n50:015",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "かざりの えの ずです。2ばんめに おおい かざりは どれですか？",
+      "answer": "はな",
+      "choices": [
+        "ふうせん",
+        "ほし",
+        "はな",
+        "はーと"
+      ],
+      "hint": "おおきい じゅんに かずを ならべて みよう。",
+      "hints": [
+        "おおきい じゅんに かずを ならべて みよう。",
+        "いちばん おおいのは ふうせん（9こ）だよ。その つぎは どれかな？",
+        "2ばんめに おおい かざりを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "おおきい じゅんに みる",
+          "body": "ふうせん 9、はな 7、ほし 5、はーと 3。2ばんめは「はな」だよ。"
+        }
+      ],
+      "explanation": "2ばんめに おおいのは 7この「はな」だよ。",
+      "mistakes": [
+        {
+          "answer": "ふうせん",
+          "explanation": "ふうせんは 1ばんめに おおいよ。2ばんめを えらぼう。"
+        },
+        {
+          "answer": "ほし",
+          "explanation": "ほしは 5こで 3ばんめだよ。"
+        },
+        {
+          "answer": "はーと",
+          "explanation": "はーとは 3こで いちばん すくないよ。"
+        }
+      ],
+      "pattern": "n50-a",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "ふうせん",
+            "token": "balloon",
+            "count": 9
+          },
+          {
+            "label": "ほし",
+            "token": "star",
+            "count": 5
+          },
+          {
+            "label": "はな",
+            "token": "flower",
+            "count": 7
+          },
+          {
+            "label": "はーと",
+            "token": "heart",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n50:016",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "interval",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ずを みてね。いぬは ねこより なんびき すくないですか？",
+      "answer": "6",
+      "hint": "いぬと ねこの かずを かぞえよう。",
+      "hints": [
+        "いぬと ねこの かずを かぞえよう。",
+        "いぬ 4ひき、ねこ 10ぴき。ちがいは 10−4 だよ。",
+        "すくない かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ちがいを だす",
+          "body": "10−4＝6。いぬは 6ぴき すくないよ。"
+        }
+      ],
+      "explanation": "10−4＝6 で、いぬは ねこより 6ぴき すくないよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4ひきは いぬの かずだよ。ちがいは 10−4＝6ぴきだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "10から 4を ひくと 6ぴきだよ。"
+        }
+      ],
+      "pattern": "n50-c",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "いぬ",
+            "token": "dog",
+            "count": 4
+          },
+          {
+            "label": "ねこ",
+            "token": "cat",
+            "count": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n50:017",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "のりものの えの ずを みてね。かずが おなじ 2つは どれと どれですか？",
+      "answer": "くるまと ひこうき",
+      "choices": [
+        "くるまと ひこうき",
+        "くるまと きしゃ",
+        "きしゃと ロケット",
+        "ひこうきと ロケット"
+      ],
+      "hint": "みぎの はしが ぴったり そろって いる 2つの れつを さがそう。",
+      "hints": [
+        "みぎの はしが ぴったり そろって いる 2つの れつを さがそう。",
+        "それぞれ かずを かぞえて たしかめてね。",
+        "おなじ かずの くみを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "おなじ かずを さがす",
+          "body": "くるま 6、ひこうき 6 で おなじ。「くるまと ひこうき」だよ。"
+        }
+      ],
+      "explanation": "どちらも 6つの「くるまと ひこうき」だよ。",
+      "mistakes": [
+        {
+          "answer": "くるまと きしゃ",
+          "explanation": "くるまは 6、きしゃは 4で ちがうよ。"
+        },
+        {
+          "answer": "きしゃと ロケット",
+          "explanation": "きしゃは 4、ロケットは 8で ちがうよ。"
+        },
+        {
+          "answer": "ひこうきと ロケット",
+          "explanation": "ひこうきは 6、ロケットは 8で ちがうよ。"
+        }
+      ],
+      "pattern": "n50-d",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "くるま",
+            "token": "car",
+            "count": 6
+          },
+          {
+            "label": "きしゃ",
+            "token": "train",
+            "count": 4
+          },
+          {
+            "label": "ひこうき",
+            "token": "plane",
+            "count": 6
+          },
+          {
+            "label": "ロケット",
+            "token": "rocket",
+            "count": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n50:018",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "interval",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "くだものの えの ずを みてね。いちばん おおい ものと いちばん すくない ものの ちがいは なんこですか？",
+      "answer": "7",
+      "hint": "いちばん おおい いちごは 10こ、いちばん すくない ぶどうは 3こだよ。",
+      "hints": [
+        "いちばん おおい いちごは 10こ、いちばん すくない ぶどうは 3こだよ。",
+        "10と 3の ちがいを ひきざんで だそう。",
+        "ちがいの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "いちばん おおい・すくないの ちがい",
+          "body": "10−3＝7。ちがいは 7こだよ。"
+        }
+      ],
+      "explanation": "いちご 10こと ぶどう 3この ちがいは 10−3＝7こだよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3こは いちばん すくない ぶどうの かずだよ。ちがいは 7こだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "10−3＝7 だよ。"
+        }
+      ],
+      "pattern": "n50-c",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "いちご",
+            "token": "strawberry",
+            "count": 10
+          },
+          {
+            "label": "ばなな",
+            "token": "banana",
+            "count": 5
+          },
+          {
+            "label": "ぶどう",
+            "token": "grape",
+            "count": 3
+          },
+          {
+            "label": "みかん",
+            "token": "orange",
+            "count": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n50:019",
+      "skillId": "e1.data",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの ずで、7こより おおい ものは どれと どれですか？",
+      "answer": "あめと どーなつ",
+      "choices": [
+        "あめと クッキー",
+        "あめと どーなつ",
+        "クッキーと りんご",
+        "どーなつと りんご"
+      ],
+      "hint": "4つの かずを それぞれ かぞえて みよう。",
+      "hints": [
+        "4つの かずを それぞれ かぞえて みよう。",
+        "8こや 9このように、7より おおきい かずの 2つを さがそう。",
+        "あてはまる くみを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "7こより おおい ものを さがす",
+          "body": "あめ 8こ、どーなつ 9こ が 7より おおい。「あめと どーなつ」だよ。"
+        }
+      ],
+      "explanation": "7こより おおいのは「あめと どーなつ」だよ。",
+      "mistakes": [
+        {
+          "answer": "あめと クッキー",
+          "explanation": "クッキーは 4こで 7より すくないよ。"
+        },
+        {
+          "answer": "クッキーと りんご",
+          "explanation": "クッキー 4、りんご 5 で どちらも 7より すくないよ。"
+        },
+        {
+          "answer": "どーなつと りんご",
+          "explanation": "りんごは 5こで 7より すくないよ。"
+        }
+      ],
+      "pattern": "n50-d",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "あめ",
+            "token": "candy",
+            "count": 8
+          },
+          {
+            "label": "クッキー",
+            "token": "cookie",
+            "count": 4
+          },
+          {
+            "label": "どーなつ",
+            "token": "donut",
+            "count": 9
+          },
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n50:020",
+      "skillId": "e1.data",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ずを みてね。つきが あと なんこ ふえると、ほしと おなじ かずに なりますか？",
+      "answer": "6",
+      "hint": "ほしと つきの かずを かぞえよう。",
+      "hints": [
+        "ほしと つきの かずを かぞえよう。",
+        "ほしは 9こ、つきは 3こだよ。9−3 を けいさんしよう。",
+        "ふえる かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たりない かずを だす",
+          "body": "9−3＝6。つきが あと 6こ ふえると おなじに なるよ。"
+        }
+      ],
+      "explanation": "9−3＝6 で、あと 6こ ふえると ほしと おなじに なるよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3こは いまの つきの かずだよ。あと 6こ ふやすよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "3＋6＝9 だから、あと 6こだよ。"
+        }
+      ],
+      "pattern": "n50-e",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "ほし",
+            "token": "star",
+            "count": 9
+          },
+          {
+            "label": "つき",
+            "token": "moon",
+            "count": 3
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,577 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n01",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "1〜5の かず",
+  "objective": "1〜5個を数え、数字で表す。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n01:011",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "みかんは なんこ ありますか？",
+      "answer": "4",
+      "hint": "ひとつずつ さわって かぞえよう。",
+      "hints": [
+        "ひとつずつ さわって かぞえよう。",
+        "ひだりから じゅんに かぞえてね。",
+        "かぞえた かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "かぞえる",
+          "body": "1、2、3、4。みかんは 4こだよ。"
+        }
+      ],
+      "explanation": "みかんは 4こ あるよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "もう 1こ あるよ。4こだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "1こ おおく かぞえて しまったよ。4こだよ。"
+        }
+      ],
+      "pattern": "n01-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:012",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ふうせんの かずと おなじ すうじは どれですか？",
+      "answer": "3",
+      "choices": [
+        "3",
+        "2",
+        "4",
+        "5"
+      ],
+      "hint": "ふうせんを ひとつずつ かぞえよう。",
+      "hints": [
+        "ふうせんを ひとつずつ かぞえよう。",
+        "1、2、と じゅんに かぞえてね。",
+        "おなじ すうじを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かぞえる",
+          "body": "ふうせんは 3こ あるよ。"
+        }
+      ],
+      "explanation": "ふうせんは 3こ だから、「3」だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "もう 1こ あるよ。3こだよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "ふうせんは 3こだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "ひとつずつ かぞえると 3こだよ。"
+        }
+      ],
+      "pattern": "n01-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "balloon",
+              "balloon",
+              "balloon"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:013",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "さかなは なんびき いますか？",
+      "answer": "5",
+      "hint": "さかなを ひとつずつ かぞえよう。",
+      "hints": [
+        "さかなを ひとつずつ かぞえよう。",
+        "ひだりから じゅんに かぞえてね。",
+        "ぜんぶの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "かぞえる",
+          "body": "1、2、3、4、5。さかなは 5ひきだよ。"
+        }
+      ],
+      "explanation": "さかなは 5ひき いるよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "もう 1ぴき いるよ。5ひきだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "ひとつずつ ゆっくり かぞえると 5ひきだよ。"
+        }
+      ],
+      "pattern": "n01-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "fish",
+              "fish",
+              "fish",
+              "fish",
+              "fish"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:014",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "どーなつの かずと おなじ すうじは どれですか？",
+      "answer": "2",
+      "choices": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "hint": "どーなつを ひとつずつ かぞえよう。",
+      "hints": [
+        "どーなつを ひとつずつ かぞえよう。",
+        "ひだりから じゅんに かぞえてね。",
+        "おなじ すうじを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かぞえる",
+          "body": "どーなつは 2こ あるよ。"
+        }
+      ],
+      "explanation": "どーなつは 2こ だから、「2」だよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "もう 1こ あるよ。2こだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "どーなつは 2こだよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "よく みて かぞえると 2こだよ。"
+        }
+      ],
+      "pattern": "n01-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "donut",
+              "donut"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:015",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ひだりの さかなと みぎの かめ、かずが おおいのは どちらですか？",
+      "answer": "みぎ",
+      "choices": [
+        "ひだり",
+        "おなじ",
+        "みぎ"
+      ],
+      "hint": "ひだりの さかなと みぎの かめを それぞれ かぞえよう。",
+      "hints": [
+        "ひだりの さかなと みぎの かめを それぞれ かぞえよう。",
+        "さかなは 3びき、かめは 5ひき だよ。",
+        "おおい ほうの ばしょを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "くらべる",
+          "body": "ひだりは 3びき、みぎは 5ひき。みぎの ほうが おおいよ。"
+        }
+      ],
+      "explanation": "ひだり 3びき、みぎ 5ひき だから、「みぎ」が おおいよ。",
+      "mistakes": [
+        {
+          "answer": "ひだり",
+          "explanation": "ひだりは 3びき、みぎは 5ひきで みぎが おおいよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "3びきと 5ひきで ちがうよ。"
+        }
+      ],
+      "pattern": "n01-c",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "ひだり",
+            "tokens": [
+              "fish",
+              "fish",
+              "fish"
+            ]
+          },
+          {
+            "label": "みぎ",
+            "tokens": [
+              "turtle",
+              "turtle",
+              "turtle",
+              "turtle",
+              "turtle"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:016",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はなだけ かぞえると、なんぼん ありますか？",
+      "answer": "4",
+      "hint": "ちょうちょは かぞえずに、はなだけ みよう。",
+      "hints": [
+        "ちょうちょは かぞえずに、はなだけ みよう。",
+        "はなを ひだりから ひとつずつ かぞえよう。",
+        "はなの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "はなだけ かぞえる",
+          "body": "はなは 4ほん あるよ。"
+        }
+      ],
+      "explanation": "はなだけ かぞえると 4ほんだよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "ちょうちょも いっしょに かぞえたかな？ はなだけ 4ほんだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "もう 1ぽん はなが あるよ。4ほんだよ。"
+        }
+      ],
+      "pattern": "n01-d",
+      "diagram": {
+        "kind": "countingBoard",
+        "targetToken": "flower",
+        "rows": [
+          {
+            "tokens": [
+              "flower",
+              "butterfly",
+              "flower",
+              "flower",
+              "flower"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:017",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。5こ ある ものは どれですか？",
+      "answer": "あめ",
+      "choices": [
+        "クッキー",
+        "どーなつ",
+        "あめ",
+        "りんご"
+      ],
+      "hint": "それぞれの かずを ひとつずつ かぞえよう。",
+      "hints": [
+        "それぞれの かずを ひとつずつ かぞえよう。",
+        "クッキーは 3こ、どーなつは 4こだよ。",
+        "ちょうど 5こ ある ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かずを たしかめる",
+          "body": "クッキー 3、どーなつ 4、あめ 5、りんご 2。5こは「あめ」だよ。"
+        }
+      ],
+      "explanation": "5こ あるのは「あめ」だよ。",
+      "mistakes": [
+        {
+          "answer": "クッキー",
+          "explanation": "クッキーは 3こだよ。"
+        },
+        {
+          "answer": "どーなつ",
+          "explanation": "どーなつは 4こだよ。"
+        },
+        {
+          "answer": "りんご",
+          "explanation": "りんごは 2こだよ。"
+        }
+      ],
+      "pattern": "n01-e",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "クッキー",
+            "token": "cookie",
+            "count": 3
+          },
+          {
+            "label": "どーなつ",
+            "token": "donut",
+            "count": 4
+          },
+          {
+            "label": "あめ",
+            "token": "candy",
+            "count": 5
+          },
+          {
+            "label": "りんご",
+            "token": "apple",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:018",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ひだりの とりと みぎの ちょうちょ、かずが すくないのは どちらですか？",
+      "answer": "ひだり",
+      "choices": [
+        "ひだり",
+        "みぎ",
+        "おなじ"
+      ],
+      "hint": "ひだりの とりと みぎの ちょうちょを それぞれ かぞえよう。",
+      "hints": [
+        "ひだりの とりと みぎの ちょうちょを それぞれ かぞえよう。",
+        "とりは 2わ、ちょうちょは 4ひき だよ。",
+        "すくない ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "くらべる",
+          "body": "ひだりは 2わ、みぎは 4ひき。すくないのは「ひだり」だよ。"
+        }
+      ],
+      "explanation": "ひだり 2わ、みぎ 4ひき だから、「ひだり」が すくないよ。",
+      "mistakes": [
+        {
+          "answer": "みぎ",
+          "explanation": "みぎは 4ひきで おおいよ。すくないのは ひだりだよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "2と 4で ちがうよ。"
+        }
+      ],
+      "pattern": "n01-c",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "ひだり",
+            "tokens": [
+              "bird",
+              "bird"
+            ]
+          },
+          {
+            "label": "みぎ",
+            "tokens": [
+              "butterfly",
+              "butterfly",
+              "butterfly",
+              "butterfly"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:019",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ほしだけ かぞえると、なんこ ありますか？",
+      "answer": "5",
+      "hint": "つきは かぞえずに、ほしだけ かぞえよう。",
+      "hints": [
+        "つきは かぞえずに、ほしだけ かぞえよう。",
+        "うえの れつと したの れつの ほしを ぜんぶ かぞえてね。",
+        "ほしの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ほしだけ かぞえる",
+          "body": "うえに 3こ、したに 2こで ぜんぶで 5こだよ。"
+        }
+      ],
+      "explanation": "ほしだけ かぞえると 5こだよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "したの れつの ほしも かぞえてね。ぜんぶで 5こだよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "もう 1こ ほしが あるよ。5こだよ。"
+        }
+      ],
+      "pattern": "n01-d",
+      "diagram": {
+        "kind": "countingBoard",
+        "targetToken": "star",
+        "rows": [
+          {
+            "tokens": [
+              "star",
+              "moon",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "tokens": [
+              "moon",
+              "star",
+              "star"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:020",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ねこが ならんで います。ねこ 1ぴきに さかなを 1ぴきずつ あげます。さかなは なんびき いりますか？",
+      "answer": "5",
+      "hint": "ねこが なんびき いるか かぞえよう。",
+      "hints": [
+        "ねこが なんびき いるか かぞえよう。",
+        "ねこと おなじ かずだけ さかなが いるよ。",
+        "さかなの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ねこの かずを かぞえる",
+          "body": "ねこは 5ひき いるよ。"
+        },
+        {
+          "title": "さかなの かずを きめる",
+          "body": "1ぴきずつ あげるから、さかなも 5ひき いるよ。"
+        }
+      ],
+      "explanation": "ねこが 5ひき いるから、さかなも 5ひき いるよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "ねこを もう 1ど かぞえよう。5ひき いるよ。"
+        },
+        {
+          "answer": "1",
+          "explanation": "ねこ 5ひき ぜんぶに 1ぴきずつ あげるから 5ひき いるよ。"
+        }
+      ],
+      "pattern": "n01-f",
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "tokens": [
+              "cat",
+              "cat",
+              "cat",
+              "cat",
+              "cat"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

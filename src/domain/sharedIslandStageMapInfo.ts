@@ -21,7 +21,7 @@ export function sharedIslandStageMapInfo(grade:WorldGrade,stage:WorldStage):{
     if(info)return info;
   }
   const draft=stage.gradeId==='e2'?devDraftTitle(stage.gradeId,stage.kind,stage.order):undefined;
-  if(draft)return {title:draft,goal:'かいはつようの ちてんだよ',provisional:false};
+  if(draft)return {title:draft,goal:'この ちてんに ちょうせんしよう',provisional:false};
   if(stage.kind==='normal'){
     const unit=grade.units[stage.unitIndex]?.title??stage.subtitle;
     const suffix=STEP_LABELS[stage.part]??'まとめ';

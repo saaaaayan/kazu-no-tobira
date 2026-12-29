@@ -701,7 +701,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     if(preparation){if(!saving)preparation.onStop();return;}
     if (review) { review.onClose(); return; }
     if (trialRound) {
-      resetAnswer();setRound(undefined);setTrialRound(false);setStartError('');setScreen(learnerStart?'island':'home');return;
+      resetAnswer();setRound(undefined);setTrialRound(false);setStartError('');setScreen('island');return;
     }
     const returningToIsland = !round?.live || ['stage', 'test'].includes(round.live.mode);
     setReturnStageId(returningToIsland ? round?.stage.id ?? learning?.target?.id : undefined);
@@ -834,7 +834,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel]}>
               <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack]}>
-                <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review ? '‹ 審査に戻る' : trialRound ? (learnerStart?label('‹ 島のマップへ'):'‹ タイトルへ') : label('‹ '+grade.island+'のマップへ')}</Text>
+                <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review ? '‹ 審査に戻る' : trialRound && learnerStart ? label('‹ 島のマップへ') : label('‹ '+grade.island+'のマップへ')}</Text>
               </Pressable>
               {round.complete ? (
                 <View style={styles.finish}>
@@ -860,7 +860,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                   {!review && !specialRound && <GameButton label="この ステージに もういちど ちょうせん" onPress={()=>trialRound?startTrial(grade):start(round.stage)} gold={!cleared && !specialRound} secondary={cleared}/>}
                   {!isolated && !specialRound && lessonForStage(round.stage.id) && <GameButton label="がくしゅうを みなおす" secondary
                     onPress={() => { const lesson = lessonForStage(round.stage.id); if (lesson) openLesson(lesson); }}/>}
-                  <GameButton label={review ? '審査に戻る' : trialRound ? (learnerStart?label('島のマップへ'):'タイトルへ もどる') : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
+                  <GameButton label={review ? '審査に戻る' : trialRound && learnerStart ? label('島のマップへ') : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
                 </View>
               ) : (
                 <View style={[styles.questionFlow,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>

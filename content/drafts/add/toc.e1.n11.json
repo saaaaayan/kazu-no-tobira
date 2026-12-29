@@ -1,0 +1,396 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n11",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "のこりは いくつ",
+  "objective": "残りを求める場面をひき算の式にする（−を知る）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n11:011",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あめが 6こ あります。4こ たべると のこりは 2こです。ひきざんの しきは どれですか？",
+      "answer": "6−4＝2",
+      "choices": [
+        "6−2＝4",
+        "6−4＝2",
+        "5−3＝2",
+        "6−3＝3"
+      ],
+      "hint": "はじめの 6こから たべた 4こを ひくよ。",
+      "hints": [
+        "はじめの 6こから たべた 4こを ひくよ。",
+        "「−」の しるしを つかった しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきに する",
+          "body": "6こから 4こ たべて のこり 2こだから「6−4＝2」だよ。"
+        }
+      ],
+      "explanation": "はじめ 6こ、たべた 4こで「6−4＝2」だよ。",
+      "mistakes": [
+        {
+          "answer": "6−2＝4",
+          "explanation": "たべたのは 2こではなく 4こだよ。"
+        },
+        {
+          "answer": "5−3＝2",
+          "explanation": "はじめに あったのは 6こだよ。"
+        },
+        {
+          "answer": "6−3＝3",
+          "explanation": "たべたのは 4こだよ。"
+        }
+      ],
+      "pattern": "n11-a",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 6,
+        "used": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n11:012",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "みかんが 8こ あります。2こ たべました。のこりは なんこですか？",
+      "answer": "6",
+      "hint": "はじめの 8こから 2こ ひこう。",
+      "hints": [
+        "はじめの 8こから 2こ ひこう。",
+        "8−2 を けいさんしよう。",
+        "のこりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひきざんで だす",
+          "body": "8−2＝6 だから、のこりは 6こだよ。"
+        }
+      ],
+      "explanation": "8−2＝6 で、のこりは 6こだよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "8から 2を ひくと 6こだよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "2こ たべたから 8−2＝6こだよ。"
+        }
+      ],
+      "pattern": "n11-b",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 8,
+        "used": 2
+      }
+    },
+    {
+      "id": "draft:toc.e1.n11:013",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ふうせんが 9こ あります。5こ われて しまいました。のこりは なんこかを もとめる しきは どれですか？",
+      "answer": "9−5＝4",
+      "choices": [
+        "9−4＝5",
+        "8−4＝4",
+        "9−5＝4",
+        "9−6＝3"
+      ],
+      "hint": "はじめの 9こから われた 5こを ひくよ。",
+      "hints": [
+        "はじめの 9こから われた 5こを ひくよ。",
+        "9と 5を − で つないだ しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきに する",
+          "body": "9こから 5こ へるから「9−5＝4」だよ。"
+        }
+      ],
+      "explanation": "9こから 5こ へるから「9−5＝4」だよ。",
+      "mistakes": [
+        {
+          "answer": "9−4＝5",
+          "explanation": "われたのは 4こではなく 5こだよ。"
+        },
+        {
+          "answer": "8−4＝4",
+          "explanation": "はじめに あったのは 9こだよ。"
+        },
+        {
+          "answer": "9−6＝3",
+          "explanation": "われたのは 5こだよ。"
+        }
+      ],
+      "pattern": "n11-a",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 9,
+        "used": 5
+      }
+    },
+    {
+      "id": "draft:toc.e1.n11:014",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "クッキーが 10まい あります。6まい ともだちに あげました。のこりは なんまいですか？",
+      "answer": "4",
+      "hint": "10まいから 6まい ひこう。",
+      "hints": [
+        "10まいから 6まい ひこう。",
+        "10は 6と いくつに わかれるかな？",
+        "のこりの まいすうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひきざんで だす",
+          "body": "10−6＝4 で、のこりは 4まいだよ。"
+        }
+      ],
+      "explanation": "10−6＝4 だから、のこりは 4まいだよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "10は 6と 4に わかれるよ。のこりは 4まいだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "6と 5では 10を こえるよ。4まいだよ。"
+        }
+      ],
+      "pattern": "n11-b",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 10,
+        "used": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n11:015",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "5 − 1 ＝ ？",
+      "answer": "4",
+      "hint": "5から 1を ひこう。",
+      "hints": [
+        "5から 1を ひこう。",
+        "5は 1と いくつに わかれるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひく",
+          "body": "5−1＝4 だよ。"
+        }
+      ],
+      "explanation": "5から 1を ひくと 4だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5−1＝4 だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "3",
+          "explanation": "5は 1と 4に わかれるから 4だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n11:016",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "7 − 4 ＝ ？",
+      "answer": "3",
+      "hint": "7から 4を ひこう。",
+      "hints": [
+        "7から 4を ひこう。",
+        "7は 4と いくつに わかれるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひく",
+          "body": "7−4＝3 だよ。"
+        }
+      ],
+      "explanation": "7から 4を ひくと 3だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "7−4＝3 だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "2",
+          "explanation": "7は 4と 3に わかれるから 3だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n11:017",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "8 − 2 ＝ ？",
+      "answer": "6",
+      "hint": "8から 2を ひこう。",
+      "hints": [
+        "8から 2を ひこう。",
+        "8は 2と いくつに わかれるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひく",
+          "body": "8−2＝6 だよ。"
+        }
+      ],
+      "explanation": "8から 2を ひくと 6だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "8−2＝6 だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "5",
+          "explanation": "8は 2と 6に わかれるから 6だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n11:018",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "9 − 3 ＝ ？",
+      "answer": "6",
+      "hint": "9から 3を ひこう。",
+      "hints": [
+        "9から 3を ひこう。",
+        "9は 3と いくつに わかれるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひく",
+          "body": "9−3＝6 だよ。"
+        }
+      ],
+      "explanation": "9から 3を ひくと 6だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "9−3＝6 だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "5",
+          "explanation": "9は 3と 6に わかれるから 6だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n11:019",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 4 ＝ ？",
+      "answer": "6",
+      "hint": "10から 4を ひこう。",
+      "hints": [
+        "10から 4を ひこう。",
+        "10は 4と いくつに わかれるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひく",
+          "body": "10−4＝6 だよ。"
+        }
+      ],
+      "explanation": "10から 4を ひくと 6だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "10−4＝6 だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "5",
+          "explanation": "10は 4と 6に わかれるから 6だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n11:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 9 ＝ ？",
+      "answer": "1",
+      "hint": "10から 9を ひこう。",
+      "hints": [
+        "10から 9を ひこう。",
+        "10は 9と いくつに わかれるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひく",
+          "body": "10−9＝1 だよ。"
+        }
+      ],
+      "explanation": "10から 9を ひくと 1だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "10−9＝1 だよ。もう 1ど かぞえてみよう。"
+        },
+        {
+          "answer": "3",
+          "explanation": "10は 9と 1に わかれるから 1だよ。"
+        }
+      ]
+    }
+  ]
+}

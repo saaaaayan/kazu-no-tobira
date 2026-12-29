@@ -1,0 +1,672 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.t16",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "テープの つなぎ｜目《め》",
+  "objective": "2〜4本のテープを重ねてつないだときの全体・重なり・1本の長さを、cmとmmの換算や九九と合わせて求める。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-09",
+  "questions": [
+    {
+      "id": "draft:toc.e2.t16:001",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "intro",
+      "pattern": "t16-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜長《なが》さ 15cm の テープ 2｜本《ほん》を、かさなりを 3cm（1かしょ）に して つなぎました。ぜんたいの ｜長《なが》さは どれですか？",
+      "answer": "27cm",
+      "choices": [
+        "30cm",
+        "27cm",
+        "24cm",
+        "33cm"
+      ],
+      "hint": "まず、かさなりが ない ときの 2｜本《ほん》の ｜長《なが》さを たそう。",
+      "hints": [
+        "まず、かさなりが ない ときの 2｜本《ほん》の ｜長《なが》さを たそう。",
+        "15＋15＝30cm だよ。つなぎ｜目《め》が 1かしょ かさなって みじかく なるね。",
+        "30cm から かさなり 1かしょ｜分《ぶん》の 3cm を ひこう。"
+      ],
+      "steps": [
+        {
+          "title": "2｜本《ほん》を あわせる",
+          "body": "15＋15＝30（cm）。"
+        },
+        {
+          "title": "かさなりを ひく",
+          "body": "かさなりは 1かしょ 3cm なので、30−3＝27（cm）。"
+        }
+      ],
+      "explanation": "15＋15＝30cm から、かさなり 3cm を ひいて 27cm です。",
+      "mistakes": [
+        {
+          "answer": "30cm",
+          "explanation": "30cm は かさなりを ひいて いません。3cm ひきましょう。"
+        },
+        {
+          "answer": "24cm",
+          "explanation": "2｜本《ほん》を つなぐと かさなりは 1かしょ だけです。3cm を 2かい ひかないように しましょう。"
+        },
+        {
+          "answer": "33cm",
+          "explanation": "かさなると ぜんたいは みじかく なるので、3cm は たさずに ひきます。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "15cmのテープ2本を3cm重ねて（重なり1かしょ）つなぎ、全体の長さが「？」になった図。",
+        "parts": [
+          {
+            "label": "15cm",
+            "mm": 150
+          },
+          {
+            "label": "15cm",
+            "mm": 150
+          }
+        ],
+        "overlapMm": 30,
+        "overlapCount": 1,
+        "overlapLabel": "かさなり 3cm（1かしょ）",
+        "totalLabel": "？"
+      }
+    },
+    {
+      "id": "draft:toc.e2.t16:002",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "intro",
+      "pattern": "t16-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "8cm 6mm と 5cm 4mm の テープ 2｜本《ほん》を、かさなりを 2cm（1かしょ）に して つなぎました。ぜんたいの ｜長《なが》さは ｜何《なん》cm ですか？",
+      "answer": "12",
+      "hint": "まず 2｜本《ほん》の ｜長《なが》さを たそう。6mm＋4mm＝10mm＝1cm に なるよ。",
+      "hints": [
+        "まず 2｜本《ほん》の ｜長《なが》さを たそう。6mm＋4mm＝10mm＝1cm に なるよ。",
+        "8cm＋5cm＋1cm＝14cm だね。",
+        "14cm から かさなり 1かしょ｜分《ぶん》の 2cm を ひこう。"
+      ],
+      "steps": [
+        {
+          "title": "2｜本《ほん》を あわせる",
+          "body": "8cm 6mm＋5cm 4mm＝13cm 10mm＝14cm。"
+        },
+        {
+          "title": "かさなりを ひく",
+          "body": "14cm−2cm＝12cm です。"
+        }
+      ],
+      "explanation": "2｜本《ほん》の あわせた 14cm から かさなり 2cm を ひいて、12cm です。",
+      "mistakes": [
+        {
+          "answer": "14",
+          "explanation": "14cm は かさなりを ひく ｜前《まえ》の ｜長《なが》さです。2cm ひきましょう。"
+        },
+        {
+          "answer": "11",
+          "explanation": "6mm＋4mm＝10mm＝1cm を くりあげると 8＋5＋1＝14cm に なります。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "8cm 6mmと5cm 4mmのテープ2本を2cm重ねて（重なり1かしょ）つなぎ、全体が「？」の図。",
+        "parts": [
+          {
+            "label": "8cm 6mm",
+            "mm": 86
+          },
+          {
+            "label": "5cm 4mm",
+            "mm": 54
+          }
+        ],
+        "overlapMm": 20,
+        "overlapCount": 1,
+        "overlapLabel": "かさなり 2cm（1かしょ）",
+        "totalLabel": "？"
+      }
+    },
+    {
+      "id": "draft:toc.e2.t16:003",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "intro",
+      "pattern": "t16-b",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜長《なが》さ 9cm の テープ 3｜本《ぼん》を、かさなりを 2cm ずつ（2かしょ）に して つなぎました。ぜんたいの ｜長《なが》さは ｜何《なん》cm ですか？",
+      "answer": "23",
+      "hint": "まず 3｜本《ぼん》の ｜長《なが》さを かけ｜算《ざん》で だそう。9×3＝27cm だよ。",
+      "hints": [
+        "まず 3｜本《ぼん》の ｜長《なが》さを かけ｜算《ざん》で だそう。9×3＝27cm だよ。",
+        "かさなりは 2cm が 2かしょ あるので、2×2＝4cm だね。",
+        "27cm から 4cm を ひこう。"
+      ],
+      "steps": [
+        {
+          "title": "3｜本《ぼん》の ｜長《なが》さ",
+          "body": "9×3＝27（cm）。"
+        },
+        {
+          "title": "2かしょの かさなりを ひく",
+          "body": "2×2＝4（cm）を ひいて、27−4＝23（cm）。"
+        }
+      ],
+      "explanation": "9×3＝27cm から、かさなり 2×2＝4cm を ひいて 23cm です。",
+      "mistakes": [
+        {
+          "answer": "25",
+          "explanation": "かさなりは 1かしょではなく 2かしょ（4cm）あります。"
+        },
+        {
+          "answer": "21",
+          "explanation": "3｜本《ぼん》を つなぐと かさなりは 3かしょではなく 2かしょ です。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "9cmのテープ3本を2cmずつ重ねて（重なり2かしょ）つなぎ、全体が「？」の図。",
+        "parts": [
+          {
+            "label": "9cm",
+            "mm": 90
+          },
+          {
+            "label": "9cm",
+            "mm": 90
+          },
+          {
+            "label": "9cm",
+            "mm": 90
+          }
+        ],
+        "overlapMm": 20,
+        "overlapCount": 2,
+        "overlapLabel": "かさなり 2cmずつ（2かしょ）",
+        "totalLabel": "？"
+      }
+    },
+    {
+      "id": "draft:toc.e2.t16:004",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "t16-b",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜長《なが》さ 12cm の テープ 4｜本《ほん》を、かさなりを 2cm ずつ（3かしょ）に して つなぎました。ぜんたいの ｜長《なが》さは ｜何《なん》cm ですか？",
+      "answer": "42",
+      "hint": "まず 12cm が 4｜本《ほん》の ｜長《なが》さを だそう。10×4＝40、2×4＝8 で 48cm だよ。",
+      "hints": [
+        "まず 12cm が 4｜本《ほん》の ｜長《なが》さを だそう。10×4＝40、2×4＝8 で 48cm だよ。",
+        "かさなりは 2cm が 3かしょ なので 2×3＝6cm だね。",
+        "48cm から 6cm を ひこう。"
+      ],
+      "steps": [
+        {
+          "title": "4｜本《ほん》の ｜長《なが》さ",
+          "body": "12×4＝48（cm）。"
+        },
+        {
+          "title": "3かしょの かさなりを ひく",
+          "body": "2×3＝6（cm）を ひいて、48−6＝42（cm）。"
+        }
+      ],
+      "explanation": "12×4＝48cm から、かさなり 2×3＝6cm を ひいて 42cm です。",
+      "mistakes": [
+        {
+          "answer": "40",
+          "explanation": "4｜本《ほん》を つなぐと かさなりは 4かしょではなく 3かしょ（6cm）です。"
+        },
+        {
+          "answer": "46",
+          "explanation": "かさなりは 1かしょではなく 3かしょ あります。6cm ひきましょう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "12cmのテープ4本を2cmずつ重ねて（重なり3かしょ）つなぎ、全体が「？」の図。",
+        "parts": [
+          {
+            "label": "12cm",
+            "mm": 120
+          },
+          {
+            "label": "12cm",
+            "mm": 120
+          },
+          {
+            "label": "12cm",
+            "mm": 120
+          },
+          {
+            "label": "12cm",
+            "mm": 120
+          }
+        ],
+        "overlapMm": 20,
+        "overlapCount": 3,
+        "overlapLabel": "かさなり 2cmずつ（3かしょ）",
+        "totalLabel": "？"
+      }
+    },
+    {
+      "id": "draft:toc.e2.t16:005",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "t16-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜長《なが》さ 14cm の テープ 2｜本《ほん》を、かさなり □cm（1かしょ）で つないだら、ぜんたいが 25cm に なりました。かさなり □ は どれですか？",
+      "answer": "3cm",
+      "choices": [
+        "4cm",
+        "2cm",
+        "3cm",
+        "11cm"
+      ],
+      "hint": "かさなりが なければ 2｜本《ほん》で ｜何《なん》cm に なるか ｜計算《けいさん》しよう。",
+      "hints": [
+        "かさなりが なければ 2｜本《ほん》で ｜何《なん》cm に なるか ｜計算《けいさん》しよう。",
+        "14＋14＝28cm だよ。じっさいの ぜんたいは 25cm に みじかく なって いるね。",
+        "みじかく なった ｜分《ぶん》が そのまま かさなり 1かしょ｜分《ぶん》だよ。"
+      ],
+      "steps": [
+        {
+          "title": "かさなりが ない ｜長《なが》さ",
+          "body": "14＋14＝28（cm）。"
+        },
+        {
+          "title": "かさなりを もとめる",
+          "body": "28−25＝3（cm）。"
+        }
+      ],
+      "explanation": "かさなりなしでは 14＋14＝28cm、ぜんたいが 25cm なので、かさなりは 28−25＝3cm です。",
+      "mistakes": [
+        {
+          "answer": "4cm",
+          "explanation": "かさなりが 4cm だと 28−4＝24cm に なって しまいます。"
+        },
+        {
+          "answer": "2cm",
+          "explanation": "かさなりが 2cm だと 28−2＝26cm に なります。"
+        },
+        {
+          "answer": "11cm",
+          "explanation": "25−14＝11cm は 2｜本《ほん》めの テープの かさなって いない ぶぶんです。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "14cmのテープ2本を重ねてつなぎ、全体が25cmで重なり（1かしょ）が「□cm」の図。",
+        "parts": [
+          {
+            "label": "14cm",
+            "mm": 140
+          },
+          {
+            "label": "14cm",
+            "mm": 140
+          }
+        ],
+        "overlapCount": 1,
+        "overlapLabel": "かさなり □cm（1かしょ）",
+        "totalLabel": "25cm"
+      }
+    },
+    {
+      "id": "draft:toc.e2.t16:006",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "t16-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜長《なが》さ 8cm の テープ 3｜本《ぼん》を、｜同《おな》じ ｜長《なが》さの かさなり（2かしょ）で つないだら、ぜんたいが 20cm に なりました。1かしょの かさなりは ｜何《なん》cm ですか？",
+      "answer": "2",
+      "hint": "かさなりが ない ときの 3｜本《ぼん》の ｜長《なが》さは 8×3＝24cm だよ。",
+      "hints": [
+        "かさなりが ない ときの 3｜本《ぼん》の ｜長《なが》さは 8×3＝24cm だよ。",
+        "ぜんたいが 20cm だから、かさなり 2かしょ｜分《ぶん》の あわせた ｜長《なが》さは 24−20＝4cm だね。",
+        "｜同《おな》じ ｜長《なが》さ 2かしょで 4cm（□×2＝4）になるのは ｜何《なん》cm かな？"
+      ],
+      "steps": [
+        {
+          "title": "かさなり 2かしょ｜分《ぶん》",
+          "body": "8×3＝24（cm）、24−20＝4（cm）。"
+        },
+        {
+          "title": "1かしょ｜分《ぶん》を もとめる",
+          "body": "2×2＝4 なので、1かしょの かさなりは 2cm です。"
+        }
+      ],
+      "explanation": "8×3＝24cm と 20cm の ちがいは 4cm（2かしょ｜分《ぶん》）。2×2＝4 なので、1かしょは 2cm です。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4cm は かさなり 2かしょを あわせた ｜長《なが》さです。1かしょ｜分《ぶん》は ｜半分《はんぶん》の 2cm です。"
+        },
+        {
+          "answer": "3",
+          "explanation": "1かしょ 3cm だと 24−6＝18cm に なって しまいます。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "8cmのテープ3本を同じ長さで重ねて（重なり2かしょ）つなぎ、全体が20cmで1かしょの重なりが「□cm」の図。",
+        "parts": [
+          {
+            "label": "8cm",
+            "mm": 80
+          },
+          {
+            "label": "8cm",
+            "mm": 80
+          },
+          {
+            "label": "8cm",
+            "mm": 80
+          }
+        ],
+        "overlapCount": 2,
+        "overlapLabel": "かさなり □cmずつ（2かしょ）",
+        "totalLabel": "20cm"
+      }
+    },
+    {
+      "id": "draft:toc.e2.t16:007",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "t16-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜同《おな》じ ｜長《なが》さの テープ 3｜本《ぼん》を、かさなり 2cm ずつ（2かしょ）で つないだら、ぜんたいが 23cm に なりました。テープ 1｜本《ぽん》の ｜長《なが》さは ｜何《なん》cm ですか？",
+      "answer": "9",
+      "hint": "かさなって みじかく なった ｜分《ぶん》を もどして ｜考《かんが》えよう。",
+      "hints": [
+        "かさなって みじかく なった ｜分《ぶん》を もどして ｜考《かんが》えよう。",
+        "かさなりは 2cm が 2かしょで 2×2＝4cm。23＋4＝27cm が 3｜本《ぼん》の もとの ｜長《なが》さだよ。",
+        "｜九九《くく》で □×3＝27 に なる □ を みつけよう。"
+      ],
+      "steps": [
+        {
+          "title": "かさなりを もどす",
+          "body": "2×2＝4（cm）を たして、23＋4＝27（cm）。"
+        },
+        {
+          "title": "1｜本《ぽん》の ｜長《なが》さ",
+          "body": "9×3＝27 なので、テープ 1｜本《ぽん》は 9cm です。"
+        }
+      ],
+      "explanation": "かさなり 4cm を もどすと 23＋4＝27cm。9×3＝27 なので、1｜本《ぽん》は 9cm です。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "7×3＝21cm で、かさなりを ひくと 17cm に なって しまいます。"
+        },
+        {
+          "answer": "8",
+          "explanation": "8×3＝24cm で、かさなり 4cm を ひくと 20cm に なります。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "同じ長さ□cmのテープ3本を2cmずつ重ねて（重なり2かしょ）つなぎ、全体が23cmになった図。",
+        "parts": [
+          {
+            "label": "□cm",
+            "mm": 90
+          },
+          {
+            "label": "□cm",
+            "mm": 90
+          },
+          {
+            "label": "□cm",
+            "mm": 90
+          }
+        ],
+        "overlapMm": 20,
+        "overlapCount": 2,
+        "overlapLabel": "かさなり 2cmずつ（2かしょ）",
+        "totalLabel": "23cm"
+      }
+    },
+    {
+      "id": "draft:toc.e2.t16:008",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "t16-d",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜同《おな》じ ｜長《なが》さの テープ 4｜本《ほん》を、かさなり 3cm ずつ（3かしょ）で つないだら、ぜんたいが 23cm に なりました。テープ 1｜本《ぽん》の ｜長《なが》さは どれですか？",
+      "answer": "8cm",
+      "choices": [
+        "7cm",
+        "9cm",
+        "6cm",
+        "8cm"
+      ],
+      "hint": "かさなり 3かしょ｜分《ぶん》の ｜長《なが》さを かけ｜算《ざん》で だそう。3×3＝9cm だよ。",
+      "hints": [
+        "かさなり 3かしょ｜分《ぶん》の ｜長《なが》さを かけ｜算《ざん》で だそう。3×3＝9cm だよ。",
+        "ぜんたいの 23cm に かさなり 9cm を もどすと、4｜本《ほん》の もとの ｜長《なが》さに なるね。",
+        "23＋9＝32cm。｜九九《くく》で □×4＝32 に なる ｜数《かず》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かさなりを もどす",
+          "body": "3×3＝9（cm）を たして、23＋9＝32（cm）。"
+        },
+        {
+          "title": "1｜本《ぽん》の ｜長《なが》さ",
+          "body": "8×4＝32 なので、1｜本《ぽん》の ｜長《なが》さは 8cm です。"
+        }
+      ],
+      "explanation": "かさなり 3×3＝9cm を たすと 23＋9＝32cm。8×4＝32 なので、1｜本《ぽん》は 8cm です。",
+      "mistakes": [
+        {
+          "answer": "7cm",
+          "explanation": "7×4＝28cm、28−9＝19cm に なり 23cm より みじかくなります。"
+        },
+        {
+          "answer": "9cm",
+          "explanation": "9×4＝36cm、36−9＝27cm に なり 23cm より ｜長《なが》くなります。"
+        },
+        {
+          "answer": "6cm",
+          "explanation": "6×4＝24cm、24−9＝15cm に なって しまいます。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "同じ長さ□cmのテープ4本を3cmずつ重ねて（重なり3かしょ）つなぎ、全体が23cmになった図。",
+        "parts": [
+          {
+            "label": "□cm",
+            "mm": 80
+          },
+          {
+            "label": "□cm",
+            "mm": 80
+          },
+          {
+            "label": "□cm",
+            "mm": 80
+          },
+          {
+            "label": "□cm",
+            "mm": 80
+          }
+        ],
+        "overlapMm": 30,
+        "overlapCount": 3,
+        "overlapLabel": "かさなり 3cmずつ（3かしょ）",
+        "totalLabel": "23cm"
+      }
+    },
+    {
+      "id": "draft:toc.e2.t16:009",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "t16-e",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜長《なが》さ 7cm の テープ 3｜本《ぼん》を、かさなりを 5mm ずつ（2かしょ）に して つなぎました。ぜんたいの ｜長《なが》さは どれですか？",
+      "answer": "20cm",
+      "choices": [
+        "20cm",
+        "11cm",
+        "20cm 5mm",
+        "19cm 5mm"
+      ],
+      "hint": "まず 7cm の テープ 3｜本《ぼん》で 7×3＝21cm だよ。",
+      "hints": [
+        "まず 7cm の テープ 3｜本《ぼん》で 7×3＝21cm だよ。",
+        "かさなりは 5mm が 2かしょ あるよ。あわせて ｜何《なん》mm かな？",
+        "10mm＝1cm に なおしてから、21cm から ひこう。"
+      ],
+      "steps": [
+        {
+          "title": "かさなりを cm に なおす",
+          "body": "5mm×2＝10mm＝1cm。"
+        },
+        {
+          "title": "ぜんたいの ｜長《なが》さ",
+          "body": "7×3＝21cm から 1cm を ひいて 20cm です。"
+        }
+      ],
+      "explanation": "3｜本《ぼん》で 7×3＝21cm、かさなりは 5mm×2＝10mm＝1cm なので、21−1＝20cm です。",
+      "mistakes": [
+        {
+          "answer": "11cm",
+          "explanation": "かさなりは 10cm ではなく 10mm（＝1cm）です。たんいを よく ｜見《み》ましょう。"
+        },
+        {
+          "answer": "20cm 5mm",
+          "explanation": "5mm が 2かしょで 10mm＝1cm ひくので、20cm ぴったりに なります。"
+        },
+        {
+          "answer": "19cm 5mm",
+          "explanation": "3｜本《ぼん》を つなぐと かさなりは 3かしょではなく 2かしょ です。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "7cmのテープ3本を5mmずつ重ねて（重なり2かしょ）つなぎ、全体が「？」の図。",
+        "parts": [
+          {
+            "label": "7cm",
+            "mm": 70
+          },
+          {
+            "label": "7cm",
+            "mm": 70
+          },
+          {
+            "label": "7cm",
+            "mm": 70
+          }
+        ],
+        "overlapMm": 5,
+        "overlapCount": 2,
+        "overlapLabel": "かさなり 5mmずつ（2かしょ）",
+        "totalLabel": "？"
+      }
+    },
+    {
+      "id": "draft:toc.e2.t16:010",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "t16-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜長《なが》さ 6cm 5mm の テープ 2｜本《ほん》を、かさなりを 15mm（1かしょ）に して つなぎました。ぜんたいの ｜長《なが》さは ｜何《なん》mm ですか？",
+      "answer": "115",
+      "hint": "ぜんぶ mm に なおして ｜計算《けいさん》しよう。1cm＝10mm だよ。",
+      "hints": [
+        "ぜんぶ mm に なおして ｜計算《けいさん》しよう。1cm＝10mm だよ。",
+        "6cm 5mm＝65mm。2｜本《ほん》 あわせると 65＋65＝130mm だね。",
+        "130mm から かさなりの 15mm を ひこう。"
+      ],
+      "steps": [
+        {
+          "title": "mm に なおして たす",
+          "body": "6cm 5mm＝65mm。65＋65＝130（mm）。"
+        },
+        {
+          "title": "かさなりを ひく",
+          "body": "130−15＝115（mm）。"
+        }
+      ],
+      "explanation": "6cm 5mm＝65mm を 2｜本《ほん》 たして 130mm、かさなり 15mm を ひいて 115mm です。",
+      "mistakes": [
+        {
+          "answer": "130",
+          "explanation": "130mm は かさなりを ひく ｜前《まえ》の ｜長《なが》さです。15mm ひきましょう。"
+        },
+        {
+          "answer": "125",
+          "explanation": "130−15 は 30−15＝15 なので 115mm に なります。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthTapeDiagram",
+        "mode": "join",
+        "description": "6cm 5mmのテープ2本を15mm重ねて（重なり1かしょ）つなぎ、全体が「？mm」の図。",
+        "parts": [
+          {
+            "label": "6cm 5mm",
+            "mm": 65
+          },
+          {
+            "label": "6cm 5mm",
+            "mm": 65
+          }
+        ],
+        "overlapMm": 15,
+        "overlapCount": 1,
+        "overlapLabel": "かさなり 15mm（1かしょ）",
+        "totalLabel": "？mm"
+      }
+    }
+  ]
+}

@@ -1,0 +1,542 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n19",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "3の だんと 4の だん",
+  "objective": "3の段（3×1〜9）と4の段（4×1〜9）の九九を作り、表で増え方を確かめながら使う。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n19:011",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n19-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1はこに 4こずつ ｜入《はい》った プリンが 2はこ あります。ぜんぶの ｜数《かず》を もとめる しきは どれですか？",
+      "answer": "4 × 2 ＝ 8",
+      "choices": [
+        "4 × 1 ＝ 4",
+        "4 × 3 ＝ 12",
+        "4 × 2 ＝ 8",
+        "3 × 2 ＝ 6"
+      ],
+      "hint": "1はこに 4こずつ、2はこ あるよ。",
+      "hints": [
+        "1はこに 4こずつ、2はこ あるよ。",
+        "4の だんの 4 × 2 を つかおう。",
+        "し に が いくつ か おもいだして えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しき",
+          "body": "4 × 2 だよ。"
+        },
+        {
+          "title": "｜九九《くく》",
+          "body": "4 × 2 ＝ 8 だよ。"
+        }
+      ],
+      "explanation": "4こずつ 2はこ なので、4 × 2 ＝ 8 だよ。",
+      "mistakes": [
+        {
+          "answer": "4 × 3 ＝ 12",
+          "explanation": "はこは 2はこ だよ。"
+        },
+        {
+          "answer": "3 × 2 ＝ 6",
+          "explanation": "1はこに 4こずつ ｜入《はい》って いるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1はこめ",
+            "tokens": [
+              "donut",
+              "donut",
+              "donut",
+              "donut"
+            ]
+          },
+          {
+            "label": "2はこめ",
+            "tokens": [
+              "donut",
+              "donut",
+              "donut",
+              "donut"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n19:012",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "3 × 3 ＝ ？",
+      "answer": "9",
+      "hint": "3の だんの ｜九九《くく》を となえよう。",
+      "hints": [
+        "3の だんの ｜九九《くく》を となえよう。",
+        "3が 3つ｜分《ぶん》 だよ。",
+        "さ ざんが いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "3の だん",
+          "body": "3 × 3 ＝ 9 だよ。"
+        }
+      ],
+      "explanation": "3 × 3 ＝ 9 だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "3＋3 ではなく 3×3 だよ。"
+        },
+        {
+          "answer": "12",
+          "explanation": "3×4＝12 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n19:013",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "4 × 4 ＝ ？",
+      "answer": "16",
+      "hint": "4の だんの ｜九九《くく》を となえよう。",
+      "hints": [
+        "4の だんの ｜九九《くく》を となえよう。",
+        "4が 4つ｜分《ぶん》 だよ。",
+        "し し いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "4の だん",
+          "body": "4 × 4 ＝ 16 だよ。"
+        }
+      ],
+      "explanation": "4 × 4 ＝ 16 だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "4＋4 ではなく 4×4 だよ。"
+        },
+        {
+          "answer": "12",
+          "explanation": "4×3＝12 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n19:014",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "sequence",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n19-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "3の だんの ひょうを ｜見《み》てね。3 × 5 ＝ 15 です。3 × 6 の ｜答《こた》えを だすには、15に いくつ たせば よいですか？",
+      "answer": "3を たす",
+      "choices": [
+        "3を たす",
+        "5を たす",
+        "6を たす",
+        "4を たす"
+      ],
+      "hint": "3の だんは、かける ｜数《かず》が 1 ふえると いくつずつ ふえるかな。",
+      "hints": [
+        "3の だんは、かける ｜数《かず》が 1 ふえると いくつずつ ふえるかな。",
+        "3 × 1 ＝ 3、3 × 2 ＝ 6、3 × 3 ＝ 9 … と 3ずつ ふえて いるよ。",
+        "3 × 5 から 3 × 6 へ ふえる ｜数《かず》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "きまりを ｜見《み》る",
+          "body": "3の だんは 3ずつ ふえるよ。"
+        },
+        {
+          "title": "たしかめる",
+          "body": "15 ＋ 3 ＝ 18（＝ 3 × 6）だよ。"
+        }
+      ],
+      "explanation": "3の だんは かける ｜数《かず》が 1 ふえると 3 ふえるので、3を たすよ。",
+      "mistakes": [
+        {
+          "answer": "5を たす",
+          "explanation": "3の だんだから 3ずつ ふえるよ。"
+        },
+        {
+          "answer": "6を たす",
+          "explanation": "3の だんだから 3ずつ ふえるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "3の段の表（3×1＝3 から 3×6＝18 まで）で、答えが3ずつ増えることを示す図。",
+        "mode": "tableStep",
+        "dan": 3,
+        "maxFactor": 6,
+        "highlightFactor": 6
+      }
+    },
+    {
+      "id": "draft:toc.e2.n19:015",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n19-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1｜本《ぽん》の えだに いちごが 3こずつ なって います。えだが 6｜本《ぽん》 あると、いちごは ぜんぶで ｜何《なん》こですか？",
+      "answer": "18",
+      "hint": "3こずつ 6｜本《ぽん》 だから 3 × 6 だよ。",
+      "hints": [
+        "3こずつ 6｜本《ぽん》 だから 3 × 6 だよ。",
+        "3の だんの ｜九九《くく》を となえよう。",
+        "さぶ ろく いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しき",
+          "body": "3 × 6 だよ。"
+        },
+        {
+          "title": "｜九九《くく》",
+          "body": "3 × 6 ＝ 18こ だよ。"
+        }
+      ],
+      "explanation": "3 × 6 ＝ 18こ だよ。",
+      "mistakes": [
+        {
+          "answer": "15",
+          "explanation": "3×5＝15 だよ。6｜本《ぽん》だから 18こ だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "3＋6 ではなく 3×6 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1ほんめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "2ほんめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "3ほんめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "4ほんめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "5ほんめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "6ほんめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n19:016",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "3 × 2 ＝ ？",
+      "answer": "6",
+      "hint": "3の だんの ｜九九《くく》を となえよう。",
+      "hints": [
+        "3の だんの ｜九九《くく》を となえよう。",
+        "3が 2つ｜分《ぶん》 だよ。",
+        "さん にが いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "3の だん",
+          "body": "3 × 2 ＝ 6 だよ。"
+        }
+      ],
+      "explanation": "3 × 2 ＝ 6 だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "3＋2 ではなく 3×2 だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "3×3＝9 だよ。3×2＝6 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n19:017",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "4 × 6 ＝ ？",
+      "answer": "24",
+      "hint": "4の だんの ｜九九《くく》を となえよう。",
+      "hints": [
+        "4の だんの ｜九九《くく》を となえよう。",
+        "4×5＝20 に 4を たすと わかるよ。",
+        "し ろく いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "4の だん",
+          "body": "4 × 6 ＝ 24 だよ。"
+        }
+      ],
+      "explanation": "4 × 6 ＝ 24 だよ。",
+      "mistakes": [
+        {
+          "answer": "20",
+          "explanation": "4×5＝20 だよ。もう 4 たそう。"
+        },
+        {
+          "answer": "28",
+          "explanation": "4×7＝28 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n19:018",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n19-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1ふくろに 4こずつ ｜入《はい》った りんごが 7ふくろ あります。ぜんぶで ｜何《なん》こですか？",
+      "answer": "28",
+      "hint": "4こずつ 7ふくろ だから 4 × 7 だよ。",
+      "hints": [
+        "4こずつ 7ふくろ だから 4 × 7 だよ。",
+        "4の だんの ｜九九《くく》を となえよう。",
+        "し しち いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しき",
+          "body": "4 × 7 だよ。"
+        },
+        {
+          "title": "｜九九《くく》",
+          "body": "4 × 7 ＝ 28こ だよ。"
+        }
+      ],
+      "explanation": "4 × 7 ＝ 28こ だよ。",
+      "mistakes": [
+        {
+          "answer": "24",
+          "explanation": "4×6＝24 だよ。7ふくろだから 28こ だよ。"
+        },
+        {
+          "answer": "32",
+          "explanation": "4×8＝32 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1ふくろめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "2ふくろめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "3ふくろめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "4ふくろめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "5ふくろめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "6ふくろめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "7ふくろめ",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n19:019",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "4 × 9 ＝ ？",
+      "answer": "36",
+      "hint": "4の だんの ｜九九《くく》を となえよう。",
+      "hints": [
+        "4の だんの ｜九九《くく》を となえよう。",
+        "4×8＝32 に 4を たすと わかるよ。",
+        "し く いくつ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "4の だん",
+          "body": "4 × 9 ＝ 36 だよ。"
+        }
+      ],
+      "explanation": "4 × 9 ＝ 36 だよ。",
+      "mistakes": [
+        {
+          "answer": "32",
+          "explanation": "4×8＝32 だよ。もう 4 たそう。"
+        },
+        {
+          "answer": "27",
+          "explanation": "3×9＝27 だよ。4の だんだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n19:020",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n19-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "3 × □ ＝ 24。□に はいる ｜数《かず》は いくつですか？",
+      "answer": "8",
+      "hint": "3の だんで ｜答《こた》えが 24に なる ｜九九《くく》を さがそう。",
+      "hints": [
+        "3の だんで ｜答《こた》えが 24に なる ｜九九《くく》を さがそう。",
+        "さん しち 21 の つぎを ｜考《かんが》えよう。",
+        "24に なる かける ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "3の だんを さがす",
+          "body": "3 × 8 ＝ 24 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "□は 8 だよ。"
+        }
+      ],
+      "explanation": "3 × 8 ＝ 24 なので、□は 8 だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "3×7＝21 だよ。もう 1つ おおきいよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "3×9＝27 だよ。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,516 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n09",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "たし算の きまり",
+  "objective": "順番やまとめ方を変えても答えが同じことを使う。入れかえとまとめ方はたし算だけで使う（2けたまで、（ ）を使う）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n09:011",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n09-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜白《しろ》い ビー｜玉《だま》が 16こ、｜黄《き》いろい ビー｜玉《だま》が 23こ あります。16 ＋ 23 と ｜答《こた》えが ｜同《おな》じに なる しきは どれですか？",
+      "answer": "23 ＋ 16",
+      "choices": [
+        "23 ＋ 16",
+        "16 ＋ 32",
+        "23 ＋ 15",
+        "26 ＋ 13"
+      ],
+      "hint": "たし｜算《ざん》では、たす じゅんばんを いれかえても ｜答《こた》えは ｜同《おな》じだよ。",
+      "hints": [
+        "たし｜算《ざん》では、たす じゅんばんを いれかえても ｜答《こた》えは ｜同《おな》じだよ。",
+        "16と 23を いれかえた しきを さがそう。",
+        "23が ｜前《まえ》、16が うしろの しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "きまりを つかう",
+          "body": "たし｜算《ざん》は じゅんばんを いれかえても ｜同《おな》じ だよ。"
+        },
+        {
+          "title": "しきを えらぶ",
+          "body": "16 ＋ 23 と 23 ＋ 16 は ｜同《おな》じ だよ。"
+        }
+      ],
+      "explanation": "たし｜算《ざん》は いれかえても ｜同《おな》じなので、23 ＋ 16 だよ。",
+      "mistakes": [
+        {
+          "answer": "16 ＋ 32",
+          "explanation": "23の ｜数字《すうじ》が 32に かわって いるよ。"
+        },
+        {
+          "answer": "23 ＋ 15",
+          "explanation": "16ではなく 15に なって いるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "しろ（16）ときいろ（23）をつないだテープ図。",
+        "parts": [
+          {
+            "label": "しろ",
+            "value": 16
+          },
+          {
+            "label": "きいろ",
+            "value": 23
+          }
+        ],
+        "total": {
+          "label": "ぜんぶ",
+          "value": "?"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n09:012",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "joinThree",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n09-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "あめが いちご 13こ、ぶどう 8こ、メロン 2こ あります。ぜんぶで なんこ ですか？",
+      "answer": "23",
+      "hint": "さきに たすと 10に なる 2つを さがそう。",
+      "hints": [
+        "さきに たすと 10に なる 2つを さがそう。",
+        "8 ＋ 2 ＝ 10 に なるね。",
+        "13 ＋ 10 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を つくる",
+          "body": "8 ＋ 2 ＝ 10 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "13 ＋ 10 ＝ 23こ だよ。"
+        }
+      ],
+      "explanation": "8＋2＝10を さきに まとめると、13＋10＝23こ だよ。",
+      "mistakes": [
+        {
+          "answer": "22",
+          "explanation": "8＋2＝10、13＋10＝23 だよ。"
+        },
+        {
+          "answer": "21",
+          "explanation": "メロン 2こも わすれずに あわせよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "いちご13、ぶどう8、メロン2をつないだテープ図。",
+        "parts": [
+          {
+            "label": "いちご",
+            "value": 13
+          },
+          {
+            "label": "ぶどう",
+            "value": 8
+          },
+          {
+            "label": "メロン",
+            "value": 2
+          }
+        ],
+        "total": {
+          "label": "ぜんぶ",
+          "value": "?"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n09:013",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "（12 ＋ 18） ＋ 7 ＝ ？",
+      "answer": "37",
+      "choices": [
+        "27",
+        "36",
+        "37",
+        "47"
+      ],
+      "hint": "（ ）の なかを さきに ｜計算《けいさん》しよう。",
+      "hints": [
+        "（ ）の なかを さきに ｜計算《けいさん》しよう。",
+        "12 ＋ 18 ＝ 30 だよ。",
+        "30 ＋ 7 を ｜計算《けいさん》して えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "（ ）を さきに",
+          "body": "12 ＋ 18 ＝ 30 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "30 ＋ 7 ＝ 37 だよ。"
+        }
+      ],
+      "explanation": "（12 ＋ 18） ＋ 7 ＝ 30 ＋ 7 ＝ 37 だよ。",
+      "mistakes": [
+        {
+          "answer": "27",
+          "explanation": "12＋18＝30 だよ。20ではないよ。"
+        },
+        {
+          "answer": "36",
+          "explanation": "30＋7＝37 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n09:014",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "joinThree",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n09-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "27｜円《えん》、14｜円《えん》、6｜円《えん》の おかしを ｜買《か》います。きりの よい ｜数《かず》を さきに つくる まとめかたは どれですか？",
+      "answer": "27 ＋ （14 ＋ 6）",
+      "choices": [
+        "（27 ＋ 14） ＋ 6",
+        "27 ＋ （14 ＋ 6）",
+        "（27 ＋ 6） ＋ 14",
+        "27 ＋ （14 ＋ 16）"
+      ],
+      "hint": "どの 2つを さきに たすと ぴったり 20に なるかな。",
+      "hints": [
+        "どの 2つを さきに たすと ぴったり 20に なるかな。",
+        "14 ＋ 6 ＝ 20 に なるよ。",
+        "14と 6を （ ）で まとめた しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "きりの よい くみを さがす",
+          "body": "14 ＋ 6 ＝ 20 で きりが よいね。"
+        },
+        {
+          "title": "（ ）で まとめる",
+          "body": "27 ＋ （14 ＋ 6） に なるよ。"
+        }
+      ],
+      "explanation": "14＋6＝20 を さきに つくれるので、27 ＋ （14 ＋ 6） だよ。",
+      "mistakes": [
+        {
+          "answer": "（27 ＋ 14） ＋ 6",
+          "explanation": "27＋14＝41 で きりの よい ｜数《かず》に ならないよ。"
+        },
+        {
+          "answer": "（27 ＋ 6） ＋ 14",
+          "explanation": "27＋6＝33 より、14＋6＝20 の ほうが きりが よいね。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "あ（27）、い（14）、う（6）をつないだテープ図。",
+        "parts": [
+          {
+            "label": "あ",
+            "value": 27
+          },
+          {
+            "label": "い",
+            "value": 14
+          },
+          {
+            "label": "う",
+            "value": 6
+          }
+        ],
+        "total": {
+          "label": "ぜんぶ",
+          "value": "?"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n09:015",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "joinThree",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n09-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "カードを ｜兄《あに》が 33まい、｜弟《おとうと》が 16まい、｜妹《いもうと》が 4まい もって います。ぜんぶで なんまい ですか？",
+      "answer": "53",
+      "hint": "さきに たすと きりの よい ｜数《かず》に なる 2つを さがそう。",
+      "hints": [
+        "さきに たすと きりの よい ｜数《かず》に なる 2つを さがそう。",
+        "16 ＋ 4 ＝ 20 に なるよ。",
+        "33 ＋ 20 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "20を つくる",
+          "body": "16 ＋ 4 ＝ 20 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "33 ＋ 20 ＝ 53まい だよ。"
+        }
+      ],
+      "explanation": "16＋4＝20を さきに まとめると、33＋20＝53まい だよ。",
+      "mistakes": [
+        {
+          "answer": "43",
+          "explanation": "16＋4＝20 だよ。33＋20＝53 だよ。"
+        },
+        {
+          "answer": "49",
+          "explanation": "｜妹《いもうと》の 4まいも わすれずに あわせよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "tapeDiagram",
+        "description": "あに（33）、おとうと（16）、いもうと（4）をつないだテープ図。",
+        "parts": [
+          {
+            "label": "あに",
+            "value": 33
+          },
+          {
+            "label": "おとうと",
+            "value": 16
+          },
+          {
+            "label": "いもうと",
+            "value": 4
+          }
+        ],
+        "total": {
+          "label": "ぜんぶ",
+          "value": "?"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n09:016",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "34 ＋ （18 ＋ 2） ＝ ？",
+      "answer": "54",
+      "hint": "（ ）の なかの 18＋2 を さきに ｜計算《けいさん》しよう。",
+      "hints": [
+        "（ ）の なかの 18＋2 を さきに ｜計算《けいさん》しよう。",
+        "18 ＋ 2 ＝ 20 だよ。",
+        "34 ＋ 20 を ｜計算《けいさん》しよう。"
+      ],
+      "steps": [
+        {
+          "title": "（ ）を さきに",
+          "body": "18 ＋ 2 ＝ 20 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "34 ＋ 20 ＝ 54 だよ。"
+        }
+      ],
+      "explanation": "34 ＋ （18 ＋ 2） ＝ 34 ＋ 20 ＝ 54 だよ。",
+      "mistakes": [
+        {
+          "answer": "44",
+          "explanation": "18＋2＝20 だよ。34＋20＝54 だよ。"
+        },
+        {
+          "answer": "52",
+          "explanation": "18＋2＝20 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n09:017",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "42 ＋ （16 ＋ 14） ＝ ？",
+      "answer": "72",
+      "hint": "（ ）の なかの 16＋14 を さきに ｜計算《けいさん》しよう。",
+      "hints": [
+        "（ ）の なかの 16＋14 を さきに ｜計算《けいさん》しよう。",
+        "16 ＋ 14 ＝ 30 だよ。",
+        "42 ＋ 30 を ｜計算《けいさん》しよう。"
+      ],
+      "steps": [
+        {
+          "title": "（ ）を さきに",
+          "body": "16 ＋ 14 ＝ 30 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "42 ＋ 30 ＝ 72 だよ。"
+        }
+      ],
+      "explanation": "42 ＋ （16 ＋ 14） ＝ 42 ＋ 30 ＝ 72 だよ。",
+      "mistakes": [
+        {
+          "answer": "62",
+          "explanation": "16＋14＝30 だよ。"
+        },
+        {
+          "answer": "70",
+          "explanation": "｜一《いち》の くらいの 2を わすれずにね。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n09:018",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n09-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1｜組《くみ》が 28｜人《にん》、2｜組《くみ》が 25｜人《にん》、3｜組《くみ》が 12｜人《にん》 います。さきに たすと ぴったり 40に なる くみは どれですか？",
+      "answer": "28 ＋ 12",
+      "choices": [
+        "28 ＋ 25",
+        "25 ＋ 12",
+        "28 ＋ 12",
+        "28 ＋ 15"
+      ],
+      "hint": "｜一《いち》の くらいどうしを たして 10に なる 2つを さがそう。",
+      "hints": [
+        "｜一《いち》の くらいどうしを たして 10に なる 2つを さがそう。",
+        "8 ＋ 2 ＝ 10 に なるね。",
+        "28と 12を たすと いくつに なるか たしかめて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらいを ｜見《み》る",
+          "body": "28の 8と 12の 2で 10に なるよ。"
+        },
+        {
+          "title": "たしかめる",
+          "body": "28 ＋ 12 ＝ 40 だよ。"
+        }
+      ],
+      "explanation": "28 ＋ 12 ＝ 40 に なるよ。",
+      "mistakes": [
+        {
+          "answer": "28 ＋ 25",
+          "explanation": "28＋25＝53 で 40ではないよ。"
+        },
+        {
+          "answer": "25 ＋ 12",
+          "explanation": "25＋12＝37 で 40ではないよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n09:019",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n09-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "19 ＋ 36 の ｜答《こた》えを たしかめる ために、じゅんばんを いれかえて ｜計算《けいさん》します。どの しきを つかいますか？",
+      "answer": "36 ＋ 19",
+      "choices": [
+        "36 ＋ 19",
+        "19 ＋ 63",
+        "36 ＋ 91",
+        "39 ＋ 16"
+      ],
+      "hint": "たし｜算《ざん》は、たされる ｜数《かず》と たす ｜数《かず》を いれかえて たしかめられるよ。",
+      "hints": [
+        "たし｜算《ざん》は、たされる ｜数《かず》と たす ｜数《かず》を いれかえて たしかめられるよ。",
+        "19と 36を そのまま いれかえよう。",
+        "36が ｜前《まえ》、19が うしろの しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "いれかえる",
+          "body": "19と 36を いれかえると 36 ＋ 19 だよ。"
+        },
+        {
+          "title": "たしかめる",
+          "body": "どちらも 55 で ｜同《おな》じ ｜答《こた》えに なるよ。"
+        }
+      ],
+      "explanation": "19 ＋ 36 の たしかめには、いれかえた 36 ＋ 19 を つかうよ。",
+      "mistakes": [
+        {
+          "answer": "19 ＋ 63",
+          "explanation": "36の くらいを いれかえて しまって いるよ。"
+        },
+        {
+          "answer": "39 ＋ 16",
+          "explanation": "19と 36の ｜一《いち》の くらいだけ かえて いるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n09:020",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "24 ＋ 39 ＋ 16 ＝ ？",
+      "answer": "79",
+      "hint": "じゅんばんを くふうして、きりの よい ｜数《かず》を さきに つくろう。",
+      "hints": [
+        "じゅんばんを くふうして、きりの よい ｜数《かず》を さきに つくろう。",
+        "24 ＋ 16 ＝ 40 に なるよ。",
+        "40 ＋ 39 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "40を つくる",
+          "body": "24 ＋ 16 ＝ 40 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "40 ＋ 39 ＝ 79 だよ。"
+        }
+      ],
+      "explanation": "24＋16＝40を さきに ｜計算《けいさん》して、40＋39＝79 だよ。",
+      "mistakes": [
+        {
+          "answer": "69",
+          "explanation": "24＋16＝40 だよ。40＋39＝79 だよ。"
+        },
+        {
+          "answer": "78",
+          "explanation": "40＋39＝79 だよ。"
+        }
+      ]
+    }
+  ]
+}

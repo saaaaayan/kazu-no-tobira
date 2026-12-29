@@ -1,0 +1,506 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n20",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "かけ｜算《ざん》の ｜図《ず》と きまり",
+  "objective": "丸の並びを使って、かけ算の入れかえ（2〜5の段どうし）、いくつ分が1増減するきまり、1つの数を2〜5の段のかけ算で見ることを知る。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n20:011",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n20-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜丸《まる》の ならびを たてに ｜見《み》たり よこに ｜見《み》たり します。2 × 4 と ｜答《こた》えが ｜同《おな》じ しきは どれですか？",
+      "answer": "4 × 2",
+      "choices": [
+        "2 × 3",
+        "4 × 2",
+        "4 × 3",
+        "2 × 5"
+      ],
+      "hint": "かけ｜算《ざん》は、かける じゅんばんを いれかえても ｜答《こた》えが ｜同《おな》じだよ。",
+      "hints": [
+        "かけ｜算《ざん》は、かける じゅんばんを いれかえても ｜答《こた》えが ｜同《おな》じだよ。",
+        "2と 4を いれかえた しきを さがそう。",
+        "4が ｜前《まえ》、2が うしろの しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たてと よこで ｜見《み》る",
+          "body": "たて 2こ×4れつ（2×4）も、よこ 4こ×2ぎょう（4×2）も 8こ だよ。"
+        }
+      ],
+      "explanation": "2 × 4 と 4 × 2 は どちらも 8 で ｜同《おな》じだよ。",
+      "mistakes": [
+        {
+          "answer": "2 × 3",
+          "explanation": "2×3＝6 で 8とは ちがうよ。"
+        },
+        {
+          "answer": "4 × 3",
+          "explanation": "4×3＝12 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "縦2個×横4個の丸の並び（計8個）を縦と横の両方で見るアレイ図。",
+        "mode": "array",
+        "rows": 2,
+        "cols": 4,
+        "grouping": "both"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n20:012",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n20-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜丸《まる》が たてに 2こ、よこに 3こ ならんで います。この ｜図《ず》から できる 2つの しきの くみは どれですか？",
+      "answer": "2 × 3 と 3 × 2",
+      "choices": [
+        "2 × 2 と 3 × 3",
+        "2 × 4 と 4 × 2",
+        "2 × 3 と 3 × 2",
+        "3 × 4 と 4 × 3"
+      ],
+      "hint": "たてに ｜見《み》ると 2こずつ 3れつ、よこに ｜見《み》ると 3こずつ 2ぎょう だよ。",
+      "hints": [
+        "たてに ｜見《み》ると 2こずつ 3れつ、よこに ｜見《み》ると 3こずつ 2ぎょう だよ。",
+        "2と 3を いれかえた 2つの しきに なるよ。",
+        "2×3 と 3×2 の くみを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "2つの ｜見《み》かた",
+          "body": "たてで 2×3、よこで 3×2 の 2つが できるよ。"
+        }
+      ],
+      "explanation": "たてに ｜見《み》て 2×3、よこに ｜見《み》て 3×2 だよ。",
+      "mistakes": [
+        {
+          "answer": "2 × 2 と 3 × 3",
+          "explanation": "たて 2こ、よこ 3こ だよ。"
+        },
+        {
+          "answer": "2 × 4 と 4 × 2",
+          "explanation": "よこは 3こ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "縦2個×横3個の丸の並び（計6個）のアレイ図。",
+        "mode": "array",
+        "rows": 2,
+        "cols": 3,
+        "grouping": "both"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n20:013",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "sequence",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n20-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》を ｜見《み》てね。4 × 5 の ｜丸《まる》の ならびに、4この れつを 1れつ ふやしました。できた ならびの しきは どれですか？",
+      "answer": "4 × 6",
+      "choices": [
+        "4 × 6",
+        "4 × 4",
+        "5 × 5",
+        "5 × 6"
+      ],
+      "hint": "たての 4こは かわらず、よこの れつが 5れつから 1れつ ふえたよ。",
+      "hints": [
+        "たての 4こは かわらず、よこの れつが 5れつから 1れつ ふえたよ。",
+        "5れつに 1れつ ふえると 6れつに なるね。",
+        "4こずつ 6れつの しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "れつの ｜数《かず》を ｜見《み》る",
+          "body": "5れつが 6れつに なったよ。"
+        },
+        {
+          "title": "しき",
+          "body": "4 × 6 だよ。"
+        }
+      ],
+      "explanation": "4この れつが 5れつから 6れつに ふえたので、4 × 6 だよ。",
+      "mistakes": [
+        {
+          "answer": "4 × 4",
+          "explanation": "へったのではなく 1れつ ふえたよ。"
+        },
+        {
+          "answer": "5 × 5",
+          "explanation": "たては 4この まま だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "縦4個×横5個の丸の並びに、右端に縦4個の列を1列追加した図（計4×6＝24個）。",
+        "mode": "array",
+        "rows": 4,
+        "cols": 6,
+        "grouping": "cols",
+        "highlightLastCol": true
+      }
+    },
+    {
+      "id": "draft:toc.e2.n20:014",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n20-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜丸《まる》の ならびを たてと よこで ｜見《み》ます。3 × 5 と ｜答《こた》えが ｜同《おな》じ しきは どれですか？",
+      "answer": "5 × 3",
+      "choices": [
+        "3 × 4",
+        "5 × 2",
+        "3 × 6",
+        "5 × 3"
+      ],
+      "hint": "かける ｜数《かず》と かけられる ｜数《かず》を いれかえても ｜答《こた》えは ｜同《おな》じだよ。",
+      "hints": [
+        "かける ｜数《かず》と かけられる ｜数《かず》を いれかえても ｜答《こた》えは ｜同《おな》じだよ。",
+        "3と 5を いれかえよう。",
+        "いれかえた しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "いれかえる",
+          "body": "3 × 5 ＝ 15、5 × 3 ＝ 15 で ｜同《おな》じ だよ。"
+        }
+      ],
+      "explanation": "3 × 5 と 5 × 3 は どちらも 15 で ｜同《おな》じだよ。",
+      "mistakes": [
+        {
+          "answer": "3 × 4",
+          "explanation": "3×4＝12 だよ。"
+        },
+        {
+          "answer": "5 × 2",
+          "explanation": "5×2＝10 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "縦3個×横5個の丸の並び（計15個）のアレイ図。",
+        "mode": "array",
+        "rows": 3,
+        "cols": 5,
+        "grouping": "both"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n20:015",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n20-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "16この ｜丸《まる》を、たてと よこに きれいに ならべました。2〜5の だんの かけ｜算《ざん》で、｜答《こた》えが 16に なる 2つの しきは どれですか？",
+      "answer": "2 × 8 と 4 × 4",
+      "choices": [
+        "2 × 7 と 4 × 4",
+        "2 × 8 と 4 × 4",
+        "2 × 8 と 3 × 5",
+        "3 × 6 と 4 × 4"
+      ],
+      "hint": "2の だんと 4の だんで、｜答《こた》えが 16に なる ｜九九《くく》を さがそう。",
+      "hints": [
+        "2の だんと 4の だんで、｜答《こた》えが 16に なる ｜九九《くく》を さがそう。",
+        "2 × 8 ＝ 16、4 × 4 ＝ 16 だよ。",
+        "2つとも 16に なる くみを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "16を かけ｜算《ざん》で ｜見《み》る",
+          "body": "2 × 8 ＝ 16 と 4 × 4 ＝ 16 の 2つが あるよ。"
+        }
+      ],
+      "explanation": "2 × 8 ＝ 16、4 × 4 ＝ 16 なので、2 × 8 と 4 × 4 だよ。",
+      "mistakes": [
+        {
+          "answer": "2 × 7 と 4 × 4",
+          "explanation": "2×7＝14 で 16ではないよ。"
+        },
+        {
+          "answer": "2 × 8 と 3 × 5",
+          "explanation": "3×5＝15 で 16ではないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "16個の丸を縦4個×横4個に並べたアレイ図。",
+        "mode": "array",
+        "rows": 4,
+        "cols": 4,
+        "grouping": "cols"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n20:016",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n20-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜丸《まる》の ならびを ｜見《み》てね。3 × 4 ＝ 4 × □。□に はいる ｜数《かず》は いくつですか？",
+      "answer": "3",
+      "hint": "たてに ｜見《み》ると 3 × 4、よこに ｜見《み》ると 4 × □ だよ。",
+      "hints": [
+        "たてに ｜見《み》ると 3 × 4、よこに ｜見《み》ると 4 × □ だよ。",
+        "3と 4を いれかえた しきに なるよ。",
+        "□に はいる ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "いれかえの きまり",
+          "body": "3 × 4 ＝ 4 × 3（どちらも 12）だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "□は 3 だよ。"
+        }
+      ],
+      "explanation": "3 × 4 ＝ 4 × 3 なので、□は 3 だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4×4＝16 に なって しまうよ。"
+        },
+        {
+          "answer": "12",
+          "explanation": "12は ｜答《こた》えだよ。□には 3が はいるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "縦3個×横4個の丸の並び（計12個）で、3×4＝4×3を示すアレイ図。",
+        "mode": "array",
+        "rows": 3,
+        "cols": 4,
+        "grouping": "both"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n20:017",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "sequence",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n20-b",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜図《ず》を ｜見《み》てね。3 × 8 の ｜答《こた》えは、3 × 7 ＝ 21 より いくつ ｜大《おお》きいですか？",
+      "answer": "3",
+      "hint": "3 × 7 から 3 × 8 になると、3この れつが 1れつ ふえるよ。",
+      "hints": [
+        "3 × 7 から 3 × 8 になると、3この れつが 1れつ ふえるよ。",
+        "1れつぶんの ｜丸《まる》は なんこ かな。",
+        "ふえた ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ふえた れつを ｜見《み》る",
+          "body": "たて 3この れつが 1れつ ふえたので、3 ｜大《おお》きいよ。"
+        }
+      ],
+      "explanation": "3の だんは かける ｜数《かず》が 1 ふえると 3 ふえるので、3 ｜大《おお》きいよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "れつが 1つ ふえると、｜丸《まる》は 3こ ふえるよ。"
+        },
+        {
+          "answer": "24",
+          "explanation": "24は 3×8の ｜答《こた》えだよ。いくつ ｜大《おお》きいかを ｜答《こた》えよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "縦3個×横8個の丸の並びで右端1列（3個）を強調したアレイ図。",
+        "mode": "array",
+        "rows": 3,
+        "cols": 8,
+        "grouping": "cols",
+        "highlightLastCol": true
+      }
+    },
+    {
+      "id": "draft:toc.e2.n20:018",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n20-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜答《こた》えが 20に なる 2〜5の だんの しきは、4 × 5 の ほかに もう 1つ あります。どれですか？",
+      "answer": "5 × 4",
+      "choices": [
+        "3 × 7",
+        "5 × 5",
+        "5 × 4",
+        "4 × 6"
+      ],
+      "hint": "4と 5を いれかえた かけ｜算《ざん》を ｜考《かんが》えよう。",
+      "hints": [
+        "4と 5を いれかえた かけ｜算《ざん》を ｜考《かんが》えよう。",
+        "5の だんで ｜答《こた》えが 20に なる しきは どれかな。",
+        "｜答《こた》えが 20に なる しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "20を かけ｜算《ざん》で ｜見《み》る",
+          "body": "4 × 5 ＝ 20 の ほかに 5 × 4 ＝ 20 が あるよ。"
+        }
+      ],
+      "explanation": "5 × 4 ＝ 20 だよ。",
+      "mistakes": [
+        {
+          "answer": "3 × 7",
+          "explanation": "3×7＝21 で 20ではないよ。"
+        },
+        {
+          "answer": "5 × 5",
+          "explanation": "5×5＝25 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "20個の丸を縦5個×横4個に並べたアレイ図。",
+        "mode": "array",
+        "rows": 5,
+        "cols": 4,
+        "grouping": "both"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n20:019",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n20-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜丸《まる》の ならびを ｜見《み》てね。2 × 5 ＝ □ × 2。□に はいる ｜数《かず》は いくつですか？",
+      "answer": "5",
+      "hint": "かける じゅんばんを いれかえても ｜答《こた》えは ｜同《おな》じだよ。",
+      "hints": [
+        "かける じゅんばんを いれかえても ｜答《こた》えは ｜同《おな》じだよ。",
+        "2 × 5 ＝ 10 だよ。",
+        "□ × 2 ＝ 10 に なる □を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "いれかえの きまり",
+          "body": "2 × 5 ＝ 5 × 2（どちらも 10）だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "□は 5 だよ。"
+        }
+      ],
+      "explanation": "2 × 5 ＝ 5 × 2 なので、□は 5 だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "2×2＝4 に なって しまうよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "10は ｜答《こた》えだよ。□には 5が はいるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "縦2個×横5個の丸の並び（計10個）で2×5＝5×2を示すアレイ図。",
+        "mode": "array",
+        "rows": 2,
+        "cols": 5,
+        "grouping": "both"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n20:020",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n20-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "12この ｜丸《まる》を、2 × 6 の ほかに 4の だんでも あらわせます。4 × □ ＝ 12 の □は いくつですか？",
+      "answer": "3",
+      "hint": "4の だんで ｜答《こた》えが 12に なる ｜九九《くく》を さがそう。",
+      "hints": [
+        "4の だんで ｜答《こた》えが 12に なる ｜九九《くく》を さがそう。",
+        "し いち 4、し に 8 の つぎを ｜考《かんが》えよう。",
+        "□に はいる ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "4の だんで さがす",
+          "body": "4 × 3 ＝ 12 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "□は 3 だよ。"
+        }
+      ],
+      "explanation": "4 × 3 ＝ 12 なので、□は 3 だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "4×2＝8 だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "4×4＝16 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "12個の丸を縦4個×横3個に並べたアレイ図。",
+        "mode": "array",
+        "rows": 4,
+        "cols": 3,
+        "grouping": "cols"
+      }
+    }
+  ]
+}

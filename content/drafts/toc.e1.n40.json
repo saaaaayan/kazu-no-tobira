@@ -1,0 +1,704 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n40",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "うえ・した・まえ・うしろ・みぎ・ひだり",
+  "objective": "基準を決めて、上下・前後・左右・まんなか・何番目で位置を表す。",
+  "draftStatus": "draft",
+  "taskId": "T20261227-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n40:001",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。まんなかに いる どうぶつは どれですか？",
+      "answer": "うさぎ",
+      "choices": [
+        "いぬ",
+        "うさぎ",
+        "ねこ"
+      ],
+      "hint": "3びきが よこに ならんで いるよ。",
+      "hints": [
+        "3びきが よこに ならんで いるよ。",
+        "ひだりでも みぎでも ない、あいだの ばしょが まんなかだよ。",
+        "いぬと ねこの あいだに いる どうぶつを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ならびを みる",
+          "body": "ひだりから いぬ、うさぎ、ねこ の じゅんに ならんで いるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "まんなかに いるのは「うさぎ」だよ。"
+        }
+      ],
+      "explanation": "いぬと ねこの あいだ、まんなかに いるのは「うさぎ」だよ。",
+      "mistakes": [
+        {
+          "answer": "いぬ",
+          "explanation": "いぬは いちばん ひだりに いるよ。"
+        },
+        {
+          "answer": "ねこ",
+          "explanation": "ねこは いちばん みぎに いるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "label": "← ひだり　　みぎ →",
+            "tokens": [
+              "dog",
+              "rabbit",
+              "cat"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n40:002",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。いちばん ひだりに ある くだものは どれですか？",
+      "answer": "りんご",
+      "choices": [
+        "りんご",
+        "バナナ",
+        "みかん",
+        "いちご"
+      ],
+      "hint": "「ひだり」は えの ひだりがわの はしだよ。",
+      "hints": [
+        "「ひだり」は えの ひだりがわの はしだよ。",
+        "いちばん ひだりはしに ある えを みてね。",
+        "その くだものの なまえを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ひだりはしを みる",
+          "body": "ひだりから りんご、バナナ、みかん、いちご の じゅんだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "いちばん ひだりは「りんご」だよ。"
+        }
+      ],
+      "explanation": "いちばん ひだりに ある くだものは「りんご」だよ。",
+      "mistakes": [
+        {
+          "answer": "バナナ",
+          "explanation": "バナナは ひだりから 2ばんめだよ。"
+        },
+        {
+          "answer": "みかん",
+          "explanation": "みかんは ひだりから 3ばんめだよ。"
+        },
+        {
+          "answer": "いちご",
+          "explanation": "いちごは いちばん みぎだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "label": "← ひだり　　みぎ →",
+            "tokens": [
+              "apple",
+              "banana",
+              "orange",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n40:003",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。うえの だんに ある ものは どれですか？",
+      "answer": "くま",
+      "choices": [
+        "くるま",
+        "くま",
+        "ほし"
+      ],
+      "hint": "うえと したの 2つの だんが あるよ。",
+      "hints": [
+        "うえと したの 2つの だんが あるよ。",
+        "うえの ほうの だんを みてみよう。",
+        "うえの だんに おいて ある ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "うえの だんを みる",
+          "body": "うえの だんには くま、したの だんには くるまが あるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "うえの だんに あるのは「くま」だよ。"
+        }
+      ],
+      "explanation": "うえの だんに あるのは「くま」だよ。",
+      "mistakes": [
+        {
+          "answer": "くるま",
+          "explanation": "くるまは したの だんに あるよ。"
+        },
+        {
+          "answer": "ほし",
+          "explanation": "えの なかに ほしは ないよ。うえの だんを みてね。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "vertical-position",
+        "rows": [
+          {
+            "label": "うえの だん",
+            "tokens": [
+              "bear"
+            ]
+          },
+          {
+            "label": "したの だん",
+            "tokens": [
+              "car"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n40:004",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "じぶんから みて、くるまの すぐ みぎに ある ものは どれですか？",
+      "answer": "きしゃ",
+      "choices": [
+        "ひこうき",
+        "きしゃ",
+        "ろけっと",
+        "くるま"
+      ],
+      "hint": "まず くるまの ばしょを みつけよう。",
+      "hints": [
+        "まず くるまの ばしょを みつけよう。",
+        "じぶんから みて みぎがわの すぐ となりを みてね。",
+        "くるまの みぎどなりの のりものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ならびを みる",
+          "body": "ひだりから ひこうき、くるま、きしゃ、ろけっと だよ。"
+        },
+        {
+          "title": "みぎどなり",
+          "body": "くるまの すぐ みぎは「きしゃ」だよ。"
+        }
+      ],
+      "explanation": "くるまの すぐ みぎに あるのは「きしゃ」だよ。",
+      "mistakes": [
+        {
+          "answer": "ひこうき",
+          "explanation": "ひこうきは くるまの すぐ ひだりだよ。"
+        },
+        {
+          "answer": "ろけっと",
+          "explanation": "ろけっとは きしゃの みぎ（いちばん みぎ）だよ。"
+        },
+        {
+          "answer": "くるま",
+          "explanation": "くるまの すぐ みぎどなりを えらぼう。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "label": "← ひだり　　みぎ →",
+            "tokens": [
+              "plane",
+              "car",
+              "train",
+              "rocket"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n40:005",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "つくえの うえと したの えを みてね。つくえの したに いる どうぶつは どれですか？",
+      "answer": "ねこ",
+      "choices": [
+        "とり",
+        "ねこ",
+        "いぬ"
+      ],
+      "hint": "つくえを めじるしに して、うえと したを みくらべよう。",
+      "hints": [
+        "つくえを めじるしに して、うえと したを みくらべよう。",
+        "つくえより したの ばしょを みてね。",
+        "したに いる どうぶつを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "したを みる",
+          "body": "つくえの うえに とり、つくえの したに ねこが いるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "つくえの したに いるのは「ねこ」だよ。"
+        }
+      ],
+      "explanation": "つくえの したに いるのは「ねこ」だよ。",
+      "mistakes": [
+        {
+          "answer": "とり",
+          "explanation": "とりは つくえの うえに いるよ。"
+        },
+        {
+          "answer": "いぬ",
+          "explanation": "えの なかに いぬは いないよ。したを みてね。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "vertical-position",
+        "rows": [
+          {
+            "label": "つくえの うえ",
+            "tokens": [
+              "bird"
+            ]
+          },
+          {
+            "label": "つくえの した",
+            "tokens": [
+              "cat"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n40:006",
+      "skillId": "e1.shapes",
+      "type": "number",
+      "format": "position",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えを みてね。ほしは ひだりから なんばんめに ありますか？",
+      "answer": "3",
+      "hint": "いちばん ひだりの りんごを 1ばんめ として かぞえよう。",
+      "hints": [
+        "いちばん ひだりの りんごを 1ばんめ として かぞえよう。",
+        "ひだりから 1、2、と じゅんばんに ゆびで おさえてね。",
+        "ほしの ばしょの ばんめを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひだりから かぞえる",
+          "body": "1りんご、2はな、3ほし、4つき、5ふうせん だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ほしは ひだりから 3ばんめだよ。"
+        }
+      ],
+      "explanation": "ひだりから 1、2、3。ほしは ひだりから 3ばんめだよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "りんごが 1、はなが 2、ほしは 3ばんめだよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "ひだりから ゆっくり かぞえてみよう。ほしは 3ばんめだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "label": "← ひだり　　みぎ →",
+            "tokens": [
+              "apple",
+              "flower",
+              "star",
+              "moon",
+              "balloon"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n40:007",
+      "skillId": "e1.shapes",
+      "type": "number",
+      "format": "position",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えを みてね。かめは みぎから なんばんめに いますか？",
+      "answer": "2",
+      "hint": "こんどは いちばん みぎから 1ばんめ、と かぞえはじめるよ。",
+      "hints": [
+        "こんどは いちばん みぎから 1ばんめ、と かぞえはじめるよ。",
+        "いちばん みぎの さかなが 1ばんめ だよ。",
+        "かめの ばしょを みぎから かぞえて すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "みぎから かぞえる",
+          "body": "みぎから 1さかな、2かめ、3かえる、4ひよこ、5うさぎ だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "かめは みぎから 2ばんめだよ。"
+        }
+      ],
+      "explanation": "みぎから 1さかな、2かめ。かめは みぎから 2ばんめだよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4ばんめは ひだりから かぞえた ときだよ。みぎから かぞえると 2ばんめだよ。"
+        },
+        {
+          "answer": "1",
+          "explanation": "みぎから 1ばんめは さかなだよ。かめは 2ばんめだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "label": "← ひだり　　みぎ →",
+            "tokens": [
+              "rabbit",
+              "chick",
+              "frog",
+              "turtle",
+              "fish"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n40:008",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "3だんの たなの えを みてね。うえの だんの いちばん みぎに ある ものは どれですか？",
+      "answer": "ほし",
+      "choices": [
+        "りんご",
+        "はな",
+        "くま",
+        "ほし"
+      ],
+      "hint": "まず、いちばん うえの だんを みよう。",
+      "hints": [
+        "まず、いちばん うえの だんを みよう。",
+        "うえの だんの なかで、いちばん みぎはしに ある ものを さがそう。",
+        "2つの ばしょの ことば（うえ・みぎ）を あわせて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "うえの だん",
+          "body": "うえの だんは ひだりから りんご、はな、ほし だよ。"
+        },
+        {
+          "title": "いちばん みぎ",
+          "body": "いちばん みぎは「ほし」だよ。"
+        }
+      ],
+      "explanation": "うえの だんの いちばん みぎに あるのは「ほし」だよ。",
+      "mistakes": [
+        {
+          "answer": "りんご",
+          "explanation": "りんごは うえの だんの いちばん ひだりだよ。"
+        },
+        {
+          "answer": "はな",
+          "explanation": "はなは うえの だんの まんなかだよ。"
+        },
+        {
+          "answer": "くま",
+          "explanation": "くまは まんなかの だんに あるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "positionGrid",
+        "description": "3段×3列の棚。上段（りんご・はな・ほし）、中段（ねこ・いぬ・くま）、下段（くるま・きしゃ・ふうせん）を並べた図。",
+        "rows": 3,
+        "cols": 3,
+        "cells": [
+          {
+            "row": 1,
+            "col": 1,
+            "label": "りんご",
+            "token": "apple"
+          },
+          {
+            "row": 1,
+            "col": 2,
+            "label": "はな",
+            "token": "flower"
+          },
+          {
+            "row": 1,
+            "col": 3,
+            "label": "ほし",
+            "token": "star"
+          },
+          {
+            "row": 2,
+            "col": 1,
+            "label": "ねこ",
+            "token": "cat"
+          },
+          {
+            "row": 2,
+            "col": 2,
+            "label": "いぬ",
+            "token": "dog"
+          },
+          {
+            "row": 2,
+            "col": 3,
+            "label": "くま",
+            "token": "bear"
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "label": "くるま",
+            "token": "car"
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "label": "きしゃ",
+            "token": "train"
+          },
+          {
+            "row": 3,
+            "col": 3,
+            "label": "ふうせん",
+            "token": "balloon"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n40:009",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "たなの えを みてね。まんなかの いぬの すぐ したに ある ものは どれですか？",
+      "answer": "きしゃ",
+      "choices": [
+        "はな",
+        "ねこ",
+        "くま",
+        "きしゃ"
+      ],
+      "hint": "まず、どまんなかに いる いぬを みつけよう。",
+      "hints": [
+        "まず、どまんなかに いる いぬを みつけよう。",
+        "いぬの ばしょから すぐ したの だんを みてね。",
+        "いぬの すぐ したに ある のりものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "いぬを みつける",
+          "body": "いぬは まんなかの だんの まんなかに いるよ。"
+        },
+        {
+          "title": "すぐ した",
+          "body": "いぬの すぐ したは したの だんの まんなか、「きしゃ」だよ。"
+        }
+      ],
+      "explanation": "まんなかの いぬの すぐ したに あるのは「きしゃ」だよ。",
+      "mistakes": [
+        {
+          "answer": "はな",
+          "explanation": "はなは いぬの すぐ うえだよ。"
+        },
+        {
+          "answer": "ねこ",
+          "explanation": "ねこは いぬの すぐ ひだりだよ。"
+        },
+        {
+          "answer": "くま",
+          "explanation": "くまは いぬの すぐ みぎだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "positionGrid",
+        "description": "3段×3列の棚。中央（2段目中央）のいぬを基準位置として目立たせた図。上段（りんご・はな・ほし）、中段（ねこ・いぬ・くま）、下段（くるま・きしゃ・ふうせん）。",
+        "rows": 3,
+        "cols": 3,
+        "referenceCell": {
+          "row": 2,
+          "col": 2
+        },
+        "cells": [
+          {
+            "row": 1,
+            "col": 1,
+            "label": "りんご",
+            "token": "apple"
+          },
+          {
+            "row": 1,
+            "col": 2,
+            "label": "はな",
+            "token": "flower"
+          },
+          {
+            "row": 1,
+            "col": 3,
+            "label": "ほし",
+            "token": "star"
+          },
+          {
+            "row": 2,
+            "col": 1,
+            "label": "ねこ",
+            "token": "cat"
+          },
+          {
+            "row": 2,
+            "col": 2,
+            "label": "いぬ",
+            "token": "dog"
+          },
+          {
+            "row": 2,
+            "col": 3,
+            "label": "くま",
+            "token": "bear"
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "label": "くるま",
+            "token": "car"
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "label": "きしゃ",
+            "token": "train"
+          },
+          {
+            "row": 3,
+            "col": 3,
+            "label": "ふうせん",
+            "token": "balloon"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n40:010",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "どうぶつが まえを むいて 1れつに あるいて います。うさぎの すぐ うしろに いる どうぶつは どれですか？",
+      "answer": "かえる",
+      "choices": [
+        "いぬ",
+        "うさぎ",
+        "ねこ",
+        "かえる"
+      ],
+      "hint": "みんな ひだりの「まえ」を むいて すすんで いるよ。",
+      "hints": [
+        "みんな ひだりの「まえ」を むいて すすんで いるよ。",
+        "うさぎを みつけて、その うしろ（みぎがわ）を みてね。",
+        "うさぎの すぐ うしろを あるいて いる どうぶつを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "まえと うしろ",
+          "body": "まえから いぬ、うさぎ、かえる、ねこ の じゅんだよ。"
+        },
+        {
+          "title": "うさぎの うしろ",
+          "body": "うさぎの すぐ うしろは「かえる」だよ。"
+        }
+      ],
+      "explanation": "うさぎの すぐ うしろに いる どうぶつは「かえる」だよ。",
+      "mistakes": [
+        {
+          "answer": "いぬ",
+          "explanation": "いぬは うさぎの すぐ まえに いるよ。"
+        },
+        {
+          "answer": "うさぎ",
+          "explanation": "うさぎの すぐ うしろに いる どうぶつを えらぼう。"
+        },
+        {
+          "answer": "ねこ",
+          "explanation": "ねこは いちばん うしろ（かえるの うしろ）だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "position-row",
+        "rows": [
+          {
+            "label": "← まえ　　うしろ →",
+            "tokens": [
+              "dog",
+              "rabbit",
+              "frog",
+              "cat"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

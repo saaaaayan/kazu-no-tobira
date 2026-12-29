@@ -1,0 +1,460 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n25",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "九九の きまりと 大きな かけ算",
+  "objective": "きまりを使って12×3などを考える。1つの数をかけ算で見る。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n25:011",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n25-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》の まるの ｜数《かず》を よこに みると 8 × 3 です。たてに みて、｜答《こた》えが ｜同《おな》じに なる しきは どれですか？",
+      "answer": "3 × 8",
+      "choices": [
+        "8 × 4",
+        "3 × 8",
+        "3 × 7",
+        "8 ＋ 3"
+      ],
+      "hint": "かけ｜算《ざん》は じゅんばんを いれかえても ｜答《こた》えが ｜同《おな》じだよ。",
+      "hints": [
+        "かけ｜算《ざん》は じゅんばんを いれかえても ｜答《こた》えが ｜同《おな》じだよ。",
+        "8と 3を いれかえよう。",
+        "たてに 3こずつ 8れつの しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "いれかえる",
+          "body": "8 × 3 ＝ 24、3 × 8 ＝ 24 で ｜同《おな》じ だよ。"
+        }
+      ],
+      "explanation": "8 × 3 と 3 × 8 は どちらも 24 で ｜同《おな》じだよ。",
+      "mistakes": [
+        {
+          "answer": "8 × 4",
+          "explanation": "8×4＝32 だよ。"
+        },
+        {
+          "answer": "3 × 7",
+          "explanation": "3×7＝21 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplicationGrid",
+        "description": "横8個×縦3行の丸のアレイ図（計24個）。横に見ると8×3、縦に見ると3×8。",
+        "mode": "splitArray",
+        "rows": 3,
+        "cols": 8,
+        "splitCols": [
+          8
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n25:012",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n25-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1れつに まるが 11こずつ、5れつ ならんで います。11を 10と 1に ｜分《わ》けて ｜考《かんが》えると、まるは ぜんぶで ｜何《なん》こですか？",
+      "answer": "55",
+      "hint": "10 × 5 と 1 × 5 に ｜分《わ》けて ｜計算《けいさん》しよう。",
+      "hints": [
+        "10 × 5 と 1 × 5 に ｜分《わ》けて ｜計算《けいさん》しよう。",
+        "10 × 5 ＝ 50、1 × 5 ＝ 5 だよ。",
+        "50と 5を あわせて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》けて ｜計算《けいさん》",
+          "body": "10 × 5 ＝ 50、1 × 5 ＝ 5 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "50 ＋ 5 ＝ 55こ だよ。"
+        }
+      ],
+      "explanation": "11 × 5 ＝ 10 × 5 ＋ 1 × 5 ＝ 50 ＋ 5 ＝ 55こ だよ。",
+      "mistakes": [
+        {
+          "answer": "51",
+          "explanation": "1×5＝5 だよ。50＋5＝55 だよ。"
+        },
+        {
+          "answer": "45",
+          "explanation": "10×5＝50 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplicationGrid",
+        "description": "横11個×縦5行のアレイ図を、左10列（10×5）と右1列（1×5）に分けた図（計55個）。",
+        "mode": "splitArray",
+        "rows": 5,
+        "cols": 11,
+        "splitCols": [
+          10,
+          1
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n25:013",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "11 × 3 の ｜答《こた》えは いくつですか？",
+      "answer": "33",
+      "hint": "11を 10と 1に ｜分《わ》けて ｜考《かんが》えよう。",
+      "hints": [
+        "11を 10と 1に ｜分《わ》けて ｜考《かんが》えよう。",
+        "10 × 3 ＝ 30、1 × 3 ＝ 3 だよ。",
+        "30と 3を あわせて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》ける",
+          "body": "10 × 3 ＝ 30、1 × 3 ＝ 3 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "30 ＋ 3 ＝ 33 だよ。"
+        }
+      ],
+      "explanation": "11 × 3 ＝ 30 ＋ 3 ＝ 33 だよ。",
+      "mistakes": [
+        {
+          "answer": "31",
+          "explanation": "1×3＝3 だよ。30＋3＝33 だよ。"
+        },
+        {
+          "answer": "14",
+          "explanation": "11＋3 ではなく 11×3 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n25:014",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n25-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜図《ず》のように 12 × 5 を、12を 10と 2に ｜分《わ》けて ｜考《かんが》えます。｜正《ただ》しい ｜計算《けいさん》の しかたは どれですか？",
+      "answer": "10×5 と 2×5 を たす",
+      "choices": [
+        "10×2 と 5×2 を たす",
+        "10＋5 と 2＋5 を たす",
+        "10×5 と 2×5 を たす",
+        "12＋5 を 5かい たす"
+      ],
+      "hint": "｜左《ひだり》の まとまりは 10こずつ 5ぎょう（10×5）だよ。",
+      "hints": [
+        "｜左《ひだり》の まとまりは 10こずつ 5ぎょう（10×5）だよ。",
+        "｜右《みぎ》の まとまりは 2こずつ 5ぎょう（2×5）だよ。",
+        "2つの かけ｜算《ざん》を あわせる しかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》ける",
+          "body": "12を 10と 2に ｜分《わ》けると、10×5＝50 と 2×5＝10 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "50 ＋ 10 ＝ 60 だよ。"
+        }
+      ],
+      "explanation": "12を 10と 2に ｜分《わ》けて、10×5 と 2×5 を たすよ。",
+      "mistakes": [
+        {
+          "answer": "10×2 と 5×2 を たす",
+          "explanation": "どちらも 5を かけるよ。"
+        },
+        {
+          "answer": "10＋5 と 2＋5 を たす",
+          "explanation": "かけ｜算《ざん》で ｜計算《けいさん》するよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplicationGrid",
+        "description": "横12個×縦5行のアレイ図を、左10列（10×5）と右2列（2×5）に分けた図（計60個）。",
+        "mode": "splitArray",
+        "rows": 5,
+        "cols": 12,
+        "splitCols": [
+          10,
+          2
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n25:015",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n25-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "あめ 18こを ｜同《おな》じ ｜数《かず》ずつ ならべます。ちょうど 18こに ならない ならべかたの しきは どれですか？",
+      "answer": "4 × 5",
+      "choices": [
+        "2 × 9",
+        "3 × 6",
+        "6 × 3",
+        "4 × 5"
+      ],
+      "hint": "それぞれの かけ｜算《ざん》の ｜答《こた》えを たしかめよう。",
+      "hints": [
+        "それぞれの かけ｜算《ざん》の ｜答《こた》えを たしかめよう。",
+        "2×9＝18、3×6＝18、6×3＝18 だよ。",
+        "｜答《こた》えが 18に ならない しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜答《こた》えを くらべる",
+          "body": "2×9＝18、3×6＝18、6×3＝18。4×5＝20 で 18ではないよ。"
+        }
+      ],
+      "explanation": "4 × 5 ＝ 20 で 18に ならないので、4 × 5 だよ。",
+      "mistakes": [
+        {
+          "answer": "2 × 9",
+          "explanation": "2×9＝18 で ちょうど 18こに なるよ。"
+        },
+        {
+          "answer": "3 × 6",
+          "explanation": "3×6＝18 で ちょうど 18こに なるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n25:016",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n25-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "6 × 9 と ｜答《こた》えが ｜同《おな》じ しきは どれですか？",
+      "answer": "9 × 6",
+      "choices": [
+        "9 × 6",
+        "6 × 8",
+        "9 × 5",
+        "7 × 8"
+      ],
+      "hint": "かけ｜算《ざん》は じゅんばんを いれかえても ｜答《こた》えが ｜同《おな》じだよ。",
+      "hints": [
+        "かけ｜算《ざん》は じゅんばんを いれかえても ｜答《こた》えが ｜同《おな》じだよ。",
+        "6と 9を いれかえよう。",
+        "｜答《こた》えが 54に なる しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "いれかえる",
+          "body": "6 × 9 ＝ 54、9 × 6 ＝ 54 で ｜同《おな》じ だよ。"
+        }
+      ],
+      "explanation": "6 × 9 と 9 × 6 は どちらも 54 で ｜同《おな》じだよ。",
+      "mistakes": [
+        {
+          "answer": "6 × 8",
+          "explanation": "6×8＝48 だよ。"
+        },
+        {
+          "answer": "7 × 8",
+          "explanation": "7×8＝56 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n25:017",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "11 × 6 の ｜答《こた》えは いくつですか？",
+      "answer": "66",
+      "hint": "11を 10と 1に ｜分《わ》けて ｜考《かんが》えよう。",
+      "hints": [
+        "11を 10と 1に ｜分《わ》けて ｜考《かんが》えよう。",
+        "10 × 6 ＝ 60、1 × 6 ＝ 6 だよ。",
+        "60と 6を あわせて いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》ける",
+          "body": "10 × 6 ＝ 60、1 × 6 ＝ 6 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "60 ＋ 6 ＝ 66 だよ。"
+        }
+      ],
+      "explanation": "11 × 6 ＝ 60 ＋ 6 ＝ 66 だよ。",
+      "mistakes": [
+        {
+          "answer": "61",
+          "explanation": "1×6＝6 だよ。60＋6＝66 だよ。"
+        },
+        {
+          "answer": "72",
+          "explanation": "12×6＝72 だよ。11×6＝66 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n25:018",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n25-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "36この ブロックを ｜同《おな》じ ｜数《かず》ずつ ならべます。36こに なる かけ｜算《ざん》の しきの くみは どれですか？",
+      "answer": "4 × 9 と 6 × 6",
+      "choices": [
+        "4 × 8 と 6 × 6",
+        "4 × 9 と 6 × 6",
+        "5 × 7 と 4 × 9",
+        "6 × 5 と 9 × 4"
+      ],
+      "hint": "どちらも ｜答《こた》えが 36に なる くみを さがそう。",
+      "hints": [
+        "どちらも ｜答《こた》えが 36に なる くみを さがそう。",
+        "4 × 9 ＝ 36、6 × 6 ＝ 36 だよ。",
+        "2つとも 36に なる ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たしかめる",
+          "body": "4 × 9 ＝ 36、6 × 6 ＝ 36 で どちらも 36 だよ。"
+        }
+      ],
+      "explanation": "4 × 9 ＝ 36、6 × 6 ＝ 36 なので、4 × 9 と 6 × 6 だよ。",
+      "mistakes": [
+        {
+          "answer": "4 × 8 と 6 × 6",
+          "explanation": "4×8＝32 で 36ではないよ。"
+        },
+        {
+          "answer": "5 × 7 と 4 × 9",
+          "explanation": "5×7＝35 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n25:019",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n25-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1ふくろ 8この クッキーが 12ふくろ あります。9ふくろ｜分《ぶん》と 3ふくろ｜分《ぶん》に ｜分《わ》けて ｜考《かんが》えると、クッキーは ぜんぶで ｜何《なん》こですか？",
+      "answer": "96",
+      "hint": "8 × 9 と 8 × 3 に ｜分《わ》けて ｜計算《けいさん》しよう。",
+      "hints": [
+        "8 × 9 と 8 × 3 に ｜分《わ》けて ｜計算《けいさん》しよう。",
+        "8 × 9 ＝ 72、8 × 3 ＝ 24 だよ。",
+        "72 ＋ 24 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》けて ｜計算《けいさん》",
+          "body": "8 × 9 ＝ 72、8 × 3 ＝ 24 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "72 ＋ 24 ＝ 96こ だよ。"
+        }
+      ],
+      "explanation": "8 × 12 ＝ 8 × 9 ＋ 8 × 3 ＝ 72 ＋ 24 ＝ 96こ だよ。",
+      "mistakes": [
+        {
+          "answer": "86",
+          "explanation": "72＋24＝96 だよ。"
+        },
+        {
+          "answer": "88",
+          "explanation": "8×11＝88 だよ。12ふくろだから 96こ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplicationGrid",
+        "description": "1ふくろ8個×12ふくろのアレイ図を、上9行（8×9＝72）と下3行（8×3＝24）に分けた図（計96個）。",
+        "mode": "splitArray",
+        "rows": 12,
+        "cols": 8,
+        "splitRows": [
+          9,
+          3
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n25:020",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "12 × 7 の ｜答《こた》えは いくつですか？",
+      "answer": "84",
+      "hint": "12を 10と 2に ｜分《わ》けて ｜考《かんが》えよう。",
+      "hints": [
+        "12を 10と 2に ｜分《わ》けて ｜考《かんが》えよう。",
+        "10 × 7 ＝ 70、2 × 7 ＝ 14 だよ。",
+        "70 ＋ 14 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》ける",
+          "body": "10 × 7 ＝ 70、2 × 7 ＝ 14 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "70 ＋ 14 ＝ 84 だよ。"
+        }
+      ],
+      "explanation": "12 × 7 ＝ 70 ＋ 14 ＝ 84 だよ。",
+      "mistakes": [
+        {
+          "answer": "74",
+          "explanation": "2×7＝14 だよ。70＋14＝84 だよ。"
+        },
+        {
+          "answer": "77",
+          "explanation": "11×7＝77 だよ。12×7＝84 だよ。"
+        }
+      ]
+    }
+  ]
+}

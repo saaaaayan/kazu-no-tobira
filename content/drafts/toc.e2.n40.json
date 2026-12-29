@@ -1,0 +1,612 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n40",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "かさを はかって ｜計算《けいさん》する",
+  "objective": "かさのたし算とひき算をする（LとdL。同じたんいか、直してから計算。小数・mLを使う計算なし）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-06",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n40:001",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "twoCollections",
+      "difficulty": 1,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜赤《あか》い バケツに 2L 3dL、｜青《あお》い バケツに 1L 4dL の ｜水《みず》が ｜入《はい》って います。あわせると ｜何《なん》L ｜何《なん》dLですか？",
+      "answer": "3L 7dL",
+      "choices": [
+        "3L 6dL",
+        "3L 7dL",
+        "2L 7dL",
+        "4L 7dL"
+      ],
+      "hint": "｜同《おな》じ たんいどうし（L は L、dL は dL）で たし｜算《ざん》しよう。",
+      "hints": [
+        "｜同《おな》じ たんいどうし（L は L、dL は dL）で たし｜算《ざん》しよう。",
+        "L は 2＋1、dL は 3＋4 だよ。",
+        "L と dL の ｜答《こた》えを あわせた ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜同《おな》じ たんいどうしで たす",
+          "body": "L は 2＋1＝3L、dL は 3＋4＝7dL だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "あわせて「3L 7dL」だよ。"
+        }
+      ],
+      "explanation": "L は 2＋1＝3L、dL は 3＋4＝7dL。あわせて「3L 7dL」だよ。",
+      "mistakes": [
+        {
+          "answer": "3L 6dL",
+          "explanation": "dL は 3＋4＝7dL だよ。"
+        },
+        {
+          "answer": "2L 7dL",
+          "explanation": "L は 2＋1＝3L だよ。"
+        },
+        {
+          "answer": "4L 7dL",
+          "explanation": "L は 2＋1＝3L だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "あかいバケツ（2L 3dL）とあおいバケツ（1L 4dL）の水を合わせる図。",
+        "mode": "addSubtractCapacity",
+        "unit": "L_dL",
+        "operation": "add",
+        "containers": [
+          {
+            "label": "あかい バケツ",
+            "fullLiters": 2,
+            "partialDeciliters": 3,
+            "unit": "L_dL"
+          },
+          {
+            "label": "あおい バケツ",
+            "fullLiters": 1,
+            "partialDeciliters": 4,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n40:002",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "takeAway",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "タンクに 5L 8dL の ｜水《みず》が ありました。はなだんに 2L 3dL つかうと、のこりは どれですか？",
+      "answer": "3L 5dL",
+      "choices": [
+        "3L 5dL",
+        "3L 4dL",
+        "2L 5dL",
+        "7L 11dL"
+      ],
+      "hint": "｜同《おな》じ たんいどうしで ひき｜算《ざん》しよう。",
+      "hints": [
+        "｜同《おな》じ たんいどうしで ひき｜算《ざん》しよう。",
+        "L は 5−2、dL は 8−3 だよ。",
+        "のこりの L と dL を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜同《おな》じ たんいどうしで ひく",
+          "body": "L は 5−2＝3L、dL は 8−3＝5dL だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "のこりは「3L 5dL」だよ。"
+        }
+      ],
+      "explanation": "L は 5−2＝3L、dL は 8−3＝5dL。のこりは「3L 5dL」だよ。",
+      "mistakes": [
+        {
+          "answer": "3L 4dL",
+          "explanation": "dL は 8−3＝5dL だよ。"
+        },
+        {
+          "answer": "2L 5dL",
+          "explanation": "L は 5−2＝3L だよ。"
+        },
+        {
+          "answer": "7L 11dL",
+          "explanation": "つかった のこりだから たし｜算《ざん》ではなく ひき｜算《ざん》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "5L 8dLの水から2L 3dLを点線矢印で取り出し、残りが分かる図。",
+        "mode": "addSubtractCapacity",
+        "unit": "L_dL",
+        "operation": "subtract",
+        "containers": [
+          {
+            "label": "タンクの みず",
+            "fullLiters": 5,
+            "partialDeciliters": 8,
+            "usedLiters": 2,
+            "usedDeciliters": 3,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n40:003",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "twoCollections",
+      "difficulty": 2,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "なべに 1L 6dL の ｜水《みず》が ｜入《はい》って います。そこへ 7dL たすと、ぜんぶで どれですか？",
+      "answer": "2L 3dL",
+      "choices": [
+        "1L 13dL",
+        "2L 2dL",
+        "2L 3dL",
+        "8L 6dL"
+      ],
+      "hint": "まず dL どうしを たすと 6＋7＝13dL に なるよ。",
+      "hints": [
+        "まず dL どうしを たすと 6＋7＝13dL に なるよ。",
+        "13dL は 10dL（1L）と 3dL に わけられるね。",
+        "はじめの 1L と くりあがった 1L を あわせよう。"
+      ],
+      "steps": [
+        {
+          "title": "dL を たす",
+          "body": "6dL＋7dL＝13dL。10dL＝1L だから 13dL＝1L 3dL だよ。"
+        },
+        {
+          "title": "L を あわせる",
+          "body": "はじめの 1L と あわせて 1＋1＝2L。ぜんぶで「2L 3dL」だよ。"
+        }
+      ],
+      "explanation": "6＋7＝13dL＝1L 3dL。はじめの 1L と あわせて「2L 3dL」だよ。",
+      "mistakes": [
+        {
+          "answer": "1L 13dL",
+          "explanation": "13dL の 10dL は 1L に くりあがるから「2L 3dL」と かくよ。"
+        },
+        {
+          "answer": "2L 2dL",
+          "explanation": "6＋7＝13 だから、のこる dL は 3dL だよ。"
+        },
+        {
+          "answer": "8L 6dL",
+          "explanation": "たしたのは 7L ではなく 7dL だよ。たんいに きを つけよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "なべの1L 6dLに、7dLの水を加える図。",
+        "mode": "addSubtractCapacity",
+        "unit": "L_dL",
+        "operation": "add",
+        "containers": [
+          {
+            "label": "はじめ",
+            "fullLiters": 1,
+            "partialDeciliters": 6,
+            "unit": "L_dL"
+          },
+          {
+            "label": "たす みず",
+            "fullLiters": 0,
+            "partialDeciliters": 7,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n40:004",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "takeAway",
+      "difficulty": 3,
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "やかんに 3L 2dL の お｜茶《ちゃ》が ありました。5dL のむと、のこりは どれですか？",
+      "answer": "2L 7dL",
+      "choices": [
+        "3L 3dL",
+        "2L 8dL",
+        "2L 3dL",
+        "2L 7dL"
+      ],
+      "hint": "2dL から 5dL は ひけないよ。ぜんぶ dL に ｜直《なお》すか、1L を 10dL に わけて ｜考《かんが》えよう。",
+      "hints": [
+        "2dL から 5dL は ひけないよ。ぜんぶ dL に ｜直《なお》すか、1L を 10dL に わけて ｜考《かんが》えよう。",
+        "3L 2dL は 32dL だよ（2L と 12dL とも ｜見《み》られるね）。",
+        "32−5（または 12−5）を ｜計算《けいさん》して L と dL に ｜直《なお》そう。"
+      ],
+      "steps": [
+        {
+          "title": "1L を 10dL に わける",
+          "body": "3L 2dL を 2L と 12dL に わけるよ（dL だけなら 32dL だよ）。"
+        },
+        {
+          "title": "5dL を ひく",
+          "body": "12−5＝7dL（32−5＝27dL）。のこりは「2L 7dL」だよ。"
+        }
+      ],
+      "explanation": "3L 2dL＝32dL。32−5＝27dL だから、のこりは「2L 7dL」だよ。",
+      "mistakes": [
+        {
+          "answer": "3L 3dL",
+          "explanation": "5−2 と ぎゃくに ひいて しまったよ。32−5＝27dL＝2L 7dL だよ。"
+        },
+        {
+          "answer": "2L 8dL",
+          "explanation": "12−5＝7 だから、のこりは 2L 7dL だよ。"
+        },
+        {
+          "answer": "2L 3dL",
+          "explanation": "2L 12dL から 5dL ひくと 2L 7dL だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "3L 2dLのお茶から5dLを点線矢印で取り出す図（1Lます1こを10dLに分けて引くことが分かる）。",
+        "mode": "addSubtractCapacity",
+        "unit": "L_dL",
+        "operation": "subtract",
+        "containers": [
+          {
+            "label": "やかん",
+            "fullLiters": 3,
+            "partialDeciliters": 2,
+            "usedLiters": 0,
+            "usedDeciliters": 5,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n40:005",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 1,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "バケツに 3L、じょうろに 4L の ｜水《みず》が ｜入《はい》って います。あわせると ｜何《なん》Lですか？",
+      "answer": "7",
+      "hint": "どちらも L だから、そのまま たし｜算《ざん》できるよ。",
+      "hints": [
+        "どちらも L だから、そのまま たし｜算《ざん》できるよ。",
+        "3＋4 を ｜計算《けいさん》しよう。",
+        "あわせた L の かずを ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "たし｜算《ざん》する",
+          "body": "3＋4＝7。あわせて 7L だよ。"
+        }
+      ],
+      "explanation": "3L＋4L＝7L だよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "ちがいではなく あわせた かさだよ。3＋4＝7L だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "3＋4＝7 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "バケツ（1Lます3こ分）とじょうろ（1Lます4こ分）の水を合わせる図。",
+        "mode": "addSubtractCapacity",
+        "unit": "L",
+        "operation": "add",
+        "containers": [
+          {
+            "label": "バケツ",
+            "fullLiters": 3,
+            "unit": "L"
+          },
+          {
+            "label": "じょうろ",
+            "fullLiters": 4,
+            "unit": "L"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n40:006",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 1,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "びんに 9dL の ぎゅうにゅうが ありました。4dL のむと、のこりは ｜何《なん》dLですか？",
+      "answer": "5",
+      "hint": "どちらも dL だから、そのまま ひき｜算《ざん》できるよ。",
+      "hints": [
+        "どちらも dL だから、そのまま ひき｜算《ざん》できるよ。",
+        "9−4 を ｜計算《けいさん》しよう。",
+        "のこりの dL の かずを ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひき｜算《ざん》する",
+          "body": "9−4＝5。のこりは 5dL だよ。"
+        }
+      ],
+      "explanation": "9dL−4dL＝5dL だよ。",
+      "mistakes": [
+        {
+          "answer": "13",
+          "explanation": "のんだ のこりだから ひき｜算《ざん》だよ。9−4＝5dL だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "4dL は のんだ ぶんだよ。のこりは 9−4＝5dL だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "9dLのぎゅうにゅうから4dLを点線矢印で取り出し、残り5dLが分かる図。",
+        "mode": "addSubtractCapacity",
+        "unit": "dL",
+        "operation": "subtract",
+        "containers": [
+          {
+            "label": "ぎゅうにゅう",
+            "value": 9,
+            "used": 4,
+            "maxScale": 10,
+            "tickStep": 1,
+            "unit": "dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n40:007",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "1L 2dL の ジュースと 6dL の ジュースを あわせると、ぜんぶで ｜何《なん》dLですか？",
+      "answer": "18",
+      "hint": "｜答《こた》えは「｜何《なん》dL」だから、まず 1L 2dL を dL に ｜直《なお》そう。",
+      "hints": [
+        "｜答《こた》えは「｜何《なん》dL」だから、まず 1L 2dL を dL に ｜直《なお》そう。",
+        "1L 2dL＝12dL だよ。",
+        "12＋6 を ｜計算《けいさん》して ｜入《い》れよう。"
+      ],
+      "steps": [
+        {
+          "title": "dL に そろえる",
+          "body": "1L 2dL＝12dL だよ。"
+        },
+        {
+          "title": "たし｜算《ざん》する",
+          "body": "12＋6＝18。ぜんぶで 18dL だよ。"
+        }
+      ],
+      "explanation": "1L 2dL＝12dL。12＋6＝18dL だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "1L＝10dL を わすれて いるよ。12＋6＝18dL だよ。"
+        },
+        {
+          "answer": "19",
+          "explanation": "12＋6＝18 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "1L 2dLのジュースと6dLのジュースを合わせる図。",
+        "mode": "addSubtractCapacity",
+        "unit": "L_dL",
+        "operation": "add",
+        "containers": [
+          {
+            "label": "ジュース 1",
+            "fullLiters": 1,
+            "partialDeciliters": 2,
+            "unit": "L_dL"
+          },
+          {
+            "label": "ジュース 2",
+            "fullLiters": 0,
+            "partialDeciliters": 6,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n40:008",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 2,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "2L の ｜水《みず》から 7dL つかいました。のこりは ｜何《なん》dLですか？",
+      "answer": "13",
+      "hint": "たんいを dL に そろえてから ひき｜算《ざん》しよう。",
+      "hints": [
+        "たんいを dL に そろえてから ひき｜算《ざん》しよう。",
+        "2L は 20dL だよ。",
+        "20−7 を ｜計算《けいさん》しよう。"
+      ],
+      "steps": [
+        {
+          "title": "2L を dL に ｜直《なお》す",
+          "body": "1L＝10dL だから、2L＝20dL だよ。"
+        },
+        {
+          "title": "ひき｜算《ざん》する",
+          "body": "20−7＝13。のこりは 13dL だよ。"
+        }
+      ],
+      "explanation": "2L＝20dL。20−7＝13dL だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "2L は 20dL だよ。7−2 ではなく 20−7＝13dL だよ。"
+        },
+        {
+          "answer": "17",
+          "explanation": "20−7 は くりさがって 13 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "2L（1Lます2こ＝20dL）の水から7dLを点線矢印で取り出す図。",
+        "mode": "addSubtractCapacity",
+        "unit": "L_dL",
+        "operation": "subtract",
+        "containers": [
+          {
+            "label": "みず",
+            "fullLiters": 2,
+            "partialDeciliters": 0,
+            "usedLiters": 0,
+            "usedDeciliters": 7,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n40:009",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "2L 5dL の お｜茶《ちゃ》と 1L 8dL の お｜茶《ちゃ》を あわせると、ぜんぶで ｜何《なん》dLですか？",
+      "answer": "43",
+      "hint": "どちらも dL に ｜直《なお》してから たし｜算《ざん》すると わかりやすいよ。",
+      "hints": [
+        "どちらも dL に ｜直《なお》してから たし｜算《ざん》すると わかりやすいよ。",
+        "2L 5dL＝25dL、1L 8dL＝18dL だよ。",
+        "25＋18 を ひっ｜算《ざん》で ｜計算《けいさん》しよう。"
+      ],
+      "steps": [
+        {
+          "title": "dL に ｜直《なお》す",
+          "body": "2L 5dL＝25dL、1L 8dL＝18dL だよ。"
+        },
+        {
+          "title": "たし｜算《ざん》する",
+          "body": "25＋18＝43。ぜんぶで 43dL（4L 3dL）だよ。"
+        }
+      ],
+      "explanation": "25dL＋18dL＝43dL だよ。",
+      "mistakes": [
+        {
+          "answer": "33",
+          "explanation": "5＋8＝13 で 10 の くらいに 1 くりあがるよ。25＋18＝43dL だよ。"
+        },
+        {
+          "answer": "42",
+          "explanation": "5＋8＝13 だから 1 の くらいは 3、あわせて 43dL だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "2L 5dLのおちゃと1L 8dLのおちゃを合わせる図。",
+        "mode": "addSubtractCapacity",
+        "unit": "L_dL",
+        "operation": "add",
+        "containers": [
+          {
+            "label": "おちゃ 1",
+            "fullLiters": 2,
+            "partialDeciliters": 5,
+            "unit": "L_dL"
+          },
+          {
+            "label": "おちゃ 2",
+            "fullLiters": 1,
+            "partialDeciliters": 8,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n40:010",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 3,
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で ｜入《い》れてね",
+      "question": "4L 1dL の ｜水《みず》から 1L 6dL つかいました。のこりは ｜何《なん》dLですか？",
+      "answer": "25",
+      "hint": "どちらも dL に ｜直《なお》してから ひき｜算《ざん》しよう。",
+      "hints": [
+        "どちらも dL に ｜直《なお》してから ひき｜算《ざん》しよう。",
+        "4L 1dL＝41dL、1L 6dL＝16dL だよ。",
+        "41−16 を ひっ｜算《ざん》で ｜計算《けいさん》しよう。"
+      ],
+      "steps": [
+        {
+          "title": "dL に ｜直《なお》す",
+          "body": "4L 1dL＝41dL、1L 6dL＝16dL だよ。"
+        },
+        {
+          "title": "ひき｜算《ざん》する",
+          "body": "41−16＝25。のこりは 25dL（2L 5dL）だよ。"
+        }
+      ],
+      "explanation": "41dL−16dL＝25dL だよ。",
+      "mistakes": [
+        {
+          "answer": "35",
+          "explanation": "1 から 6 は ひけないので 10 の くらいから くりさがるよ。41−16＝25dL だよ。"
+        },
+        {
+          "answer": "26",
+          "explanation": "11−6＝5 だから、41−16＝25dL だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "4L 1dLの水から1L 6dLを点線矢印で取り出し、残りが分かる図。",
+        "mode": "addSubtractCapacity",
+        "unit": "L_dL",
+        "operation": "subtract",
+        "containers": [
+          {
+            "label": "みず",
+            "fullLiters": 4,
+            "partialDeciliters": 1,
+            "usedLiters": 1,
+            "usedDeciliters": 6,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    }
+  ]
+}

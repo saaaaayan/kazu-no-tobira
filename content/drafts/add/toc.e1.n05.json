@@ -1,0 +1,456 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n05",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "かずくらべと じゅんばん",
+  "objective": "1対1で対応させて多い少ないを比べ、10までの数を順に並べる。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n05:011",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。ぶどうと さくらんぼ、かずが おおいのは どちらですか？",
+      "answer": "さくらんぼ",
+      "choices": [
+        "ぶどう",
+        "さくらんぼ",
+        "おなじ"
+      ],
+      "hint": "うえの ぶどうと したの さくらんぼを 1つずつ くらべよう。",
+      "hints": [
+        "うえの ぶどうと したの さくらんぼを 1つずつ くらべよう。",
+        "みぎに はみだして いる ほうが おおいよ。",
+        "おおい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かずを くらべる",
+          "body": "ぶどうは 5こ、さくらんぼは 8こ。おおいのは「さくらんぼ」だよ。"
+        }
+      ],
+      "explanation": "ぶどう 5こ、さくらんぼ 8こ だから、「さくらんぼ」が おおいよ。",
+      "mistakes": [
+        {
+          "answer": "ぶどう",
+          "explanation": "ぶどうは 5こ、さくらんぼは 8こだよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "5こと 8こで ちがうよ。"
+        }
+      ],
+      "pattern": "n05-a",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "ぶどう",
+            "token": "grape",
+            "count": 5
+          },
+          {
+            "label": "さくらんぼ",
+            "token": "cherry",
+            "count": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n05:012",
+      "skillId": "e1.order",
+      "type": "number",
+      "format": "sequence",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "0から 5までの かずの ならびを みてね。？ に はいる かずは いくつですか？",
+      "answer": "3",
+      "hint": "0から 1ずつ ふえて いるよ。",
+      "hints": [
+        "0から 1ずつ ふえて いるよ。",
+        "2の つぎ、4の まえの かずを かんがえよう。",
+        "？ の かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "かずの ならびを よむ",
+          "body": "0、1、2、3、4、5。？ は 3だよ。"
+        }
+      ],
+      "explanation": "2の つぎ、4の まえだから 3だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "2は ？ の 1つ まえだよ。つぎの 3だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "4は ？ の 1つ あとだよ。3だよ。"
+        }
+      ],
+      "pattern": "n05-b",
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 0,
+        "end": 5,
+        "hidden": 3,
+        "step": 1
+      }
+    },
+    {
+      "id": "draft:toc.e1.n05:013",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。あめと クッキー、かずが すくないのは どちらですか？",
+      "answer": "あめ",
+      "choices": [
+        "あめ",
+        "クッキー",
+        "おなじ"
+      ],
+      "hint": "あめと クッキーを それぞれ かぞえて くらべよう。",
+      "hints": [
+        "あめと クッキーを それぞれ かぞえて くらべよう。",
+        "あめは 4こ、クッキーは 7まい だよ。",
+        "すくない ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かずを くらべる",
+          "body": "あめは 4こ、クッキーは 7まい。すくないのは「あめ」だよ。"
+        }
+      ],
+      "explanation": "あめ 4こ、クッキー 7まい だから、「あめ」が すくないよ。",
+      "mistakes": [
+        {
+          "answer": "クッキー",
+          "explanation": "クッキーは 7まいで おおいよ。すくないのは あめだよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "4と 7で ちがうよ。"
+        }
+      ],
+      "pattern": "n05-a",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "あめ",
+            "token": "candy",
+            "count": 4
+          },
+          {
+            "label": "クッキー",
+            "token": "cookie",
+            "count": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n05:014",
+      "skillId": "e1.order",
+      "type": "number",
+      "format": "sequence",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "4から 10までの かずの ならびを みてね。？ に はいる かずは いくつですか？",
+      "answer": "7",
+      "hint": "4から 1ずつ ふえて いるよ。",
+      "hints": [
+        "4から 1ずつ ふえて いるよ。",
+        "6の つぎ、8の まえの かずを かんがえよう。",
+        "？ の かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "かずの ならびを よむ",
+          "body": "4、5、6、7、8、9、10。？ は 7だよ。"
+        }
+      ],
+      "explanation": "6の つぎ、8の まえだから 7だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6は ？ の 1つ まえだよ。7だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "8は ？ の 1つ あとだよ。7だよ。"
+        }
+      ],
+      "pattern": "n05-b",
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 4,
+        "end": 10,
+        "hidden": 7,
+        "step": 1
+      }
+    },
+    {
+      "id": "draft:toc.e1.n05:015",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "6、2、9、5 の なかで、いちばん ちいさい かずは どれですか？",
+      "answer": "2",
+      "choices": [
+        "6",
+        "9",
+        "5",
+        "2"
+      ],
+      "hint": "かずの ならびで、いちばん ひだりに ある かずを かんがえよう。",
+      "hints": [
+        "かずの ならびで、いちばん ひだりに ある かずを かんがえよう。",
+        "4つの かずを 1つずつ くらべてね。",
+        "いちばん ちいさい かずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "4つの かずを くらべる",
+          "body": "ちいさい じゅんに 2、5、6、9。いちばん ちいさいのは「2」だよ。"
+        }
+      ],
+      "explanation": "6、2、9、5 の なかで いちばん ちいさいのは「2」だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6より 2の ほうが ちいさいよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "9は いちばん おおきい かずだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "5より 2の ほうが ちいさいよ。"
+        }
+      ],
+      "pattern": "n05-c"
+    },
+    {
+      "id": "draft:toc.e1.n05:016",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "3、10、7、5 の なかで、いちばん おおきい かずは どれですか？",
+      "answer": "10",
+      "choices": [
+        "3",
+        "7",
+        "5",
+        "10"
+      ],
+      "hint": "かずの ならびで、いちばん みぎに ある かずを かんがえよう。",
+      "hints": [
+        "かずの ならびで、いちばん みぎに ある かずを かんがえよう。",
+        "4つの かずを 1つずつ くらべてね。",
+        "いちばん おおきい かずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "4つの かずを くらべる",
+          "body": "ちいさい じゅんに 3、5、7、10。いちばん おおきいのは「10」だよ。"
+        }
+      ],
+      "explanation": "3、10、7、5 の なかで いちばん おおきいのは「10」だよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3は いちばん ちいさい かずだよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "7より 10の ほうが おおきいよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "5より 10の ほうが おおきいよ。"
+        }
+      ],
+      "pattern": "n05-c"
+    },
+    {
+      "id": "draft:toc.e1.n05:017",
+      "skillId": "e1.order",
+      "type": "number",
+      "format": "interval",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "7より おおきくて、9より ちいさい かずは いくつですか？",
+      "answer": "8",
+      "hint": "7と 9の あいだに ある かずを かんがえよう。",
+      "hints": [
+        "7と 9の あいだに ある かずを かんがえよう。",
+        "7の 1つ あとの かずだよ。",
+        "すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "あいだの かずを さがす",
+          "body": "7、8、9 の じゅんだから、あいだの かずは 8だよ。"
+        }
+      ],
+      "explanation": "7より おおきく 9より ちいさい かずは 8だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "7より おおきい かずだから 7は はいらないよ。8だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "9より ちいさい かずだから 9は はいらないよ。8だよ。"
+        }
+      ],
+      "pattern": "n05-e"
+    },
+    {
+      "id": "draft:toc.e1.n05:018",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "sequence",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "7、1、10、4 を ちいさい じゅんに ならべた ものは どれですか？",
+      "answer": "1、4、7、10",
+      "choices": [
+        "1、4、7、10",
+        "10、7、4、1",
+        "1、7、4、10",
+        "4、1、7、10"
+      ],
+      "hint": "いちばん ちいさい かずが さいしょに くるよ。",
+      "hints": [
+        "いちばん ちいさい かずが さいしょに くるよ。",
+        "のこりの かずも ちいさい ほうから じゅんに ならべよう。",
+        "ちいさい じゅんに ならんだ ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ちいさい じゅんに ならべる",
+          "body": "1、4、7、10 の じゅんだよ。"
+        }
+      ],
+      "explanation": "ちいさい じゅんは「1、4、7、10」だよ。",
+      "mistakes": [
+        {
+          "answer": "10、7、4、1",
+          "explanation": "それは おおきい じゅんだよ。ちいさい じゅんを えらぼう。"
+        },
+        {
+          "answer": "1、7、4、10",
+          "explanation": "4の ほうが 7より ちいさいよ。"
+        },
+        {
+          "answer": "4、1、7、10",
+          "explanation": "1の ほうが 4より ちいさいよ。"
+        }
+      ],
+      "pattern": "n05-d"
+    },
+    {
+      "id": "draft:toc.e1.n05:019",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "sequence",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "3、9、0、6 を おおきい じゅんに ならべた ものは どれですか？",
+      "answer": "9、6、3、0",
+      "choices": [
+        "0、3、6、9",
+        "9、3、6、0",
+        "9、6、3、0",
+        "6、9、3、0"
+      ],
+      "hint": "いちばん おおきい かずが さいしょに くるよ。",
+      "hints": [
+        "いちばん おおきい かずが さいしょに くるよ。",
+        "のこりの かずも おおきい ほうから じゅんに ならべよう。",
+        "おおきい じゅんに ならんだ ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "おおきい じゅんに ならべる",
+          "body": "9、6、3、0 の じゅんだよ。"
+        }
+      ],
+      "explanation": "おおきい じゅんは「9、6、3、0」だよ。",
+      "mistakes": [
+        {
+          "answer": "0、3、6、9",
+          "explanation": "それは ちいさい じゅんだよ。おおきい じゅんを えらぼう。"
+        },
+        {
+          "answer": "9、3、6、0",
+          "explanation": "6の ほうが 3より おおきいよ。"
+        },
+        {
+          "answer": "6、9、3、0",
+          "explanation": "9の ほうが 6より おおきいよ。"
+        }
+      ],
+      "pattern": "n05-d"
+    },
+    {
+      "id": "draft:toc.e1.n05:020",
+      "skillId": "e1.order",
+      "type": "number",
+      "format": "interval",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "2より おおきくて、4より ちいさい かずは いくつですか？",
+      "answer": "3",
+      "hint": "2と 4の あいだの かずを かんがえよう。",
+      "hints": [
+        "2と 4の あいだの かずを かんがえよう。",
+        "2の つぎの かずだよ。",
+        "すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "あいだの かずを さがす",
+          "body": "2、3、4 だから、あいだの かずは 3だよ。"
+        }
+      ],
+      "explanation": "2より おおきく 4より ちいさい かずは 3だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "2より おおきい かずだから 3だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "4より ちいさい かずだから 3だよ。"
+        }
+      ],
+      "pattern": "n05-e"
+    }
+  ]
+}

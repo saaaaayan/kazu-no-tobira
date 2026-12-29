@@ -1,0 +1,616 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n45",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "はかりかたを えらぶ",
+  "objective": "比べたい量（長さ・広さ・かさ）と場面に合う比べ方を選ぶ。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n45:011",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "2ほんの クレヨンの ながさを くらべます。いちばん かんたんな くらべかたは どれですか？",
+      "answer": "はしを そろえて ならべる",
+      "choices": [
+        "コップに みずを いれる",
+        "はしを そろえて ならべる",
+        "かみに うつして きる",
+        "とおくから ながめる"
+      ],
+      "hint": "クレヨンは てで うごかして となりに おけるよ。",
+      "hints": [
+        "クレヨンは てで うごかして となりに おけるよ。",
+        "ながさを くらべる ときは、かたほうの はしを そろえるよ。",
+        "ただしい くらべかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ながさの くらべかた",
+          "body": "うごかせる 2ほんは「はしを そろえて ならべる」が かんたんだよ。"
+        }
+      ],
+      "explanation": "「はしを そろえて ならべる」のが いちばん かんたんだよ。",
+      "mistakes": [
+        {
+          "answer": "コップに みずを いれる",
+          "explanation": "それは かさを くらべる ほうほうだよ。"
+        },
+        {
+          "answer": "かみに うつして きる",
+          "explanation": "それは ひろさを くらべる ほうほうだよ。"
+        },
+        {
+          "answer": "とおくから ながめる",
+          "explanation": "はしを そろえて くらべないと ただしく わからないよ。"
+        }
+      ],
+      "pattern": "n45-a",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "長さを比べたい2本のクレヨン（赤と青）が置かれている場面の図。",
+        "mode": "compareBars",
+        "orientation": "horizontal",
+        "items": [
+          {
+            "label": "クレヨン A",
+            "color": "red",
+            "length": 5,
+            "offset": 0
+          },
+          {
+            "label": "クレヨン B",
+            "color": "blue",
+            "length": 4,
+            "offset": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n45:012",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "かたちの ちがう 2ほんの ビンに はいる おちゃの かさを くらべます。ただしい ほうほうは どれですか？",
+      "answer": "おなじ コップに うつす",
+      "choices": [
+        "たかさだけを ならべて みる",
+        "ひもで まわりを はかる",
+        "おなじ コップに うつす",
+        "かみに うつして かさねる"
+      ],
+      "hint": "ビンの ふとさが ちがうから、たかさだけでは わからないよ。",
+      "hints": [
+        "ビンの ふとさが ちがうから、たかさだけでは わからないよ。",
+        "いれものの かたちを おなじに そろえよう。",
+        "ただしい ほうほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かさの くらべかた",
+          "body": "「おなじ コップに うつす」と たかさで くらべられるよ。"
+        }
+      ],
+      "explanation": "「おなじ コップに うつす」と かさを ただしく くらべられるよ。",
+      "mistakes": [
+        {
+          "answer": "たかさだけを ならべて みる",
+          "explanation": "ふとさが ちがうと たかさだけでは わからないよ。"
+        },
+        {
+          "answer": "ひもで まわりを はかる",
+          "explanation": "それでは はいる かさは わからないよ。"
+        },
+        {
+          "answer": "かみに うつして かさねる",
+          "explanation": "それは ひろさの くらべかただよ。"
+        }
+      ],
+      "pattern": "n45-a",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityCompare",
+        "description": "形の違う2本の瓶（細長いAと太く低いB）のかさを比べる場面の図。",
+        "mode": "differentShapes",
+        "containers": [
+          {
+            "label": "ビン A",
+            "shape": "bottleTall",
+            "fillLevel": 1.0
+          },
+          {
+            "label": "ビン B",
+            "shape": "bottleWide",
+            "fillLevel": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n45:013",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "2まいの おりがみの ひろさを くらべます。いちばん かんたんな くらべかたは どれですか？",
+      "answer": "かどを そろえて かさねる",
+      "choices": [
+        "コップに みずを いれる",
+        "まるめて ならべる",
+        "ひもで たてだけ はかる",
+        "かどを そろえて かさねる"
+      ],
+      "hint": "おりがみは うごかせるから、そのまま 2まいを あわせられるよ。",
+      "hints": [
+        "おりがみは うごかせるから、そのまま 2まいを あわせられるよ。",
+        "はみだしが わかりやすい ように、かどを そろえよう。",
+        "ただしい くらべかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ひろさの くらべかた",
+          "body": "「かどを そろえて かさねる」と はみだしで すぐ わかるよ。"
+        }
+      ],
+      "explanation": "「かどを そろえて かさねる」のが いちばん かんたんだよ。",
+      "mistakes": [
+        {
+          "answer": "コップに みずを いれる",
+          "explanation": "それは かさの くらべかただよ。"
+        },
+        {
+          "answer": "まるめて ならべる",
+          "explanation": "まるめると ひろさが わからないよ。"
+        },
+        {
+          "answer": "ひもで たてだけ はかる",
+          "explanation": "たてだけでは ひろさは くらべられないよ。"
+        }
+      ],
+      "pattern": "n45-a",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "areaGridCompare",
+        "description": "広さを比べたい2枚の折り紙（赤と青）を並べて描いた図。",
+        "mode": "overlap",
+        "shapes": [
+          {
+            "label": "あかの おりがみ",
+            "color": "red",
+            "width": 4,
+            "height": 4
+          },
+          {
+            "label": "あおの おりがみ",
+            "color": "blue",
+            "width": 3,
+            "height": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n45:014",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "うごかせない ドアの はばと まどの はばの ながさを くらべます。どれを つかうと よいですか？",
+      "answer": "ながい ひもや テープ",
+      "choices": [
+        "ながい ひもや テープ",
+        "おなじ おおきさの コップ",
+        "まるい おさら",
+        "とけい"
+      ],
+      "hint": "ドアも まども うごかせないよ。",
+      "hints": [
+        "ドアも まども うごかせないよ。",
+        "ながさを うつしとって はこべる どうぐを えらぼう。",
+        "あう どうぐを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "どうぐを えらぶ",
+          "body": "ながさを うつしとれる「ながい ひもや テープ」だよ。"
+        }
+      ],
+      "explanation": "うごかせない ものの ながさには「ながい ひもや テープ」を つかうよ。",
+      "mistakes": [
+        {
+          "answer": "おなじ おおきさの コップ",
+          "explanation": "コップは かさを はかる どうぐだよ。"
+        },
+        {
+          "answer": "まるい おさら",
+          "explanation": "ながさを うつしとるのには むかないよ。"
+        },
+        {
+          "answer": "とけい",
+          "explanation": "とけいは じこくを よむ どうぐだよ。"
+        }
+      ],
+      "pattern": "n45-b",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "離れた場所にあって動かせないドアの幅（長さ6）と窓の幅（長さ4）をひもやテープに写し取る場面の図。",
+        "mode": "indirect",
+        "orientation": "horizontal",
+        "referenceLabel": "ひも・テープ",
+        "items": [
+          {
+            "label": "ドアの はば",
+            "color": "brown",
+            "length": 6,
+            "offset": 0
+          },
+          {
+            "label": "まどの はば",
+            "color": "blue",
+            "length": 4,
+            "offset": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n45:015",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "おおきい たらいと バケツの かさを くらべます。うつしかえにくい ときは どうしますか？",
+      "answer": "おなじ コップで はかる",
+      "choices": [
+        "ちがう コップで 1ぱいずつ いれる",
+        "おなじ コップで はかる",
+        "うえから のぞいて きめる",
+        "つくえの うえに かさねる"
+      ],
+      "hint": "おおきい いれものは そのまま うつしかえにくいよ。",
+      "hints": [
+        "おおきい いれものは そのまま うつしかえにくいよ。",
+        "ちいさい おなじ いれものが なんばいぶんか かぞえよう。",
+        "よい やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "なんばいぶんかで くらべる",
+          "body": "「おなじ コップで はかる」と かずで くらべられるよ。"
+        }
+      ],
+      "explanation": "「おなじ コップで はかる」と ただしく くらべられるよ。",
+      "mistakes": [
+        {
+          "answer": "ちがう コップで 1ぱいずつ いれる",
+          "explanation": "コップの おおきさを おなじに しないと くらべられないよ。"
+        },
+        {
+          "answer": "うえから のぞいて きめる",
+          "explanation": "みただけでは ただしく わからないよ。"
+        },
+        {
+          "answer": "つくえの うえに かさねる",
+          "explanation": "それは ひろさの くらべかただよ。"
+        }
+      ],
+      "pattern": "n45-b",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityCompare",
+        "description": "大きいたらいとバケツのかさを、同じ小さいコップ何杯分かで測り比べる場面の図。",
+        "mode": "cupCompare",
+        "containers": [
+          {
+            "label": "たらい",
+            "shape": "bucket",
+            "cupCount": 9
+          },
+          {
+            "label": "バケツ",
+            "shape": "bucket",
+            "cupCount": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n45:016",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "うごかせない 2つの ゆかの ひろさを くらべます。どう すると くらべられますか？",
+      "answer": "おなじ かみを しきつめる",
+      "choices": [
+        "ちがう かみを ならべる",
+        "コップで みずを はかる",
+        "おなじ かみを しきつめる",
+        "はしだけ みて きめる"
+      ],
+      "hint": "ゆかは うごかして かさねられないよ。",
+      "hints": [
+        "ゆかは うごかして かさねられないよ。",
+        "おなじ おおきさの かみが なんまいぶんか かぞえよう。",
+        "ただしい やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきつめて くらべる",
+          "body": "「おなじ かみを しきつめる」と まいすうで くらべられるよ。"
+        }
+      ],
+      "explanation": "「おなじ かみを しきつめる」と ひろさが くらべられるよ。",
+      "mistakes": [
+        {
+          "answer": "ちがう かみを ならべる",
+          "explanation": "かみの おおきさを そろえないと くらべられないよ。"
+        },
+        {
+          "answer": "コップで みずを はかる",
+          "explanation": "それは かさの くらべかただよ。"
+        },
+        {
+          "answer": "はしだけ みて きめる",
+          "explanation": "はしだけでは ひろさは わからないよ。"
+        }
+      ],
+      "pattern": "n45-b",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "areaGridCompare",
+        "description": "動かせない2つの床（3×4=12枚分、2×5=10枚分）に同じ大きさの紙を敷き詰めて比べる図。",
+        "mode": "gridCompare",
+        "shapes": [
+          {
+            "label": "ゆか A",
+            "color": "red",
+            "width": 4,
+            "height": 3,
+            "squareCount": 12
+          },
+          {
+            "label": "ゆか B",
+            "color": "blue",
+            "width": 5,
+            "height": 2,
+            "squareCount": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n45:017",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "つくえの うえの おおきさを くらべる とき、なにを くらべて いますか？",
+      "answer": "ひろさ",
+      "choices": [
+        "ながさ",
+        "かさ",
+        "ひろさ"
+      ],
+      "hint": "たてと よこに ひろがる めんの おおきさだよ。",
+      "hints": [
+        "たてと よこに ひろがる めんの おおきさだよ。",
+        "おりがみを しきつめたり かさねたり して くらべる ものだよ。",
+        "あてはまる ことばを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "りょうの なまえ",
+          "body": "つくえの うえの おおきさは「ひろさ」だよ。"
+        }
+      ],
+      "explanation": "つくえの うえの おおきさは「ひろさ」だよ。",
+      "mistakes": [
+        {
+          "answer": "ながさ",
+          "explanation": "ながさは ひもや えんぴつなどの ながさだよ。"
+        },
+        {
+          "answer": "かさ",
+          "explanation": "かさは コップや すいとうに はいる みずの おおさだよ。"
+        }
+      ],
+      "pattern": "n45-c"
+    },
+    {
+      "id": "draft:toc.e1.n45:018",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "くねくね まがった 2ほんの リボンの ながさを くらべます。はじめに なにを しますか？",
+      "answer": "まっすぐ のばして そろえる",
+      "choices": [
+        "まがった まま ならべる",
+        "おなじ コップに いれる",
+        "うえに かさねて みる",
+        "まっすぐ のばして そろえる"
+      ],
+      "hint": "まがった ままだと ほんとうの ながさが わからないよ。",
+      "hints": [
+        "まがった ままだと ほんとうの ながさが わからないよ。",
+        "ぴんと のばして はしを そろえる ことが たいせつだよ。",
+        "ただしい やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "まがった ものの くらべかた",
+          "body": "「まっすぐ のばして そろえる」と ただしく くらべられるよ。"
+        }
+      ],
+      "explanation": "はじめに「まっすぐ のばして そろえる」よ。",
+      "mistakes": [
+        {
+          "answer": "まがった まま ならべる",
+          "explanation": "まがった ままだと みじかく みえて しまうよ。"
+        },
+        {
+          "answer": "おなじ コップに いれる",
+          "explanation": "それは かさの くらべかただよ。"
+        },
+        {
+          "answer": "うえに かさねて みる",
+          "explanation": "まずは まっすぐ のばして はしを そろえるよ。"
+        }
+      ],
+      "pattern": "n45-d",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "くねくね曲がっている2本のリボン（赤と青）の図。",
+        "mode": "compareBars",
+        "orientation": "horizontal",
+        "items": [
+          {
+            "label": "あかの リボン",
+            "color": "red",
+            "length": 6,
+            "offset": 0,
+            "curved": true,
+            "visualSpan": 3
+          },
+          {
+            "label": "あおの リボン",
+            "color": "blue",
+            "length": 5,
+            "offset": 0,
+            "curved": true,
+            "visualSpan": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n45:019",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "すいとう Aと Bの みずを、ふとさの ちがう 2つの ビンに うつしました。たかさだけで くらべられますか？",
+      "answer": "くらべられない",
+      "choices": [
+        "くらべられない",
+        "たかい ほうが おおい",
+        "ひくい ほうが おおい"
+      ],
+      "hint": "みずを いれた ビンの ふとさが ちがうよ。",
+      "hints": [
+        "みずを いれた ビンの ふとさが ちがうよ。",
+        "ふとさが ちがう いれもので たかさだけ みて よいか かんがえよう。",
+        "ただしい こたえを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "いれものを そろえる",
+          "body": "ふとさが ちがう ビンでは、たかさだけで「くらべられない」よ。"
+        }
+      ],
+      "explanation": "ふとさが ちがうから たかさだけでは「くらべられない」よ。",
+      "mistakes": [
+        {
+          "answer": "たかい ほうが おおい",
+          "explanation": "ほそい ビンは すくなくても たかく みえるよ。"
+        },
+        {
+          "answer": "ひくい ほうが おおい",
+          "explanation": "ふとさが ちがうので たかさだけでは わからないよ。"
+        }
+      ],
+      "pattern": "n45-e",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityCompare",
+        "description": "水筒Aの水を細い瓶に、Bの水を太い瓶に移し替えた図（瓶の太さが違う）。",
+        "mode": "differentShapes",
+        "containers": [
+          {
+            "label": "Aの ビン（ほそい）",
+            "shape": "bottleNarrow",
+            "fillLevel": 0.8
+          },
+          {
+            "label": "Bの ビン（ふとい）",
+            "shape": "bottleWide",
+            "fillLevel": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n45:020",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "つぎの 4つの うち、ただしく はかれる やりかたは どれですか？",
+      "answer": "おなじ コップで かぞえる",
+      "choices": [
+        "はしを ずらして ならべる",
+        "ちがう コップで はかる",
+        "おなじ コップで かぞえる",
+        "ちがう かみを しきつめる"
+      ],
+      "hint": "くらべる ときは、はしを そろえたり おなじ おおきさの ものを つかったり するよ。",
+      "hints": [
+        "くらべる ときは、はしを そろえたり おなじ おおきさの ものを つかったり するよ。",
+        "「おなじ」ものを つかって いる やりかたを さがそう。",
+        "ただしい やりかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ただしい やりかたを えらぶ",
+          "body": "おなじ おおきさに そろえる「おなじ コップで かぞえる」が ただしいよ。"
+        }
+      ],
+      "explanation": "「おなじ コップで かぞえる」が ただしい くらべかただよ。",
+      "mistakes": [
+        {
+          "answer": "はしを ずらして ならべる",
+          "explanation": "はしを そろえないと ただしく くらべられないよ。"
+        },
+        {
+          "answer": "ちがう コップで はかる",
+          "explanation": "おなじ コップを つかわないと くらべられないよ。"
+        },
+        {
+          "answer": "ちがう かみを しきつめる",
+          "explanation": "おなじ おおきさの かみを つかうよ。"
+        }
+      ],
+      "pattern": "n45-f"
+    }
+  ]
+}
