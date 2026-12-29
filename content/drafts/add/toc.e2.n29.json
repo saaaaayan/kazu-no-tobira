@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n29",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "長さの たんいを 直す",
+  "objective": "mm と cm、cm と m を直す。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n29:011",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n29-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "90mm を cm に ｜直《なお》すと、どれですか？",
+      "answer": "9cm",
+      "choices": [
+        "90cm",
+        "9cm",
+        "900cm",
+        "19cm"
+      ],
+      "hint": "10mm ＝ 1cm だよ。",
+      "hints": [
+        "10mm ＝ 1cm だよ。",
+        "90mm は 10mm が 9つ｜分《ぶん》 だよ。",
+        "cm に ｜直《なお》した ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "cm に ｜直《なお》す",
+          "body": "90mm ＝ 9cm だよ。"
+        }
+      ],
+      "explanation": "10mm＝1cm なので、90mm＝9cm だよ。",
+      "mistakes": [
+        {
+          "answer": "90cm",
+          "explanation": "90cmは 900mm だよ。"
+        },
+        {
+          "answer": "900cm",
+          "explanation": "mm から cm に ｜直《なお》すと ｜数《かず》は ｜小《ちい》さく なるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n29:012",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n29-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "700cm を m に ｜直《なお》すと、どれですか？",
+      "answer": "7m",
+      "choices": [
+        "70m",
+        "700m",
+        "7m",
+        "17m"
+      ],
+      "hint": "100cm ＝ 1m だよ。",
+      "hints": [
+        "100cm ＝ 1m だよ。",
+        "700cm は 100cm が 7つ｜分《ぶん》 だよ。",
+        "m に ｜直《なお》した ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "m に ｜直《なお》す",
+          "body": "700cm ＝ 7m だよ。"
+        }
+      ],
+      "explanation": "100cm＝1m なので、700cm＝7m だよ。",
+      "mistakes": [
+        {
+          "answer": "70m",
+          "explanation": "70mは 7000cm だよ。"
+        },
+        {
+          "answer": "700m",
+          "explanation": "cm から m に ｜直《なお》すと 0が 2つ とれるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n29:013",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n29-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "6cm は ｜何《なん》mm ですか？",
+      "answer": "60",
+      "hint": "1cm ＝ 10mm だよ。",
+      "hints": [
+        "1cm ＝ 10mm だよ。",
+        "6cm は 10mm が 6つ｜分《ぶん》 だよ。",
+        "｜数字《すうじ》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "mm に ｜直《なお》す",
+          "body": "6cm ＝ 60mm だよ。"
+        }
+      ],
+      "explanation": "1cm＝10mm なので、6cm＝60mm だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "mm に ｜直《なお》すと 60mm だよ。"
+        },
+        {
+          "answer": "600",
+          "explanation": "6cm＝60mm だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n29:014",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n29-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "48mm を cm と mm で あらわすと、どれですか？",
+      "answer": "4cm 8mm",
+      "choices": [
+        "4cm 8mm",
+        "8cm 4mm",
+        "40cm 8mm",
+        "4cm 80mm"
+      ],
+      "hint": "48mm を 40mm と 8mm に ｜分《わ》けよう。",
+      "hints": [
+        "48mm を 40mm と 8mm に ｜分《わ》けよう。",
+        "40mm ＝ 4cm だよ。",
+        "4cm と 8mm を ｜合《あ》わせた ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》ける",
+          "body": "48mm ＝ 40mm ＋ 8mm ＝ 4cm 8mm だよ。"
+        }
+      ],
+      "explanation": "40mm＝4cm なので、48mm＝4cm 8mm だよ。",
+      "mistakes": [
+        {
+          "answer": "8cm 4mm",
+          "explanation": "cm と mm が ぎゃくだよ。"
+        },
+        {
+          "answer": "40cm 8mm",
+          "explanation": "40mmは 4cm だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n29:015",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n29-d",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "362cm を m と cm で あらわすと、どれですか？",
+      "answer": "3m 62cm",
+      "choices": [
+        "36m 2cm",
+        "3m 2cm",
+        "30m 62cm",
+        "3m 62cm"
+      ],
+      "hint": "362cm を 300cm と 62cm に ｜分《わ》けよう。",
+      "hints": [
+        "362cm を 300cm と 62cm に ｜分《わ》けよう。",
+        "300cm ＝ 3m だよ。",
+        "3m と 62cm を ｜合《あ》わせた ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》ける",
+          "body": "362cm ＝ 300cm ＋ 62cm ＝ 3m 62cm だよ。"
+        }
+      ],
+      "explanation": "300cm＝3m なので、362cm＝3m 62cm だよ。",
+      "mistakes": [
+        {
+          "answer": "36m 2cm",
+          "explanation": "1m＝100cm だよ。300cm が 3m だよ。"
+        },
+        {
+          "answer": "3m 2cm",
+          "explanation": "60cm も わすれずにね。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n29:016",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n29-f",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "9cm 3mm は ぜんぶで ｜何《なん》mm ですか？",
+      "answer": "93",
+      "hint": "9cm ＝ 90mm だよ。",
+      "hints": [
+        "9cm ＝ 90mm だよ。",
+        "90mm と 3mm を あわせよう。",
+        "｜数字《すうじ》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "mm に ｜直《なお》す",
+          "body": "90 ＋ 3 ＝ 93mm だよ。"
+        }
+      ],
+      "explanation": "9cm 3mm ＝ 93mm だよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "9cmは 90mm だよ。90＋3＝93mm だよ。"
+        },
+        {
+          "answer": "39",
+          "explanation": "9cm＝90mm だから 93mm だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n29:017",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n29-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "520cm を m と cm で あらわすと「5m □cm」に なります。□ に ｜入《はい》る ｜数《かず》は いくつですか？",
+      "answer": "20",
+      "hint": "520cm を 500cm と のこりに ｜分《わ》けよう。",
+      "hints": [
+        "520cm を 500cm と のこりに ｜分《わ》けよう。",
+        "500cm ＝ 5m だよ。",
+        "のこりの cm を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》ける",
+          "body": "520cm ＝ 500cm ＋ 20cm ＝ 5m 20cm だよ。"
+        }
+      ],
+      "explanation": "520cm＝5m 20cm なので、□は 20 だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "20cm だよ。2cm ではないよ。"
+        },
+        {
+          "answer": "52",
+          "explanation": "500cm が 5m だから、のこりは 20cm だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n29:018",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n29-e",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "5m 4cm を cm だけに ｜直《なお》すと、どれですか？",
+      "answer": "504cm",
+      "choices": [
+        "54cm",
+        "504cm",
+        "540cm",
+        "5004cm"
+      ],
+      "hint": "5m ＝ 500cm だよ。",
+      "hints": [
+        "5m ＝ 500cm だよ。",
+        "500cm と 4cm を あわせよう。",
+        "｜十《じゅう》の くらいは 0に なるよ。"
+      ],
+      "steps": [
+        {
+          "title": "cm に ｜直《なお》す",
+          "body": "500 ＋ 4 ＝ 504cm だよ。"
+        }
+      ],
+      "explanation": "5m＝500cm なので、5m 4cm＝504cm だよ。",
+      "mistakes": [
+        {
+          "answer": "54cm",
+          "explanation": "5mは 500cm だよ。"
+        },
+        {
+          "answer": "540cm",
+          "explanation": "540cmは 5m 40cm だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n29:019",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n29-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "8m 7cm は ぜんぶで ｜何《なん》cm ですか？",
+      "answer": "807",
+      "hint": "8m ＝ 800cm だよ。",
+      "hints": [
+        "8m ＝ 800cm だよ。",
+        "800cm と 7cm を あわせよう。",
+        "｜十《じゅう》の くらいの 0を わすれずに いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "cm に ｜直《なお》す",
+          "body": "800 ＋ 7 ＝ 807cm だよ。"
+        }
+      ],
+      "explanation": "8m 7cm ＝ 807cm だよ。",
+      "mistakes": [
+        {
+          "answer": "87",
+          "explanation": "8mは 800cm だよ。807cm だよ。"
+        },
+        {
+          "answer": "870",
+          "explanation": "870cmは 8m 70cm だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n29:020",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "numeral",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n29-b",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1500cm は ｜何《なん》m ですか？",
+      "answer": "15",
+      "hint": "100cm ＝ 1m だよ。",
+      "hints": [
+        "100cm ＝ 1m だよ。",
+        "1000cm ＝ 10m、500cm ＝ 5m だよ。",
+        "あわせて ｜何《なん》m か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "m に ｜直《なお》す",
+          "body": "1500cm は 100cm が 15こ｜分《ぶん》 なので 15m だよ。"
+        }
+      ],
+      "explanation": "1500cm ＝ 15m だよ。",
+      "mistakes": [
+        {
+          "answer": "150",
+          "explanation": "100cm＝1m だから 0が 2つ とれて 15m だよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "1000cm（10m）も わすれずに あわせよう。"
+        }
+      ]
+    }
+  ]
+}

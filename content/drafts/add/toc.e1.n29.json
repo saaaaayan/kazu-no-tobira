@@ -1,0 +1,473 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n29",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "たしざんと ひきざん",
+  "objective": "場面からたし算かひき算かを選んで解く。順番の数を含む場面も図で解く（18以下）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n29:011",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "いちごが 8こ あります。あとから 5こ もらいました。ぜんぶで なんこかを もとめる しきは どれですか？",
+      "answer": "8＋5＝13",
+      "choices": [
+        "8−5＝3",
+        "8＋5＝13",
+        "9＋4＝13",
+        "13−5＝8"
+      ],
+      "hint": "もらって ふえるから たしざんだよ。",
+      "hints": [
+        "もらって ふえるから たしざんだよ。",
+        "はじめの 8こと もらった 5こを つかった しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "8こに 5こ ふえて 13こ。「8＋5＝13」だよ。"
+        }
+      ],
+      "explanation": "もらって ふえるから「8＋5＝13」だよ。",
+      "mistakes": [
+        {
+          "answer": "8−5＝3",
+          "explanation": "もらって ふえるから ひきざんではなく たしざんだよ。"
+        },
+        {
+          "answer": "9＋4＝13",
+          "explanation": "かずは 8こと 5こだよ。"
+        },
+        {
+          "answer": "13−5＝8",
+          "explanation": "ぜんぶの かずを もとめるから たしざんだよ。"
+        }
+      ],
+      "pattern": "n29-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "はじめ",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "もらった",
+            "tokens": [
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n29:012",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "こうえんに いぬが 7ひき います。あとから 8ぴき やってきました。ぜんぶで なんびきに なりましたか？",
+      "answer": "15",
+      "hint": "やってきて ふえるから 7＋8 の たしざんだよ。",
+      "hints": [
+        "やってきて ふえるから 7＋8 の たしざんだよ。",
+        "8を 3と 5に わけて 10を つくろう。",
+        "ぜんぶの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たしざんで だす",
+          "body": "7＋3＝10、10＋5＝15。ぜんぶで 15ひきだよ。"
+        }
+      ],
+      "explanation": "7＋8＝15 で、いぬは ぜんぶで 15ひきに なったよ。",
+      "mistakes": [
+        {
+          "answer": "14",
+          "explanation": "7＋3＝10、のこりの 5を たして 15ひきだよ。"
+        },
+        {
+          "answer": "1",
+          "explanation": "ふえる から ひきざんではなく たしざんだよ。"
+        }
+      ],
+      "pattern": "n29-b",
+      "diagram": {
+        "kind": "transferToTen",
+        "inside": 7,
+        "outside": 8
+      }
+    },
+    {
+      "id": "draft:toc.e1.n29:013",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "borrowDirect",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はこに あめが 13こ あります。7こ くばりました。のこりは なんこですか？",
+      "answer": "6",
+      "hint": "くばって へるから 13−7 の ひきざんだよ。",
+      "hints": [
+        "くばって へるから 13−7 の ひきざんだよ。",
+        "10から 7を ひいた のこりと、ばらの 3を あわせよう。",
+        "のこりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひきざんで だす",
+          "body": "10−7＝3、3＋3＝6。のこりは 6こだよ。"
+        }
+      ],
+      "explanation": "13−7＝6 で、のこりの あめは 6こだよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "10−7＝3 に ばらの 3を たすと 6こだよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "7こは くばった かずだよ。のこりは 6こだよ。"
+        }
+      ],
+      "pattern": "n29-c",
+      "diagram": {
+        "kind": "borrowTen",
+        "total": 13,
+        "used": 7
+      }
+    },
+    {
+      "id": "draft:toc.e1.n29:014",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "みかんが 15こ あります。8こ たべました。のこりは なんこかを もとめる しきは どれですか？",
+      "answer": "15−8＝7",
+      "choices": [
+        "8＋7＝15",
+        "15−7＝8",
+        "15−8＝7",
+        "15−9＝6"
+      ],
+      "hint": "たべて へるから ひきざんだよ。",
+      "hints": [
+        "たべて へるから ひきざんだよ。",
+        "はじめの 15こから たべた 8こを ひく しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "15こから 8こ ひいて 7こ。「15−8＝7」だよ。"
+        }
+      ],
+      "explanation": "15こから 8こ たべたから「15−8＝7」だよ。",
+      "mistakes": [
+        {
+          "answer": "8＋7＝15",
+          "explanation": "のこりを もとめる から ひきざんだよ。"
+        },
+        {
+          "answer": "15−7＝8",
+          "explanation": "たべたのは 7こではなく 8こだよ。"
+        },
+        {
+          "answer": "15−9＝6",
+          "explanation": "たべたのは 9こではなく 8こだよ。"
+        }
+      ],
+      "pattern": "n29-d",
+      "diagram": {
+        "kind": "borrowTen",
+        "total": 15,
+        "used": 8
+      }
+    },
+    {
+      "id": "draft:toc.e1.n29:015",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "きょうしつに おとこのこが 9にん、おんなのこが 7にん います。あわせて なんにん いますか？",
+      "answer": "16",
+      "hint": "「あわせて なんにん」だから 9＋7 の たしざんだよ。",
+      "hints": [
+        "「あわせて なんにん」だから 9＋7 の たしざんだよ。",
+        "7を 1と 6に わけて 10を つくろう。",
+        "ぜんぶの にんずうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たしざんで だす",
+          "body": "9＋1＝10、10＋6＝16。あわせて 16にんだよ。"
+        }
+      ],
+      "explanation": "9＋7＝16 で、あわせて 16にん いるよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "あわせる から ひきざんではなく たしざんだよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "9＋1＝10、のこりの 6を たして 16にんだよ。"
+        }
+      ],
+      "pattern": "n29-b"
+    },
+    {
+      "id": "draft:toc.e1.n29:016",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あかい シールが 16まい、あおい シールが 9まい あります。あかい シールは あおい シールより なんまい おおいかを もとめる しきは どれですか？",
+      "answer": "16−9＝7",
+      "choices": [
+        "9＋7＝16",
+        "16−7＝9",
+        "16−8＝8",
+        "16−9＝7"
+      ],
+      "hint": "「なんまい おおいか」は ちがいを もとめる ひきざんだよ。",
+      "hints": [
+        "「なんまい おおいか」は ちがいを もとめる ひきざんだよ。",
+        "16まいから 9まいを ひく しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ちがいの しき",
+          "body": "16まいと 9まいの ちがいだから「16−9＝7」だよ。"
+        }
+      ],
+      "explanation": "16まいと 9まいの ちがいは「16−9＝7」だよ。",
+      "mistakes": [
+        {
+          "answer": "9＋7＝16",
+          "explanation": "ちがいを もとめる から ひきざんだよ。"
+        },
+        {
+          "answer": "16−7＝9",
+          "explanation": "あおい シールは 7まいではなく 9まいだよ。"
+        },
+        {
+          "answer": "16−8＝8",
+          "explanation": "あおい シールは 8まいではなく 9まいだよ。"
+        }
+      ],
+      "pattern": "n29-e"
+    },
+    {
+      "id": "draft:toc.e1.n29:017",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "こどもが 1れつに ならんで います。ゆうとさんは まえから 7ばんめです。ゆうとさんの うしろに 5にん います。みんなで なんにん ならんで いますか？",
+      "answer": "12",
+      "hint": "ずを みてね。ゆうとさんまで まえに 7にん いるよ。",
+      "hints": [
+        "ずを みてね。ゆうとさんまで まえに 7にん いるよ。",
+        "その うしろに 5にん いるから 7＋5 の たしざんだよ。",
+        "ぜんぶの にんずうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ずで かんがえる",
+          "body": "ゆうとさんまで 7にん、うしろに 5にん。7＋5＝12にんだよ。"
+        }
+      ],
+      "explanation": "7＋5＝12 で、みんなで 12にん ならんで いるよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "ゆうとさんまでで 7にん、うしろに 5にんだから 12にんだよ。"
+        },
+        {
+          "answer": "13",
+          "explanation": "7ばんめの なかに ゆうとさんも はいって いるよ。12にんだよ。"
+        }
+      ],
+      "pattern": "n29-f",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "ordinalLine",
+        "description": "左端に「まえ」の表示がある1列の図。前から7番目の位置（ゆうとさん）を強調し、その前までを「7にん」、後ろの5人を「うしろに 5にん」と括って示す図。",
+        "frontCount": 7,
+        "backCount": 5,
+        "highlightIndex": 7,
+        "ask": "total"
+      }
+    },
+    {
+      "id": "draft:toc.e1.n29:018",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "position",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "こどもが 1れつに ならんで います。さくらさんは まえから 9ばんめです。さくらさんの うしろに 6にん います。みんなで なんにん ならんで いますか？",
+      "answer": "15",
+      "hint": "さくらさんまで まえに 9にん いるよ。",
+      "hints": [
+        "さくらさんまで まえに 9にん いるよ。",
+        "その うしろに 6にん いるから 9＋6 の たしざんだよ。",
+        "ぜんぶの にんずうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ずで かんがえる",
+          "body": "さくらさんまで 9にん、うしろに 6にん。9＋6＝15にんだよ。"
+        }
+      ],
+      "explanation": "9＋6＝15 で、みんなで 15にん ならんで いるよ。",
+      "mistakes": [
+        {
+          "answer": "14",
+          "explanation": "さくらさんまで 9にん、うしろに 6にんだから 15にんだよ。"
+        },
+        {
+          "answer": "16",
+          "explanation": "9ばんめの なかに さくらさんも はいって いるよ。15にんだよ。"
+        }
+      ],
+      "pattern": "n29-f",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "ordinalLine",
+        "description": "左端に「まえ」の表示がある1列の図。前から9番目の位置（さくらさん）を強調し、その前までを「9にん」、後ろの6人を「うしろに 6にん」と括って示す図。",
+        "frontCount": 9,
+        "backCount": 6,
+        "highlightIndex": 9,
+        "ask": "total"
+      }
+    },
+    {
+      "id": "draft:toc.e1.n29:019",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "つぎの おはなしの うち、たしざんで もとめる のは どれですか？",
+      "answer": "あめ 8こと 7こを あわせる",
+      "choices": [
+        "あめ 8こと 7こを あわせる",
+        "あめ 15こから 7こ たべる",
+        "あめ 14こと 6この ちがい",
+        "あめ 12こから 5こ あげる"
+      ],
+      "hint": "たべる、あげる、ちがい は ひきざんの ばめんだよ。",
+      "hints": [
+        "たべる、あげる、ちがい は ひきざんの ばめんだよ。",
+        "ふたつの かずを あわせる ばめんが たしざんだよ。",
+        "たしざんの おはなしを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ばめんを みわける",
+          "body": "ふたつの かずを あわせる「あめ 8こと 7こを あわせる」が たしざんだよ。"
+        }
+      ],
+      "explanation": "あわせる おはなしが たしざん（8＋7）だよ。",
+      "mistakes": [
+        {
+          "answer": "あめ 15こから 7こ たべる",
+          "explanation": "それは 15−7 の ひきざんだよ。"
+        },
+        {
+          "answer": "あめ 14こと 6この ちがい",
+          "explanation": "それは 14−6 の ひきざんだよ。"
+        },
+        {
+          "answer": "あめ 12こから 5こ あげる",
+          "explanation": "それは 12−5 の ひきざんだよ。"
+        }
+      ],
+      "pattern": "n29-g"
+    },
+    {
+      "id": "draft:toc.e1.n29:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "position",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "こどもが 16にん 1れつに ならんで います。れんさんは まえから 7ばんめです。れんさんの うしろに なんにん いますか？",
+      "answer": "9",
+      "hint": "ぜんぶで 16にん、れんさんまで まえに 7にん いるよ。",
+      "hints": [
+        "ぜんぶで 16にん、れんさんまで まえに 7にん いるよ。",
+        "ぜんぶの 16にんから まえの 7にんを ひこう。",
+        "うしろの にんずうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ずで かんがえる",
+          "body": "ぜんぶ 16にんから まえの 7にんを ひくよ。16−7＝9にんだよ。"
+        }
+      ],
+      "explanation": "16−7＝9 で、れんさんの うしろに 9にん いるよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "れんさんまで 7にんだから 16−7＝9にんだよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "れんさんも まえの 7にんに はいって いるよ。9にんだよ。"
+        }
+      ],
+      "pattern": "n29-h",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "ordinalLine",
+        "description": "左端に「まえ」の表示がある全体16人の1列の図。前から7番目の位置（れんさん）を強調し、全体を「ぜんぶで 16にん」、前までを「7にん」、後ろを「？にん」と括って示す図。",
+        "totalCount": 16,
+        "frontCount": 7,
+        "highlightIndex": 7,
+        "ask": "back"
+      }
+    }
+  ]
+}

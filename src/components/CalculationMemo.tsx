@@ -9,7 +9,7 @@ type Gesture =
   | { mode: 'pen'; points: Point[] }
   | { mode: 'eraser'; drawing: Drawing; last: Point };
 
-export default function CalculationMemo({ onDrawingChange, collapsedByDefault=false }: { onDrawingChange: (active: boolean) => void; collapsedByDefault?:boolean }) {
+export default function CalculationMemo({ onDrawingChange, collapsedByDefault=false, kana=false }: { onDrawingChange: (active: boolean) => void; collapsedByDefault?:boolean; kana?:boolean }) {
   const [collapsed,setCollapsed]=useState(collapsedByDefault);
   useEffect(()=>{setCollapsed(collapsedByDefault);},[collapsedByDefault]);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
@@ -80,9 +80,9 @@ export default function CalculationMemo({ onDrawingChange, collapsedByDefault=fa
           <Text style={styles.hint}>{erasing ? 'けしたい せんを なぞってね' : 'ゆびや ペンで かいてみよう'}</Text>
         </View>
         <View style={styles.tools}>
-          <Tool label="1つ戻す" disabled={!history.previous.length || !!preview} onPress={() => updateHistory(undoInk)} />
-          <Tool label="消しゴム" selected={erasing} disabled={!!preview} onPress={() => setErasing(value => !value)} />
-          <Tool label="全部消す" accessibleLabel="メモを全部消す" disabled={!history.drawing.length || !!preview}
+          <Tool label={kana?'1つ もどす':'1つ戻す'} disabled={!history.previous.length || !!preview} onPress={() => updateHistory(undoInk)} />
+          <Tool label={kana?'けしゴム':'消しゴム'} selected={erasing} disabled={!!preview} onPress={() => setErasing(value => !value)} />
+          <Tool label={kana?'ぜんぶ けす':'全部消す'} accessibleLabel={kana?'メモを ぜんぶ けす':'メモを全部消す'} disabled={!history.drawing.length || !!preview}
             onPress={() => updateHistory(clearInk)} />
         </View>
       </View>

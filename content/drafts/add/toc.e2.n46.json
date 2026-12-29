@@ -1,0 +1,692 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n46",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "｜半分《はんぶん》と 1/2",
+  "objective": "同じ大きさに2つに分けた1つを1/2と表し、個数の1/2や、もとが違うと同じ1/2でも大きさが違うことを知る（分数計算・分母・分子の用語は扱わない）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n46:011",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n46-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "もとの ｜大《おお》きさの 1/2 に ｜色《いろ》を ぬった ｜図《ず》は どれですか？",
+      "answer": "ウ",
+      "choices": [
+        "ア",
+        "イ",
+        "ウ",
+        "エ"
+      ],
+      "hint": "1/2 は、もとの ｜大《おお》きさを「｜同《おな》じ ｜大《おお》きさに 2つ」に ｜分《わ》けた 1つぶんだよ。",
+      "hints": [
+        "1/2 は、もとの ｜大《おお》きさを「｜同《おな》じ ｜大《おお》きさに 2つ」に ｜分《わ》けた 1つぶんだよ。",
+        "｜大《おお》きさが ちがう 2つに ｜分《わ》けた ものは 1/2 ではないよ。",
+        "ちょうど ｜半分《はんぶん》に ｜分《わ》けた ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たしかめる",
+          "body": "ウ だけ ｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けて あるよ。"
+        }
+      ],
+      "explanation": "｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けた 1つぶんの ウ が 1/2 だよ。",
+      "mistakes": [
+        {
+          "answer": "ア",
+          "explanation": "ア は 2つの ｜大《おお》きさが ちがうよ。"
+        },
+        {
+          "answer": "イ",
+          "explanation": "イ も ｜同《おな》じ ｜大《おお》きさではないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "4本のテープ（ア：1:3、イ：2:3、ウ：1:1、エ：1:2）の左1つを着色した図。",
+        "mode": "comparePartitions",
+        "shape": "tape",
+        "items": [
+          {
+            "id": "ア",
+            "parts": 2,
+            "partRatios": [
+              1,
+              3
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "id": "イ",
+            "parts": 2,
+            "partRatios": [
+              2,
+              3
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "id": "ウ",
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "id": "エ",
+            "parts": 2,
+            "partRatios": [
+              1,
+              2
+            ],
+            "shadedIndices": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n46:012",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n46-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜紙《かみ》を ｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けた 1つぶんを「2ぶんの 1」と ｜読《よ》みます。｜数字《すうじ》で ｜書《か》くと どれですか？",
+      "answer": "1/2",
+      "choices": [
+        "1/2",
+        "1と 2",
+        "12",
+        "21"
+      ],
+      "hint": "2つに ｜分《わ》けた 1つぶんだよ。",
+      "hints": [
+        "2つに ｜分《わ》けた 1つぶんだよ。",
+        "したに 2、うえに 1 を ｜書《か》く ｜形《かたち》だよ。",
+        "2ぶんの 1の ｜書《か》きかたを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜書《か》きかた",
+          "body": "2ぶんの 1 は「1/2」と ｜書《か》くよ。"
+        }
+      ],
+      "explanation": "｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けた 1つぶんは 1/2 と ｜書《か》くよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "12は「じゅうに」だよ。2ぶんの 1は 1/2 だよ。"
+        },
+        {
+          "answer": "21",
+          "explanation": "21は「にじゅういち」だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "1枚の紙を同じ大きさに2等分し、左の1つを着色した図。",
+        "mode": "singlePartition",
+        "shape": "rectangle",
+        "items": [
+          {
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n46:013",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n46-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "りんごが 10こ あります。｜同《おな》じ ｜数《かず》ずつ 2つに ｜分《わ》けると、1/2 は ｜何《なん》こですか？",
+      "answer": "5",
+      "hint": "10こを ｜同《おな》じ ｜数《かず》ずつ 2つに ｜分《わ》けよう。",
+      "hints": [
+        "10こを ｜同《おな》じ ｜数《かず》ずつ 2つに ｜分《わ》けよう。",
+        "5こと 5こに ｜分《わ》けられるよ。",
+        "1つぶんの ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2つに ｜分《わ》ける",
+          "body": "10 ＝ 5 ＋ 5 なので、1/2 は 5こ だよ。"
+        }
+      ],
+      "explanation": "10こを ｜同《おな》じ ｜数《かず》ずつ 2つに ｜分《わ》けると 5こ だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "2つに ｜分《わ》けた 1つぶんは 5こ だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "4＋4＝8 だよ。5＋5＝10 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1つぶん",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "もう1つぶん",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n46:014",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n46-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜赤《あか》は 8cm、｜青《あお》は 12cmの テープです。それぞれの 1/2 で、｜長《なが》い ほうは どちらですか？",
+      "answer": "｜青《あお》の 1/2",
+      "choices": [
+        "｜赤《あか》の 1/2",
+        "｜青《あお》の 1/2",
+        "どちらも ｜同《おな》じ"
+      ],
+      "hint": "｜赤《あか》（8cm）の 1/2 は 4cm だよ。",
+      "hints": [
+        "｜赤《あか》（8cm）の 1/2 は 4cm だよ。",
+        "｜青《あお》（12cm）の 1/2 は 6cm だよ。",
+        "もとの ｜長《なが》さが ちがうと、1/2 の ｜長《なが》さも ちがうよ。"
+      ],
+      "steps": [
+        {
+          "title": "それぞれ もとめる",
+          "body": "｜赤《あか》の 1/2 は 4cm、｜青《あお》の 1/2 は 6cm だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "｜青《あお》の 1/2 の ほうが ｜長《なが》いよ。"
+        }
+      ],
+      "explanation": "もとの ｜長《なが》さが ｜長《なが》い ｜青《あお》（1/2＝6cm）の ほうが ｜長《なが》いよ。",
+      "mistakes": [
+        {
+          "answer": "どちらも ｜同《おな》じ",
+          "explanation": "もとの ｜長《なが》さが 8cmと 12cmで ちがうから、1/2も ちがうよ。"
+        },
+        {
+          "answer": "｜赤《あか》の 1/2",
+          "explanation": "｜赤《あか》は 4cm、｜青《あお》は 6cm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "8cmの赤テープ（1/2＝4cm着色）と12cmの青テープ（1/2＝6cm着色）を左端をそろえて並べた図。",
+        "mode": "tapeCompare",
+        "shape": "tape",
+        "items": [
+          {
+            "label": "あか",
+            "color": "red",
+            "totalLength": 8,
+            "unit": "cm",
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "lengthLabel": "8cm"
+          },
+          {
+            "label": "あお",
+            "color": "blue",
+            "totalLength": 12,
+            "unit": "cm",
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "lengthLabel": "12cm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n46:015",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n46-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜赤《あか》の はこに みかんが 12こ、｜青《あお》の はこに 8こ あります。それぞれの 1/2 を くらべると、｜多《おお》いのは どちらですか？",
+      "answer": "｜赤《あか》の 1/2",
+      "choices": [
+        "｜赤《あか》の 1/2",
+        "｜青《あお》の 1/2",
+        "｜同《おな》じ ｜数《かず》"
+      ],
+      "hint": "｜赤《あか》（12こ）の 1/2 は 6こ だよ。",
+      "hints": [
+        "｜赤《あか》（12こ）の 1/2 は 6こ だよ。",
+        "｜青《あお》（8こ）の 1/2 は 4こ だよ。",
+        "どちらが ｜多《おお》いか えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "それぞれ もとめる",
+          "body": "｜赤《あか》の 1/2 は 6こ、｜青《あお》の 1/2 は 4こ だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "｜赤《あか》の 1/2 の ほうが ｜多《おお》いよ。"
+        }
+      ],
+      "explanation": "｜赤《あか》の 1/2 は 6こ、｜青《あお》の 1/2 は 4こ なので、｜赤《あか》の 1/2 が ｜多《おお》いよ。",
+      "mistakes": [
+        {
+          "answer": "｜同《おな》じ ｜数《かず》",
+          "explanation": "もとの ｜数《かず》が ちがうと、1/2 の ｜数《かず》も ちがうよ。"
+        },
+        {
+          "answer": "｜青《あお》の 1/2",
+          "explanation": "｜赤《あか》は 6こ、｜青《あお》は 4こ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "あかの はこ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "あおの はこ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n46:016",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n46-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "あめが 16こ あります。もとの ｜数《かず》の 1/2 は ｜何《なん》こですか？",
+      "answer": "8",
+      "hint": "16こを ｜同《おな》じ ｜数《かず》ずつ 2つに ｜分《わ》けよう。",
+      "hints": [
+        "16こを ｜同《おな》じ ｜数《かず》ずつ 2つに ｜分《わ》けよう。",
+        "8 ＋ 8 ＝ 16 だよ。",
+        "1つぶんの ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2つに ｜分《わ》ける",
+          "body": "16 ＝ 8 ＋ 8 なので、1/2 は 8こ だよ。"
+        }
+      ],
+      "explanation": "16この 1/2 は 8こ だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6＋6＝12 だよ。8＋8＝16 だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "9＋9＝18 だよ。8＋8＝16 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1つぶん",
+            "tokens": [
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "label": "もう1つぶん",
+            "tokens": [
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n46:017",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n46-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "18cmの テープを ｜同《おな》じ ｜長《なが》さに 2つに ｜切《き》りました。1/2 の ｜長《なが》さは ｜何《なん》cmですか？",
+      "answer": "9",
+      "hint": "18cm を ｜同《おな》じ ｜長《なが》さに 2つに ｜分《わ》けよう。",
+      "hints": [
+        "18cm を ｜同《おな》じ ｜長《なが》さに 2つに ｜分《わ》けよう。",
+        "9 ＋ 9 ＝ 18 だよ。",
+        "1つぶんの ｜長《なが》さを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2つに ｜分《わ》ける",
+          "body": "18 ＝ 9 ＋ 9 なので、1/2 は 9cm だよ。"
+        }
+      ],
+      "explanation": "18cm の 1/2 は 9cm だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "8＋8＝16 だよ。9＋9＝18 だよ。"
+        },
+        {
+          "answer": "16",
+          "explanation": "2cm ひくのではなく、｜半分《はんぶん》に ｜分《わ》けるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "18cmのテープを同じ長さに2等分し、左の1つを着色して「？」と示した図。",
+        "mode": "singlePartition",
+        "shape": "tape",
+        "items": [
+          {
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "lengthLabel": "18cm",
+            "shadedLabel": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n46:018",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n46-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜同《おな》じ ｜正方形《せいほうけい》の おり｜紙《かみ》を、アは よこに、イは たてに ｜半分《はんぶん》に おりました。｜色《いろ》の ついた ぶぶんは どちらも 1/2 ですか？",
+      "answer": "どちらも 1/2",
+      "choices": [
+        "ア だけ 1/2",
+        "イ だけ 1/2",
+        "どちらも 1/2",
+        "どちらも 1/2 では ない"
+      ],
+      "hint": "ア も イ も、もとの おり｜紙《かみ》を ｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けた 1つぶんだよ。",
+      "hints": [
+        "ア も イ も、もとの おり｜紙《かみ》を ｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けた 1つぶんだよ。",
+        "おりかたの むきが ちがっても、｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けて いれば 1/2 だよ。",
+        "｜正《ただ》しい ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たしかめる",
+          "body": "ア も イ も 2とうぶんの 1つぶんなので、どちらも 1/2 だよ。"
+        }
+      ],
+      "explanation": "おりかたが ちがっても、どちらも ｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けた 1つぶんなので 1/2 だよ。",
+      "mistakes": [
+        {
+          "answer": "ア だけ 1/2",
+          "explanation": "イ も ｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けて いるよ。"
+        },
+        {
+          "answer": "イ だけ 1/2",
+          "explanation": "ア も ｜同《おな》じ ｜大《おお》きさに 2つに ｜分《わ》けて いるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "同じ正方形を横半分（ア）と縦半分（イ）に分けて片方を着色した図。",
+        "mode": "comparePartitions",
+        "shape": "square",
+        "items": [
+          {
+            "id": "ア",
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          },
+          {
+            "id": "イ",
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n46:019",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "reverseTransfer",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n46-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "テープの 1/2 の ｜長《なが》さが 7cm です。もとの テープの ｜長《なが》さは ｜何《なん》cmですか？",
+      "answer": "14",
+      "hint": "1/2 が 2つ あつまると、もとの ｜長《なが》さに もどるよ。",
+      "hints": [
+        "1/2 が 2つ あつまると、もとの ｜長《なが》さに もどるよ。",
+        "7cm が 2つ｜分《ぶん》 だよ。",
+        "7 ＋ 7 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2つ｜分《ぶん》にする",
+          "body": "7 ＋ 7 ＝ 14cm（または 7 × 2 ＝ 14cm）だよ。"
+        }
+      ],
+      "explanation": "1/2 が 7cm なので、もとの ｜長《なが》さは 7 × 2 ＝ 14cm だよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "7＋2 ではなく、7が 2つ｜分《ぶん》 だよ。"
+        },
+        {
+          "answer": "12",
+          "explanation": "7＋7＝14cm だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "fractionVisual",
+        "description": "2等分されたテープの左1つに「7cm（1/2）」と示し、全体の長さを問う図。",
+        "mode": "singlePartition",
+        "shape": "tape",
+        "items": [
+          {
+            "parts": 2,
+            "partRatios": [
+              1,
+              1
+            ],
+            "shadedIndices": [
+              0
+            ],
+            "shadedLabel": "7cm",
+            "lengthLabel": "？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n46:020",
+      "skillId": "sk.num.frac.concept_equiv",
+      "type": "number",
+      "format": "reverseTransfer",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n46-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "おはじきの 1/2 が 8こ です。おはじきは もと ｜何《なん》こ ありましたか？",
+      "answer": "16",
+      "hint": "1/2 が 2つ｜分《ぶん》で もとの ｜数《かず》に なるよ。",
+      "hints": [
+        "1/2 が 2つ｜分《ぶん》で もとの ｜数《かず》に なるよ。",
+        "8こ が 2つ｜分《ぶん》 だよ。",
+        "8 ＋ 8 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2つ｜分《ぶん》にする",
+          "body": "8 ＋ 8 ＝ 16こ だよ。"
+        }
+      ],
+      "explanation": "1/2 が 8こ なので、もとは 8 × 2 ＝ 16こ だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4は 8この 1/2 だよ。もとの ｜数《かず》は 2ばいの 16こ だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "8＋2 ではなく 8＋8＝16こ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1/2の ぶん",
+            "tokens": [
+              "dot",
+              "dot",
+              "dot",
+              "dot",
+              "dot",
+              "dot",
+              "dot",
+              "dot"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

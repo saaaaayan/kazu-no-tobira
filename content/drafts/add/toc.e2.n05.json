@@ -1,0 +1,473 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n05",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "10や100の まとまり",
+  "objective": "10や100が何こ分かで数を見る（130は10が13こ）。実物を10や100のまとまりにして数え、くらべる（10000まで）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n05:011",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "choice",
+      "format": "hundredBundle",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n05-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "10｜本《ぽん》ずつの クレヨンの はこが 14はこ あります。ぜんぶで なん｜本《ほん》 ですか？",
+      "answer": "140｜本《ぽん》",
+      "choices": [
+        "104｜本《ほん》",
+        "140｜本《ぽん》",
+        "1400｜本《ぽん》",
+        "410｜本《ぽん》"
+      ],
+      "hint": "10が 10こ あつまると 100に なるよ。",
+      "hints": [
+        "10が 10こ あつまると 100に なるよ。",
+        "14はこは、10はこ と 4はこ に ｜分《わ》けられるよ。",
+        "100と 40を あわせた ｜数《かず》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "10はこで まとめる",
+          "body": "10が 10こで 100、のこりの 10が 4こで 40 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "あわせて 140｜本《ぽん》 だよ。"
+        }
+      ],
+      "explanation": "10が 14こで 140｜本《ぽん》 だよ。",
+      "mistakes": [
+        {
+          "answer": "104｜本《ほん》",
+          "explanation": "4は ｜一《いち》の くらいではなく、10が 4こ（40）だよ。"
+        },
+        {
+          "answer": "1400｜本《ぽん》",
+          "explanation": "100ではなく 10｜本《ぽん》ずつ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "placeValueBlocks",
+        "description": "10本のクレヨンのまとまりが14こ並んだ図。",
+        "hundreds": 0,
+        "tens": 14,
+        "ones": 0
+      }
+    },
+    {
+      "id": "draft:toc.e2.n05:012",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n05-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "10こいりの あめの ふくろが 19ふくろ あります。あめは ぜんぶで なんこ ですか？",
+      "answer": "190",
+      "hint": "10が 10こで 100に なるよ。",
+      "hints": [
+        "10が 10こで 100に なるよ。",
+        "19ふくろは、10ふくろ と 9ふくろ に ｜分《わ》けられるよ。",
+        "100と 90を あわせた ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "まとまりで ｜見《み》る",
+          "body": "10が 10こで 100、のこりの 9こで 90 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "ぜんぶで 190こ だよ。"
+        }
+      ],
+      "explanation": "10が 19こ あつまると 190こ だよ。",
+      "mistakes": [
+        {
+          "answer": "109",
+          "explanation": "9ふくろは 90こ だよ。190 だよ。"
+        },
+        {
+          "answer": "1900",
+          "explanation": "10こずつ なので 190 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "placeValueBlocks",
+        "description": "10こいりのあめのまとまりが19こ並んだ図。",
+        "hundreds": 0,
+        "tens": 19,
+        "ones": 0
+      }
+    },
+    {
+      "id": "draft:toc.e2.n05:013",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n05-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "10を 23こ あつめた ｜数《かず》は どれですか？",
+      "answer": "230",
+      "choices": [
+        "203",
+        "2300",
+        "230",
+        "320"
+      ],
+      "hint": "10が 10こで 100、20こで 200に なるよ。",
+      "hints": [
+        "10が 10こで 100、20こで 200に なるよ。",
+        "23こは 20こ と 3こ に ｜分《わ》けられるよ。",
+        "200と 30を あわせた ｜数《かず》を えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》けて ｜考《かんが》える",
+          "body": "10が 20こで 200、3こで 30 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "あわせて 230 だよ。"
+        }
+      ],
+      "explanation": "10が 23こで 230 だよ。",
+      "mistakes": [
+        {
+          "answer": "203",
+          "explanation": "3こは 10が 3こ（30）だよ。"
+        },
+        {
+          "answer": "2300",
+          "explanation": "2300は 100を 23こ あつめた ｜数《かず》だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n05:014",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n05-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "あ は 100の たばが 2つと 10の たばが 3つ、い は 10の たばが 25こ です。｜多《おお》い ほうは どちらですか？",
+      "answer": "い",
+      "choices": [
+        "あ",
+        "い",
+        "｜同《おな》じ"
+      ],
+      "hint": "あ と い を、どちらも ｜数字《すうじ》に なおしてみよう。",
+      "hints": [
+        "あ と い を、どちらも ｜数字《すうじ》に なおしてみよう。",
+        "あ は 230、い は 10が 25こ で 250 だよ。",
+        "230と 250を くらべて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜数《かず》に なおす",
+          "body": "あ は 230、い は 250 だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "250の ほうが ｜大《おお》きいので、い が ｜多《おお》いよ。"
+        }
+      ],
+      "explanation": "あ は 230、い は 250 なので、い の ほうが ｜多《おお》いよ。",
+      "mistakes": [
+        {
+          "answer": "あ",
+          "explanation": "10の たばが 25こは 250だよ。230より ｜大《おお》きいよ。"
+        },
+        {
+          "answer": "｜同《おな》じ",
+          "explanation": "230と 250は ちがう ｜数《かず》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "placeValueBlocks",
+        "description": "あ（100が2つ・10が3つ）とい（10が25こ）を並べた図。",
+        "groups": [
+          {
+            "label": "あ",
+            "hundreds": 2,
+            "tens": 3
+          },
+          {
+            "label": "い",
+            "tens": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n05:015",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n05-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "おり｜紙《かみ》が 370まい あります。10まいずつの たばに すると、なんたば できますか？",
+      "answer": "37",
+      "hint": "100まい の なかに 10まいの たばは 10たば あるよ。",
+      "hints": [
+        "100まい の なかに 10まいの たばは 10たば あるよ。",
+        "300まいで 30たば、70まいで 7たば できるよ。",
+        "あわせて なんたば に なるか いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "100ごとに ｜分《わ》ける",
+          "body": "300で 30たば、70で 7たば だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "37たば できるよ。"
+        }
+      ],
+      "explanation": "370は 10が 37こ なので、37たば できるよ。",
+      "mistakes": [
+        {
+          "answer": "307",
+          "explanation": "30たばと 7たばで 37たば だよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "300まいの 30たばも わすれずに あわせよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "placeValueBlocks",
+        "description": "370まい（100が3つ、10が7つ）のブロック図。",
+        "hundreds": 3,
+        "tens": 7,
+        "ones": 0
+      }
+    },
+    {
+      "id": "draft:toc.e2.n05:016",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "number",
+      "format": "hundredTensForward",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n05-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "100を 24こ あつめた ｜数《かず》は いくつですか？",
+      "answer": "2400",
+      "hint": "100が 10こで 1000、20こで 2000に なるよ。",
+      "hints": [
+        "100が 10こで 1000、20こで 2000に なるよ。",
+        "24こは 20こ と 4こ に ｜分《わ》けられるよ。",
+        "2000と 400を あわせた ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》けて ｜考《かんが》える",
+          "body": "100が 20こで 2000、4こで 400 だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "2400 だよ。"
+        }
+      ],
+      "explanation": "100が 24こ あつまると 2400 だよ。",
+      "mistakes": [
+        {
+          "answer": "240",
+          "explanation": "240は 10を 24こ あつめた ｜数《かず》だよ。"
+        },
+        {
+          "answer": "2040",
+          "explanation": "4こは 100が 4こ（400）だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n05:017",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n05-c",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "520は、10が なんこ あつまった ｜数《かず》ですか？",
+      "answer": "52",
+      "hint": "100は 10が 10こ あつまった ｜数《かず》だよ。",
+      "hints": [
+        "100は 10が 10こ あつまった ｜数《かず》だよ。",
+        "500は 10が 50こ、20は 10が 2こ だよ。",
+        "あわせて なんこ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》けて ｜見《み》る",
+          "body": "500で 50こ、20で 2こ だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "52こ だよ。"
+        }
+      ],
+      "explanation": "520は 10が 52こ あつまった ｜数《かず》だよ。",
+      "mistakes": [
+        {
+          "answer": "502",
+          "explanation": "50こと 2こで 52こ だよ。"
+        },
+        {
+          "answer": "520",
+          "explanation": "1が 520こ、10は 52こ だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n05:018",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "choice",
+      "format": "hundredComparePlaces",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n05-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "あ は「100が 34こ」、い は「1000が 3こと 100が 5こ」です。｜大《おお》きさを くらべると どうなりますか？",
+      "answer": "い の ほうが ｜大《おお》きい",
+      "choices": [
+        "あ の ほうが ｜大《おお》きい",
+        "｜同《おな》じ",
+        "い の ほうが ｜大《おお》きい"
+      ],
+      "hint": "どちらも 4けたの ｜数《かず》に なおして くらべよう。",
+      "hints": [
+        "どちらも 4けたの ｜数《かず》に なおして くらべよう。",
+        "あ は 3400、い は 3500 に なるよ。",
+        "3400と 3500を くらべて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜数《かず》に なおす",
+          "body": "あ は 3400、い は 3500 だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "3500の ほうが ｜大《おお》きいので、い が ｜大《おお》きいよ。"
+        }
+      ],
+      "explanation": "あ は 3400、い は 3500なので、い の ほうが ｜大《おお》きいよ。",
+      "mistakes": [
+        {
+          "answer": "あ の ほうが ｜大《おお》きい",
+          "explanation": "3400と 3500を くらべよう。い の 3500が ｜大《おお》きいよ。"
+        },
+        {
+          "answer": "｜同《おな》じ",
+          "explanation": "3400と 3500で 100 ちがうよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n05:019",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "number",
+      "format": "hundredBundle",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n05-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "チケットが 4800まい あります。100まいずつの たばに すると、なんたば できますか？",
+      "answer": "48",
+      "hint": "1000まいの なかに 100まいの たばは 10たば あるよ。",
+      "hints": [
+        "1000まいの なかに 100まいの たばは 10たば あるよ。",
+        "4000まいで 40たば、800まいで 8たば だよ。",
+        "あわせて なんたば に なるか いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "1000ごとに ｜分《わ》ける",
+          "body": "4000で 40たば、800で 8たば だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "48たば できるよ。"
+        }
+      ],
+      "explanation": "4800は 100が 48こ なので、48たば できるよ。",
+      "mistakes": [
+        {
+          "answer": "480",
+          "explanation": "480は 10まいずつの たばに した ときの ｜数《かず》だよ。"
+        },
+        {
+          "answer": "408",
+          "explanation": "40たばと 8たばで 48たば だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "placeValueBlocks",
+        "description": "4800まい（1000が4つ、100が8つ）のブロック図。",
+        "thousands": 4,
+        "hundreds": 8,
+        "tens": 0,
+        "ones": 0
+      }
+    },
+    {
+      "id": "draft:toc.e2.n05:020",
+      "skillId": "sk.num.place.up_to_10000",
+      "type": "number",
+      "format": "hundredNextBundle",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n05-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "7500は、100が なんこ あつまった ｜数《かず》ですか？",
+      "answer": "75",
+      "hint": "1000は 100が 10こ あつまった ｜数《かず》だよ。",
+      "hints": [
+        "1000は 100が 10こ あつまった ｜数《かず》だよ。",
+        "7000は 100が 70こ、500は 100が 5こ だよ。",
+        "あわせて なんこ か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜分《わ》けて ｜見《み》る",
+          "body": "7000で 70こ、500で 5こ だよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "75こ だよ。"
+        }
+      ],
+      "explanation": "7500は 100が 75こ あつまった ｜数《かず》だよ。",
+      "mistakes": [
+        {
+          "answer": "750",
+          "explanation": "750は 10が あつまった ｜数《かず》だよ。"
+        },
+        {
+          "answer": "705",
+          "explanation": "70こと 5こで 75こ だよ。"
+        }
+      ]
+    }
+  ]
+}

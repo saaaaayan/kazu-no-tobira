@@ -310,9 +310,11 @@ export function PreschoolPixelTerrain({width,height,positions,grade,next,theme='
       rx={9} fill={theme==='toys'?'#d9ae99':'#a9cb83'} stroke="#e9dfb6" strokeWidth={7}/>
     <Rect x={18} y={18} width={width-36} height={height-36}
       rx={3} fill="none" stroke={theme==='toys'?'#b98173':'#7a9d6d'} strokeWidth={2}/>
-    {Array.from({length:13},(_,row)=>{
-      const y=positions[row*5].y;
-      return <G key={row}>
+    {Array.from({length:positions.length/5},(_,index)=>{
+      const y=positions[index*5].y;
+      // Band colour by area; a longer trial road (DEV drafts) keeps its colour.
+      const row=positions.length===65||index<12 ? index : index<positions.length/5-1 ? 11 : 12;
+      return <G key={index}>
         <Rect x={26} y={y-50} width={width-52} height={75}
           fill={theme==='toys'
             ? (row<10?(row%2===0?'#e5bba7':'#dcae9b'):
@@ -361,7 +363,7 @@ export function PreschoolPixelTerrain({width,height,positions,grade,next,theme='
         interrupting the stage path or covering the clickable nodes. */}
     {[50,60].map((order,index)=>
       <Rect key={'area-divider-'+order}
-        x={24} y={positions[order].y-65} width={width-48} height={4}
+        x={24} y={positions[order===60?positions.length-5:order].y-65} width={width-48} height={4}
         fill={theme==='toys'?(index===0?'#ac8fa2':'#ba8ba3'):
           index===0?'#759c8c':'#9a8495'} />
     )}

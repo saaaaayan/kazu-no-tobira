@@ -1,0 +1,593 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n44",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "おなじ ものを つかって はかる",
+  "objective": "同じ大きさの物を単位にそろえ、幾つ分で長さ・広さ（ます目）・かさを表す（20個分まで、だいたい何個分かの見当を含む）。",
+  "draftStatus": "draft",
+  "taskId": "T20261227-K40-12",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n44:001",
+      "skillId": "e1.measure",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えの えんぴつの ながさは、おなじ けしゴム なんこぶんですか？",
+      "answer": "6",
+      "hint": "えんぴつの したに おなじ けしゴムが すきまなく ならんで いるよ。",
+      "hints": [
+        "えんぴつの したに おなじ けしゴムが すきまなく ならんで いるよ。",
+        "ひだりから 1、2、3 と ひとつずつ かぞえよう。",
+        "ならんで いる けしゴムの こすうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "けしゴムを かぞえる",
+          "body": "えんぴつの はしから はしまで、けしゴムが 6こ ならんで いるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "けしゴム 6こぶんだよ。"
+        }
+      ],
+      "explanation": "おなじ けしゴムが 6こ ならんで いるから、ながさは 6こぶんだよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "もういちど ひだりから 1こずつ かぞえてみよう。6こ あるよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "かぞえすぎて いるよ。えんぴつの はしまで 6こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "鉛筆1本の下に、同じ大きさの消しゴム6個を隙間なく端を揃えて並べた図。",
+        "mode": "unitCount",
+        "orientation": "horizontal",
+        "unitName": "けしゴム",
+        "items": [
+          {
+            "label": "えんぴつ",
+            "color": "yellow",
+            "unitCount": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n44:002",
+      "skillId": "e1.measure",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えの いろを ぬった ところの ひろさは、ます なんこぶんですか？",
+      "answer": "8",
+      "hint": "いろが ぬって ある ますを 1こずつ かぞえよう。",
+      "hints": [
+        "いろが ぬって ある ますを 1こずつ かぞえよう。",
+        "うえの だんと したの だんに わけて かぞえると わかりやすいよ。",
+        "ぜんぶの ますの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "だんごとに かぞえる",
+          "body": "うえの だんに 4ます、したの だんに 4ます あるよ。"
+        },
+        {
+          "title": "あわせる",
+          "body": "4＋4＝8 で、ぜんぶで 8ます だよ。"
+        }
+      ],
+      "explanation": "うえに 4ます、したに 4ます あるから、ひろさは ます 8こぶんだよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "1だんに 4ます ずつ あるよ。4＋4＝8ます だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "いろが ぬって ある ますだけ かぞえよう。8ます だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "areaGridCompare",
+        "description": "方眼紙上に縦2ます×横4ます（合計8ます）で色を塗った長方形の図。",
+        "mode": "gridCount",
+        "shapes": [
+          {
+            "label": "いろを ぬった かたち",
+            "color": "blue",
+            "width": 4,
+            "height": 2,
+            "squareCount": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n44:003",
+      "skillId": "e1.measure",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ピッチャーに はいって いる みずを おなじ コップに ぜんぶ わけました。コップ なんばいぶんですか？",
+      "answer": "7",
+      "hint": "みずが いっぱいに なった コップが ならんで いるよ。",
+      "hints": [
+        "みずが いっぱいに なった コップが ならんで いるよ。",
+        "ひだりから 1、2、3 と ひとつずつ かぞえよう。",
+        "いっぱいに なった コップの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "コップを かぞえる",
+          "body": "みずが いっぱいの コップが 7こ ならんで いるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "コップ 7はいぶんだよ。"
+        }
+      ],
+      "explanation": "おなじ コップに 7こぶん はいったから、かさは コップ 7はいぶんだよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "もういちど 1こずつ かぞえてみよう。7こ あるよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "かぞえすぎて いるよ。ぜんぶで 7こだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityCompare",
+        "description": "ピッチャー1本分の水を同じ大きさのコップにすべて分けたところ、ちょうど7杯分並んでいる図。",
+        "mode": "cupCount",
+        "containers": [
+          {
+            "label": "ピッチャー",
+            "shape": "pitcher",
+            "cupCount": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n44:004",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "おなじ クリップで はかると、あかの リボンは 9こぶん、あおの リボンは 12こぶん でした。ながい ほうは どちらですか？",
+      "answer": "あおの リボン",
+      "choices": [
+        "あかの リボン",
+        "あおの リボン",
+        "おなじ ながさ"
+      ],
+      "hint": "どちらも おなじ おおきさの クリップで はかって いるよ。",
+      "hints": [
+        "どちらも おなじ おおきさの クリップで はかって いるよ。",
+        "クリップの かずが おおきい ほうが ながいよ。",
+        "9と 12を くらべよう。"
+      ],
+      "steps": [
+        {
+          "title": "かずを くらべる",
+          "body": "あかの リボンは 9こぶん、あおの リボンは 12こぶんだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "12の ほうが おおきいので、「あおの リボン」が ながいよ。"
+        }
+      ],
+      "explanation": "おなじ クリップで 12こぶんの「あおの リボン」の ほうが、9こぶんの あかの リボンより ながいよ。",
+      "mistakes": [
+        {
+          "answer": "あかの リボン",
+          "explanation": "あかの リボンは 9こぶんだよ。12こぶんの ほうが ながいよ。"
+        },
+        {
+          "answer": "おなじ ながさ",
+          "explanation": "9こぶんと 12こぶんは かずが ちがうよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "同じ大きさのクリップで測った赤のリボン（9個分）と青のリボン（12個分）を並べた図。",
+        "mode": "unitCompare",
+        "orientation": "horizontal",
+        "unitName": "クリップ",
+        "items": [
+          {
+            "label": "あかの リボン",
+            "color": "red",
+            "unitCount": 9
+          },
+          {
+            "label": "あおの リボン",
+            "color": "blue",
+            "unitCount": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n44:005",
+      "skillId": "e1.measure",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えの かいだんの かたちの ひろさは、ます なんこぶんですか？",
+      "answer": "10",
+      "hint": "うえの だんから じゅんばんに ますを かぞえよう。",
+      "hints": [
+        "うえの だんから じゅんばんに ますを かぞえよう。",
+        "1だんめ、2だんめ、3だんめ、4だんめに なんます あるか みてね。",
+        "ぜんぶの だんの ますを あわせよう。"
+      ],
+      "steps": [
+        {
+          "title": "だんごとに かぞえる",
+          "body": "うえから 1ます、2ます、3ます、4ます ならんで いるよ。"
+        },
+        {
+          "title": "ぜんぶ あわせる",
+          "body": "1＋2＋3＋4＝10 で、ます 10こぶんだよ。"
+        }
+      ],
+      "explanation": "うえから 1、2、3、4ます あるから、あわせて ます 10こぶんだよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "1＋2＋3＋4 を ゆっくり たしてみよう。10ます だよ。"
+        },
+        {
+          "answer": "12",
+          "explanation": "かぞえすぎて いるよ。だんごとに 1、2、3、4ます で 10ます だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "areaGridCompare",
+        "description": "方眼紙上に上から1ます、2ます、3ます、4ますの階段形（計10ます）で色を塗った図。",
+        "mode": "gridCount",
+        "shapes": [
+          {
+            "label": "かいだんの かたち",
+            "color": "green",
+            "rowCounts": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "squareCount": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n44:006",
+      "skillId": "e1.measure",
+      "type": "number",
+      "format": "interval",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おなじ コップで はかると、バケツ Aは 15はいぶん、バケツ Bは 9はいぶん でした。バケツ Aの ほうが なんばいぶん おおいですか？",
+      "answer": "6",
+      "hint": "バケツ Aと バケツ Bの コップの かずの ちがいを もとめよう。",
+      "hints": [
+        "バケツ Aと バケツ Bの コップの かずの ちがいを もとめよう。",
+        "ちがいを だす ときは ひきざんを つかうよ。",
+        "15から 9を ひいて みよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "15はいぶんと 9はいぶんの ちがいだから、15−9 だよ。"
+        },
+        {
+          "title": "けいさんする",
+          "body": "15−9＝6。バケツ Aの ほうが 6ぱいぶん おおいよ。"
+        }
+      ],
+      "explanation": "15−9＝6 だから、バケツ Aの ほうが コップ 6ぱいぶん おおいよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "15−9 を もういちど けいさんしてみよう。10−9＝1、1＋5＝6 だよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "15−9＝6 だよ。1おおきく かぞえて いるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityCompare",
+        "description": "同じコップで測ったバケツA（15杯分）とバケツB（9杯分）のコップの並びを示した図。",
+        "mode": "cupCompare",
+        "containers": [
+          {
+            "label": "バケツ A",
+            "shape": "bucket",
+            "cupCount": 15
+          },
+          {
+            "label": "バケツ B",
+            "shape": "bucket",
+            "cupCount": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n44:007",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あかの ひもは おおきい ブロック 4こぶん、あおの ひもは ちいさい ブロック 6こぶんです。この かずだけで ながさを くらべられますか？",
+      "answer": "くらべられない",
+      "choices": [
+        "あかが ながいと わかる",
+        "あおが ながいと わかる",
+        "くらべられない"
+      ],
+      "hint": "あかと あおで、つかった ブロックの おおきさが おなじかな？",
+      "hints": [
+        "あかと あおで、つかった ブロックの おおきさが おなじかな？",
+        "おおきい ブロックと ちいさい ブロックでは、1こぶんの ながさが ちがうよ。",
+        "かずだけで くらべて よいか かんがえよう。"
+      ],
+      "steps": [
+        {
+          "title": "ブロックの おおきさを みる",
+          "body": "あかは おおきい ブロック、あおは ちいさい ブロックを つかって いるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "おなじ おおきさの もので そろえて いないから、「くらべられない」よ。"
+        }
+      ],
+      "explanation": "ブロックの おおきさが ちがうので、4と 6の かずだけでは「くらべられない」よ。",
+      "mistakes": [
+        {
+          "answer": "あかが ながいと わかる",
+          "explanation": "おおきい ブロックでも、4こぶんと 6こぶんは そろえないと かずだけでは くらべられないよ。"
+        },
+        {
+          "answer": "あおが ながいと わかる",
+          "explanation": "ちいさい ブロックだから、かずが おおきくても ながいとは かぎらないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "赤のひもに大きいブロック4個（1個あたり幅2、計8）、青のひもに小さいブロック6個（1個あたり幅1、計6）を並べた図。",
+        "mode": "unitCompare",
+        "orientation": "horizontal",
+        "unitName": "ブロック",
+        "items": [
+          {
+            "label": "あかの ひも",
+            "color": "red",
+            "unitCount": 4,
+            "unitScale": 2
+          },
+          {
+            "label": "あおの ひも",
+            "color": "blue",
+            "unitCount": 6,
+            "unitScale": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n44:008",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "クレヨンの ながさを おなじ ブロックで はかると、5こぶんより ほんの すこし みじかかったです。だいたい ブロック なんこぶんですか？",
+      "answer": "だいたい 5こぶん",
+      "choices": [
+        "だいたい 5こぶん",
+        "だいたい 3こぶん",
+        "だいたい 4こぶん",
+        "だいたい 7こぶん"
+      ],
+      "hint": "4こぶんより ずっと ながくて、5こぶんの はしに とても ちかいよ。",
+      "hints": [
+        "4こぶんより ずっと ながくて、5こぶんの はしに とても ちかいよ。",
+        "いちばん ちかい ブロックの かずを かんがえよう。",
+        "だいたい なんこぶんに ちかいか えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "はしの ちかさを みる",
+          "body": "クレヨンの はしは、4こめより ずっと さきで、5こめの はしに とても ちかいよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「だいたい 5こぶん」だよ。"
+        }
+      ],
+      "explanation": "5こぶんより ほんの すこし みじかいだけなので、「だいたい 5こぶん」と いえるよ。",
+      "mistakes": [
+        {
+          "answer": "だいたい 3こぶん",
+          "explanation": "3こぶんより ずっと ながいよ。5こめの はしに ちかいね。"
+        },
+        {
+          "answer": "だいたい 4こぶん",
+          "explanation": "4こぶんより ほぼ 1こぶんちかく ながいよ。5こぶんに とても ちかいよ。"
+        },
+        {
+          "answer": "だいたい 7こぶん",
+          "explanation": "5こぶんより すこし みじかいから、7こぶんでは ないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "同じブロック5個を並べた上に、長さ4.85個分のクレヨンを左端揃えで置いた図（5個目の端に非常に近い）。",
+        "mode": "unitCount",
+        "orientation": "horizontal",
+        "unitName": "ブロック",
+        "items": [
+          {
+            "label": "クレヨン",
+            "color": "orange",
+            "unitCount": 5,
+            "actualUnits": 4.85
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n44:009",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あかと あおの かたちの ひろさを ますの かずで くらべます。ひろい ほうは どちらですか？",
+      "answer": "あお",
+      "choices": [
+        "あか",
+        "あお",
+        "おなじ"
+      ],
+      "hint": "あかの ますと あおの ますを、それぞれ 1こずつ かぞえよう。",
+      "hints": [
+        "あかの ますと あおの ますを、それぞれ 1こずつ かぞえよう。",
+        "あかは たて 4ます、よこ 4ます ならんで いるよ。",
+        "あかと あおの ますの かずを くらべよう。"
+      ],
+      "steps": [
+        {
+          "title": "あかを かぞえる",
+          "body": "あかは 4ますの れつが 4つで、ぜんぶで 16ます だよ。"
+        },
+        {
+          "title": "あおを かぞえる",
+          "body": "あおは 6ますの れつが 3つで、ぜんぶで 18ます だよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "18は 16より おおきいから、「あお」の ほうが ひろいよ。"
+        }
+      ],
+      "explanation": "あかは 16ます、あおは 18ます だから、ひろい ほうは「あお」だよ。",
+      "mistakes": [
+        {
+          "answer": "あか",
+          "explanation": "あかは 16ます、あおは 18ます だよ。ますを ひとつずつ かぞえてみよう。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "16ますと 18ます だから、あおの ほうが 2ますぶん ひろいよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "areaGridCompare",
+        "description": "方眼紙上に描いた赤の四角（縦4ます×横4ます＝16ます）と青の四角（縦3ます×横6ます＝18ます）を並べた図。",
+        "mode": "gridCompare",
+        "shapes": [
+          {
+            "label": "あか",
+            "color": "red",
+            "width": 4,
+            "height": 4,
+            "squareCount": 16
+          },
+          {
+            "label": "あお",
+            "color": "blue",
+            "width": 6,
+            "height": 3,
+            "squareCount": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n44:010",
+      "skillId": "e1.measure",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おなじ ブロックで はかると、あかの テープは 7こぶん、あおの テープは 8こぶん でした。2ほんを まっすぐ つなぐと、ブロック なんこぶんに なりますか？",
+      "answer": "15",
+      "hint": "あかの 7こぶんと あおの 8こぶんを あわせるよ。",
+      "hints": [
+        "あかの 7こぶんと あおの 8こぶんを あわせるよ。",
+        "あわせる ときは たしざんを つかうよ。",
+        "7＋8 を けいさんしてみよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "7こぶんと 8こぶんを つなぐから、7＋8 だよ。"
+        },
+        {
+          "title": "けいさんする",
+          "body": "7＋3＝10、のこりの 5を たして 15。ブロック 15こぶんだよ。"
+        }
+      ],
+      "explanation": "7＋8＝15 だから、2ほんを つなぐと ブロック 15こぶんに なるよ。",
+      "mistakes": [
+        {
+          "answer": "14",
+          "explanation": "7＋8 を もういちど けいさんしよう。7＋3＝10、10＋5＝15 だよ。"
+        },
+        {
+          "answer": "16",
+          "explanation": "1おおきいよ。7＋8＝15 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "同じブロックで赤のテープ（7個分）と青のテープ（8個分）を一直線につないだ図（合計15個分）。",
+        "mode": "unitCount",
+        "orientation": "horizontal",
+        "unitName": "ブロック",
+        "items": [
+          {
+            "label": "あかの テープ",
+            "color": "red",
+            "unitCount": 7,
+            "offset": 0
+          },
+          {
+            "label": "あおの テープ",
+            "color": "blue",
+            "unitCount": 8,
+            "offset": 7
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,585 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n41",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "ながさを くらべる",
+  "objective": "端をそろえる、写し取る方法で直接・間接に長さを比べる（長い・短い、高い・低い、遠い・近い）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n41:011",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あかと あおの テープを はしを そろえて ならべました。ながい ほうは どちらですか？",
+      "answer": "あお",
+      "choices": [
+        "あか",
+        "あお",
+        "おなじ"
+      ],
+      "hint": "ひだりの はしが そろって いるよ。",
+      "hints": [
+        "ひだりの はしが そろって いるよ。",
+        "みぎに はみだして いる ほうが ながいよ。",
+        "ながい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "はしを みて くらべる",
+          "body": "あおの ほうが みぎに のびて いるよ。ながいのは「あお」だよ。"
+        }
+      ],
+      "explanation": "みぎに はみだして いる「あお」が ながいよ。",
+      "mistakes": [
+        {
+          "answer": "あか",
+          "explanation": "あかの ほうが みじかいよ。ながいのは あおだよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "みぎの はしが ちがうから おなじでは ないよ。"
+        }
+      ],
+      "pattern": "n41-a",
+      "diagram": {
+        "kind": "magnitudeCompare",
+        "metric": "length",
+        "first": 2,
+        "second": 5
+      }
+    },
+    {
+      "id": "draft:toc.e1.n41:012",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あかと あおの リボンを はしを そろえて ならべました。みじかい ほうは どちらですか？",
+      "answer": "あお",
+      "choices": [
+        "あお",
+        "あか",
+        "おなじ"
+      ],
+      "hint": "こんどは「みじかい」ほうを えらぶよ。",
+      "hints": [
+        "こんどは「みじかい」ほうを えらぶよ。",
+        "ひだりの はしが そろって いるから、みぎが てもとに ある ほうを みよう。",
+        "みじかい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "みじかい ほうを みる",
+          "body": "あおの ほうが みじかいよ。"
+        }
+      ],
+      "explanation": "みじかい ほうは「あお」だよ。",
+      "mistakes": [
+        {
+          "answer": "あか",
+          "explanation": "あかは ながい ほうだよ。みじかい ほうを えらぼう。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "ながさが ちがうよ。"
+        }
+      ],
+      "pattern": "n41-a",
+      "diagram": {
+        "kind": "magnitudeCompare",
+        "metric": "length",
+        "first": 5,
+        "second": 2
+      }
+    },
+    {
+      "id": "draft:toc.e1.n41:013",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あかと あおの えんぴつを はしを そろえて くらべると、どう なって いますか？",
+      "answer": "おなじ",
+      "choices": [
+        "あかが ながい",
+        "あおが ながい",
+        "おなじ"
+      ],
+      "hint": "ひだりの はしも みぎの はしも よく みてね。",
+      "hints": [
+        "ひだりの はしも みぎの はしも よく みてね。",
+        "どちらかが はみだして いるかな？",
+        "くらべた けっかを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "りょうはしを みる",
+          "body": "ひだりも みぎも ぴったり そろって いるから「おなじ」だよ。"
+        }
+      ],
+      "explanation": "はみだしなく そろって いるから「おなじ」だよ。",
+      "mistakes": [
+        {
+          "answer": "あかが ながい",
+          "explanation": "あかも あおも ぴったり おなじ ながさだよ。"
+        },
+        {
+          "answer": "あおが ながい",
+          "explanation": "りょうはしが そろって いるから おなじだよ。"
+        }
+      ],
+      "pattern": "n41-a",
+      "diagram": {
+        "kind": "magnitudeCompare",
+        "metric": "length",
+        "first": 4,
+        "second": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n41:014",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "きいろの きと みどりの きが、おなじ じめんに たって います。ひくい ほうは どちらですか？",
+      "answer": "きいろの き",
+      "choices": [
+        "きいろの き",
+        "みどりの き",
+        "おなじ たかさ"
+      ],
+      "hint": "したの じめんが そろって いるよ。",
+      "hints": [
+        "したの じめんが そろって いるよ。",
+        "てっぺんが したに ある ほうが ひくいよ。",
+        "ひくい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たかさを くらべる",
+          "body": "てっぺんが ひくい「きいろの き」だよ。"
+        }
+      ],
+      "explanation": "ひくい ほうは「きいろの き」だよ。",
+      "mistakes": [
+        {
+          "answer": "みどりの き",
+          "explanation": "みどりの きは たかい ほうだよ。ひくい ほうを えらぼう。"
+        },
+        {
+          "answer": "おなじ たかさ",
+          "explanation": "てっぺんの たかさが ちがうよ。"
+        }
+      ],
+      "pattern": "n41-b",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "同じ地面（baseOffset=0）に立つ黄色の木（高さ3）と緑の木（高さ6）を並べた図。",
+        "mode": "compareBars",
+        "orientation": "vertical",
+        "items": [
+          {
+            "label": "きいろの き",
+            "color": "yellow",
+            "length": 3,
+            "baseOffset": 0
+          },
+          {
+            "label": "みどりの き",
+            "color": "green",
+            "length": 6,
+            "baseOffset": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n41:015",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "interval",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "いえから おみせと えきまでの まっすぐな みちの えです。いえから とおい ほうは どちらですか？",
+      "answer": "おみせ",
+      "choices": [
+        "えき",
+        "おみせ",
+        "おなじ とおさ"
+      ],
+      "hint": "いえから それぞれまでの みちの ながさを くらべよう。",
+      "hints": [
+        "いえから それぞれまでの みちの ながさを くらべよう。",
+        "みちが ながい ほうが いえから とおいよ。",
+        "とおい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "とおさを くらべる",
+          "body": "おみせまでの みちの ほうが ながいから「おみせ」が とおいよ。"
+        }
+      ],
+      "explanation": "みちが ながい「おみせ」の ほうが いえから とおいよ。",
+      "mistakes": [
+        {
+          "answer": "えき",
+          "explanation": "えきは いえから ちかい ほうだよ。とおい ほうを えらぼう。"
+        },
+        {
+          "answer": "おなじ とおさ",
+          "explanation": "みちの ながさが ちがうよ。"
+        }
+      ],
+      "pattern": "n41-c",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "「いえ」を左端の出発点として、おみせ（距離5）とえき（距離2）までの直線の道のりを並べた図。",
+        "mode": "distance",
+        "orientation": "horizontal",
+        "originLabel": "いえ",
+        "items": [
+          {
+            "label": "おみせ",
+            "color": "orange",
+            "length": 5,
+            "offset": 0
+          },
+          {
+            "label": "えき",
+            "color": "blue",
+            "length": 2,
+            "offset": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n41:016",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あかの とうは じめんに、あおの とうは たかい だいの うえに たって います。とうの たかさが ほんとうに たかいのは どちらですか？",
+      "answer": "あか",
+      "choices": [
+        "あお",
+        "おなじ",
+        "あか"
+      ],
+      "hint": "あおの とうは だいの うえに のって いるから、だいの たかさは いれないよ。",
+      "hints": [
+        "あおの とうは だいの うえに のって いるから、だいの たかさは いれないよ。",
+        "とう じたいの たての ながさを くらべよう。",
+        "ほんとうに たかい とうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "とう じたいを くらべる",
+          "body": "だいを のぞくと、じめんに たつ「あか」の とうの ほうが ずっと たかいよ。"
+        }
+      ],
+      "explanation": "とう じたいの たかさは「あか」の ほうが たかいよ。",
+      "mistakes": [
+        {
+          "answer": "あお",
+          "explanation": "あおが うえに みえるのは だいの うえに あるからだよ。とう じたいは あかが たかいよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "とう じたいの たかさは あかの ほうが たかいよ。"
+        }
+      ],
+      "pattern": "n41-b",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "地面（baseOffset=0）に立つ赤い塔（長さ5）と、高さ4の台の上にある青い塔（長さ2、上端6）の図。",
+        "mode": "compareBars",
+        "orientation": "vertical",
+        "items": [
+          {
+            "label": "あか",
+            "color": "red",
+            "length": 5,
+            "baseOffset": 0
+          },
+          {
+            "label": "あお",
+            "color": "blue",
+            "length": 2,
+            "baseOffset": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n41:017",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの 2ほんの クレヨンは、ひだりの はしが そろって いません。ほんとうに ながい ほうは どちらですか？",
+      "answer": "あお",
+      "choices": [
+        "あか",
+        "あお",
+        "おなじ"
+      ],
+      "hint": "みぎの はしだけ みて きめないでね。",
+      "hints": [
+        "みぎの はしだけ みて きめないでね。",
+        "ひだりの はしから みぎの はしまでの ながさを くらべよう。",
+        "ほんとうに ながい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "はしを そろえて かんがえる",
+          "body": "あかは みぎに ずれて いるだけ。ほんとうに ながいのは「あお」だよ。"
+        }
+      ],
+      "explanation": "はしを そろえて かんがえると「あお」が ながいよ。",
+      "mistakes": [
+        {
+          "answer": "あか",
+          "explanation": "あかは みぎに ずれて いるだけで みじかいよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "ほんとうの ながさは あおの ほうが ながいよ。"
+        }
+      ],
+      "pattern": "n41-d",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "左端がそろっていない2本のクレヨン。赤はoffset=3で長さ3（右端6）、青はoffset=0で長さ5（右端5）の図。",
+        "mode": "compareBars",
+        "orientation": "horizontal",
+        "items": [
+          {
+            "label": "あか",
+            "color": "red",
+            "length": 3,
+            "offset": 3
+          },
+          {
+            "label": "あお",
+            "color": "blue",
+            "length": 5,
+            "offset": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n41:018",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "あかの けいとは まっすぐで、あおの けいとは まがって います。りょうはしの ばしょは おなじです。あおを まっすぐ のばすと、どちらが ながいですか？",
+      "answer": "あお",
+      "choices": [
+        "あか",
+        "おなじ",
+        "あお"
+      ],
+      "hint": "まがって いる けいとを ぴんと まっすぐ のばした ようすを そうぞうしよう。",
+      "hints": [
+        "まがって いる けいとを ぴんと まっすぐ のばした ようすを そうぞうしよう。",
+        "まがった ぶんだけ のびて ながく なるよ。",
+        "ながい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "のばして くらべる",
+          "body": "まがって いた あおを まっすぐ のばすと「あお」の ほうが ながいよ。"
+        }
+      ],
+      "explanation": "まがった ぶん ながく なるから「あお」が ながいよ。",
+      "mistakes": [
+        {
+          "answer": "あか",
+          "explanation": "あおは まがって いても はしが おなじだから、のばすと あおが ながいよ。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "のばすと まがって いた あおの ほうが ながく なるよ。"
+        }
+      ],
+      "pattern": "n41-d",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "両端の横位置が同じ（0〜4）だが、赤の毛糸はまっすぐ（実長4）、青の毛糸は波状に曲がっていて実長6の図。",
+        "mode": "compareBars",
+        "orientation": "horizontal",
+        "items": [
+          {
+            "label": "あか",
+            "color": "red",
+            "length": 4,
+            "offset": 0,
+            "curved": false,
+            "visualSpan": 4
+          },
+          {
+            "label": "あお",
+            "color": "blue",
+            "length": 6,
+            "offset": 0,
+            "curved": true,
+            "visualSpan": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n41:019",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "まどの たてと よこの ながさを、1ぽんの ひもに はしから うつしとりました。みじかい ほうは どちらですか？",
+      "answer": "まどの よこ",
+      "choices": [
+        "まどの たて",
+        "まどの よこ",
+        "おなじ ながさ"
+      ],
+      "hint": "ひだりの はしから しるしまでの ながさを くらべよう。",
+      "hints": [
+        "ひだりの はしから しるしまでの ながさを くらべよう。",
+        "しるしが ひだりの はしに ちかい ほうが みじかいよ。",
+        "みじかい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しるしを くらべる",
+          "body": "よこの しるしの ほうが てまえに あるから「まどの よこ」が みじかいよ。"
+        }
+      ],
+      "explanation": "ひもの しるしが みじかい「まどの よこ」だよ。",
+      "mistakes": [
+        {
+          "answer": "まどの たて",
+          "explanation": "まどの たては ながい ほうだよ。みじかい ほうを えらぼう。"
+        },
+        {
+          "answer": "おなじ ながさ",
+          "explanation": "しるしの ばしょが ちがうよ。"
+        }
+      ],
+      "pattern": "n41-e",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "1本のひもの左端から、窓のたて（目印位置6）と窓のよこ（目印位置4）を写し取って印を付けた図。",
+        "mode": "indirect",
+        "orientation": "horizontal",
+        "referenceLabel": "ひも",
+        "items": [
+          {
+            "label": "まどの たて",
+            "color": "red",
+            "length": 6,
+            "offset": 0
+          },
+          {
+            "label": "まどの よこ",
+            "color": "blue",
+            "length": 4,
+            "offset": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n41:020",
+      "skillId": "e1.measure",
+      "type": "choice",
+      "format": "sequence",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "きいろの テープは えんぴつより みじかく、みどりの テープは その えんぴつより ながいです。ながい テープは どちらですか？",
+      "answer": "みどりの テープ",
+      "choices": [
+        "みどりの テープ",
+        "きいろの テープ",
+        "おなじ ながさ"
+      ],
+      "hint": "えんぴつを まんなかに おいて じゅんばんに ならべて みよう。",
+      "hints": [
+        "えんぴつを まんなかに おいて じゅんばんに ならべて みよう。",
+        "きいろ → えんぴつ → みどり の じゅんに ながく なるよ。",
+        "ながい ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "えんぴつを なかだちに くらべる",
+          "body": "えんぴつより ながい「みどりの テープ」が ながいよ。"
+        }
+      ],
+      "explanation": "みどりの テープの ほうが ながいよ。",
+      "mistakes": [
+        {
+          "answer": "きいろの テープ",
+          "explanation": "きいろは えんぴつより みじかいよ。"
+        },
+        {
+          "answer": "おなじ ながさ",
+          "explanation": "えんぴつより ながい ものと みじかい ものだから ちがうよ。"
+        }
+      ],
+      "pattern": "n41-e",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "lengthCompare",
+        "description": "同じ鉛筆（長さ4）を仲立ちにして、黄色のテープ（長さ2、鉛筆より短い）と緑のテープ（長さ6、鉛筆より長い）をそれぞれ比べた図。",
+        "mode": "indirect",
+        "orientation": "horizontal",
+        "referenceLabel": "えんぴつ",
+        "referenceLength": 4,
+        "items": [
+          {
+            "label": "きいろの テープ",
+            "color": "yellow",
+            "length": 2,
+            "offset": 0
+          },
+          {
+            "label": "みどりの テープ",
+            "color": "green",
+            "length": 6,
+            "offset": 0
+          }
+        ]
+      }
+    }
+  ]
+}

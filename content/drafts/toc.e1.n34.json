@@ -1,0 +1,440 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n34",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "かずの せんと じゅんばん",
+  "objective": "数の線で順序と大小を読む（0の位置、目盛りが5や10のもの、途中から始まるもの、10大きい・10小さい）。",
+  "draftStatus": "draft",
+  "taskId": "T20261227-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n34:001",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "sequence",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "かずの せんの いちばん ひだりの ？ に はいる かずは いくつですか？",
+      "answer": "0",
+      "hint": "みぎに 1、2、3、4、5 と 1ずつ ふえて いるよ。",
+      "hints": [
+        "みぎに 1、2、3、4、5 と 1ずつ ふえて いるよ。",
+        "1より 1つ ひだりの はじまりの かずだよ。",
+        "かずの せんの いちばん ひだりに くる かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "1つ もどる",
+          "body": "1の 1つ ひだりは 0だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "いちばん ひだりの ？ は 0だよ。"
+        }
+      ],
+      "explanation": "かずの せんは 0から 0、1、2、3、4、5 と はじまるよ。？は 0だよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "1は ？ の みぎに あるよ。その 1つ まえは 0だよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "1の 1つ まえの かずは 0だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 0,
+        "end": 5,
+        "hidden": 0,
+        "step": 1
+      }
+    },
+    {
+      "id": "draft:toc.e1.n34:002",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "hundredTensForward",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10ずつ ふえる かずの せんです。？ に はいる かずは いくつですか？",
+      "answer": "30",
+      "hint": "0、10、20 と 10ずつ おおきく なって いるよ。",
+      "hints": [
+        "0、10、20 と 10ずつ おおきく なって いるよ。",
+        "？ は 20の つぎ、40の まえの かずだよ。",
+        "20より 10 おおきい かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10ずつ かぞえる",
+          "body": "0、10、20、30、40、50 と 10ずつ ふえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "？ に はいるのは 30 だよ。"
+        }
+      ],
+      "explanation": "20の つぎの 10とびの かずだよ。？は 30だよ。",
+      "mistakes": [
+        {
+          "answer": "21",
+          "explanation": "1ずつではなく 10ずつ ふえて いるよ。20の つぎは 30だよ。"
+        },
+        {
+          "answer": "40",
+          "explanation": "40は ？ の みぎの かずだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 0,
+        "end": 50,
+        "hidden": 30,
+        "step": 10
+      }
+    },
+    {
+      "id": "draft:toc.e1.n34:003",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "line",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "5ずつ ふえる かずの せんです。？ に はいる かずは いくつですか？",
+      "answer": "15",
+      "hint": "0、5、10 と 5ずつ ふえて いるよ。",
+      "hints": [
+        "0、5、10 と 5ずつ ふえて いるよ。",
+        "？ は 10の つぎ、20の まえの かずだよ。",
+        "10に 5を たした かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "5ずつ かぞえる",
+          "body": "0、5、10、15、20、25 と 5ずつ ふえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "？ に はいるのは 15 だよ。"
+        }
+      ],
+      "explanation": "10と 20の まんなか、5ずつ ふえる ならびだよ。？は 15だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "1ずつではなく 5ずつ ふえて いるよ。10の つぎは 15だよ。"
+        },
+        {
+          "answer": "20",
+          "explanation": "20は ？ の みぎの かずだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "numberLineStep5",
+        "description": "0から25まで5とびの目盛り（0, 5, 10, ？, 20, 25）を並べ、15の位置を？にした数の線。",
+        "start": 0,
+        "end": 25,
+        "step": 5,
+        "hidden": 15
+      }
+    },
+    {
+      "id": "draft:toc.e1.n34:004",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "sequence",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "とちゅうから はじまる かずの せんです。？ に はいる かずは いくつですか？",
+      "answer": "50",
+      "hint": "47、48、49 と 1ずつ ふえて いるよ。",
+      "hints": [
+        "47、48、49 と 1ずつ ふえて いるよ。",
+        "？ は 49の つぎ、51の まえの かずだよ。",
+        "49より 1 おおきい かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "きまりを みる",
+          "body": "47、48、49 と 1ずつ ふえて いるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "49の つぎは 50 だよ。"
+        }
+      ],
+      "explanation": "49と 51の あいだの かずだよ。？は 50だよ。",
+      "mistakes": [
+        {
+          "answer": "49",
+          "explanation": "49は ？ の ひだりの かずだよ。"
+        },
+        {
+          "answer": "51",
+          "explanation": "51は ？ の みぎの かずだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 47,
+        "end": 52,
+        "hidden": 50,
+        "step": 1
+      }
+    },
+    {
+      "id": "draft:toc.e1.n34:005",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "hundredTensForward",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "60から 10ずつ ふえる かずの せんです。？ に はいる かずは いくつですか？",
+      "answer": "90",
+      "hint": "60、70、80 と 10ずつ ふえて いるよ。",
+      "hints": [
+        "60、70、80 と 10ずつ ふえて いるよ。",
+        "？ は 80の つぎ、100の まえの かずだよ。",
+        "80より 10 おおきい かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10ずつ かぞえる",
+          "body": "60、70、80、90、100、110 と ふえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "？ に はいるのは 90 だよ。"
+        }
+      ],
+      "explanation": "80と 100の あいだの 10とびの かずだよ。？は 90だよ。",
+      "mistakes": [
+        {
+          "answer": "81",
+          "explanation": "10ずつ ふえて いるよ。80の つぎは 90だよ。"
+        },
+        {
+          "answer": "100",
+          "explanation": "100は ？ の みぎの かずだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 60,
+        "end": 110,
+        "hidden": 90,
+        "step": 10
+      }
+    },
+    {
+      "id": "draft:toc.e1.n34:006",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "hundredStepsToTarget",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "かずの せんで、45より 10 おおきい かずは いくつですか？",
+      "answer": "55",
+      "hint": "10 おおきく なると、じゅうの くらいが 1つ ふえるよ。",
+      "hints": [
+        "10 おおきく なると、じゅうの くらいが 1つ ふえるよ。",
+        "いちの くらいの 5は かわらないよ。",
+        "45の じゅうの くらいを 4から 5に した かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10 おおきく する",
+          "body": "45の じゅうの くらいが 4から 5に ふえて 55になるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "45より 10 おおきい かずは 55だよ。"
+        }
+      ],
+      "explanation": "45より 10 おおきい かずは 55だよ。",
+      "mistakes": [
+        {
+          "answer": "46",
+          "explanation": "46は 1 おおきい かずだよ。10 おおきい かずは 55だよ。"
+        },
+        {
+          "answer": "35",
+          "explanation": "35は 10 ちいさい かずだよ。おおきい かずは 55だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n34:007",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "line",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "45から 5ずつ ふえる かずの せんです。？ に はいる かずは いくつですか？",
+      "answer": "60",
+      "hint": "45、50、55 と 5ずつ ふえて いるよ。",
+      "hints": [
+        "45、50、55 と 5ずつ ふえて いるよ。",
+        "？ は 55の つぎ、65の まえの かずだよ。",
+        "55より 5 おおきい かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "5ずつ かぞえる",
+          "body": "45、50、55、60、65、70 と 5ずつ ふえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "？ に はいるのは 60 だよ。"
+        }
+      ],
+      "explanation": "55と 65の まんなか、5ずつ ふえる ならびだよ。？は 60だよ。",
+      "mistakes": [
+        {
+          "answer": "56",
+          "explanation": "1ずつではなく 5ずつ ふえて いるよ。55の つぎは 60だよ。"
+        },
+        {
+          "answer": "65",
+          "explanation": "65は ？ の みぎの かずだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "numberLineStep5",
+        "description": "45から70まで5とびの目盛り（45, 50, 55, ？, 65, 70）を並べ、60の位置を？にした数の線。",
+        "start": 45,
+        "end": 70,
+        "step": 5,
+        "hidden": 60
+      }
+    },
+    {
+      "id": "draft:toc.e1.n34:008",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "sequence",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "107から はじまる かずの せんです。？ に はいる かずは いくつですか？",
+      "answer": "110",
+      "hint": "107、108、109 と 1ずつ ふえて いるよ。",
+      "hints": [
+        "107、108、109 と 1ずつ ふえて いるよ。",
+        "？ は 109の つぎ、111の まえの かずだよ。",
+        "109より 1 おおきい かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "きまりを みる",
+          "body": "107、108、109 と 1ずつ ふえて いるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "109の つぎは 110 だよ。"
+        }
+      ],
+      "explanation": "109と 111の あいだの かずだよ。？は 110だよ。",
+      "mistakes": [
+        {
+          "answer": "109",
+          "explanation": "109は ？ の ひだりの かずだよ。"
+        },
+        {
+          "answer": "111",
+          "explanation": "111は ？ の みぎの かずだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 107,
+        "end": 112,
+        "hidden": 110,
+        "step": 1
+      }
+    },
+    {
+      "id": "draft:toc.e1.n34:009",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "hundredStepsToTarget",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "かずの せんで、82より 10 ちいさい かずは いくつですか？",
+      "answer": "72",
+      "hint": "10 ちいさく なると、じゅうの くらいが 1つ へるよ。",
+      "hints": [
+        "10 ちいさく なると、じゅうの くらいが 1つ へるよ。",
+        "いちの くらいの 2は かわらないよ。",
+        "82の じゅうの くらいを 1つ へらした かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "10 ちいさく する",
+          "body": "82の じゅうの くらいが 8から 7に へって 72になるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "82より 10 ちいさい かずは 72だよ。"
+        }
+      ],
+      "explanation": "82より 10 ちいさい かずは 72だよ。",
+      "mistakes": [
+        {
+          "answer": "81",
+          "explanation": "81は 1 ちいさい かずだよ。10 ちいさい かずは 72だよ。"
+        },
+        {
+          "answer": "92",
+          "explanation": "92は 10 おおきい かずだよ。ちいさい かずは 72だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n34:010",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "かずの せんで、76と 67では どちらが みぎに ありますか？",
+      "answer": "76",
+      "choices": [
+        "67",
+        "76",
+        "おなじ ばしょ"
+      ],
+      "hint": "かずの せんでは、おおきい かずほど みぎに あるよ。",
+      "hints": [
+        "かずの せんでは、おおきい かずほど みぎに あるよ。",
+        "まず じゅうの くらい（7と 6）を くらべよう。",
+        "おおきい ほうの かずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "おおきさを くらべる",
+          "body": "じゅうの くらいは 7の ほうが 6より おおきいから、76が おおきいよ。"
+        },
+        {
+          "title": "みぎの ばしょ",
+          "body": "おおきい 76の ほうが みぎに あるよ。"
+        }
+      ],
+      "explanation": "かずの せんでは おおきい かずが みぎ。76の ほうが みぎに あるよ。",
+      "mistakes": [
+        {
+          "answer": "67",
+          "explanation": "67の ほうが ちいさいから ひだりに あるよ。みぎは 76だよ。"
+        },
+        {
+          "answer": "おなじ ばしょ",
+          "explanation": "76と 67は じゅうの くらいが ちがう べつの かずだよ。"
+        }
+      ]
+    }
+  ]
+}

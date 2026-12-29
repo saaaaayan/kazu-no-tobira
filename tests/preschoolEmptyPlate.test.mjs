@@ -40,7 +40,7 @@ test('the empty token is never just a circle glyph or a tap target',()=>{
  assert.match(picture,/styles\.emptyPlateOuter/);
  assert.match(picture,/styles\.emptyPlateInner/);
  assert.match(picture,/なにも のっていない おさら/);
- assert.match(picture,/emptyPlateOuter:\{width:158,height:95/);
+ assert.match(picture,/emptyPlateOuter:\{width:'100%',maxWidth:158,height:95/);
  assert.match(picture,/emptyPlateCaption:\{fontSize:17/);
  assert.match(picture,/return interactive \? <Pressable/);
 });

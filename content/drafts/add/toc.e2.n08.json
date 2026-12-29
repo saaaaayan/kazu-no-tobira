@@ -1,0 +1,466 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n08",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "3けたの かんたんな たし算",
+  "objective": "大きい数のかんたんなたし算をする（百のくらいにくり上がらない3けた＋1〜2けた、何百＋何百）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n08:011",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "hundredBundle",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n08-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜青《あお》い おり｜紙《かみ》が 200まい、｜黄《き》いろい おり｜紙《かみ》が 500まい あります。あわせて なんまい ですか？",
+      "answer": "700まい",
+      "choices": [
+        "70まい",
+        "7000まい",
+        "700まい",
+        "600まい"
+      ],
+      "hint": "100の まとまりが いくつ あるかで ｜考《かんが》えよう。",
+      "hints": [
+        "100の まとまりが いくつ あるかで ｜考《かんが》えよう。",
+        "200は 100が 2つ、500は 100が 5つ だよ。",
+        "2＋5＝7 だから、100が 7つ だよ。"
+      ],
+      "steps": [
+        {
+          "title": "100の まとまりで ｜考《かんが》える",
+          "body": "100が 2つと 5つで、あわせて 7つ だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "100が 7つで 700まい だよ。"
+        }
+      ],
+      "explanation": "200 ＋ 500 ＝ 700まい だよ。",
+      "mistakes": [
+        {
+          "answer": "70まい",
+          "explanation": "10ではなく 100の まとまりだよ。"
+        },
+        {
+          "answer": "7000まい",
+          "explanation": "100が 7つは 700 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "placeValueBlocks",
+        "description": "あお（100が2つ＝200）ときいろ（100が5つ＝500）のブロック図。",
+        "groups": [
+          {
+            "label": "あお",
+            "hundreds": 2,
+            "tens": 0,
+            "ones": 0
+          },
+          {
+            "label": "きいろ",
+            "hundreds": 5,
+            "tens": 0,
+            "ones": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n08:012",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "600 ＋ 200 ＝ ？",
+      "answer": "800",
+      "choices": [
+        "80",
+        "800",
+        "8000",
+        "700"
+      ],
+      "hint": "100の まとまりが いくつ かで ｜考《かんが》えよう。",
+      "hints": [
+        "100の まとまりが いくつ かで ｜考《かんが》えよう。",
+        "100が 6つと 2つを あわせるよ。",
+        "6＋2 の ｜答《こた》えに 00を つけよう。"
+      ],
+      "steps": [
+        {
+          "title": "100の まとまり",
+          "body": "100が 6つと 2つで 8つ だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "800 だよ。"
+        }
+      ],
+      "explanation": "600 ＋ 200 ＝ 800 だよ。",
+      "mistakes": [
+        {
+          "answer": "80",
+          "explanation": "100が 8つは 800 だよ。"
+        },
+        {
+          "answer": "8000",
+          "explanation": "0が 1つ ｜多《おお》いよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n08:013",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "341 ＋ 7 ＝ ？",
+      "answer": "348",
+      "hint": "7は ｜一《いち》の くらいの 1に たすよ。",
+      "hints": [
+        "7は ｜一《いち》の くらいの 1に たすよ。",
+        "1＋7＝8 だよ。",
+        "｜百《ひゃく》と ｜十《じゅう》の くらいは そのまま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "1 ＋ 7 ＝ 8 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "348 だよ。"
+        }
+      ],
+      "explanation": "341 ＋ 7 ＝ 348 だよ。",
+      "mistakes": [
+        {
+          "answer": "411",
+          "explanation": "7を ｜十《じゅう》の くらいに たして いるよ。"
+        },
+        {
+          "answer": "347",
+          "explanation": "1＋7＝8 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n08:014",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n08-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜店《みせ》に パンが 415こ あります。あたらしく 63こ とどくと、ぜんぶで なんこ に なりますか？",
+      "answer": "478こ",
+      "choices": [
+        "478こ",
+        "468こ",
+        "488こ",
+        "1045こ"
+      ],
+      "hint": "415 ＋ 63 を くらいごとに ｜計算《けいさん》しよう。",
+      "hints": [
+        "415 ＋ 63 を くらいごとに ｜計算《けいさん》しよう。",
+        "｜一《いち》の くらいは 5＋3、｜十《じゅう》の くらいは 1＋6 だよ。",
+        "｜百《ひゃく》の くらいは 4の まま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》と ｜十《じゅう》の くらい",
+          "body": "5＋3＝8、1＋6＝7 だよ。"
+        },
+        {
+          "title": "｜百《ひゃく》の くらい",
+          "body": "4の ままで 478こ だよ。"
+        }
+      ],
+      "explanation": "415 ＋ 63 ＝ 478こ だよ。",
+      "mistakes": [
+        {
+          "answer": "1045こ",
+          "explanation": "63を ｜百《ひゃく》の くらいに ずらして たして いるよ。"
+        },
+        {
+          "answer": "468こ",
+          "explanation": "｜十《じゅう》の くらいは 1＋6＝7 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "verticalAddition",
+        "description": "415＋63のひっ算の図。",
+        "top": 415,
+        "bottom": 63
+      }
+    },
+    {
+      "id": "draft:toc.e2.n08:015",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n08-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "700｜円《えん》の ぼうしと 600｜円《えん》の くつしたを ｜買《か》います。あわせて なん｜円《えん》 ですか？",
+      "answer": "1300",
+      "hint": "100の まとまりが いくつ あるかで ｜考《かんが》えよう。",
+      "hints": [
+        "100の まとまりが いくつ あるかで ｜考《かんが》えよう。",
+        "700は 100が 7つ、600は 100が 6つ だよ。",
+        "7＋6＝13 だから、100が 13こ だよ。"
+      ],
+      "steps": [
+        {
+          "title": "100の まとまりで ｜考《かんが》える",
+          "body": "100が 7つと 6つで 13こ だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "100が 13こで 1300｜円《えん》 だよ。"
+        }
+      ],
+      "explanation": "700 ＋ 600 ＝ 1300｜円《えん》 だよ。",
+      "mistakes": [
+        {
+          "answer": "130",
+          "explanation": "100が 13こは 1300 だよ。0を 2つ つけよう。"
+        },
+        {
+          "answer": "1200",
+          "explanation": "7＋6＝13 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "placeValueBlocks",
+        "description": "ぼうし（100が7つ＝700）とくつした（100が6つ＝600）のブロック図。",
+        "groups": [
+          {
+            "label": "ぼうし",
+            "hundreds": 7,
+            "tens": 0,
+            "ones": 0
+          },
+          {
+            "label": "くつした",
+            "hundreds": 6,
+            "tens": 0,
+            "ones": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n08:016",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "534 ＋ 45 ＝ ？",
+      "answer": "579",
+      "hint": "｜一《いち》の くらいは 4＋5、｜十《じゅう》の くらいは 3＋4 だよ。",
+      "hints": [
+        "｜一《いち》の くらいは 4＋5、｜十《じゅう》の くらいは 3＋4 だよ。",
+        "｜百《ひゃく》の くらいは 5の まま だよ。",
+        "3けたの ｜数《かず》で いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》・｜十《じゅう》の くらい",
+          "body": "4＋5＝9、3＋4＝7 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "579 だよ。"
+        }
+      ],
+      "explanation": "534 ＋ 45 ＝ 579 だよ。",
+      "mistakes": [
+        {
+          "answer": "569",
+          "explanation": "｜十《じゅう》の くらいは 3＋4＝7 だよ。"
+        },
+        {
+          "answer": "984",
+          "explanation": "45の 4は ｜十《じゅう》の くらいだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n08:017",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "900 ＋ 400 ＝ ？",
+      "answer": "1300",
+      "hint": "100の まとまりが 9つと 4つ だよ。",
+      "hints": [
+        "100の まとまりが 9つと 4つ だよ。",
+        "9＋4＝13 だよ。",
+        "100が 13こ あつまった ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "100の まとまり",
+          "body": "100が 9つと 4つで 13こ だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "1300 だよ。"
+        }
+      ],
+      "explanation": "900 ＋ 400 ＝ 1300 だよ。",
+      "mistakes": [
+        {
+          "answer": "130",
+          "explanation": "100が 13こは 1300 だよ。"
+        },
+        {
+          "answer": "1200",
+          "explanation": "9＋4＝13 だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n08:018",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n08-b",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜学校《がっこう》の おり｜紙《かみ》が 538まい あります。あとから 47まい ふえると、ぜんぶで なんまい に なりますか？",
+      "answer": "585",
+      "hint": "538 ＋ 47 を ｜一《いち》の くらいから ｜計算《けいさん》しよう。",
+      "hints": [
+        "538 ＋ 47 を ｜一《いち》の くらいから ｜計算《けいさん》しよう。",
+        "8＋7＝15 で、｜十《じゅう》の くらいに 1 くり｜上《あ》がるよ。",
+        "｜十《じゅう》の くらいは 3＋4＋1＝8、｜百《ひゃく》の くらいは 5の まま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "8 ＋ 7 ＝ 15。5を ｜書《か》いて 1 くり｜上《あ》げるよ。"
+        },
+        {
+          "title": "｜十《じゅう》・｜百《ひゃく》の くらい",
+          "body": "3＋4＋1＝8。｜百《ひゃく》は 5のまま、585まい だよ。"
+        }
+      ],
+      "explanation": "538 ＋ 47 ＝ 585まい だよ。",
+      "mistakes": [
+        {
+          "answer": "575",
+          "explanation": "くり｜上《あ》がった 1を ｜十《じゅう》の くらいに たそう。"
+        },
+        {
+          "answer": "584",
+          "explanation": "8＋7＝15 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "verticalAddition",
+        "description": "538＋47のひっ算の図。",
+        "top": 538,
+        "bottom": 47
+      }
+    },
+    {
+      "id": "draft:toc.e2.n08:019",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "719 ＋ 8 ＝ ？",
+      "answer": "727",
+      "hint": "｜一《いち》の くらいは 9＋8＝17 で 1 くり｜上《あ》がるよ。",
+      "hints": [
+        "｜一《いち》の くらいは 9＋8＝17 で 1 くり｜上《あ》がるよ。",
+        "｜十《じゅう》の くらいは 1＋1＝2 に なるよ。",
+        "｜百《ひゃく》の くらいは 7の まま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "9 ＋ 8 ＝ 17。7を ｜書《か》いて 1 くり｜上《あ》げるよ。"
+        },
+        {
+          "title": "｜十《じゅう》・｜百《ひゃく》",
+          "body": "1＋1＝2。あわせて 727 だよ。"
+        }
+      ],
+      "explanation": "719 ＋ 8 ＝ 727 だよ。",
+      "mistakes": [
+        {
+          "answer": "717",
+          "explanation": "くり｜上《あ》がった 1を ｜十《じゅう》の くらいに たそう。"
+        },
+        {
+          "answer": "799",
+          "explanation": "8は ｜一《いち》の くらいに たそう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n08:020",
+      "skillId": "sk.num.addsub.multi_digit",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "426 ＋ 58 ＝ ？",
+      "answer": "484",
+      "hint": "｜一《いち》の くらいは 6＋8＝14 で 1 くり｜上《あ》がるよ。",
+      "hints": [
+        "｜一《いち》の くらいは 6＋8＝14 で 1 くり｜上《あ》がるよ。",
+        "｜十《じゅう》の くらいは 2＋5＋1 だよ。",
+        "｜百《ひゃく》の くらいは 4の まま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "｜一《いち》の くらい",
+          "body": "6 ＋ 8 ＝ 14。4を ｜書《か》いて 1 くり｜上《あ》げるよ。"
+        },
+        {
+          "title": "｜十《じゅう》・｜百《ひゃく》",
+          "body": "2＋5＋1＝8。あわせて 484 だよ。"
+        }
+      ],
+      "explanation": "426 ＋ 58 ＝ 484 だよ。",
+      "mistakes": [
+        {
+          "answer": "474",
+          "explanation": "くり｜上《あ》がった 1を ｜十《じゅう》の くらいに たそう。"
+        },
+        {
+          "answer": "483",
+          "explanation": "6＋8＝14 だよ。"
+        }
+      ]
+    }
+  ]
+}

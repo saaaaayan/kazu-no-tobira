@@ -1,0 +1,525 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n10",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "たしざんの おはなし",
+  "objective": "場面や図と式を結び付ける。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n10:011",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "おはじきが あお 3こ、きいろ 6こ あります。あわせて なんこかを もとめる しきは どれですか？",
+      "answer": "3＋6＝9",
+      "choices": [
+        "3＋5＝8",
+        "4＋5＝9",
+        "4＋6＝10",
+        "3＋6＝9"
+      ],
+      "hint": "あおい おはじきが 3こ、きいろが 6こ あるよ。",
+      "hints": [
+        "あおい おはじきが 3こ、きいろが 6こ あるよ。",
+        "3と 6を ＋ で つないだ しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきに する",
+          "body": "3こと 6こで 9こだから「3＋6＝9」だよ。"
+        }
+      ],
+      "explanation": "あお 3こと きいろ 6こで「3＋6＝9」だよ。",
+      "mistakes": [
+        {
+          "answer": "3＋5＝8",
+          "explanation": "きいろい おはじきは 6こ あるよ。"
+        },
+        {
+          "answer": "4＋5＝9",
+          "explanation": "あおい おはじきは 3こ、きいろは 6こだよ。"
+        },
+        {
+          "answer": "4＋6＝10",
+          "explanation": "あおい おはじきは 3こだよ。"
+        }
+      ],
+      "pattern": "n10-a",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 3,
+        "second": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n10:012",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "かごに ばななが 4ほん、りんごが 4こ はいって います。あわせて いくつですか？",
+      "answer": "8",
+      "hint": "ばなな 4ほんと りんご 4こを あわせよう。",
+      "hints": [
+        "ばなな 4ほんと りんご 4こを あわせよう。",
+        "4＋4 を けいさんしてね。",
+        "あわせた かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "4＋4＝8 で、あわせて 8つだよ。"
+        }
+      ],
+      "explanation": "4＋4＝8 だから、あわせて 8つだよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "4と 4を あわせると 8だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "4＋4＝8 だよ。"
+        }
+      ],
+      "pattern": "n10-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "ばなな",
+            "tokens": [
+              "banana",
+              "banana",
+              "banana",
+              "banana"
+            ]
+          },
+          {
+            "label": "りんご",
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n10:013",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おさらに クッキーが 6まい、どーなつが 4こ のって います。あわせて いくつですか？",
+      "answer": "10",
+      "hint": "クッキー 6まいと どーなつ 4こを あわせよう。",
+      "hints": [
+        "クッキー 6まいと どーなつ 4こを あわせよう。",
+        "6＋4 を けいさんしてね。",
+        "ぜんぶの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "6＋4＝10 で、あわせて 10こだよ。"
+        }
+      ],
+      "explanation": "6＋4＝10 だから、あわせて 10こだよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "6と 4で ちょうど 10に なるよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "6＋4＝10 だよ。"
+        }
+      ],
+      "pattern": "n10-b",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "クッキー",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "どーなつ",
+            "tokens": [
+              "donut",
+              "donut",
+              "donut",
+              "donut"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n10:014",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はらっぱに ちょうちょが 5ひき とんで いました。そこへ 3びき とんで きました。ぜんぶで なんびきに なりましたか？",
+      "answer": "8",
+      "hint": "はじめの 5ひきに 3びき ふえたよ。",
+      "hints": [
+        "はじめの 5ひきに 3びき ふえたよ。",
+        "5＋3 を けいさんしよう。",
+        "ぜんぶの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "5＋3＝8 で、8ぴきに なったよ。"
+        }
+      ],
+      "explanation": "5＋3＝8 だから、ぜんぶで 8ぴきだよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "5、6、7、8 と かぞえると 8ぴきだよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "5＋3＝8 だよ。"
+        }
+      ],
+      "pattern": "n10-c",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "はじめ",
+            "tokens": [
+              "butterfly",
+              "butterfly",
+              "butterfly",
+              "butterfly",
+              "butterfly"
+            ]
+          },
+          {
+            "label": "あとから",
+            "tokens": [
+              "butterfly",
+              "butterfly",
+              "butterfly"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n10:015",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "4＋3＝7 の しきに あう おはなしは どれですか？",
+      "answer": "ねこ 4ひきと いぬ 3びきで 7ひき",
+      "choices": [
+        "ねこ 4ひきと いぬ 3びきで 7ひき",
+        "ねこ 4ひきと いぬ 4ひきで 8ぴき",
+        "ねこ 3びきと いぬ 3びきで 6ぴき",
+        "ねこ 5ひきと いぬ 2ひきで 7ひき"
+      ],
+      "hint": "4と 3を あわせて 7に なる おはなしを さがそう。",
+      "hints": [
+        "4と 3を あわせて 7に なる おはなしを さがそう。",
+        "かずを 1つずつ たしかめてね。",
+        "ただしい おはなしを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきと おはなしを あわせる",
+          "body": "4ひきと 3びきで 7ひきに なる「ねこ 4ひきと いぬ 3びきで 7ひき」だよ。"
+        }
+      ],
+      "explanation": "4＋3＝7 に あうのは「ねこ 4ひきと いぬ 3びきで 7ひき」だよ。",
+      "mistakes": [
+        {
+          "answer": "ねこ 4ひきと いぬ 4ひきで 8ぴき",
+          "explanation": "それは 4＋4＝8 の おはなしだよ。"
+        },
+        {
+          "answer": "ねこ 3びきと いぬ 3びきで 6ぴき",
+          "explanation": "それは 3＋3＝6 の おはなしだよ。"
+        },
+        {
+          "answer": "ねこ 5ひきと いぬ 2ひきで 7ひき",
+          "explanation": "それは 5＋2＝7 の おはなしだよ。"
+        }
+      ],
+      "pattern": "n10-d"
+    },
+    {
+      "id": "draft:toc.e1.n10:016",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "はこに ほしの シールが 7まい あります。あとから 2まい もらいました。ぜんぶの しきは どれですか？",
+      "answer": "7＋2＝9",
+      "choices": [
+        "7＋1＝8",
+        "7＋2＝9",
+        "6＋2＝8",
+        "7＋3＝10"
+      ],
+      "hint": "はじめの 7まいに、もらった 2まいを たすよ。",
+      "hints": [
+        "はじめの 7まいに、もらった 2まいを たすよ。",
+        "7と 2を ＋ で つないだ しきを さがそう。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきに する",
+          "body": "7まいに 2まい ふえたから「7＋2＝9」だよ。"
+        }
+      ],
+      "explanation": "7まいに 2まい ふえるから「7＋2＝9」だよ。",
+      "mistakes": [
+        {
+          "answer": "7＋1＝8",
+          "explanation": "もらったのは 2まいだよ。"
+        },
+        {
+          "answer": "6＋2＝8",
+          "explanation": "はじめに あったのは 7まいだよ。"
+        },
+        {
+          "answer": "7＋3＝10",
+          "explanation": "もらったのは 2まいだよ。"
+        }
+      ],
+      "pattern": "n10-a",
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "はじめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "label": "もらった",
+            "tokens": [
+              "star",
+              "star"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n10:017",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おさらに ぶどうが 2こ ありました。そこへ 8こ いれました。ぶどうは ぜんぶで なんこに なりましたか？",
+      "answer": "10",
+      "hint": "はじめの 2こに 8こ いれたよ。",
+      "hints": [
+        "はじめの 2こに 8こ いれたよ。",
+        "2＋8 を けいさんしよう。",
+        "ぜんぶの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "2＋8＝10 で、10こに なったよ。"
+        }
+      ],
+      "explanation": "2＋8＝10 だから、ぜんぶで 10こだよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "2と 8で ちょうど 10に なるよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "はじめの 2こも あわせて 10こだよ。"
+        }
+      ],
+      "pattern": "n10-c",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 2,
+        "second": 8
+      }
+    },
+    {
+      "id": "draft:toc.e1.n10:018",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "position",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ぶらんこの れつで、ゆうさんは まえから 5ばんめに います。ゆうさんの うしろに 4にん います。みんなで なんにん ならんで いますか？",
+      "answer": "9",
+      "hint": "まえから ゆうさんまでが 5にんだよ。",
+      "hints": [
+        "まえから ゆうさんまでが 5にんだよ。",
+        "その うしろに 4にん ならんで いるよ。",
+        "5と 4を あわせた にんずうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "まえと うしろを たす",
+          "body": "ゆうさんまで 5にん、うしろに 4にん。5＋4＝9にんだよ。"
+        }
+      ],
+      "explanation": "ゆうさんまで 5にん＋うしろ 4にん＝9にんだよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "ゆうさんじしんも いれて 5にんだよ。5＋4＝9にんだよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "5＋4＝9 にんだよ。"
+        }
+      ],
+      "pattern": "n10-e",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "ordinalAdditionLine",
+        "description": "左端に「まえ」の表示があり、まえから5番目のゆうさん（強調）のうしろに4人が1列に並ぶ図（計9人）。",
+        "frontCount": 5,
+        "behindCount": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n10:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "とりが 4わ とまって います。あとから なんわか きたら、ぜんぶで 9わに なりました。あとから きた とりは なんわですか？",
+      "answer": "5",
+      "hint": "はじめは 4わ、ぜんぶで 9わに なったよ。",
+      "hints": [
+        "はじめは 4わ、ぜんぶで 9わに なったよ。",
+        "4に いくつ たすと 9に なるか かんがえよう。",
+        "あとから きた とりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ふえた かずを みつける",
+          "body": "4＋5＝9 だから、あとから きた とりは 5わだよ。"
+        }
+      ],
+      "explanation": "4＋5＝9 だから、あとから きた とりは 5わだよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4＋4＝8 で 9に たりないよ。5わだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "4＋6＝10 で 9より おおきいよ。5わだよ。"
+        }
+      ],
+      "pattern": "n10-f",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "increaseUnknownGain",
+        "description": "左に鳥4羽、中央に「＋？わ」の矢印、右に「ぜんぶで 9わ」の枠を示す増加の図。",
+        "start": 4,
+        "total": 9
+      }
+    },
+    {
+      "id": "draft:toc.e1.n10:020",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "2＋7＝9 の しきに あう おはなしは どれですか？",
+      "answer": "あめ 2こに 7こ もらい 9こ",
+      "choices": [
+        "あめ 3こに 6こ もらい 9こ",
+        "あめ 2こに 6こ もらい 8こ",
+        "あめ 2こに 7こ もらい 9こ",
+        "あめ 7こに 3こ もらい 10こ"
+      ],
+      "hint": "はじめが 2こ、あとから 7こ もらう おはなしを さがそう。",
+      "hints": [
+        "はじめが 2こ、あとから 7こ もらう おはなしを さがそう。",
+        "ぜんぶで 9こに なるかも たしかめてね。",
+        "しきに あう ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきと おはなしを あわせる",
+          "body": "2こに 7こ もらって 9こに なる「あめ 2こに 7こ もらい 9こ」だよ。"
+        }
+      ],
+      "explanation": "2＋7＝9 に あうのは「あめ 2こに 7こ もらい 9こ」だよ。",
+      "mistakes": [
+        {
+          "answer": "あめ 3こに 6こ もらい 9こ",
+          "explanation": "それは 3＋6＝9 の おはなしだよ。"
+        },
+        {
+          "answer": "あめ 2こに 6こ もらい 8こ",
+          "explanation": "それは 2＋6＝8 の おはなしだよ。"
+        },
+        {
+          "answer": "あめ 7こに 3こ もらい 10こ",
+          "explanation": "それは 7＋3＝10 の おはなしだよ。"
+        }
+      ],
+      "pattern": "n10-d"
+    }
+  ]
+}

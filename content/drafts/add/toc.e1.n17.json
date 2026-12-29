@@ -1,0 +1,421 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n17",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "20までの かず",
+  "objective": "20までの数を読み書きし、順に並べる（一の位、十の位、20の0の意味を知る）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n17:011",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "twentyBundle",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10の まとまりが 1つと、ばらが 2こ あります。すうじで かくと いくつですか？",
+      "answer": "12",
+      "hint": "10と 2を あわせた かずだよ。",
+      "hints": [
+        "10と 2を あわせた かずだよ。",
+        "じゅうの くらいが 1、いちの くらいが 2だよ。",
+        "すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "すうじに する",
+          "body": "10と 2で 12だよ。"
+        }
+      ],
+      "explanation": "10の まとまり 1つと ばら 2こで 12だよ。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "ばらは 2こ あるよ。12だよ。"
+        },
+        {
+          "answer": "13",
+          "explanation": "ばらは 3こではなく 2こだよ。12だよ。"
+        }
+      ],
+      "pattern": "n17-a",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 1,
+        "ones": 2
+      }
+    },
+    {
+      "id": "draft:toc.e1.n17:012",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "twentyBundle",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10の まとまりが 1つと、ばらが 9こ あります。すうじで かくと いくつですか？",
+      "answer": "19",
+      "hint": "10と 9を あわせた かずだよ。",
+      "hints": [
+        "10と 9を あわせた かずだよ。",
+        "ばらの かずを かぞえて たしかめよう。",
+        "すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "すうじに する",
+          "body": "10と 9で 19だよ。"
+        }
+      ],
+      "explanation": "10の まとまり 1つと ばら 9こで 19だよ。",
+      "mistakes": [
+        {
+          "answer": "18",
+          "explanation": "ばらは 9こ あるよ。19だよ。"
+        },
+        {
+          "answer": "20",
+          "explanation": "ばら 9こだから、20より 1つ ちいさい 19だよ。"
+        }
+      ],
+      "pattern": "n17-a",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 1,
+        "ones": 9
+      }
+    },
+    {
+      "id": "draft:toc.e1.n17:013",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "sequence",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "11から 16までの かずの ならびを みてね。？ に はいる かずは いくつですか？",
+      "answer": "14",
+      "hint": "11から 1ずつ ふえて いるよ。",
+      "hints": [
+        "11から 1ずつ ふえて いるよ。",
+        "13の つぎ、15の まえの かずを かんがえよう。",
+        "？ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ならびを よむ",
+          "body": "11、12、13、14、15、16。？ は 14だよ。"
+        }
+      ],
+      "explanation": "13の つぎ、15の まえだから 14だよ。",
+      "mistakes": [
+        {
+          "answer": "13",
+          "explanation": "13は ？ の 1つ まえだよ。14だよ。"
+        },
+        {
+          "answer": "15",
+          "explanation": "15は ？ の 1つ あとだよ。14だよ。"
+        }
+      ],
+      "pattern": "n17-b",
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 11,
+        "end": 16,
+        "hidden": 14,
+        "step": 1
+      }
+    },
+    {
+      "id": "draft:toc.e1.n17:014",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "twentyOnes",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "16 の「いちの くらい」の すうじは いくつですか？",
+      "answer": "6",
+      "hint": "「いちの くらい」は みぎがわの すうじ（ばらの かず）だよ。",
+      "hints": [
+        "「いちの くらい」は みぎがわの すうじ（ばらの かず）だよ。",
+        "16は 10が 1つと ばらが いくつかな？",
+        "いちの くらいの すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "いちの くらいを よむ",
+          "body": "16の いちの くらい（みぎがわ）は 6だよ。"
+        }
+      ],
+      "explanation": "16は 10が 1つ、ばらが 6こ。いちの くらいは 6だよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "1は じゅうの くらいだよ。いちの くらいは 6だよ。"
+        },
+        {
+          "answer": "16",
+          "explanation": "いちの くらいの すうじ 1つだけ こたえるよ。6だよ。"
+        }
+      ],
+      "pattern": "n17-c",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 1,
+        "ones": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n17:015",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "twentyBundle",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "20 の「じゅうの くらい」の すうじは いくつですか？",
+      "answer": "2",
+      "hint": "「じゅうの くらい」は ひだりがわの すうじ（10の まとまりの かず）だよ。",
+      "hints": [
+        "「じゅうの くらい」は ひだりがわの すうじ（10の まとまりの かず）だよ。",
+        "20には 10の まとまりが いくつ あるかな？",
+        "じゅうの くらいの すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "じゅうの くらいを よむ",
+          "body": "20は 10の まとまりが 2つ。じゅうの くらいは 2だよ。"
+        }
+      ],
+      "explanation": "20の じゅうの くらい（ひだりがわ）は 2だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0は いちの くらいだよ。じゅうの くらいは 2だよ。"
+        },
+        {
+          "answer": "20",
+          "explanation": "じゅうの くらいの すうじ 1つだけ こたえるよ。2だよ。"
+        }
+      ],
+      "pattern": "n17-d",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 2,
+        "ones": 0
+      }
+    },
+    {
+      "id": "draft:toc.e1.n17:016",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "twentyBundle",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "「10」の いちの くらいの 0は、なにを あらわして いますか？",
+      "answer": "1の ばらが ない こと",
+      "choices": [
+        "1の ばらが ない こと",
+        "10の まとまりが ない こと",
+        "ぜんぶで 0こ ある こと",
+        "1の ばらが 1つ ある こと"
+      ],
+      "hint": "10の ずを みて、ばらが なんこ あるか かぞえよう。",
+      "hints": [
+        "10の ずを みて、ばらが なんこ あるか かぞえよう。",
+        "いちの くらいは ばらの かずを あらわすよ。",
+        "ただしい せつめいを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "0の いみを しる",
+          "body": "10は 10の まとまりが 1つ、ばらは 0こ。「1の ばらが ない こと」だよ。"
+        }
+      ],
+      "explanation": "「10」の 0は「1の ばらが ない こと」を あらわして いるよ。",
+      "mistakes": [
+        {
+          "answer": "10の まとまりが ない こと",
+          "explanation": "10の まとまりは 1つ あるよ。"
+        },
+        {
+          "answer": "ぜんぶで 0こ ある こと",
+          "explanation": "ぜんぶで 10こ あるよ。"
+        },
+        {
+          "answer": "1の ばらが 1つ ある こと",
+          "explanation": "ばら 1つなら 11に なるよ。"
+        }
+      ],
+      "pattern": "n17-e",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 1,
+        "ones": 0
+      }
+    },
+    {
+      "id": "draft:toc.e1.n17:017",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "sequence",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "14から 20までの かずの ならびを みてね。？ に はいる かずは いくつですか？",
+      "answer": "17",
+      "hint": "14から 1ずつ ふえて いるよ。",
+      "hints": [
+        "14から 1ずつ ふえて いるよ。",
+        "16の つぎ、18の まえの かずを かんがえよう。",
+        "？ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ならびを よむ",
+          "body": "14、15、16、17、18、19、20。？ は 17だよ。"
+        }
+      ],
+      "explanation": "16の つぎ、18の まえだから 17だよ。",
+      "mistakes": [
+        {
+          "answer": "16",
+          "explanation": "16は ？ の 1つ まえだよ。17だよ。"
+        },
+        {
+          "answer": "18",
+          "explanation": "18は ？ の 1つ あとだよ。17だよ。"
+        }
+      ],
+      "pattern": "n17-b",
+      "diagram": {
+        "kind": "gradeOneNumberLine",
+        "start": 14,
+        "end": 20,
+        "hidden": 17,
+        "step": 1
+      }
+    },
+    {
+      "id": "draft:toc.e1.n17:018",
+      "skillId": "e1.place",
+      "type": "choice",
+      "format": "twentyBundle",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "じゅうの くらいが 1、いちの くらいが 3の かずは どれですか？",
+      "answer": "13",
+      "choices": [
+        "10",
+        "13",
+        "3",
+        "11"
+      ],
+      "hint": "じゅうの くらいは ひだり、いちの くらいは みぎに かくよ。",
+      "hints": [
+        "じゅうの くらいは ひだり、いちの くらいは みぎに かくよ。",
+        "10が 1つと ばらが 3この かずだよ。",
+        "ただしい かずを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "くらいを あわせる",
+          "body": "じゅうの くらい 1、いちの くらい 3 で「13」だよ。"
+        }
+      ],
+      "explanation": "10と 3で「13」だよ。",
+      "mistakes": [
+        {
+          "answer": "10",
+          "explanation": "10の いちの くらいは 0だよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "3には じゅうの くらいの 1が ないよ。"
+        },
+        {
+          "answer": "11",
+          "explanation": "11の いちの くらいは 1だよ。"
+        }
+      ],
+      "pattern": "n17-f"
+    },
+    {
+      "id": "draft:toc.e1.n17:019",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "twentyInner",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "16より 1つ おおきい かずは いくつですか？",
+      "answer": "17",
+      "hint": "16の すぐ つぎの かずを かんがえよう。",
+      "hints": [
+        "16の すぐ つぎの かずを かんがえよう。",
+        "15、16、つぎは いくつかな？",
+        "すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "1つ おおきい かず",
+          "body": "16の つぎの かずは 17だよ。"
+        }
+      ],
+      "explanation": "16より 1つ おおきい かずは 17だよ。",
+      "mistakes": [
+        {
+          "answer": "15",
+          "explanation": "15は 1つ ちいさい かずだよ。おおきい かずは 17だよ。"
+        },
+        {
+          "answer": "18",
+          "explanation": "18は 2つ おおきい かずだよ。17だよ。"
+        }
+      ],
+      "pattern": "n17-g"
+    },
+    {
+      "id": "draft:toc.e1.n17:020",
+      "skillId": "e1.place",
+      "type": "number",
+      "format": "twentyInner",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "15より 2つ ちいさい かずは いくつですか？",
+      "answer": "13",
+      "hint": "15から 1つずつ まえへ もどろう。",
+      "hints": [
+        "15から 1つずつ まえへ もどろう。",
+        "15 → 14 → つぎは いくつかな？",
+        "すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "2つ もどる",
+          "body": "15より 1つ ちいさいのは 14、もう 1つ ちいさいのは 13だよ。"
+        }
+      ],
+      "explanation": "15より 2つ ちいさい かずは 13だよ。",
+      "mistakes": [
+        {
+          "answer": "14",
+          "explanation": "14は 1つ ちいさい かずだよ。もう 1つ もどって 13だよ。"
+        },
+        {
+          "answer": "17",
+          "explanation": "17は 2つ おおきい かずだよ。ちいさい かずは 13だよ。"
+        }
+      ],
+      "pattern": "n17-g"
+    }
+  ]
+}

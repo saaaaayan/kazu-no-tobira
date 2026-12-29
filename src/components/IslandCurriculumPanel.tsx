@@ -1,9 +1,12 @@
+import {ruby} from './Ruby';
+import {rubyReading} from '../domain/ruby';
 import {useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {islandCurriculum,stageCategoryName} from '../domain/islandCurriculumView';
 import {stageDisplayTitle,stageLabels} from '../domain/stageStructure';
 import type {WorldGrade,WorldStage} from '../domain/worldCatalog';
 import {gradeOnePreviewStageInfo,gradeOnePreviewUnits} from '../domain/gradeOnePreviewCurriculum';
+import {gradeOneKana} from '../domain/gradeOneKana';
 
 type Availability={enabled:boolean;label:string};
 type Props={
@@ -16,31 +19,34 @@ type Props={
 function stageNumber(stage:WorldStage):string {
   return stage.kind==='normal'?String(stage.order+1).padStart(2,'0')
     :stage.kind==='extra'?String(stage.order-49).padStart(2,'0')
-      :String(stage.order-59).padStart(2,'0');
+      :stage.id.slice(-2);
 }
 
 function StageCurriculumRow({grade,stage,onStart,availability,preview}:Props&{stage:WorldStage}){
   const state=availability(stage);
+  const label=(text:string)=>grade.id==='e1'?gradeOneKana(text):text;
   const prefix=stageLabels[stage.kind];
   const previewInfo=preview&&grade.id==='e1'?gradeOnePreviewStageInfo(stage):undefined;
   const stageName=previewInfo?.title??stageDisplayTitle(stage);
   const categoryName=previewInfo?.unit??stageCategoryName(grade,stage);
   return <Pressable testID={'curriculum-stage-'+stage.id} accessibilityRole="button"
       accessibilityState={{disabled:!state.enabled}}
-      accessibilityLabel={prefix+' '+stageNumber(stage)+'、単元 '+categoryName+'、'+stageName+'、'+state.label}
+      accessibilityLabel={rubyReading(label(prefix+' '+stageNumber(stage)+'、単元 '+categoryName+'、'+stageName+'、'+state.label))}
       onPress={()=>onStart(stage)} disabled={!state.enabled}
       style={({pressed})=>[styles.stageRow,!state.enabled&&styles.stageDisabled,pressed&&styles.pressed]}>
     <View style={styles.stageCopy}>
-      <Text style={styles.stageTitle}>{prefix} {stageNumber(stage)}　{stageName}</Text>
-      <Text style={styles.stageSubject}>{stage.kind==='secret'?'探究テーマ':'単元・カテゴリ'}：{categoryName}</Text>
+      <Text style={styles.stageTitle}>{label(prefix)} {stageNumber(stage)}　{ruby(label(stageName))}</Text>
+      <Text style={styles.stageSubject}>{ruby(label((stage.kind==='secret'?'探究テーマ':'単元・カテゴリ')+'：'+categoryName))}</Text>
     </View>
-    <Text style={[styles.stageAction,!state.enabled&&styles.stageActionDisabled]}>{state.label}</Text>
+    <Text style={[styles.stageAction,!state.enabled&&styles.stageActionDisabled]}>{label(state.label)}</Text>
   </Pressable>;
 }
 
 export function IslandCurriculumPanel({grade,onStart,availability,preview=false}:Props){
   const [open,setOpen]=useState(false);
   const [section,setSection]=useState<string|null>(null);
+  const kids=grade.id==='e1';
+  const label=(text:string)=>kids?gradeOneKana(text):text;
   const original=islandCurriculum(grade);
   // Only the public first-grade trial uses the newly rebalanced 50-stage
   // progression. Do not mutate the archived/approved catalog or EX metadata.
@@ -56,38 +62,38 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
       accessibilityState={{expanded:open}} onPress={()=>setOpen(value=>!value)}
       style={({pressed})=>[styles.headingButton,pressed&&styles.pressed]}>
       <View style={styles.headingText}>
-        <Text accessibilityRole="header" style={styles.heading}>📚 この島のカリキュラム</Text>
-        <Text style={styles.description}>全10単元・{grade.stages.length}ステージ（冒険50／試練10／伝説5）</Text>
+        <Text accessibilityRole="header" style={styles.heading}>{kids?'📚 この しまの がくしゅう':'📚 この島のカリキュラム'}</Text>
+        <Text style={styles.description}>{kids?'10の たんげん・'+grade.stages.length+'ステージ':'全10単元・'+grade.stages.length+'ステージ（冒険50／試練'+grade.stages.filter(stage=>stage.kind==='extra').length+'／伝説5）'}</Text>
       </View>
       <Text style={styles.toggle}>{open?'とじる ▲':'くわしく ▼'}</Text>
     </Pressable>
-    <Text style={styles.overviewLabel}>この島で まなぶ10の単元</Text>
+    <Text style={styles.overviewLabel}>{kids?'この しまで まなぶ 10の たんげん':'この島で まなぶ10の単元'}</Text>
     <View style={styles.overview}>
       {data.units.map(({number,unit})=>
         <Pressable key={unit.code} accessibilityRole="button"
-          accessibilityLabel={number+'番目の単元 '+unit.title+' のステージを表示'}
+          accessibilityLabel={kids?label(number+'ばんめの 単元 '+unit.title)+' の ステージを みる':number+'番目の単元 '+unit.title+' のステージを表示'}
           onPress={()=>{setOpen(true);setSection('unit-'+(number-1));}}
           style={({pressed})=>[styles.overviewChip,pressed&&styles.pressed]}>
-          <Text style={styles.overviewChipText}>{String(number).padStart(2,'0')}　{unit.title}</Text>
+          <Text style={styles.overviewChipText}>{String(number).padStart(2,'0')}　{ruby(label(unit.title))}</Text>
         </Pressable>
       )}
     </View>
-    <Text style={styles.overviewFootnote}>単元をタップすると、学ぶステージと問題の状況を確認できるよ。</Text>
+    <Text style={styles.overviewFootnote}>{kids?'たんげんを タップすると、ステージが みられるよ。':'単元をタップすると、学ぶステージと問題の状況を確認できるよ。'}</Text>
     {open&&<View testID="kazu-curriculum-sections" style={styles.sections}>
-      <Text style={styles.sectionGroupTitle}>冒険の道：50ステージ</Text>
+      <Text style={styles.sectionGroupTitle}>{label('冒険の道')}：50ステージ</Text>
       {data.units.map(({number,unit,stages,trial})=>{
         const key='unit-'+(number-1),expanded=section===key;
         return <View key={unit.code} style={styles.unitBlock}>
           <Pressable testID={'curriculum-unit-'+number} accessibilityRole="button"
             accessibilityState={{expanded}} onPress={()=>expand(key)}
             style={({pressed})=>[styles.sectionButton,pressed&&styles.pressed]}>
-            <Text style={styles.sectionTitle}>{String(number).padStart(2,'0')}　{unit.title}</Text>
-            <Text style={styles.sectionMeta}>冒険 {stages.length}地点　{expanded?'▲':'▼'}</Text>
+            <Text style={styles.sectionTitle}>{String(number).padStart(2,'0')}　{ruby(label(unit.title))}</Text>
+            <Text style={styles.sectionMeta}>{kids?'ぼうけん '+stages.length+'ステージ':'冒険 '+stages.length+'地点'}　{expanded?'▲':'▼'}</Text>
           </Pressable>
           {expanded&&<View style={styles.sectionDetails}>
             {stages.map(stage=><StageCurriculumRow key={stage.id} grade={grade} stage={stage}
                 onStart={onStart} availability={availability} preview={preview}/>)}
-            {trial&&!(preview&&grade.id==='e1')&&<Text style={styles.trialNote}>この単元の試練：{stageDisplayTitle(trial)}</Text>}
+            {trial&&!(preview&&grade.id==='e1')&&<Text style={styles.trialNote}>{label('この単元の試練：'+stageDisplayTitle(trial))}</Text>}
           </View>}
         </View>;
       })}
@@ -95,7 +101,7 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
         <Pressable testID="curriculum-extras-toggle" accessibilityRole="button"
           accessibilityState={{expanded:section==='trials'}} onPress={()=>expand('trials')}
           style={styles.sectionButton}>
-          <Text style={styles.sectionTitle}>⚔ 試練の道：10ステージ</Text>
+          <Text style={styles.sectionTitle}>⚔ {label('試練の道')}：{data.trials.length}ステージ</Text>
           <Text style={styles.sectionMeta}>{section==='trials'?'▲':'▼'}</Text>
         </Pressable>
         {section==='trials'&&<View style={styles.sectionDetails}>
@@ -107,7 +113,7 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
         <Pressable testID="curriculum-secrets-toggle" accessibilityRole="button"
           accessibilityState={{expanded:section==='legends'}} onPress={()=>expand('legends')}
           style={styles.sectionButton}>
-          <Text style={styles.sectionTitle}>✨ 伝説のトビラ：5ステージ</Text>
+          <Text style={styles.sectionTitle}>✨ {label('伝説のトビラ')}：5ステージ</Text>
           <Text style={styles.sectionMeta}>{section==='legends'?'▲':'▼'}</Text>
         </Pressable>
         {section==='legends'&&<View style={styles.sectionDetails}>
@@ -116,10 +122,10 @@ export function IslandCurriculumPanel({grade,onStart,availability,preview=false}
         </View>}
       </View>
       <View style={styles.checkpoints}>
-        <Text style={styles.sectionGroupTitle}>📝 確認テスト：10回</Text>
-        <Text style={styles.description}>冒険の道5ステージごとに、直前の5ステージから10問を出題するよ。</Text>
+        <Text style={styles.sectionGroupTitle}>📝 {label('確認テスト')}：{kids?'10かい':'10回'}</Text>
+        <Text style={styles.description}>{kids?'ぼうけんの みちの 5ステージごとに、まえの 5ステージから 10もん だすよ。':'冒険の道5ステージごとに、直前の5ステージから10問を出題するよ。'}</Text>
         {data.checkpoints.map(item=><Text key={item.id} style={styles.checkpointEntry}>
-          確認テスト{item.number}　冒険{String(item.after.order-3).padStart(2,'0')}〜{String(item.after.order+1).padStart(2,'0')}のあと
+          {label('確認テスト')}{item.number}　{label('冒険')}{String(item.after.order-3).padStart(2,'0')}〜{String(item.after.order+1).padStart(2,'0')}のあと
         </Text>)}
       </View>
     </View>}

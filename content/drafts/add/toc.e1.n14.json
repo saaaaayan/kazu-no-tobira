@@ -1,0 +1,388 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n14",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "0の ひきざんと しき",
+  "objective": "0を含むひき算の意味を考え、式を読む。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n14:011",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おさらに みかんが 7こ あります。1こも たべませんでした。のこりは なんこですか？",
+      "answer": "7",
+      "hint": "1こも たべて いないから、ひく かずは 0だよ。",
+      "hints": [
+        "1こも たべて いないから、ひく かずは 0だよ。",
+        "7−0 の こたえを かんがえよう。",
+        "のこりの かずを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0を ひく",
+          "body": "7−0＝7 だから、のこりは 7こだよ。"
+        }
+      ],
+      "explanation": "0を ひいても へらないから、7−0＝7こだよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "1こも たべて いないから 7こ そのまま のこるよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "1こも たべて いないよ。7−0＝7こだよ。"
+        }
+      ],
+      "pattern": "n14-a",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 7,
+        "used": 0
+      }
+    },
+    {
+      "id": "draft:toc.e1.n14:012",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "おさらに りんごが 5こ ありました。ぜんぶ 5こ たべました。のこりは なんこかを もとめる しきは どれですか？",
+      "answer": "5−5＝0",
+      "choices": [
+        "5−0＝5",
+        "5−5＝0",
+        "5−4＝1",
+        "4−4＝0"
+      ],
+      "hint": "5こ ぜんぶ たべたから、5から 5を ひくよ。",
+      "hints": [
+        "5こ ぜんぶ たべたから、5から 5を ひくよ。",
+        "ぜんぶ たべると のこりは 0こに なるよ。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきに する",
+          "body": "5こから 5こ ひいて 0こだから「5−5＝0」だよ。"
+        }
+      ],
+      "explanation": "ぜんぶ たべる ひきざんは「5−5＝0」だよ。",
+      "mistakes": [
+        {
+          "answer": "5−0＝5",
+          "explanation": "それは 1こも たべない ときの しきだよ。"
+        },
+        {
+          "answer": "5−4＝1",
+          "explanation": "ぜんぶの 5こ たべたよ。"
+        },
+        {
+          "answer": "4−4＝0",
+          "explanation": "はじめに あったのは 5こだよ。"
+        }
+      ],
+      "pattern": "n14-b",
+      "diagram": {
+        "kind": "takeAway",
+        "total": 5,
+        "used": 5
+      }
+    },
+    {
+      "id": "draft:toc.e1.n14:013",
+      "skillId": "e1.subtraction",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "9−0＝9 の しきに あう おはなしは どれですか？",
+      "answer": "あめ 9こ、たべずに のこり 9こ",
+      "choices": [
+        "あめ 9こ、ぜんぶ たべて 0こ",
+        "あめ 9こ、1こ たべて のこり 8こ",
+        "あめ 9こ、たべずに のこり 9こ",
+        "あめ 8こ、たべずに のこり 8こ"
+      ],
+      "hint": "はじめが 9こで、0こ へる（たべない）おはなしを さがそう。",
+      "hints": [
+        "はじめが 9こで、0こ へる（たべない）おはなしを さがそう。",
+        "のこりが 9この ままの ものだよ。",
+        "しきに あう おはなしを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきと おはなしを あわせる",
+          "body": "9こあって 1こも たべない「あめ 9こ、たべずに のこり 9こ」だよ。"
+        }
+      ],
+      "explanation": "9−0＝9 に あうのは「あめ 9こ、たべずに のこり 9こ」だよ。",
+      "mistakes": [
+        {
+          "answer": "あめ 9こ、ぜんぶ たべて 0こ",
+          "explanation": "それは 9−9＝0 の おはなしだよ。"
+        },
+        {
+          "answer": "あめ 9こ、1こ たべて のこり 8こ",
+          "explanation": "それは 9−1＝8 の おはなしだよ。"
+        },
+        {
+          "answer": "あめ 8こ、たべずに のこり 8こ",
+          "explanation": "それは 8−0＝8 の おはなしだよ。"
+        }
+      ],
+      "pattern": "n14-c"
+    },
+    {
+      "id": "draft:toc.e1.n14:014",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "3 − 0 ＝ ？",
+      "answer": "3",
+      "hint": "0を ひいても、かずは へらないよ。",
+      "hints": [
+        "0を ひいても、かずは へらないよ。",
+        "かずが どう かわるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0の ひきざん",
+          "body": "3−0＝3 だよ。"
+        }
+      ],
+      "explanation": "3−0＝3 だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "3−0＝3 だよ。0の ひきざんを たしかめよう。"
+        },
+        {
+          "answer": "2",
+          "explanation": "3から 0を ひくと 3だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n14:015",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "5 − 5 ＝ ？",
+      "answer": "0",
+      "hint": "おなじ かずを ぜんぶ ひくと いくつに なるかな？",
+      "hints": [
+        "おなじ かずを ぜんぶ ひくと いくつに なるかな？",
+        "かずが どう かわるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0の ひきざん",
+          "body": "5−5＝0 だよ。"
+        }
+      ],
+      "explanation": "5−5＝0 だよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "5−5＝0 だよ。0の ひきざんを たしかめよう。"
+        },
+        {
+          "answer": "5",
+          "explanation": "5から 5を ひくと 0だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n14:016",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "8 − 0 ＝ ？",
+      "answer": "8",
+      "hint": "0を ひいても、かずは へらないよ。",
+      "hints": [
+        "0を ひいても、かずは へらないよ。",
+        "かずが どう かわるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0の ひきざん",
+          "body": "8−0＝8 だよ。"
+        }
+      ],
+      "explanation": "8−0＝8 だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "8−0＝8 だよ。0の ひきざんを たしかめよう。"
+        },
+        {
+          "answer": "7",
+          "explanation": "8から 0を ひくと 8だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n14:017",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 10 ＝ ？",
+      "answer": "0",
+      "hint": "おなじ かずを ぜんぶ ひくと いくつに なるかな？",
+      "hints": [
+        "おなじ かずを ぜんぶ ひくと いくつに なるかな？",
+        "かずが どう かわるか かんがえよう。",
+        "のこりの かずを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "0の ひきざん",
+          "body": "10−10＝0 だよ。"
+        }
+      ],
+      "explanation": "10−10＝0 だよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "10−10＝0 だよ。0の ひきざんを たしかめよう。"
+        },
+        {
+          "answer": "10",
+          "explanation": "10から 10を ひくと 0だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n14:018",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "7 − □ ＝ 7。□に はいる かずは いくつですか？",
+      "answer": "0",
+      "hint": "7から いくつ ひくと 7の ままかな？",
+      "hints": [
+        "7から いくつ ひくと 7の ままかな？",
+        "へらない ときに ひく かずだよ。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "□ を みつける",
+          "body": "7−0＝7 だから、□ は 0だよ。"
+        }
+      ],
+      "explanation": "0を ひくと かわらないから、□ は 0だよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "7−1＝6 に なってしまうよ。0だよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "7−7＝0 に なってしまうよ。0だよ。"
+        }
+      ],
+      "pattern": "n14-d"
+    },
+    {
+      "id": "draft:toc.e1.n14:019",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "4 − □ ＝ 0。□に はいる かずは いくつですか？",
+      "answer": "4",
+      "hint": "4から いくつ ひくと 0に なるかな？",
+      "hints": [
+        "4から いくつ ひくと 0に なるかな？",
+        "ぜんぶ ひくと のこりが 0に なるよ。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "□ を みつける",
+          "body": "4−4＝0 だから、□ は 4だよ。"
+        }
+      ],
+      "explanation": "おなじ かずを ひくと 0になるから、□ は 4だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "4−0＝4 に なってしまうよ。4だよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "4−3＝1 で 1のこるよ。4だよ。"
+        }
+      ],
+      "pattern": "n14-d"
+    },
+    {
+      "id": "draft:toc.e1.n14:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "□ − 0 ＝ 8。□に はいる かずは いくつですか？",
+      "answer": "8",
+      "hint": "いくつから 0を ひくと 8に なるかな？",
+      "hints": [
+        "いくつから 0を ひくと 8に なるかな？",
+        "0を ひいても はじめの かずと おなじだよ。",
+        "□ の すうじを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "□ を みつける",
+          "body": "8−0＝8 だから、□ は 8だよ。"
+        }
+      ],
+      "explanation": "8から 0を ひくと 8の ままだから、□ は 8だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0−0＝0 に なってしまうよ。8だよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "7−0＝7 に なってしまうよ。8だよ。"
+        }
+      ],
+      "pattern": "n14-d"
+    }
+  ]
+}

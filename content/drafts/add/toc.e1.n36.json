@@ -1,0 +1,616 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n36",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "はこ・つつ・たまの かたち",
+  "objective": "立体の形を仲間の名前と特徴で見分ける（箱、筒、ボールの形）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n36:011",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの ぎゅうにゅうパックは、どの なかまの かたちですか？",
+      "answer": "はこの かたち",
+      "choices": [
+        "はこの かたち",
+        "つつの かたち",
+        "ボールの かたち"
+      ],
+      "hint": "たいらな しかくの めんが いくつも あるよ。",
+      "hints": [
+        "たいらな しかくの めんが いくつも あるよ。",
+        "ころがるか どうかも かんがえて みよう。",
+        "かたちの なまえを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かたちを みる",
+          "body": "しかくい めんが ならぶ「はこの かたち」だよ。"
+        }
+      ],
+      "explanation": "ぎゅうにゅうパックは「はこの かたち」だよ。",
+      "mistakes": [
+        {
+          "answer": "つつの かたち",
+          "explanation": "まるい めんが ないから つつでは ないよ。"
+        },
+        {
+          "answer": "ボールの かたち",
+          "explanation": "たいらな めんが あるから ボールでは ないよ。"
+        }
+      ],
+      "pattern": "n36-a",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "牛乳パック（箱の形）1つを斜め上から描いた図。",
+        "scene": "single",
+        "items": [
+          {
+            "id": "milk",
+            "objectName": "ぎゅうにゅうパック",
+            "solidType": "box"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n36:012",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの トイレットペーパーは、どの なかまの かたちですか？",
+      "answer": "つつの かたち",
+      "choices": [
+        "はこの かたち",
+        "つつの かたち",
+        "ボールの かたち"
+      ],
+      "hint": "うえと したに まるい たいらな めんが あるよ。",
+      "hints": [
+        "うえと したに まるい たいらな めんが あるよ。",
+        "よこに すると ころがる かたちだよ。",
+        "かたちの なまえを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かたちを みる",
+          "body": "まるい めんが 2つ ある「つつの かたち」だよ。"
+        }
+      ],
+      "explanation": "トイレットペーパーは「つつの かたち」だよ。",
+      "mistakes": [
+        {
+          "answer": "はこの かたち",
+          "explanation": "まるく まがった めんが あるから はこでは ないよ。"
+        },
+        {
+          "answer": "ボールの かたち",
+          "explanation": "たいらな まるい めんが あるから つつだよ。"
+        }
+      ],
+      "pattern": "n36-a",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "トイレットペーパー（筒の形）1つを縦に置いて描いた図。",
+        "scene": "single",
+        "items": [
+          {
+            "id": "roll",
+            "objectName": "トイレットペーパー",
+            "solidType": "cylinder"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n36:013",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの テニスボールは、どの なかまの かたちですか？",
+      "answer": "ボールの かたち",
+      "choices": [
+        "はこの かたち",
+        "つつの かたち",
+        "ボールの かたち"
+      ],
+      "hint": "どこから みても まるい かたちだよ。",
+      "hints": [
+        "どこから みても まるい かたちだよ。",
+        "たいらな めんは 1つも ないよ。",
+        "かたちの なまえを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "かたちを みる",
+          "body": "まんまるの「ボールの かたち」だよ。"
+        }
+      ],
+      "explanation": "テニスボールは「ボールの かたち」だよ。",
+      "mistakes": [
+        {
+          "answer": "はこの かたち",
+          "explanation": "たいらな しかくい めんが ないよ。"
+        },
+        {
+          "answer": "つつの かたち",
+          "explanation": "たいらな まるい めんが ないよ。"
+        }
+      ],
+      "pattern": "n36-a",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "テニスボール（ボールの形）1つを描いた図。",
+        "scene": "single",
+        "items": [
+          {
+            "id": "tennis",
+            "objectName": "テニスボール",
+            "solidType": "ball"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n36:014",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "つぎの なかで、「はこの かたち」は どれですか？",
+      "answer": "けしごむ",
+      "choices": [
+        "ビーだま",
+        "ジュースのかん",
+        "テニスボール",
+        "けしごむ"
+      ],
+      "hint": "たいらな しかくの めんだけで できて いる ものを さがそう。",
+      "hints": [
+        "たいらな しかくの めんだけで できて いる ものを さがそう。",
+        "ころがらない ものだよ。",
+        "はこの なかまを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "はこの なかまを さがす",
+          "body": "しかくい かたちの「けしごむ」が はこの なかまだよ。"
+        }
+      ],
+      "explanation": "「はこの かたち」は「けしごむ」だよ。",
+      "mistakes": [
+        {
+          "answer": "ビーだま",
+          "explanation": "ビーだまは ボールの かたちだよ。"
+        },
+        {
+          "answer": "ジュースのかん",
+          "explanation": "ジュースのかんは つつの かたちだよ。"
+        },
+        {
+          "answer": "テニスボール",
+          "explanation": "テニスボールは ボールの かたちだよ。"
+        }
+      ],
+      "pattern": "n36-b",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "ビー玉（ボール）、ジュースの缶（筒）、テニスボール（ボール）、消しゴム（箱）の4つを並べた図。",
+        "scene": "group",
+        "items": [
+          {
+            "id": "marble",
+            "objectName": "ビーだま",
+            "solidType": "ball"
+          },
+          {
+            "id": "can",
+            "objectName": "ジュースのかん",
+            "solidType": "cylinder"
+          },
+          {
+            "id": "tennis",
+            "objectName": "テニスボール",
+            "solidType": "ball"
+          },
+          {
+            "id": "eraser",
+            "objectName": "けしごむ",
+            "solidType": "box"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n36:015",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "つぎの なかで、「つつの かたち」は どれですか？",
+      "answer": "たいこ",
+      "choices": [
+        "たいこ",
+        "サイコロ",
+        "おかしのはこ",
+        "ピンポンだま"
+      ],
+      "hint": "うえと したに まるい めんが あって、よこに すると ころがる ものだよ。",
+      "hints": [
+        "うえと したに まるい めんが あって、よこに すると ころがる ものだよ。",
+        "4つの えを みくらべよう。",
+        "つつの なかまを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "つつの なかまを さがす",
+          "body": "まるい めんが 2つ ある「たいこ」が つつの なかまだよ。"
+        }
+      ],
+      "explanation": "「つつの かたち」は「たいこ」だよ。",
+      "mistakes": [
+        {
+          "answer": "サイコロ",
+          "explanation": "サイコロは はこの かたちだよ。"
+        },
+        {
+          "answer": "おかしのはこ",
+          "explanation": "おかしのはこは はこの かたちだよ。"
+        },
+        {
+          "answer": "ピンポンだま",
+          "explanation": "ピンポンだまは ボールの かたちだよ。"
+        }
+      ],
+      "pattern": "n36-b",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "たいこ（筒）、サイコロ（箱）、お菓子の箱（箱）、ピンポン玉（ボール）の4つを並べた図。",
+        "scene": "group",
+        "items": [
+          {
+            "id": "drum",
+            "objectName": "たいこ",
+            "solidType": "cylinder"
+          },
+          {
+            "id": "die",
+            "objectName": "サイコロ",
+            "solidType": "box"
+          },
+          {
+            "id": "snack",
+            "objectName": "おかしのはこ",
+            "solidType": "box"
+          },
+          {
+            "id": "pingpong",
+            "objectName": "ピンポンだま",
+            "solidType": "ball"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n36:016",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "つぎの なかで、「ボールの かたち」は どれですか？",
+      "answer": "ピンポンだま",
+      "choices": [
+        "おかしのはこ",
+        "ピンポンだま",
+        "のりの つつ",
+        "けしごむ"
+      ],
+      "hint": "どこから みても まるい かたちを さがそう。",
+      "hints": [
+        "どこから みても まるい かたちを さがそう。",
+        "たいらな めんが ない ものだよ。",
+        "ボールの なかまを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ボールの なかまを さがす",
+          "body": "まんまるの「ピンポンだま」が ボールの なかまだよ。"
+        }
+      ],
+      "explanation": "「ボールの かたち」は「ピンポンだま」だよ。",
+      "mistakes": [
+        {
+          "answer": "おかしのはこ",
+          "explanation": "おかしのはこは はこの かたちだよ。"
+        },
+        {
+          "answer": "のりの つつ",
+          "explanation": "のりの つつは つつの かたちだよ。"
+        },
+        {
+          "answer": "けしごむ",
+          "explanation": "けしごむは はこの かたちだよ。"
+        }
+      ],
+      "pattern": "n36-b",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "お菓子の箱（箱）、ピンポン玉（ボール）、のりの筒（筒）、消しゴム（箱）の4つを並べた図。",
+        "scene": "group",
+        "items": [
+          {
+            "id": "snack",
+            "objectName": "おかしのはこ",
+            "solidType": "box"
+          },
+          {
+            "id": "pingpong",
+            "objectName": "ピンポンだま",
+            "solidType": "ball"
+          },
+          {
+            "id": "glue",
+            "objectName": "のりの つつ",
+            "solidType": "cylinder"
+          },
+          {
+            "id": "eraser",
+            "objectName": "けしごむ",
+            "solidType": "box"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n36:017",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "4つの なかで、1つだけ ちがう かたちの なかまは どれですか？",
+      "answer": "サイコロ",
+      "choices": [
+        "ビーだま",
+        "テニスボール",
+        "サイコロ",
+        "ピンポンだま"
+      ],
+      "hint": "4つ それぞれが どの なかまか かんがえよう。",
+      "hints": [
+        "4つ それぞれが どの なかまか かんがえよう。",
+        "3つは おなじ ボールの かたちだよ。",
+        "1つだけ ちがう ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "なかまを くらべる",
+          "body": "ビーだま・テニスボール・ピンポンだまは ボール、「サイコロ」だけ はこだよ。"
+        }
+      ],
+      "explanation": "1つだけ はこの かたちの「サイコロ」が こたえだよ。",
+      "mistakes": [
+        {
+          "answer": "ビーだま",
+          "explanation": "ビーだまは ボールの なかまだよ。"
+        },
+        {
+          "answer": "テニスボール",
+          "explanation": "テニスボールは ボールの なかまだよ。"
+        },
+        {
+          "answer": "ピンポンだま",
+          "explanation": "ピンポンだまは ボールの なかまだよ。"
+        }
+      ],
+      "pattern": "n36-c",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "ビー玉（ボール）、テニスボール（ボール）、サイコロ（箱）、ピンポン玉（ボール）の4つを並べた図。",
+        "scene": "group",
+        "items": [
+          {
+            "id": "marble",
+            "objectName": "ビーだま",
+            "solidType": "ball"
+          },
+          {
+            "id": "tennis",
+            "objectName": "テニスボール",
+            "solidType": "ball"
+          },
+          {
+            "id": "die",
+            "objectName": "サイコロ",
+            "solidType": "box"
+          },
+          {
+            "id": "pingpong",
+            "objectName": "ピンポンだま",
+            "solidType": "ball"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n36:018",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "はこの かたちの なかまに はいらない ものは どれですか？",
+      "answer": "ビーだま",
+      "choices": [
+        "ティッシュのはこ",
+        "けしごむ",
+        "ぎゅうにゅうパック",
+        "ビーだま"
+      ],
+      "hint": "4つの うち、たいらな しかくの めんが ない ものを さがそう。",
+      "hints": [
+        "4つの うち、たいらな しかくの めんが ない ものを さがそう。",
+        "まんまるくて ころがる ものが 1つ あるよ。",
+        "はこでは ない ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "なかまを わける",
+          "body": "「ビーだま」は ボールの かたちだから、はこには はいらないよ。"
+        }
+      ],
+      "explanation": "「ビーだま」は ボールの かたちだよ。",
+      "mistakes": [
+        {
+          "answer": "ティッシュのはこ",
+          "explanation": "ティッシュのはこは はこの かたちだよ。"
+        },
+        {
+          "answer": "けしごむ",
+          "explanation": "けしごむは はこの かたちだよ。"
+        },
+        {
+          "answer": "ぎゅうにゅうパック",
+          "explanation": "ぎゅうにゅうパックは はこの かたちだよ。"
+        }
+      ],
+      "pattern": "n36-c",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "ティッシュの箱（箱）、消しゴム（箱）、牛乳パック（箱）、ビー玉（ボール）の4つを並べた図。",
+        "scene": "group",
+        "items": [
+          {
+            "id": "tissue",
+            "objectName": "ティッシュのはこ",
+            "solidType": "box"
+          },
+          {
+            "id": "eraser",
+            "objectName": "けしごむ",
+            "solidType": "box"
+          },
+          {
+            "id": "milk",
+            "objectName": "ぎゅうにゅうパック",
+            "solidType": "box"
+          },
+          {
+            "id": "marble",
+            "objectName": "ビーだま",
+            "solidType": "ball"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n36:019",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "まるい たいらな めんが 2つ あって、よこに すると ころがる かたちは どれですか？",
+      "answer": "つつの かたち",
+      "choices": [
+        "はこの かたち",
+        "つつの かたち",
+        "ボールの かたち"
+      ],
+      "hint": "たいらな まるい めんが うえと したに ある かたちだよ。",
+      "hints": [
+        "たいらな まるい めんが うえと したに ある かたちだよ。",
+        "ジュースのかんの ような かたちを おもいだそう。",
+        "あてはまる かたちを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "とくちょうを よむ",
+          "body": "まるい たいらな めんが 2つ あるのは「つつの かたち」だよ。"
+        }
+      ],
+      "explanation": "あてはまるのは「つつの かたち」だよ。",
+      "mistakes": [
+        {
+          "answer": "はこの かたち",
+          "explanation": "はこの かたちには まるい めんが ないよ。"
+        },
+        {
+          "answer": "ボールの かたち",
+          "explanation": "ボールには たいらな めんが ないよ。"
+        }
+      ],
+      "pattern": "n36-d"
+    },
+    {
+      "id": "draft:toc.e1.n36:020",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "たいらな めんが 1つも なくて、まるい かたちは どれですか？",
+      "answer": "ボールの かたち",
+      "choices": [
+        "ボールの かたち",
+        "はこの かたち",
+        "つつの かたち"
+      ],
+      "hint": "たいらな めんが ないので、うえに つむ ことが できないよ。",
+      "hints": [
+        "たいらな めんが ないので、うえに つむ ことが できないよ。",
+        "サッカーボールや ビーだまの なかまだよ。",
+        "あてはまる かたちを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "とくちょうを よむ",
+          "body": "たいらな めんが 1つも ないのは「ボールの かたち」だよ。"
+        }
+      ],
+      "explanation": "たいらな めんが ないのは「ボールの かたち」だよ。",
+      "mistakes": [
+        {
+          "answer": "はこの かたち",
+          "explanation": "はこは たいらな めんばかりだよ。"
+        },
+        {
+          "answer": "つつの かたち",
+          "explanation": "つつには うえと したに たいらな めんが あるよ。"
+        }
+      ],
+      "pattern": "n36-d"
+    }
+  ]
+}

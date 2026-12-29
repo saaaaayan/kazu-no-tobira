@@ -107,7 +107,7 @@ export function islandStageLayout(width: number, stageCount = 65, topInset = 0, 
       column,
       x: Math.round(safeWidth * (column + 0.5) / 5),
       y: 134 + topInset + row * (rowHeight + groupGap)
-        + (row >= 10 ? areaGap : 0) + (row >= 12 ? areaGap : 0),
+        + (row >= 10 ? areaGap : 0) + (row >= Math.max(12, (stageCount - 5) / 5) ? areaGap : 0),
     };
   });
   return {

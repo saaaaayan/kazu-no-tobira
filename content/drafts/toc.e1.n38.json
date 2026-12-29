@@ -1,0 +1,550 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n38",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "かたちを うつす",
+  "objective": "立体の面を写した形（まる、さんかく、しかく）を選ぶ。",
+  "draftStatus": "draft",
+  "taskId": "T20261227-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n38:001",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "サイコロの 1つの めんを かみに うつすと、どんな かたちが できますか？",
+      "answer": "しかく",
+      "choices": [
+        "しかく",
+        "まる",
+        "さんかく"
+      ],
+      "hint": "サイコロの めんの まわりを えんぴつで なぞる イメージを してみよう。",
+      "hints": [
+        "サイコロの めんの まわりを えんぴつで なぞる イメージを してみよう。",
+        "かどが 4つ ある かたちだよ。",
+        "3つの なまえの なかから えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "めんの かたち",
+          "body": "サイコロの めんは どれも しかくだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "うつすと「しかく」が できるよ。"
+        }
+      ],
+      "explanation": "サイコロの めんを うつすと「しかく」が できるよ。",
+      "mistakes": [
+        {
+          "answer": "まる",
+          "explanation": "サイコロには かどが あるから まるには ならないよ。"
+        },
+        {
+          "answer": "さんかく",
+          "explanation": "かどが 3つではなく 4つ あるから しかくだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "サイコロ（箱の形）の底面を紙に当てて輪郭を写す場面の図。",
+        "scene": "traceFace",
+        "items": [
+          {
+            "id": "die",
+            "objectName": "サイコロ",
+            "solidType": "box",
+            "highlightFace": "square"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n38:002",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ジュースのかんの そこを かみに うつすと、どんな かたちが できますか？",
+      "answer": "まる",
+      "choices": [
+        "さんかく",
+        "まる",
+        "しかく"
+      ],
+      "hint": "かんを たてて、たいらな そこの まわりを なぞってみよう。",
+      "hints": [
+        "かんを たてて、たいらな そこの まわりを なぞってみよう。",
+        "かどが 1つも ない ぐるっと した かたちだよ。",
+        "3つの なまえの なかから えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "そこの かたち",
+          "body": "つつの かたちの そこは まるいよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "うつすと「まる」が できるよ。"
+        }
+      ],
+      "explanation": "ジュースのかんの そこを うつすと「まる」が できるよ。",
+      "mistakes": [
+        {
+          "answer": "さんかく",
+          "explanation": "かんの そこには かどが ないから まるだよ。"
+        },
+        {
+          "answer": "しかく",
+          "explanation": "かんの そこは しかくではなく まるだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "ジュースの缶（筒の形）の丸い底面を紙に当てて写す場面の図。",
+        "scene": "traceFace",
+        "items": [
+          {
+            "id": "can",
+            "objectName": "ジュースのかん",
+            "solidType": "cylinder",
+            "highlightFace": "circle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n38:003",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 1,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの「まる」を うつす ことが できる ものは どれですか？",
+      "answer": "ジュースのかん",
+      "choices": [
+        "サイコロ",
+        "ティッシュのはこ",
+        "ジュースのかん",
+        "けしごむ"
+      ],
+      "hint": "まるい たいらな めんが ある ものを さがそう。",
+      "hints": [
+        "まるい たいらな めんが ある ものを さがそう。",
+        "サイコロや けしごむは しかくい めんばかりだよ。",
+        "つつの かたちの ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "まるい めん",
+          "body": "ジュースのかんの そこは まるいから、まるを うつせるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「ジュースのかん」だよ。"
+        }
+      ],
+      "explanation": "まるい そこの ある「ジュースのかん」から まるを うつせるよ。",
+      "mistakes": [
+        {
+          "answer": "サイコロ",
+          "explanation": "サイコロから うつせるのは しかくだよ。"
+        },
+        {
+          "answer": "ティッシュのはこ",
+          "explanation": "ティッシュのはこから うつせるのは しかくだよ。"
+        },
+        {
+          "answer": "けしごむ",
+          "explanation": "けしごむから うつせるのは しかくだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOneShapes",
+        "symbols": [
+          "●"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n38:004",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの さんかくの つみきの、うえの めんを うつすと どんな かたちが できますか？",
+      "answer": "さんかく",
+      "choices": [
+        "まる",
+        "しかく",
+        "さんかく"
+      ],
+      "hint": "つみきの うえの とがった かどが いくつ あるか かぞえよう。",
+      "hints": [
+        "つみきの うえの とがった かどが いくつ あるか かぞえよう。",
+        "かどが 3つ ある かたちだよ。",
+        "3つの なまえの なかから えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "うえの めん",
+          "body": "かどが 3つ ある から さんかくだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "うつすと「さんかく」が できるよ。"
+        }
+      ],
+      "explanation": "さんかくの つみきの うえの めんを うつすと「さんかく」が できるよ。",
+      "mistakes": [
+        {
+          "answer": "まる",
+          "explanation": "かどが 3つ あるから まるでは ないよ。"
+        },
+        {
+          "answer": "しかく",
+          "explanation": "うえの めんは かどが 3つだから さんかくだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "三角の積み木（三角柱）の上面の三角を強調して紙に写す場面の図。",
+        "scene": "traceFace",
+        "items": [
+          {
+            "id": "prism",
+            "objectName": "さんかくの つみき",
+            "solidType": "triangularPrism",
+            "highlightFace": "triangle"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n38:005",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの「しかく」を うつす ことが できる ものは どれですか？",
+      "answer": "ティッシュのはこ",
+      "choices": [
+        "サッカーボール",
+        "ビーだま",
+        "ティッシュのはこ",
+        "ピンポンだま"
+      ],
+      "hint": "しかくい たいらな めんが ある ものを さがそう。",
+      "hints": [
+        "しかくい たいらな めんが ある ものを さがそう。",
+        "ボールや ビーだまには たいらな めんが ないよ。",
+        "はこの かたちの ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しかくい めん",
+          "body": "ティッシュのはこには しかくい めんが あるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「ティッシュのはこ」だよ。"
+        }
+      ],
+      "explanation": "しかくい めんの ある「ティッシュのはこ」から しかくを うつせるよ。",
+      "mistakes": [
+        {
+          "answer": "サッカーボール",
+          "explanation": "ボールの かたちには たいらな めんが ないよ。"
+        },
+        {
+          "answer": "ビーだま",
+          "explanation": "ビーだまには たいらな めんが ないよ。"
+        },
+        {
+          "answer": "ピンポンだま",
+          "explanation": "ピンポンだまには たいらな めんが ないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOneShapes",
+        "symbols": [
+          "■"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n38:006",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "はこの かたちから うつせない かたちは どれですか？",
+      "answer": "まる",
+      "choices": [
+        "まる",
+        "しかく",
+        "ほそながい しかく"
+      ],
+      "hint": "はこの めんは どれも しかくだよ。",
+      "hints": [
+        "はこの めんは どれも しかくだよ。",
+        "かどが 1つも ない かたちは はこから つくれるかな。",
+        "はこには ない めんの かたちを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "はこの めん",
+          "body": "はこは しかくの めんばかりで、まるい めんは ないよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "うつせないのは「まる」だよ。"
+        }
+      ],
+      "explanation": "はこには まるい めんが ないから「まる」は うつせないよ。",
+      "mistakes": [
+        {
+          "answer": "しかく",
+          "explanation": "はこの めんを うつすと しかくが できるよ。"
+        },
+        {
+          "answer": "ほそながい しかく",
+          "explanation": "ティッシュのはこなどの よこの めんから ほそながい しかくが うつせるよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n38:007",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "compareGroups",
+      "difficulty": 2,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えの「さんかく」を うつす ことが できる ものは どれですか？",
+      "answer": "さんかくの つみき",
+      "choices": [
+        "サイコロ",
+        "ジュースのかん",
+        "ビーだま",
+        "さんかくの つみき"
+      ],
+      "hint": "かどが 3つの めんを もって いる ものを さがそう。",
+      "hints": [
+        "かどが 3つの めんを もって いる ものを さがそう。",
+        "サイコロは しかく、かんは まる だよ。",
+        "さんかくの めんが ある ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "さんかくの めん",
+          "body": "さんかくの つみきには さんかくの めんが あるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「さんかくの つみき」だよ。"
+        }
+      ],
+      "explanation": "さんかくの めんが ある「さんかくの つみき」から さんかくを うつせるよ。",
+      "mistakes": [
+        {
+          "answer": "サイコロ",
+          "explanation": "サイコロから うつせるのは しかくだよ。"
+        },
+        {
+          "answer": "ジュースのかん",
+          "explanation": "ジュースのかんの そこから うつせるのは まるだよ。"
+        },
+        {
+          "answer": "ビーだま",
+          "explanation": "ビーだまには たいらな めんが ないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOneShapes",
+        "symbols": [
+          "▲"
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n38:008",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ボールの かたちを かみに おして うつそうと しました。どう なりますか？",
+      "answer": "たいらな めんが なく うつせない",
+      "choices": [
+        "たいらな めんが なく うつせない",
+        "おおきな しかくが うつせる",
+        "さんかくが うつせる",
+        "サイコロと おなじ かたちに なる"
+      ],
+      "hint": "ボールを かみに おいた とき、かみに ぴたっと つく たいらな めんは あるかな。",
+      "hints": [
+        "ボールを かみに おいた とき、かみに ぴたっと つく たいらな めんは あるかな。",
+        "えんぴつで めんの ふちを なぞれるか かんがえてみよう。",
+        "ボールの とくちょうに あう ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ボールの とくちょう",
+          "body": "ボールは まるくて たいらな めんが ないから、めんを うつせないよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「たいらな めんが なく うつせない」だよ。"
+        }
+      ],
+      "explanation": "ボールの かたちには たいらな めんが ないから、めんを うつせないよ。",
+      "mistakes": [
+        {
+          "answer": "おおきな しかくが うつせる",
+          "explanation": "ボールには しかくい めんが ないよ。"
+        },
+        {
+          "answer": "さんかくが うつせる",
+          "explanation": "ボールには さんかくの めんが ないよ。"
+        },
+        {
+          "answer": "サイコロと おなじ かたちに なる",
+          "explanation": "サイコロは しかくの めんが ある はこの かたちだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n38:009",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ティッシュのはこの いろいろな めんを うつしました。どんな かたちが できますか？",
+      "answer": "おおきさの ちがう しかく",
+      "choices": [
+        "まる と しかく",
+        "おおきさの ちがう しかく",
+        "さんかく と しかく",
+        "まる だけ"
+      ],
+      "hint": "ティッシュのはこの うえの めん、よこの めん、はしの めんを おもいうかべよう。",
+      "hints": [
+        "ティッシュのはこの うえの めん、よこの めん、はしの めんを おもいうかべよう。",
+        "どの めんも しかくだけど、ひろさは みんな おなじかな。",
+        "はこから うつせる しかくの とくちょうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "いろいろな めん",
+          "body": "ティッシュのはこは うえ・よこ・はしで おおきさの ちがう しかくが できるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「おおきさの ちがう しかく」だよ。"
+        }
+      ],
+      "explanation": "ティッシュのはこからは、いろいろな おおきさの しかくが うつせるよ。",
+      "mistakes": [
+        {
+          "answer": "まる と しかく",
+          "explanation": "はこには まるい めんが ないよ。"
+        },
+        {
+          "answer": "さんかく と しかく",
+          "explanation": "ティッシュのはこには さんかくの めんが ないよ。"
+        },
+        {
+          "answer": "まる だけ",
+          "explanation": "はこから うつせるのは しかくだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "ティッシュの箱（長方形の面が3種類ある箱）の上面と側面を示す図。",
+        "scene": "traceFace",
+        "items": [
+          {
+            "id": "tissue",
+            "objectName": "ティッシュのはこ",
+            "solidType": "box",
+            "highlightFace": "square"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n38:010",
+      "skillId": "e1.shapes",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "さんかくの つみきの いろいろな めんを うつすと、どの かたちが できますか？",
+      "answer": "さんかく と しかく",
+      "choices": [
+        "まる と さんかく",
+        "まる と しかく",
+        "さんかく だけ",
+        "さんかく と しかく"
+      ],
+      "hint": "さんかくの つみきの うえと したは さんかくだよ。",
+      "hints": [
+        "さんかくの つみきの うえと したは さんかくだよ。",
+        "よこの 3つの めんは どんな かたちかな。",
+        "うえ・したの めんと よこの めんの 2しゅるいを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "めんを みる",
+          "body": "うえと したは さんかく、よこの めんは しかくだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "「さんかく と しかく」が うつせるよ。"
+        }
+      ],
+      "explanation": "さんかくの つみきからは、うえ・したの さんかくと よこの しかくが うつせるよ。",
+      "mistakes": [
+        {
+          "answer": "まる と さんかく",
+          "explanation": "さんかくの つみきには まるい めんは ないよ。"
+        },
+        {
+          "answer": "まる と しかく",
+          "explanation": "まるい めんではなく さんかくの めんが あるよ。"
+        },
+        {
+          "answer": "さんかく だけ",
+          "explanation": "よこの めんを うつすと しかくも できるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "三角の積み木（三角柱）の上面の三角と側面の四角が両方見える図。",
+        "scene": "traceFace",
+        "items": [
+          {
+            "id": "prism",
+            "objectName": "さんかくの つみき",
+            "solidType": "triangularPrism",
+            "highlightFace": "triangle"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,625 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n45",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "はこの ｜形《かたち》",
+  "objective": "箱の面6・辺12・頂点8と向かい合う面の関係を知り、面や棒で組み立て・分解する（直方体・立方体・展開図の用語は扱わない）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n45:011",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n45-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "はこの ｜形《かたち》の ｜赤《あか》い まっすぐな ｜線《せん》（めんと めんが まじわる ところ）を なんといいますか？",
+      "answer": "へん",
+      "choices": [
+        "めん",
+        "へん",
+        "ちょう｜点《てん》",
+        "｜直角《ちょっかく》"
+      ],
+      "hint": "たいらな ぶぶんが「めん」、かどの ｜点《てん》が「ちょう｜点《てん》」だよ。",
+      "hints": [
+        "たいらな ぶぶんが「めん」、かどの ｜点《てん》が「ちょう｜点《てん》」だよ。",
+        "まっすぐな ｜線《せん》の なまえを ｜考《かんが》えよう。",
+        "はこには 12｜本《ほん》 あるよ。"
+      ],
+      "steps": [
+        {
+          "title": "なまえ",
+          "body": "めんと めんが まじわる まっすぐな ｜線《せん》を「へん」と いうよ。"
+        }
+      ],
+      "explanation": "はこの まっすぐな ｜線《せん》を「へん」と いうよ。",
+      "mistakes": [
+        {
+          "answer": "めん",
+          "explanation": "めんは たいらな ぶぶんの ことだよ。"
+        },
+        {
+          "answer": "ちょう｜点《てん》",
+          "explanation": "ちょう｜点《てん》は とがった かどの ｜点《てん》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "箱の形の見取り図で、前面の上の1辺を赤く強調した図。",
+        "mode": "isometricBox",
+        "dims": {
+          "width": 6,
+          "depth": 4,
+          "height": 3,
+          "unit": "cm"
+        },
+        "highlight": {
+          "type": "edge",
+          "target": "topFront",
+          "color": "red"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n45:012",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n45-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "はこの ｜形《かたち》の 6つの めんのうち、｜同《おな》じ ｜形《かたち》と ｜大《おお》きさの めんは いくつずつの くみに なって いますか？",
+      "answer": "2つずつ 3くみ",
+      "choices": [
+        "2つずつ 3くみ",
+        "3つずつ 2くみ",
+        "6つとも べつべつ",
+        "4つずつ 2くみ"
+      ],
+      "hint": "｜上《うえ》と ｜下《した》、｜左《ひだり》と ｜右《みぎ》、｜前《まえ》と うしろ が むかい｜合《あ》って いるよ。",
+      "hints": [
+        "｜上《うえ》と ｜下《した》、｜左《ひだり》と ｜右《みぎ》、｜前《まえ》と うしろ が むかい｜合《あ》って いるよ。",
+        "むかい｜合《あ》う 2つの めんは ｜同《おな》じ ｜形《かたち》だよ。",
+        "いくつずつ なんくみ か えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "むかい｜合《あ》う めん",
+          "body": "｜上《うえ》・｜下《した》、｜左《ひだり》・｜右《みぎ》、｜前《まえ》・うしろ の 2つずつ 3くみ だよ。"
+        }
+      ],
+      "explanation": "むかい｜合《あ》う 2つずつの めんが ｜同《おな》じ ｜形《かたち》で 3くみ あるよ。",
+      "mistakes": [
+        {
+          "answer": "3つずつ 2くみ",
+          "explanation": "むかい｜合《あ》う めんは 2つずつ ペアに なるよ。"
+        },
+        {
+          "answer": "6つとも べつべつ",
+          "explanation": "むかい｜合《あ》う めんは ｜同《おな》じ ｜形《かたち》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "箱の形の見取り図（6×4×3cm）。上下・左右・前後の向かい合う面を示す図。",
+        "mode": "isometricBox",
+        "dims": {
+          "width": 6,
+          "depth": 4,
+          "height": 3,
+          "unit": "cm"
+        },
+        "showHiddenEdges": true
+      }
+    },
+    {
+      "id": "draft:toc.e2.n45:013",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n45-a",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "はこの ｜形《かたち》には、ちょう｜点《てん》が ぜんぶで いくつ ありますか？",
+      "answer": "8",
+      "hint": "｜上《うえ》の めんの まわりに かど（ちょう｜点《てん》）が 4つ あるよ。",
+      "hints": [
+        "｜上《うえ》の めんの まわりに かど（ちょう｜点《てん》）が 4つ あるよ。",
+        "｜下《した》の めんの まわりにも 4つ あるよ。",
+        "4 ＋ 4 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ちょう｜点《てん》を ｜数《かぞ》える",
+          "body": "｜上《うえ》に 4つ、｜下《した》に 4つで ぜんぶで 8つ だよ。"
+        }
+      ],
+      "explanation": "はこの ちょう｜点《てん》は 8つ だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "6は めんの ｜数《かず》だよ。ちょう｜点《てん》は 8つだよ。"
+        },
+        {
+          "answer": "12",
+          "explanation": "12は へんの ｜数《かず》だよ。ちょう｜点《てん》は 8つだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "箱の形の見取り図で、8つの頂点に印を付けた図。",
+        "mode": "isometricBox",
+        "dims": {
+          "width": 5,
+          "depth": 5,
+          "height": 5,
+          "unit": "cm"
+        },
+        "highlight": {
+          "type": "vertices",
+          "color": "red"
+        },
+        "showHiddenEdges": true
+      }
+    },
+    {
+      "id": "draft:toc.e2.n45:014",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "choice",
+      "format": "position",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n45-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "さいころの ｜形《かたち》の はこを ｜切《き》って ひらいた ｜図《ず》です。｜組《く》み｜立《た》てた とき、「オ」と むかい｜合《あ》う めんは どれですか？",
+      "answer": "カ",
+      "choices": [
+        "ア",
+        "イ",
+        "ウ",
+        "カ"
+      ],
+      "hint": "イ を そこ（｜下《した》の めん）にして、まわりの 4つを おり｜上《あ》げて みよう。",
+      "hints": [
+        "イ を そこ（｜下《した》の めん）にして、まわりの 4つを おり｜上《あ》げて みよう。",
+        "オ は てまえ、カ は むこうがわに ｜立《た》ち｜上《あ》がるよ。",
+        "オ と むかい｜合《あ》う めんを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜組《く》み｜立《た》てる",
+          "body": "イ を ｜下《した》に すると、オ と カ が むかい｜合《あ》うよ。"
+        }
+      ],
+      "explanation": "｜組《く》み｜立《た》てると、オ と カ が むかい｜合《あ》うよ。",
+      "mistakes": [
+        {
+          "answer": "イ",
+          "explanation": "イ は オ の となりの めんだよ。"
+        },
+        {
+          "answer": "ア",
+          "explanation": "ア は オ と かどで となり｜合《あ》う めんだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "6つの正方形(ア〜カ)を十字型に開いた箱の図。行0にオ(0,1)を青色強調、行1にア〜エ、行2にカ(2,1)。",
+        "mode": "unfoldedNet",
+        "netCells": [
+          {
+            "id": "オ",
+            "row": 0,
+            "col": 1,
+            "w": 1,
+            "h": 1,
+            "color": "blue"
+          },
+          {
+            "id": "ア",
+            "row": 1,
+            "col": 0,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "id": "イ",
+            "row": 1,
+            "col": 1,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "id": "ウ",
+            "row": 1,
+            "col": 2,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "id": "エ",
+            "row": 1,
+            "col": 3,
+            "w": 1,
+            "h": 1
+          },
+          {
+            "id": "カ",
+            "row": 2,
+            "col": 1,
+            "w": 1,
+            "h": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n45:015",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "choice",
+      "format": "missingPart",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n45-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "はこを ｜作《つく》る ために、｜図《ず》の 5まいの めんを ようい しました。あと 1まい たりない めんは どれですか？",
+      "answer": "7cmと 5cmの ｜長方形《ちょうほうけい》",
+      "choices": [
+        "7cmと 5cmの ｜長方形《ちょうほうけい》",
+        "7cmと 2cmの ｜長方形《ちょうほうけい》",
+        "5cmと 2cmの ｜長方形《ちょうほうけい》",
+        "5cmの ｜正方形《せいほうけい》"
+      ],
+      "hint": "はこは ｜同《おな》じ ｜形《かたち》の めんが 2まいずつ 3くみ いるよ。",
+      "hints": [
+        "はこは ｜同《おな》じ ｜形《かたち》の めんが 2まいずつ 3くみ いるよ。",
+        "7×2 が 2まい、5×2 が 2まい、7×5 が 1まい あるよ。",
+        "あと 1まい たりない くみを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "2まいずつ そろえる",
+          "body": "7cm×5cm の めんだけ 1まいしか ないので、あと 1まい いるよ。"
+        }
+      ],
+      "explanation": "7cmと 5cmの ｜長方形《ちょうほうけい》が 1まい たりないよ。",
+      "mistakes": [
+        {
+          "answer": "7cmと 2cmの ｜長方形《ちょうほうけい》",
+          "explanation": "7cm×2cm は もう 2まい あるよ。"
+        },
+        {
+          "answer": "5cmと 2cmの ｜長方形《ちょうほうけい》",
+          "explanation": "5cm×2cm も もう 2まい あるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "7cm×5cm×2cmの箱を作るための厚紙5枚（7×5が1枚、7×2が2枚、5×2が2枚）。",
+        "mode": "faceCards",
+        "dims": {
+          "width": 7,
+          "depth": 5,
+          "height": 2,
+          "unit": "cm"
+        },
+        "cards": [
+          {
+            "w": 7,
+            "h": 5,
+            "label": "7cm×5cm"
+          },
+          {
+            "w": 7,
+            "h": 2,
+            "label": "7cm×2cm"
+          },
+          {
+            "w": 7,
+            "h": 2,
+            "label": "7cm×2cm"
+          },
+          {
+            "w": 5,
+            "h": 2,
+            "label": "5cm×2cm"
+          },
+          {
+            "w": 5,
+            "h": 2,
+            "label": "5cm×2cm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n45:016",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n45-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "ぼうと ねんど｜玉《だま》で はこの ｜形《かたち》を ｜組《く》み｜立《た》てます。へんに つかう ぼうは ぜんぶで ｜何《なん》｜本《ぼん》 いりますか？",
+      "answer": "12",
+      "hint": "ぼうの ｜本数《ほんすう》は、はこの へんの ｜数《かず》と ｜同《おな》じだよ。",
+      "hints": [
+        "ぼうの ｜本数《ほんすう》は、はこの へんの ｜数《かず》と ｜同《おな》じだよ。",
+        "｜上《うえ》に 4｜本《ほん》、｜下《した》に 4｜本《ほん》、たてに 4｜本《ほん》 いるよ。",
+        "4 × 3 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ぼうを ｜数《かぞ》える",
+          "body": "4 ＋ 4 ＋ 4 ＝ 12｜本《ほん》 いります。"
+        }
+      ],
+      "explanation": "はこの へんは 12｜本《ほん》なので、ぼうは 12｜本《ほん》 いるよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "8は ねんど｜玉《だま》（ちょう｜点《てん》）の ｜数《かず》だよ。ぼうは 12｜本《ほん》だよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "6は めんの ｜数《かず》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "棒（12本）と粘土玉（8個）で組み立てた箱の骨組みの図。",
+        "mode": "frameBuild",
+        "dims": {
+          "width": 6,
+          "depth": 4,
+          "height": 3,
+          "unit": "cm"
+        },
+        "highlight": {
+          "type": "edges"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n45:017",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n45-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "よこ 9cm、たて 6cm、たかさ 4cm の はこを ぼうで ｜組《く》み｜立《た》てます。4cmの ぼうは ｜何《なん》｜本《ぼん》 いりますか？",
+      "answer": "4",
+      "hint": "たかさ（4cm）の ぼうは、はこの 4つの かどに 1｜本《ぽん》ずつ ｜立《た》つよ。",
+      "hints": [
+        "たかさ（4cm）の ぼうは、はこの 4つの かどに 1｜本《ぽん》ずつ ｜立《た》つよ。",
+        "9cm、6cm、4cm の ぼうは、それぞれ ｜同《おな》じ ｜本数《ほんすう》ずつ いるよ。",
+        "4cm の ぼうが ｜何《なん》｜本《ぼん》 か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜数《かぞ》える",
+          "body": "たかさ 4cm の ぼうは 4｜本《ほん》 いるよ。"
+        }
+      ],
+      "explanation": "9cm・6cm・4cm の ぼうは それぞれ 4｜本《ほん》ずつ なので、4｜本《ほん》 だよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "12｜本《ほん》は ぜんぶの ぼうの ｜数《かず》だよ。4cm は 4｜本《ほん》だよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "4つの かどに 1｜本《ぽん》ずつで 4｜本《ほん》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "よこ9cm、たて6cm、たかさ4cmの箱の骨組み図。",
+        "mode": "frameBuild",
+        "dims": {
+          "width": 9,
+          "depth": 6,
+          "height": 4,
+          "unit": "cm"
+        },
+        "highlight": {
+          "type": "edges"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n45:018",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "choice",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n45-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "ぜんぶの めんが 1つの へん 5cmの ｜正方形《せいほうけい》の はこを ｜作《つく》ります。｜今《いま》 4まい あります。あと ｜何《なん》まい いりますか？",
+      "answer": "2まい",
+      "choices": [
+        "1まい",
+        "2まい",
+        "3まい",
+        "4まい"
+      ],
+      "hint": "はこの めんは ぜんぶで 6まい いるよ。",
+      "hints": [
+        "はこの めんは ぜんぶで 6まい いるよ。",
+        "｜今《いま》 4まい ようい できて いるよ。",
+        "6 − 4 を ｜計算《けいさん》して えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たりない まい｜数《すう》",
+          "body": "6 − 4 ＝ 2まい いります。"
+        }
+      ],
+      "explanation": "はこには めんが 6まい いるので、6 − 4 ＝ 2まい たりないよ。",
+      "mistakes": [
+        {
+          "answer": "1まい",
+          "explanation": "6−4＝2まい だよ。"
+        },
+        {
+          "answer": "4まい",
+          "explanation": "4まいは ｜今《いま》 ある まい｜数《すう》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "5cmの正方形の面が4枚並んだ図。",
+        "mode": "faceCards",
+        "dims": {
+          "width": 5,
+          "depth": 5,
+          "height": 5,
+          "unit": "cm"
+        },
+        "cards": [
+          {
+            "w": 5,
+            "h": 5,
+            "label": "5cm×5cm"
+          },
+          {
+            "w": 5,
+            "h": 5,
+            "label": "5cm×5cm"
+          },
+          {
+            "w": 5,
+            "h": 5,
+            "label": "5cm×5cm"
+          },
+          {
+            "w": 5,
+            "h": 5,
+            "label": "5cm×5cm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n45:019",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "number",
+      "format": "position",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n45-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "はこの 1つの めん（｜赤《あか》い めん）の まわりには、へんが ｜何《なん》｜本《ぼん》 ありますか？",
+      "answer": "4",
+      "hint": "はこの 1つの めんは ｜長方形《ちょうほうけい》や ｜正方形《せいほうけい》だよ。",
+      "hints": [
+        "はこの 1つの めんは ｜長方形《ちょうほうけい》や ｜正方形《せいほうけい》だよ。",
+        "｜四角形《しかくけい》の まわりの へんの ｜数《かず》を ｜数《かぞ》えよう。",
+        "｜何《なん》｜本《ぼん》か いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "1つの めんの へん",
+          "body": "1つの めんは ｜四角形《しかくけい》なので、へんは 4｜本《ほん》 だよ。"
+        }
+      ],
+      "explanation": "はこの 1つの めんは ｜四角形《しかくけい》なので、へんが 4｜本《ほん》 あるよ。",
+      "mistakes": [
+        {
+          "answer": "12",
+          "explanation": "12｜本《ほん》は はこぜんぶの へんだよ。1つの めんには 4｜本《ほん》だよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "6は めんの ｜数《かず》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "箱の形の見取り図で、前面1つを赤く強調した図。",
+        "mode": "isometricBox",
+        "dims": {
+          "width": 6,
+          "depth": 4,
+          "height": 3,
+          "unit": "cm"
+        },
+        "highlight": {
+          "type": "face",
+          "target": "front",
+          "color": "red"
+        }
+      }
+    },
+    {
+      "id": "draft:toc.e2.n45:020",
+      "skillId": "sk.geom.solid.box_net_faces",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n45-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "さいころの ｜形《かたち》（ぜんぶの へんが 5cm）の はこを ぼうで ｜組《く》み｜立《た》てます。5cmの ぼうは ぜんぶで ｜何《なん》｜本《ぼん》 いりますか？",
+      "answer": "12",
+      "hint": "ぜんぶの へんが ｜同《おな》じ 5cm だよ。",
+      "hints": [
+        "ぜんぶの へんが ｜同《おな》じ 5cm だよ。",
+        "はこの へんは ぜんぶで ｜何《なん》｜本《ぼん》 あるかな。",
+        "ぜんぶ 5cm だから、へんの ｜本数《ほんすう》そのまま だよ。"
+      ],
+      "steps": [
+        {
+          "title": "ぜんぶ 5cm",
+          "body": "へん 12｜本《ほん》が ぜんぶ 5cm なので 12｜本《ほん》 いります。"
+        }
+      ],
+      "explanation": "12｜本《ほん》ぜんぶが 5cm なので、12｜本《ほん》 いるよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "たて・よこ・たかさの 4｜本《ほん》ずつ ぜんぶ 5cm なので 4×3＝12｜本《ほん》だよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "6は めんの ｜数《かず》だよ。ぼうは 12｜本《ほん》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "boxSolidNet",
+        "description": "全ての辺が5cmの立方体型の骨組み図。",
+        "mode": "frameBuild",
+        "dims": {
+          "width": 5,
+          "depth": 5,
+          "height": 5,
+          "unit": "cm"
+        },
+        "highlight": {
+          "type": "edges"
+        }
+      }
+    }
+  ]
+}

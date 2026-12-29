@@ -1,0 +1,375 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n35",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "かんたんな 2けたの たしひき",
+  "objective": "何十の加減、繰り上がりと繰り下がりのない2位数と1位数の加減。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n35:011",
+      "skillId": "e1.addition",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "おりがみが あか 40まい、あお 30まい あります。あわせて なんまいかを もとめる しきは どれですか？",
+      "answer": "40＋30＝70",
+      "choices": [
+        "40−30＝10",
+        "40＋20＝60",
+        "40＋30＝70",
+        "50＋20＝70"
+      ],
+      "hint": "あか 40まいと あお 30まいを あわせる たしざんだよ。",
+      "hints": [
+        "あか 40まいと あお 30まいを あわせる たしざんだよ。",
+        "10の まとまり 4つと 3つで 7つ（70）だよ。",
+        "ただしい しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "なんじゅうの たしざん",
+          "body": "40＋30＝70。しきは「40＋30＝70」だよ。"
+        }
+      ],
+      "explanation": "40まいと 30まいを あわせるから「40＋30＝70」だよ。",
+      "mistakes": [
+        {
+          "answer": "40−30＝10",
+          "explanation": "あわせる から ひきざんではなく たしざんだよ。"
+        },
+        {
+          "answer": "40＋20＝60",
+          "explanation": "あおは 20まいではなく 30まいだよ。"
+        },
+        {
+          "answer": "50＋20＝70",
+          "explanation": "かずは 40まいと 30まいだよ。"
+        }
+      ],
+      "pattern": "n35-a"
+    },
+    {
+      "id": "draft:toc.e1.n35:012",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えんぴつが 10ぽんの たばで 50ぽん、ばらが 4ほん あります。あわせて なんぼんですか？",
+      "answer": "54",
+      "hint": "50ぽんと ばらの 4ほんを あわせよう。",
+      "hints": [
+        "50ぽんと ばらの 4ほんを あわせよう。",
+        "50＋4 を けいさんしてね。",
+        "ぜんぶの ほんすうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "なんじゅう＋ばら",
+          "body": "50＋4＝54。ぜんぶで 54ほんだよ。"
+        }
+      ],
+      "explanation": "50＋4＝54 で、あわせて 54ほんだよ。",
+      "mistakes": [
+        {
+          "answer": "90",
+          "explanation": "4は 10の たばではなく ばら 4ほんだよ。54ほんだよ。"
+        },
+        {
+          "answer": "45",
+          "explanation": "10の たばが 5つ、ばらが 4ほんだから 54ほんだよ。"
+        }
+      ],
+      "pattern": "n35-b",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 5,
+        "ones": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n35:013",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 1,
+      "role": "intro",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "シールが 87まい あります。ばらの 7まいを つかいました。のこりは なんまいですか？",
+      "answer": "80",
+      "hint": "87は 10の まとまり 8つと ばら 7まいだよ。",
+      "hints": [
+        "87は 10の まとまり 8つと ばら 7まいだよ。",
+        "ばらの 7まいを ぜんぶ ひくと、10の まとまり 8つだけ のこるよ。",
+        "のこりの まいすうを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "ばらを ひく",
+          "body": "87−7＝80。のこりは 80まいだよ。"
+        }
+      ],
+      "explanation": "87−7＝80 で、のこりは 80まいだよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "7まいは つかった ぶんだよ。のこりは 80まいだよ。"
+        },
+        {
+          "answer": "81",
+          "explanation": "ばらの 7まいを ぜんぶ つかったから 80まいだよ。"
+        }
+      ],
+      "pattern": "n35-c",
+      "diagram": {
+        "kind": "bundlesAndOnes",
+        "tens": 8,
+        "ones": 7
+      }
+    },
+    {
+      "id": "draft:toc.e1.n35:014",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "30 ＋ 40 ＝ ？",
+      "answer": "70",
+      "hint": "10の まとまりが 3こと 4こで かんがえよう。",
+      "hints": [
+        "10の まとまりが 3こと 4こで かんがえよう。",
+        "3＋4 の こたえに 0を つけるよ。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "けいさんする",
+          "body": "30＋40＝70 だよ。"
+        }
+      ],
+      "explanation": "30＋40＝70 だよ。",
+      "mistakes": [
+        {
+          "answer": "60",
+          "explanation": "30＋40＝70 だよ。10の まとまりと ばらで たしかめよう。"
+        },
+        {
+          "answer": "80",
+          "explanation": "30＋40＝70 だよ。もう 1ど かんがえよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n35:015",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "60 ＋ 7 ＝ ？",
+      "answer": "67",
+      "hint": "10の まとまりが 6つと、ばらが 7こだよ。",
+      "hints": [
+        "10の まとまりが 6つと、ばらが 7こだよ。",
+        "じゅうの くらいと いちの くらいを あわせよう。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "けいさんする",
+          "body": "60＋7＝67 だよ。"
+        }
+      ],
+      "explanation": "60＋7＝67 だよ。",
+      "mistakes": [
+        {
+          "answer": "66",
+          "explanation": "60＋7＝67 だよ。10の まとまりと ばらで たしかめよう。"
+        },
+        {
+          "answer": "68",
+          "explanation": "60＋7＝67 だよ。もう 1ど かんがえよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n35:016",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "80 − 50 ＝ ？",
+      "answer": "30",
+      "hint": "10の まとまりが 8こと 5こで かんがえよう。",
+      "hints": [
+        "10の まとまりが 8こと 5こで かんがえよう。",
+        "8−5 の こたえに 0を つけるよ。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "けいさんする",
+          "body": "80−50＝30 だよ。"
+        }
+      ],
+      "explanation": "80−50＝30 だよ。",
+      "mistakes": [
+        {
+          "answer": "20",
+          "explanation": "80−50＝30 だよ。10の まとまりと ばらで たしかめよう。"
+        },
+        {
+          "answer": "40",
+          "explanation": "80−50＝30 だよ。もう 1ど かんがえよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n35:017",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "42 ＋ 6 ＝ ？",
+      "answer": "48",
+      "hint": "42の ばらの 2と 6で けいさんしよう。",
+      "hints": [
+        "42の ばらの 2と 6で けいさんしよう。",
+        "じゅうの くらいは かわらないよ。ばらの 2＋6 を だそう。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "けいさんする",
+          "body": "42＋6＝48 だよ。"
+        }
+      ],
+      "explanation": "42＋6＝48 だよ。",
+      "mistakes": [
+        {
+          "answer": "47",
+          "explanation": "42＋6＝48 だよ。10の まとまりと ばらで たしかめよう。"
+        },
+        {
+          "answer": "49",
+          "explanation": "42＋6＝48 だよ。もう 1ど かんがえよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n35:018",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "69 − 4 ＝ ？",
+      "answer": "65",
+      "hint": "69の ばらの 9と 4で けいさんしよう。",
+      "hints": [
+        "69の ばらの 9と 4で けいさんしよう。",
+        "じゅうの くらいは かわらないよ。ばらの 9−4 を だそう。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "けいさんする",
+          "body": "69−4＝65 だよ。"
+        }
+      ],
+      "explanation": "69−4＝65 だよ。",
+      "mistakes": [
+        {
+          "answer": "64",
+          "explanation": "69−4＝65 だよ。10の まとまりと ばらで たしかめよう。"
+        },
+        {
+          "answer": "66",
+          "explanation": "69−4＝65 だよ。もう 1ど かんがえよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n35:019",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "56 − 6 ＝ ？",
+      "answer": "50",
+      "hint": "56を 10の まとまりと ばらに わけて かんがえよう。",
+      "hints": [
+        "56を 10の まとまりと ばらに わけて かんがえよう。",
+        "ばらの 6を ぜんぶ ひくと、10の まとまりだけ のこるよ。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "けいさんする",
+          "body": "56−6＝50 だよ。"
+        }
+      ],
+      "explanation": "56−6＝50 だよ。",
+      "mistakes": [
+        {
+          "answer": "40",
+          "explanation": "56−6＝50 だよ。10の まとまりと ばらで たしかめよう。"
+        },
+        {
+          "answer": "51",
+          "explanation": "56−6＝50 だよ。もう 1ど かんがえよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n35:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "100 − 60 ＝ ？",
+      "answer": "40",
+      "hint": "10の まとまりが 10こと 6こで かんがえよう。",
+      "hints": [
+        "10の まとまりが 10こと 6こで かんがえよう。",
+        "10−6 の こたえに 0を つけるよ。",
+        "こたえを すうじで いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "けいさんする",
+          "body": "100−60＝40 だよ。"
+        }
+      ],
+      "explanation": "100−60＝40 だよ。",
+      "mistakes": [
+        {
+          "answer": "30",
+          "explanation": "100−60＝40 だよ。10の まとまりと ばらで たしかめよう。"
+        },
+        {
+          "answer": "50",
+          "explanation": "100−60＝40 だよ。もう 1ど かんがえよう。"
+        }
+      ]
+    }
+  ]
+}

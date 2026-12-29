@@ -1,0 +1,623 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n17",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "かけ｜算《ざん》の しき",
+  "objective": "場面を×の式に表し、式に合う場面や図を選び、「何ばい」を知って全部で30までの答えを図やたし算で求める。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n17:011",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n17-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜絵《え》の いちごの ぜんぶの ｜数《かず》を かけ｜算《ざん》の しきに すると、どれですか？",
+      "answer": "2 × 5 ＝ 10",
+      "choices": [
+        "5 × 2 ＝ 10",
+        "2 × 5 ＝ 10",
+        "2 ＋ 5 ＝ 7",
+        "2 × 4 ＝ 8"
+      ],
+      "hint": "かけ｜算《ざん》は「（1つ｜分《ぶん》）×（いくつ｜分《ぶん》）」だよ。",
+      "hints": [
+        "かけ｜算《ざん》は「（1つ｜分《ぶん》）×（いくつ｜分《ぶん》）」だよ。",
+        "1さらに 2こずつ、5さら あるよ。",
+        "2 × 5 の しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "1つ｜分《ぶん》と いくつ｜分《ぶん》",
+          "body": "1さらに 2こずつ、5さら だよ。"
+        },
+        {
+          "title": "しき",
+          "body": "2 × 5 ＝ 10 だよ。"
+        }
+      ],
+      "explanation": "2こずつ 5さら なので、2 × 5 ＝ 10 だよ。",
+      "mistakes": [
+        {
+          "answer": "5 × 2 ＝ 10",
+          "explanation": "1さらの ｜数《かず》（2）を ｜先《さき》に ｜書《か》くよ。"
+        },
+        {
+          "answer": "2 ＋ 5 ＝ 7",
+          "explanation": "｜同《おな》じ ｜数《かず》が 5さら あるから かけ｜算《ざん》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1さらめ",
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "2さらめ",
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "3さらめ",
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "4さらめ",
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "5さらめ",
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:012",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n17-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "「4 × 3」の しきに ｜合《あ》う お｜話《はなし》は どれですか？",
+      "answer": "1はこ 4この クッキーが 3はこ",
+      "choices": [
+        "1はこ 3この クッキーが 4はこ",
+        "クッキー 4こと 3こを ｜合《あ》わせた",
+        "1はこ 4この クッキーが 3はこ",
+        "クッキー 4こから 3こ ｜食《た》べた"
+      ],
+      "hint": "4 × 3 は「4が 3つ｜分《ぶん》」の いみ だよ。",
+      "hints": [
+        "4 × 3 は「4が 3つ｜分《ぶん》」の いみ だよ。",
+        "1つ｜分《ぶん》が 4、いくつ｜分《ぶん》が 3 の お｜話《はなし》を さがそう。",
+        "1はこ 4こで 3はこ ある ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきの いみ",
+          "body": "4が 1つ｜分《ぶん》、3が いくつ｜分《ぶん》 だよ。"
+        },
+        {
+          "title": "えらぶ",
+          "body": "1はこ 4この クッキーが 3はこ だよ。"
+        }
+      ],
+      "explanation": "4 × 3 は 4こずつ 3はこ｜分《ぶん》 なので、1はこ 4この クッキーが 3はこ だよ。",
+      "mistakes": [
+        {
+          "answer": "1はこ 3この クッキーが 4はこ",
+          "explanation": "それは 3 × 4 の お｜話《はなし》だよ。"
+        },
+        {
+          "answer": "クッキー 4こと 3こを ｜合《あ》わせた",
+          "explanation": "それは 4 ＋ 3 の お｜話《はなし》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1はこめ",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "2はこめ",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          },
+          {
+            "label": "3はこめ",
+            "tokens": [
+              "cookie",
+              "cookie",
+              "cookie",
+              "cookie"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:013",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n17-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "「7 × 3」の しきで、「1つ｜分《ぶん》の ｜数《かず》」と「いくつ｜分《ぶん》」は どれですか？",
+      "answer": "1つ｜分《ぶん》が 7、いくつ｜分《ぶん》が 3",
+      "choices": [
+        "1つ｜分《ぶん》が 3、いくつ｜分《ぶん》が 7",
+        "1つ｜分《ぶん》が 7、いくつ｜分《ぶん》が 21",
+        "1つ｜分《ぶん》が 10、いくつ｜分《ぶん》が 3",
+        "1つ｜分《ぶん》が 7、いくつ｜分《ぶん》が 3"
+      ],
+      "hint": "かけ｜算《ざん》の しきは「1つ｜分《ぶん》 × いくつ｜分《ぶん》」だよ。",
+      "hints": [
+        "かけ｜算《ざん》の しきは「1つ｜分《ぶん》 × いくつ｜分《ぶん》」だよ。",
+        "｜前《まえ》の 7が 1つ｜分《ぶん》、うしろの 3が いくつ｜分《ぶん》 だよ。",
+        "｜正《ただ》しい くみを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきの かたち",
+          "body": "7 × 3 の 7が 1つ｜分《ぶん》、3が いくつ｜分《ぶん》 だよ。"
+        }
+      ],
+      "explanation": "7 × 3 では、1つ｜分《ぶん》が 7、いくつ｜分《ぶん》が 3 だよ。",
+      "mistakes": [
+        {
+          "answer": "1つ｜分《ぶん》が 3、いくつ｜分《ぶん》が 7",
+          "explanation": "｜前《まえ》が 1つ｜分《ぶん》、うしろが いくつ｜分《ぶん》 だよ。"
+        },
+        {
+          "answer": "1つ｜分《ぶん》が 7、いくつ｜分《ぶん》が 21",
+          "explanation": "21は ぜんぶの ｜数《かず》だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n17:014",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "target",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n17-d",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜赤《あか》の テープは ブロック 3こ｜分《ぶん》です。｜青《あお》の テープは その 4ばいの ｜長《なが》さです。｜青《あお》の ｜長《なが》さを もとめる しきは どれですか？",
+      "answer": "3 × 4 ＝ 12",
+      "choices": [
+        "3 × 4 ＝ 12",
+        "4 × 3 ＝ 12",
+        "3 ＋ 4 ＝ 7",
+        "3 × 3 ＝ 9"
+      ],
+      "hint": "3こ｜分《ぶん》の 4ばいは、3こ｜分《ぶん》が 4つ｜分《ぶん》 ある ことだよ。",
+      "hints": [
+        "3こ｜分《ぶん》の 4ばいは、3こ｜分《ぶん》が 4つ｜分《ぶん》 ある ことだよ。",
+        "1つ｜分《ぶん》が 3、いくつ｜分《ぶん》が 4 だよ。",
+        "3 × 4 の しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "ばいの いみ",
+          "body": "3の 4ばいは 3が 4つ｜分《ぶん》 だよ。"
+        },
+        {
+          "title": "しき",
+          "body": "3 × 4 ＝ 12 だよ。"
+        }
+      ],
+      "explanation": "3こ｜分《ぶん》の 4ばいなので、3 × 4 ＝ 12 だよ。",
+      "mistakes": [
+        {
+          "answer": "4 × 3 ＝ 12",
+          "explanation": "もとになる 3こ｜分《ぶん》を ｜先《さき》に ｜書《か》いて 3 × 4 だよ。"
+        },
+        {
+          "answer": "3 ＋ 4 ＝ 7",
+          "explanation": "4ばいは かけ｜算《ざん》だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "赤のテープ（3こ分）と、その4ばいの青のテープ（12こ分）の図。",
+        "mode": "timesTape",
+        "baseLabel": "あか",
+        "baseValue": 3,
+        "multiple": 4,
+        "targetLabel": "あお（4ばい）",
+        "unitName": "ブロック",
+        "unknown": "target"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:015",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n17-e",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "「5 × 4」と ｜同《おな》じ いみの たし｜算《ざん》は どれですか？",
+      "answer": "5 ＋ 5 ＋ 5 ＋ 5 ＝ 20",
+      "choices": [
+        "4 ＋ 4 ＋ 4 ＋ 4 ＋ 4 ＝ 20",
+        "5 ＋ 5 ＋ 5 ＋ 5 ＝ 20",
+        "5 ＋ 4 ＝ 9",
+        "5 ＋ 5 ＋ 5 ＝ 15"
+      ],
+      "hint": "5 × 4 は「5が 4つ｜分《ぶん》」の いみ だよ。",
+      "hints": [
+        "5 × 4 は「5が 4つ｜分《ぶん》」の いみ だよ。",
+        "5を 4かい たす しきを さがそう。",
+        "5が 4つ ならんだ しきを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "しきの いみ",
+          "body": "5 × 4 は 5を 4かい たす ことだよ。"
+        },
+        {
+          "title": "たし｜算《ざん》",
+          "body": "5 ＋ 5 ＋ 5 ＋ 5 ＝ 20 だよ。"
+        }
+      ],
+      "explanation": "5 × 4 は 5が 4つ｜分《ぶん》 なので、5 ＋ 5 ＋ 5 ＋ 5 ＝ 20 だよ。",
+      "mistakes": [
+        {
+          "answer": "4 ＋ 4 ＋ 4 ＋ 4 ＋ 4 ＝ 20",
+          "explanation": "それは 4 × 5 の いみ だよ。"
+        },
+        {
+          "answer": "5 ＋ 4 ＝ 9",
+          "explanation": "5を 4かい たすよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n17:016",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n17-f",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜絵《え》を ｜見《み》て、5 × 3 の ｜答《こた》えを たし｜算《ざん》で もとめましょう。",
+      "answer": "15",
+      "hint": "5 × 3 は 5が 3つ｜分《ぶん》 だよ。",
+      "hints": [
+        "5 × 3 は 5が 3つ｜分《ぶん》 だよ。",
+        "5 ＋ 5 ＋ 5 を ｜計算《けいさん》しよう。",
+        "5＋5＝10、10＋5 で いくつに なるか いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たし｜算《ざん》に する",
+          "body": "5 ＋ 5 ＋ 5 ＝ 15 だよ。"
+        }
+      ],
+      "explanation": "5 × 3 ＝ 5 ＋ 5 ＋ 5 ＝ 15 だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "5＋3 ではなく、5を 3かい たすよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "5が 3つ｜分《ぶん》 だよ。もう 5 たそう。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1さらめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "2さらめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          },
+          {
+            "label": "3さらめ",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:017",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n17-g",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜赤《あか》の テープは ブロック 3こ｜分《ぶん》、｜青《あお》の テープは ブロック 15こ｜分《ぶん》です。｜青《あお》は ｜赤《あか》の ｜何《なん》ばいですか？",
+      "answer": "5",
+      "hint": "15の なかに 3が いくつ｜分《ぶん》 ｜入《はい》るか ｜数《かぞ》えよう。",
+      "hints": [
+        "15の なかに 3が いくつ｜分《ぶん》 ｜入《はい》るか ｜数《かぞ》えよう。",
+        "3、6、9、12、15 と 3ずつ たして みよう。",
+        "3が なんこで 15に なったか いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "3ずつ ｜数《かぞ》える",
+          "body": "3＋3＋3＋3＋3＝15 で 5つ｜分《ぶん》 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "5ばい だよ。"
+        }
+      ],
+      "explanation": "3が 5つ｜分《ぶん》で 15 なので、5ばい だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "3が 4つ｜分《ぶん》は 12 だよ。もう 1つ｜分《ぶん》で 15 だよ。"
+        },
+        {
+          "answer": "12",
+          "explanation": "ひき｜算《ざん》ではなく、3が いくつ｜分《ぶん》かで みるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "赤のテープ（3こ分）と青のテープ（15こ分）を並べ、何ばいかを問う図。",
+        "mode": "timesTape",
+        "baseLabel": "あか",
+        "baseValue": 3,
+        "multiple": 5,
+        "targetLabel": "あお（？ばい）",
+        "unitName": "ブロック",
+        "unknown": "multiple"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:018",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n17-f",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜絵《え》を ｜見《み》て、8 × 3 の ｜答《こた》えを たし｜算《ざん》で もとめましょう。",
+      "answer": "24",
+      "hint": "8 × 3 は 8が 3つ｜分《ぶん》 だよ。",
+      "hints": [
+        "8 × 3 は 8が 3つ｜分《ぶん》 だよ。",
+        "8 ＋ 8 ＋ 8 を ｜計算《けいさん》しよう。",
+        "8＋8＝16 だよ。16に 8を たして いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "たし｜算《ざん》に する",
+          "body": "8 ＋ 8 ＋ 8 だよ。"
+        },
+        {
+          "title": "｜計算《けいさん》する",
+          "body": "16 ＋ 8 ＝ 24 だよ。"
+        }
+      ],
+      "explanation": "8 × 3 ＝ 8 ＋ 8 ＋ 8 ＝ 24 だよ。",
+      "mistakes": [
+        {
+          "answer": "16",
+          "explanation": "16は 8が 2つ｜分《ぶん》 だよ。もう 8 たそう。"
+        },
+        {
+          "answer": "11",
+          "explanation": "8＋3 ではなく、8を 3かい たすよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1れつめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "label": "2れつめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "label": "3れつめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:019",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "target",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n17-d",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜赤《あか》の ひもは ブロック 6こ｜分《ぶん》です。｜青《あお》の ひもは その 4ばいです。｜青《あお》の ひもは ブロック ｜何《なん》こ｜分《ぶん》ですか？",
+      "answer": "24",
+      "hint": "6の 4ばいは 6 × 4 だよ。",
+      "hints": [
+        "6の 4ばいは 6 × 4 だよ。",
+        "6 ＋ 6 ＋ 6 ＋ 6 を ｜計算《けいさん》しよう。",
+        "6＋6＝12 だから、12 ＋ 12 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しき",
+          "body": "6 × 4 だよ。"
+        },
+        {
+          "title": "たし｜算《ざん》で もとめる",
+          "body": "6＋6＋6＋6 ＝ 12＋12 ＝ 24こ｜分《ぶん》 だよ。"
+        }
+      ],
+      "explanation": "6 × 4 ＝ 24こ｜分《ぶん》 だよ。",
+      "mistakes": [
+        {
+          "answer": "10",
+          "explanation": "6＋4 ではなく 6の 4ばい だよ。"
+        },
+        {
+          "answer": "18",
+          "explanation": "18は 3ばい だよ。もう 6 たそう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "赤のひも（6こ分）と、その4ばいの青のひも（24こ分）の図。",
+        "mode": "timesTape",
+        "baseLabel": "あか",
+        "baseValue": 6,
+        "multiple": 4,
+        "targetLabel": "あお（4ばい）",
+        "unitName": "ブロック",
+        "unknown": "target"
+      }
+    },
+    {
+      "id": "draft:toc.e2.n17:020",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n17-g",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜赤《あか》の リボンは ブロック 4こ｜分《ぶん》、｜青《あお》の リボンは ブロック 28こ｜分《ぶん》です。｜青《あお》は ｜赤《あか》の ｜何《なん》ばいですか？",
+      "answer": "7",
+      "hint": "28の なかに 4が いくつ｜分《ぶん》 ｜入《はい》るか ｜数《かぞ》えよう。",
+      "hints": [
+        "28の なかに 4が いくつ｜分《ぶん》 ｜入《はい》るか ｜数《かぞ》えよう。",
+        "4、8、12、16、20、24、28 と 4ずつ ふやして みよう。",
+        "4を なんかい たすと 28に なったか いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "4ずつ ｜数《かぞ》える",
+          "body": "4×7＝28 で 7つ｜分《ぶん》 だよ。"
+        },
+        {
+          "title": "｜答《こた》え",
+          "body": "7ばい だよ。"
+        }
+      ],
+      "explanation": "4が 7つ｜分《ぶん》で 28 なので、7ばい だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "4が 6つ｜分《ぶん》は 24 だよ。もう 1つ｜分《ぶん》で 28 だよ。"
+        },
+        {
+          "answer": "24",
+          "explanation": "ひき｜算《ざん》ではなく、4が いくつ｜分《ぶん》かで みるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "multiplyVisual",
+        "description": "赤のリボン（4こ分）と青のリボン（28こ分）を並べ、何ばいかを問う図。",
+        "mode": "timesTape",
+        "baseLabel": "あか",
+        "baseValue": 4,
+        "multiple": 7,
+        "targetLabel": "あお（？ばい）",
+        "unitName": "ブロック",
+        "unknown": "multiple"
+      }
+    }
+  ]
+}

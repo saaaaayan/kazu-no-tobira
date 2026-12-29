@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "stageId": "toc.e1.n26",
+  "gradeId": "e1",
+  "islandId": "e1",
+  "unit": "10から ひく",
+  "objective": "10から1位数を引く。10との差で数を見る。",
+  "draftStatus": "draft",
+  "taskId": "T20261227-K40-10",
+  "questions": [
+    {
+      "id": "draft:toc.e1.n26:001",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 1,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ブロックが 10こ あります。6こ とると、のこりは なんこですか？",
+      "answer": "4",
+      "hint": "10から 6を ひく けいさんだよ。",
+      "hints": [
+        "10から 6を ひく けいさんだよ。",
+        "10は 6と いくつに わかれるかな。",
+        "10の わくから 6こ とった のこりを かんがえよう。"
+      ],
+      "steps": [
+        {
+          "title": "10の わかれかた",
+          "body": "10は 6と 4に わかれるよ。"
+        },
+        {
+          "title": "けいさんする",
+          "body": "10−6＝4。のこりは 4こだよ。"
+        }
+      ],
+      "explanation": "10−6＝4。のこりの ブロックは 4こだよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "6＋3＝9 で 10に たりないよ。10−6＝4だよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "10−5＝5 だよ。6こ とるから 4こ のこるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "takeAway",
+        "total": 10,
+        "used": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n26:002",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 1 ＝ ？",
+      "answer": "9",
+      "hint": "10から 1を ひく けいさんだよ。",
+      "hints": [
+        "10から 1を ひく けいさんだよ。",
+        "10は 1と いくつに わかれるかな。",
+        "1に あと いくつ たすと 10に なるか かんがえよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を わける",
+          "body": "10は 1と 9に わかれるよ。"
+        },
+        {
+          "title": "けいさんする",
+          "body": "10−1＝9。こたえは 9だよ。"
+        }
+      ],
+      "explanation": "10−1＝9。10は 1と 9だから 9だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "1＋8＝9 で 10に ならないよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "1＋7＝8 で 10に ならないよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:003",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 4 ＝ ？",
+      "answer": "6",
+      "hint": "10から 4を ひく けいさんだよ。",
+      "hints": [
+        "10から 4を ひく けいさんだよ。",
+        "10は 4と いくつに わかれるかな。",
+        "4に あと いくつ たすと 10に なるか かんがえよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を わける",
+          "body": "10は 4と 6に わかれるよ。"
+        },
+        {
+          "title": "けいさんする",
+          "body": "10−4＝6。こたえは 6だよ。"
+        }
+      ],
+      "explanation": "10−4＝6。10は 4と 6だから 6だよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "4＋5＝9 で 10に ならないよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "4と 7だと 10を こえて しまうよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:004",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 9 ＝ ？",
+      "answer": "1",
+      "hint": "10から 9を ひく けいさんだよ。",
+      "hints": [
+        "10から 9を ひく けいさんだよ。",
+        "10は 9と いくつに わかれるかな。",
+        "9に あと いくつ たすと 10に なるか かんがえよう。"
+      ],
+      "steps": [
+        {
+          "title": "10を わける",
+          "body": "10は 9と 1に わかれるよ。"
+        },
+        {
+          "title": "けいさんする",
+          "body": "10−9＝1。こたえは 1だよ。"
+        }
+      ],
+      "explanation": "10−9＝1。10は 9と 1だから 1だよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "10は 9と 1だよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "9と 2だと 10を こえて しまうよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:005",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − □ ＝ 2。□に はいる かずは いくつですか？",
+      "answer": "8",
+      "hint": "10から いくつ ひくと 2が のこるか かんがえよう。",
+      "hints": [
+        "10から いくつ ひくと 2が のこるか かんがえよう。",
+        "10は 2と いくつに わかれるかな。",
+        "2は 10より いくつ ちいさいか かんがえてみてね。"
+      ],
+      "steps": [
+        {
+          "title": "10の わかれかた",
+          "body": "10は 2と 8に わかれるよ。"
+        },
+        {
+          "title": "たしかめよう",
+          "body": "10−8＝2。□に はいるのは 8だよ。"
+        }
+      ],
+      "explanation": "10−8＝2。□に はいるのは 8だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "10−7＝3 で 2に ならないよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "10−9＝1 で 2に ならないよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:006",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 2,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − □ ＝ 5。□に はいる かずは いくつですか？",
+      "answer": "5",
+      "hint": "10から いくつ ひくと のこりの かずに なるか かんがえよう。",
+      "hints": [
+        "10から いくつ ひくと のこりの かずに なるか かんがえよう。",
+        "10は おなじ かず いくつと いくつに わかれるかな。",
+        "10の わくを はんぶんに わけて かんがえよう。"
+      ],
+      "steps": [
+        {
+          "title": "10の わかれかた",
+          "body": "10は 5と 5に わかれるよ。"
+        },
+        {
+          "title": "たしかめよう",
+          "body": "10−5＝5。□に はいるのは 5だよ。"
+        }
+      ],
+      "explanation": "10−5＝5。□に はいるのは 5だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "10−4＝6 で 5に ならないよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "10−6＝4 で 5に ならないよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:007",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − □ ＝ 3。□に はいる かずは いくつですか？",
+      "answer": "7",
+      "hint": "10から いくつ ひくと 3が のこるか かんがえよう。",
+      "hints": [
+        "10から いくつ ひくと 3が のこるか かんがえよう。",
+        "10は 3と いくつに わかれるかな。",
+        "3は 10より いくつ ちいさいか かんがえてみてね。"
+      ],
+      "steps": [
+        {
+          "title": "10の わかれかた",
+          "body": "10は 3と 7に わかれるよ。"
+        },
+        {
+          "title": "たしかめよう",
+          "body": "10−7＝3。□に はいるのは 7だよ。"
+        }
+      ],
+      "explanation": "10−7＝3。□に はいるのは 7だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "10−6＝4 で 3に ならないよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "10−8＝2 で 3に ならないよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:008",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − □ ＝ 7。□に はいる かずは いくつですか？",
+      "answer": "3",
+      "hint": "10から いくつ ひくと 7が のこるか かんがえよう。",
+      "hints": [
+        "10から いくつ ひくと 7が のこるか かんがえよう。",
+        "10は 7と いくつに わかれるかな。",
+        "7は 10より いくつ ちいさいか かんがえてみてね。"
+      ],
+      "steps": [
+        {
+          "title": "10の わかれかた",
+          "body": "10は 7と 3に わかれるよ。"
+        },
+        {
+          "title": "たしかめよう",
+          "body": "10−3＝7。□に はいるのは 3だよ。"
+        }
+      ],
+      "explanation": "10−3＝7。□に はいるのは 3だよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "10−2＝8 で 7に ならないよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "10−4＝6 で 7に ならないよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:009",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − □ ＝ 8。□に はいる かずは いくつですか？",
+      "answer": "2",
+      "hint": "10から いくつ ひくと 8が のこるか かんがえよう。",
+      "hints": [
+        "10から いくつ ひくと 8が のこるか かんがえよう。",
+        "10は 8と いくつに わかれるかな。",
+        "8は 10より いくつ ちいさいか かんがえてみてね。"
+      ],
+      "steps": [
+        {
+          "title": "10の わかれかた",
+          "body": "10は 8と 2に わかれるよ。"
+        },
+        {
+          "title": "たしかめよう",
+          "body": "10−2＝8。□に はいるのは 2だよ。"
+        }
+      ],
+      "explanation": "10−2＝8。□に はいるのは 2だよ。",
+      "mistakes": [
+        {
+          "answer": "1",
+          "explanation": "10−1＝9 で 8に ならないよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "10−3＝7 で 8に ならないよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:010",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − □ ＝ 1。□に はいる かずは いくつですか？",
+      "answer": "9",
+      "hint": "10から いくつ ひくと 1が のこるか かんがえよう。",
+      "hints": [
+        "10から いくつ ひくと 1が のこるか かんがえよう。",
+        "10は 1と いくつに わかれるかな。",
+        "1は 10より いくつ ちいさいか かんがえてみてね。"
+      ],
+      "steps": [
+        {
+          "title": "10の わかれかた",
+          "body": "10は 1と 9に わかれるよ。"
+        },
+        {
+          "title": "たしかめよう",
+          "body": "10−9＝1。□に はいるのは 9だよ。"
+        }
+      ],
+      "explanation": "10−9＝1。□に はいるのは 9だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "10−8＝2 で 1に ならないよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "10−7＝3 で 1に ならないよ。"
+        }
+      ]
+    }
+  ]
+}

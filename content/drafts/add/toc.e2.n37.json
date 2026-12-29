@@ -1,0 +1,507 @@
+{
+  "version": 1,
+  "stageId": "toc.e2.n37",
+  "gradeId": "e2",
+  "islandId": "e2",
+  "unit": "かさの たんい dL",
+  "objective": "1L＝10dL を使う。かさの見当をつけ、L と dL をえらぶ。同じますではかって目もりを読み、えらぶわけも考える（L と dL、小数なし）。",
+  "draftStatus": "draft",
+  "taskId": "T20261228-K40-11",
+  "questions": [
+    {
+      "id": "draft:toc.e2.n37:011",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n37-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜小《ちい》さい ジュースの かん 1ぽんの かさに、いちばん ｜近《ちか》い のは どれですか？",
+      "answer": "3dL",
+      "choices": [
+        "3dL",
+        "3L",
+        "10L",
+        "30L"
+      ],
+      "hint": "1dL は ｜小《ちい》さい コップ ｜半分《はんぶん》くらい、1L は ｜大《おお》きい ぎゅうにゅうパック 1ぽんだよ。",
+      "hints": [
+        "1dL は ｜小《ちい》さい コップ ｜半分《はんぶん》くらい、1L は ｜大《おお》きい ぎゅうにゅうパック 1ぽんだよ。",
+        "ジュースの かん 1ぽんは 1L より ｜少《すく》ないよ。",
+        "ちょうど よい かさを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜見当《けんとう》を つける",
+          "body": "ジュースの かん 1ぽんは およそ 3dL だよ。"
+        }
+      ],
+      "explanation": "1Lより ｜少《すく》ない ジュースの かんは およそ 3dL だよ。",
+      "mistakes": [
+        {
+          "answer": "3L",
+          "explanation": "3Lは ｜大《おお》きい ぎゅうにゅうパック 3ぽん｜分《ぶん》 だよ。"
+        },
+        {
+          "answer": "10L",
+          "explanation": "10Lは バケツくらいの かさだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n37:012",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n37-a",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "おふろの ゆぶねに ｜入《はい》る おゆの かさを あらわす とき、ふつう つかう たんいは どれですか？",
+      "answer": "L",
+      "choices": [
+        "dL",
+        "L",
+        "cm",
+        "m"
+      ],
+      "hint": "おふろの おゆは とても たっぷり あるよ。",
+      "hints": [
+        "おふろの おゆは とても たっぷり あるよ。",
+        "｜大《おお》きい かさを あらわす たんいを ｜考《かんが》えよう。",
+        "かさの たんいの なかから えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "たんいを えらぶ",
+          "body": "たっぷり ｜入《はい》る おふろの おゆは L で あらわすよ。"
+        }
+      ],
+      "explanation": "おふろの ような ｜大《おお》きい かさは L を つかうよ。",
+      "mistakes": [
+        {
+          "answer": "dL",
+          "explanation": "dLは 1L より ｜少《すく》ない かさに よく つかうよ。"
+        },
+        {
+          "answer": "m",
+          "explanation": "mは ｜長《なが》さの たんいだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n37:013",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n37-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "びんの ジュースを 1dLますで はかったら、｜図《ず》の ように なりました。ジュースは ｜何《なん》dLですか？",
+      "answer": "7",
+      "hint": "1dLますが いっぱい なんこ あるか ｜数《かぞ》えよう。",
+      "hints": [
+        "1dLますが いっぱい なんこ あるか ｜数《かぞ》えよう。",
+        "1dLます 1こが 1dL だよ。",
+        "｜数《かぞ》えた ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "1dLますを ｜数《かぞ》える",
+          "body": "1dLますが 7こ｜分《ぶん》 なので 7dL だよ。"
+        }
+      ],
+      "explanation": "1dLますが 7こ｜分《ぶん》 なので、7dL だよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "もう 1かい ｜数《かぞ》えよう。7こあるよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "7こ｜分《ぶん》 だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "びんのジュースを1dLますに入れたら、1dLますが7こいっぱいになった図。",
+        "mode": "countUnits",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "びんの ジュース",
+            "fullDeciliters": 7,
+            "unit": "dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n37:014",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n37-b",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "なべの ｜水《みず》を 1Lますと 1dLますで はかったら、｜図《ず》の ように なりました。かさは どれですか？",
+      "answer": "3L 4dL",
+      "choices": [
+        "4L 3dL",
+        "7L",
+        "3L 4dL",
+        "7dL"
+      ],
+      "hint": "1Lますが なんこ、1dLますが なんこ あるか べつべつに ｜数《かぞ》えよう。",
+      "hints": [
+        "1Lますが なんこ、1dLますが なんこ あるか べつべつに ｜数《かぞ》えよう。",
+        "1Lますが 3こ、1dLますが 4こ あるよ。",
+        "L と dL を ならべて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "｜数《かぞ》える",
+          "body": "1Lが 3こで 3L、1dLが 4こで 4dL。あわせて 3L 4dL だよ。"
+        }
+      ],
+      "explanation": "1Lます 3こと 1dLます 4こ なので、3L 4dL だよ。",
+      "mistakes": [
+        {
+          "answer": "4L 3dL",
+          "explanation": "L と dL の ｜数《かず》が ぎゃくだよ。"
+        },
+        {
+          "answer": "7L",
+          "explanation": "1Lますと 1dLますは ｜大《おお》きさが ちがうよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "1Lます3こと、1dLます4こがいっぱいになって並んでいる図。",
+        "mode": "mixedLitersAndDeciliters",
+        "unit": "L_dL",
+        "containers": [
+          {
+            "label": "なべの みず",
+            "fullLiters": 3,
+            "partialDeciliters": 4,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n37:015",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n37-c",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "1Lますに ｜入《い》れて はしたに なった ｜水《みず》の かさを はかるのに、dL を つかう わけは どれですか？",
+      "answer": "1L を 10こに ｜分《わ》けた たんいだから",
+      "choices": [
+        "1dL の ほうが 1L より ｜大《おお》きいから",
+        "1L を 10こに ｜分《わ》けた たんいだから",
+        "1L は 100dL だから",
+        "はしたは はかれないから"
+      ],
+      "hint": "1L ＝ 10dL だよ。",
+      "hints": [
+        "1L ＝ 10dL だよ。",
+        "1L より ｜少《すく》ない はしたを はかる ために 1Lを 10こに ｜分《わ》けたよ。",
+        "｜正《ただ》しい わけを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "dL の わけ",
+          "body": "1Lを 10こに ｜分《わ》けた 1つ｜分《ぶん》が 1dL だから、はしたを はかれるよ。"
+        }
+      ],
+      "explanation": "1dLは 1Lを 10こに ｜分《わ》けた ｜小《ちい》さい たんいなので、はしたを はかれるよ。",
+      "mistakes": [
+        {
+          "answer": "1dL の ほうが 1L より ｜大《おお》きいから",
+          "explanation": "1L（10dL）の ほうが ｜大《おお》きいよ。"
+        },
+        {
+          "answer": "1L は 100dL だから",
+          "explanation": "1L ＝ 10dL だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e2.n37:016",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n37-e",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1Lます（10こに わかれた 1dL ごとの ｜目《め》もり）に ｜水《みず》が ｜入《はい》って います。｜水《みず》の かさは ｜何《なん》dLですか？",
+      "answer": "8",
+      "hint": "1Lますの 1めもりが 1dL だよ。",
+      "hints": [
+        "1Lますの 1めもりが 1dL だよ。",
+        "5dL の ｜目《め》もりから ｜上《うえ》に いくつ あるか ｜見《み》よう。",
+        "｜水《みず》の かさを いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜目《め》もりを ｜読《よ》む",
+          "body": "5dL から 3めもり ｜上《うえ》なので 8dL だよ。"
+        }
+      ],
+      "explanation": "8めもりめ なので、8dL だよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "5、6、7、8 と ｜数《かぞ》えよう。8dL だよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "2dL は あと 1L までの のこりだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "1Lます（10等分された1dLごとの目盛り）に8dLまで水が入っている図。",
+        "mode": "readGraduatedCup",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "1Lます",
+            "value": 8,
+            "maxScale": 10,
+            "tickStep": 1,
+            "unit": "dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n37:017",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n37-b",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "じょうろの ｜水《みず》を はかったら、1Lます 4こと 1dLます 5こに なりました。「4L □dL」の □ に ｜入《はい》る ｜数《かず》は いくつですか？",
+      "answer": "5",
+      "hint": "1Lますが 4こで 4L だよ。",
+      "hints": [
+        "1Lますが 4こで 4L だよ。",
+        "1dLますが なんこ あるか ｜見《み》よう。",
+        "□に ｜入《はい》る ｜数《かず》を いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "｜数《かぞ》える",
+          "body": "1dLますが 5こ なので 4L 5dL、□は 5 だよ。"
+        }
+      ],
+      "explanation": "1dLます 5こ なので 4L 5dL、□は 5 だよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "4は L の ｜数《かず》だよ。dL の ｜数《かず》は 5だよ。"
+        },
+        {
+          "answer": "45",
+          "explanation": "4Lの あとの dL の ｜数《かず》だけ いれよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "1Lます4こと1dLます5こがいっぱいになって並んでいる図。",
+        "mode": "mixedLitersAndDeciliters",
+        "unit": "L_dL",
+        "containers": [
+          {
+            "label": "じょうろの みず",
+            "fullLiters": 4,
+            "partialDeciliters": 5,
+            "unit": "L_dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n37:018",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n37-d",
+      "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
+      "question": "｜赤《あか》い びんの お｜茶《ちゃ》は 1Lますの 9｜目《め》もりぶん、｜青《あお》い びんの お｜茶《ちゃ》は 1dLます 9こぶんです。どちらが ｜多《おお》いですか？",
+      "answer": "｜同《おな》じ",
+      "choices": [
+        "｜赤《あか》い びん",
+        "｜青《あお》い びん",
+        "｜同《おな》じ",
+        "くらべられない"
+      ],
+      "hint": "1Lますの 1｜目《め》もりは 1dL だよ。",
+      "hints": [
+        "1Lますの 1｜目《め》もりは 1dL だよ。",
+        "｜赤《あか》い びんは 9dL、｜青《あお》い びんも 9dL だよ。",
+        "2つを くらべて えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "dL で くらべる",
+          "body": "｜赤《あか》は 9dL、｜青《あお》も 9dL で ｜同《おな》じ かさだよ。"
+        }
+      ],
+      "explanation": "どちらも 9dL なので、｜同《おな》じ かさだよ。",
+      "mistakes": [
+        {
+          "answer": "｜赤《あか》い びん",
+          "explanation": "1Lますの 1｜目《め》もり＝1dL なので、どちらも 9dL だよ。"
+        },
+        {
+          "answer": "｜青《あお》い びん",
+          "explanation": "どちらも 9dL で ｜同《おな》じ だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "あかいびん（9dL）とあおいびん（9dL）を並べて比べる図。",
+        "mode": "compareTwoContainers",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "あかい びん",
+            "fullDeciliters": 9,
+            "unit": "dL"
+          },
+          {
+            "label": "あおい びん",
+            "fullDeciliters": 9,
+            "unit": "dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n37:019",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n37-f",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1Lますに ｜今《いま》 4dL の ｜水《みず》が ｜入《はい》って います。ちょうど 1L に するには、あと ｜何《なん》dL ｜入《い》れれば よいですか？",
+      "answer": "6",
+      "hint": "1L ＝ 10dL だよ。",
+      "hints": [
+        "1L ＝ 10dL だよ。",
+        "10dL から ｜今《いま》の 4dL を ひこう。",
+        "10 − 4 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しき",
+          "body": "10 − 4 ＝ 6dL だよ。"
+        }
+      ],
+      "explanation": "1L＝10dL。10 − 4 ＝ 6dL ｜入《い》れれば ちょうど 1L に なるよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "10−4＝6dL だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "4dL は ｜今《いま》 ｜入《はい》って いる かさだよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "1Lます（1dLごとの目盛り）に4dLまで水が入っている図。",
+        "mode": "readGraduatedCup",
+        "unit": "dL",
+        "containers": [
+          {
+            "label": "1Lます",
+            "value": 4,
+            "maxScale": 10,
+            "tickStep": 1,
+            "unit": "dL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e2.n37:020",
+      "skillId": "sk.meas.unit.len_vol_mass",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 3,
+      "role": "applied",
+      "pattern": "n37-f",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "1Lます いっぱいの お｜茶《ちゃ》から 3dL コップに そそぎました。のこりの お｜茶《ちゃ》は ｜何《なん》dLですか？",
+      "answer": "7",
+      "hint": "1L ＝ 10dL だよ。",
+      "hints": [
+        "1L ＝ 10dL だよ。",
+        "10dL から 3dL を ひこう。",
+        "10 − 3 を ｜計算《けいさん》して いれよう。"
+      ],
+      "steps": [
+        {
+          "title": "しき",
+          "body": "10 − 3 ＝ 7dL だよ。"
+        }
+      ],
+      "explanation": "1L＝10dL。10 − 3 ＝ 7dL だよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "10−3＝7dL だよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "10−3＝7dL だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "capacityMeasure",
+        "description": "1Lます（10dL）から3dL注ぎ出した図。",
+        "mode": "addSubtractCapacity",
+        "unit": "dL",
+        "operation": "subtract",
+        "containers": [
+          {
+            "label": "はじめ",
+            "fullDeciliters": 10,
+            "unit": "dL"
+          },
+          {
+            "label": "そそいだ",
+            "fullDeciliters": 3,
+            "unit": "dL"
+          }
+        ]
+      }
+    }
+  ]
+}
