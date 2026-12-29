@@ -17,10 +17,14 @@ async function call(action: string, body: object) {
 }
 
 let remembered: string | undefined;
+let issuing: Promise<string> | undefined;
 
-async function secret(renew = false): Promise<string> {
-  const stored = renew ? undefined : remembered ?? window.localStorage?.getItem(storageKey) ?? undefined;
-  if (stored) return remembered = stored;
+function kept(): string | undefined {
+  // Some browsers refuse to read their storage at all.
+  try { return window.localStorage?.getItem(storageKey) ?? undefined; } catch { return undefined; }
+}
+
+async function issue(): Promise<string> {
   const issued = await call('issue', {});
   if (!issued.ok) throw issued.error();
   remembered = issued.result.secret as string;
@@ -29,14 +33,23 @@ async function secret(renew = false): Promise<string> {
   return remembered;
 }
 
+async function secret(renew = false): Promise<string> {
+  const stored = renew ? undefined : remembered ?? kept();
+  if (stored) return remembered = stored;
+  // Two quick taps must not make two players.
+  issuing ??= issue().finally(() => { issuing = undefined; });
+  return issuing;
+}
+
 // Nothing comes back when the player keeps the unfinished round of another stage.
 export async function startOnServer(name: string, giveUp: () => boolean) {
   const stageId = 'toc.' + name;
   let reply = await call('start', { secret: await secret(), stageId });
-  if (reply.status === 401) reply = await call('start', { secret: await secret(true), stageId });
-  if (reply.status === 409 && reply.result?.pending) {
+  // Only a key the server says it does not know is replaced.
+  if (reply.result?.code === 'unknown_player') reply = await call('start', { secret: await secret(true), stageId });
+  if (reply.status === 409 && reply.result?.pendingAttempt) {
     if (!giveUp()) return;
-    reply = await call('start', { secret: await secret(), stageId, discard: true });
+    reply = await call('start', { secret: await secret(), stageId, discardAttempt: reply.result.pendingAttempt });
   }
   if (!reply.ok) throw reply.error();
   return reply.result as { attempt: string; questions: BankQuestion[]; results: boolean[]; usedHint: boolean };

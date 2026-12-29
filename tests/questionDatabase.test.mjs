@@ -94,7 +94,9 @@ test('goes on with the unfinished round and asks before giving it up', async () 
   const [refused, reason] = await play(other, 'start', { secret, stageId: 'toc.e1.n02' });
   assert.deepEqual([refused, reason.pending], [409, 'toc.e1.n01']);
   assert.ok(!other.log.some(entry => entry.sql.startsWith('update learning.attempts')));
-  assert.equal((await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n02', discard: true }))[0], 200);
+  assert.equal((await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n02', discardAttempt: 'kept' }))[0], 200);
+  assert.equal((await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n02', discardAttempt: 'older' }))[0], 409);
+  assert.equal((await play(roundPool(open), 'start', null))[0], 400);
 });
 
 test('stops issuing keys at the limit', async () => {
