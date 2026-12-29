@@ -124,7 +124,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     void api<Progress[]>('progress').then(rows => { if (live) setProgress(Object.fromEntries(rows.map(row => [row.id, row]))); })
       .catch(() => undefined);
     return () => { live = false; };
-  }, [api]);
+    // Read again when the range changes, so results imported meanwhile are shown.
+  }, [api, range]);
 
   useEffect(() => {
     let live = true;
@@ -249,7 +250,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     </div>
     <div style={{ flex: wide ? '0 0 320px' : '0 0 auto', maxHeight: wide ? undefined : '45%', overflowY: 'auto', [wide ? 'borderLeft' : 'borderTop']: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13, boxSizing: 'border-box' }}>
       {!wide && !open && <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" style={{ ...button, flex: 1 }} aria-expanded={false} onClick={() => setOpen(true)}>▲ 確認を記録する（{checkLabels[stateOf(playing.question)]}）</button>
+        <button type="button" style={{ ...button, flex: 1 }} aria-expanded={false} onClick={() => setOpen(true)}>▲ 確認を記録する（{checkLabels[stateOf(playing.question)]}）<small style={{ display: 'block' }}>{playing.question.id}</small></button>
         <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
       </div>}
       {(wide || open) && <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
@@ -313,6 +314,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         onClick={() => play(target, question, false)} style={{ ...button, display: 'flex', gap: 10, width: '100%', textAlign: 'left', marginBottom: 6, background: '#fff' }}>
         <span style={{ background: stateColor[state], color: '#172846', borderRadius: 6, padding: '2px 8px', whiteSpace: 'nowrap', alignSelf: 'flex-start' }}>{checkLabels[state]}</span>
         <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{ruby(fullName(target))}</small>}{ruby(question.question)}
+          <small style={{ display: 'block', color: '#526382', userSelect: 'text' }}>{question.id}</small>
           {lineOf(question) ? <small style={{ display: 'block', color: '#526382' }}>{lineOf(question)}</small> : null}
           {checks[question.id]?.comment ? <small style={{ display: 'block', color: '#8a3a2f' }}>{checks[question.id].comment}</small> : null}</span>
       </button>; })}
