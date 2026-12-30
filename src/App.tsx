@@ -270,7 +270,7 @@ function Adventure() {
                           )}
                           {!!message && <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text>}
                           <Action label={saving ? 'ほぞんちゅう…' : 'こたえあわせ'} onPress={submit}
-                            disabled={saving || (mode === 'handwriting' && (handwritingBlocked || drawing))} />
+                            disabled={saving || (mode === 'handwriting' && (handwritingBlocked || drawing))} accent />
                         </>
                       )}
                     </View>

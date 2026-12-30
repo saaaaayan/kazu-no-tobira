@@ -126,7 +126,7 @@ const styles=StyleSheet.create({
   numberCard:{borderColor:'#bbc6dc',backgroundColor:'#f1f6ff'},
   number:{fontSize:38,fontWeight:'900',color:'#26395c',textAlign:'center'},
   progress:{color:'#fdf2cb',fontSize:15,textAlign:'center',fontWeight:'800'},
-  grade:{minHeight:54,borderRadius:10,backgroundColor:'#ffebad',alignItems:'center',
+  grade:{minHeight:54,borderRadius:10,backgroundColor:'#f4d17f',borderWidth:2,borderColor:'#d7a04d',alignItems:'center',
     justifyContent:'center',padding:8},
   gradeDisabled:{opacity:.5},
   gradeText:{fontSize:19,color:'#28395a',fontWeight:'900'},

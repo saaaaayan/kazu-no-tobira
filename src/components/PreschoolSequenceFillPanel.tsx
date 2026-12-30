@@ -102,7 +102,7 @@ const styles=StyleSheet.create({
   card:{minHeight:64,minWidth:66,paddingHorizontal:12,backgroundColor:'#fff0bb',
     borderColor:'#daa855',borderWidth:3,borderRadius:14,alignItems:'center',justifyContent:'center'},
   cardText:{fontSize:32,color:'#29345d',fontWeight:'900'},
-  check:{width:'100%',minHeight:56,borderRadius:13,backgroundColor:'#e8b14d',
+  check:{width:'100%',minHeight:56,borderRadius:13,backgroundColor:'#f4d17f',borderWidth:2,borderColor:'#d7a04d',
     alignItems:'center',justifyContent:'center'},
   checkDisabled:{opacity:0.45},
   checkText:{color:'#25375b',fontWeight:'900',fontSize:20},
