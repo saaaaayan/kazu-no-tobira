@@ -12,15 +12,30 @@ export function plainArithmetic(source: string, afterOperand = false): string | 
     ' ' + ({ '+': '＋', '-': '−', '=': '＝' }[sign] ?? sign) + ' ').trim();
 }
 
-/** Whether a formula follows an empty square, ignoring the spaces between them. */
+const isFigure = (kind?: string) => kind === 'square' || kind === 'shape';
+
+/** A sign on its own beside a square or shape (the ＋ of ●＋▲) is ordinary text, not typesetting. */
+export function signBesideFigure(parts: readonly { kind: string; text: string; latex?: string }[], index: number): string | undefined {
+  const source = (parts[index].latex ?? '').replaceAll('\\times', '×').replaceAll('\\div', '÷').trim();
+  if (!/^[+＋\-−=＝×÷]$/.test(source)) return undefined;
+  const near = (step: number) => {
+    let at = index + step;
+    while (parts[at]?.kind === 'text' && !parts[at].text.trim()) at += step;
+    return parts[at]?.kind;
+  };
+  if (!isFigure(near(-1)) && !isFigure(near(1))) return undefined;
+  return { '+': '＋', '-': '−', '=': '＝' }[source] ?? source;
+}
+
+/** Whether a formula follows an empty square or shape, ignoring the spaces between them. */
 export function followsSquare(parts: readonly { kind: string; text: string }[], index: number): boolean {
-  return parts.slice(0, index).reverse().find(part => part.kind !== 'text' || part.text.trim())?.kind === 'square';
+  return isFigure(parts.slice(0, index).reverse().find(part => part.kind !== 'text' || part.text.trim())?.kind);
 }
 
 /** The whole line as one string when nothing in it needs its own box (an empty
  * square or a typeset formula), so that prose and arithmetic wrap together.
  */
-export function plainLine(parts: readonly ({ kind: 'text' | 'square'; text: string } | { kind: 'math'; text: string; latex: string })[]): string | undefined {
+export function plainLine(parts: readonly ({ kind: 'text' | 'square' | 'shape'; text: string } | { kind: 'math'; text: string; latex: string })[]): string | undefined {
   const pieces = parts.map(part => part.kind === 'text' ? part.text : part.kind === 'math' ? plainArithmetic(part.latex) : undefined);
   return pieces.includes(undefined) ? undefined : pieces.join('');
 }

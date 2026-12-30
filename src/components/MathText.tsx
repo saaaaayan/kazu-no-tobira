@@ -3,9 +3,9 @@ import { ruby } from './Ruby';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { displayMathParts } from '../domain/mathDisplayParts';
+import { displayMathParts, shapeSvg } from '../domain/mathDisplayParts';
 import { renderMathSvg } from '../domain/mathSvg';
-import { followsSquare, plainArithmetic, plainLine } from '../domain/plainArithmetic';
+import { followsSquare, plainArithmetic, plainLine, signBesideFigure } from '../domain/plainArithmetic';
 
 function Formula({ latex, fallback, fontSize, color, maxWidth }: {
   latex: string; fallback: string; fontSize: number; color?: TextStyle['color']; maxWidth: number;
@@ -67,11 +67,17 @@ export function MathText({ value, style, prefix = '', format = true }: {
           style={{width:squareSide,height:squareSide,borderWidth:squareBorder,
             borderColor:color??'#29345d',borderRadius:2,
             alignSelf:'center',marginHorizontal:2,flexShrink:0}}/>
+      : part.kind==='shape'
+      ? <View key={index} testID="math-shape" accessible={false}
+          accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={{alignSelf:'center',marginHorizontal:2,flexShrink:0}}>
+          <SvgXml xml={shapeSvg(part.text)} width={squareSide} height={squareSide} color={color??'#29345d'}/>
+        </View>
       : part.kind==='text'
       // One item per word, so the sentence continues beside a square or formula.
       ? part.text.split(/(?<=[ 　])/).map((word,i)=><Text key={index+'-'+i} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{ruby(word)}</Text>)
-      : plainArithmetic(part.latex,followsSquare(parts,index))
-      ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{plainArithmetic(part.latex,followsSquare(parts,index))}</Text>
+      : signBesideFigure(parts,index) ?? plainArithmetic(part.latex,followsSquare(parts,index))
+      ? <Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{signBesideFigure(parts,index) ?? plainArithmetic(part.latex,followsSquare(parts,index))}</Text>
       : <View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Formula latex={part.latex} fallback={part.text} fontSize={fontSize} color={color} maxWidth={width}/>
         </View>)}

@@ -2,7 +2,98 @@
 export type CheckResult = 'ok' | 'fix';
 export type Check = { questionId: string; stageId: string; fingerprint: string; result: CheckResult; comment: string; updatedAt: string };
 export type CheckState = 'unchecked' | 'ok' | 'fix' | 'changed';
+export type CheckRecord = { result: CheckResult; comment: string; fingerprint: string; environment: string; recordedAt: string };
+const siteNames: Record<string, string> = { dev: '開発', test: 'テスト', prod: '本番' };
+
+/** One line of a question's history: where, when, the result and the comment. */
+export function historyLine(record: CheckRecord, current: string): string {
+  const when = new Date(record.recordedAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return [siteNames[record.environment] ?? '場所の記録なし', when, checkLabels[record.result],
+    record.fingerprint === current ? '' : '（直す前の問題）', record.comment].filter(Boolean).join('　');
+}
 export const checkLabels: Record<CheckState, string> = { unchecked: '未確認', ok: 'OK', fix: '要修正', changed: '再確認' };
+
+/** What the database records about the current version of a question. */
+export type Progress = { id: string; machine: boolean; published: boolean; approved: boolean; contentCount: number;
+  contentPassed: boolean; contentFail: boolean; screenPass: boolean; screenFail: boolean };
+
+/** The stage of QUESTION_PRODUCTION_FLOW, from the records only. Stage 9 (production) is not seen from here. */
+export function stageOf(p: Progress): { number: 3 | 4 | 5 | 6 | 7 | 8; label: string } {
+  if (p.contentFail || p.screenFail) return { number: 7, label: '直し中' };
+  if (p.contentPassed) return { number: 8, label: p.approved ? '承認済み' : '承認待ち' };
+  if (p.contentCount) return { number: 6, label: '審査中' };
+  if (p.published) return { number: 5, label: 'この環境に反映' };
+  return p.machine ? { number: 4, label: '機械の確認済み' } : { number: 3, label: '版あり' };
+}
+
+export type ContentState = 'none' | 'reviewing' | 'fail' | 'pass';
+export const contentLabels: Record<ContentState, string> = { none: '未審査', reviewing: '審査中', fail: '不合格', pass: '合格' };
+
+/** The content review. Who has to pass it is decided in the database: content_passed(). */
+export function contentState(p: Progress | undefined): ContentState {
+  if (!p) return 'none';
+  if (p.contentFail) return 'fail';
+  if (p.contentPassed) return 'pass';
+  return p.contentCount ? 'reviewing' : 'none';
+}
+
+/** The screen: the owner's own checks together with the screen review. */
+export function screenState(p: Progress | undefined, owner: CheckState): CheckState {
+  if (owner === 'fix' || owner === 'changed') return owner;
+  if (p?.screenFail) return 'fix';
+  return owner === 'ok' || p?.screenPass ? 'ok' : 'unchecked';
+}
+
+export const stageText = (p: Progress) => `段階${stageOf(p).number} ${stageOf(p).label}`;
+
+export type GradeSummary = { id: string; stages: number; filled: number; questions: number;
+  content: Record<ContentState, number>; screen: Record<CheckState, number>; stageCounts: [string, number][] };
+
+/** Totals by island from the records. A question id carries its island: draft:toc.e1.n01:001. */
+export function overviewByGrade(rows: readonly Progress[], checks: readonly Check[],
+  stages: readonly { id: string; island: string; registered: number }[]): { total: GradeSummary; grades: GradeSummary[] } {
+  const owner = new Map(checks.map(check => [check.questionId, check.result]));
+  const empty = (id: string): GradeSummary => ({ id, stages: 0, filled: 0, questions: 0,
+    content: { none: 0, reviewing: 0, fail: 0, pass: 0 }, screen: { unchecked: 0, ok: 0, fix: 0, changed: 0 }, stageCounts: [] });
+  const total = empty(''), grades = new Map<string, GradeSummary>();
+  const grade = (id: string) => grades.get(id) ?? grades.set(id, empty(id)).get(id)!;
+  for (const stage of stages) for (const target of [total, grade(stage.island)]) {
+    target.stages++;
+    if (stage.registered) target.filled++;
+  }
+  const counted = new Map<string, number>();
+  for (const row of rows) {
+    const island = /toc\.([^.]+)\./.exec(row.id)?.[1] ?? '';
+    for (const target of [total, grade(island)]) {
+      target.questions++;
+      target.content[contentState(row)]++;
+      target.screen[screenState(row, owner.get(row.id) ?? 'unchecked')]++;
+    }
+    const label = stageText(row);
+    counted.set(label, (counted.get(label) ?? 0) + 1);
+  }
+  total.stageCounts = [...counted].sort(([a], [b]) => a.localeCompare(b));
+  return { total, grades: [...grades.values()] };
+}
+
+/** Questions whose text, answer, choices and figure are the same as another in the list. */
+export function duplicateIds(questions: readonly { id: string; question: string; answer: unknown; choices?: readonly unknown[]; diagram?: unknown }[]): Set<string> {
+  const groups = new Map<string, string[]>();
+  for (const item of questions) {
+    const key = JSON.stringify([item.question.normalize('NFKC').replace(/\s/g, ''), String(item.answer),
+      [...item.choices ?? []].map(String).sort(), item.diagram ?? null]);
+    groups.set(key, [...groups.get(key) ?? [], item.id]);
+  }
+  return new Set([...groups.values()].filter(ids => ids.length > 1).flat());
+}
+
+/** One CSV line. A cell that a spreadsheet would read as a formula is kept as text. */
+export function csvLine(cells: readonly unknown[]): string {
+  return cells.map(value => {
+    const text = String(value ?? '');
+    return '"' + (/^[=+\-@\t\r]/.test(text) ? "'" + text : text).replaceAll('"', '""') + '"';
+  }).join(',');
+}
 
 /** Changes whenever the question (text, answer, figure) changes. */
 export function fingerprint(question: unknown): string {

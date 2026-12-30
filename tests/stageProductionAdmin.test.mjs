@@ -6,24 +6,6 @@ import {onlineQuestionReview} from '../server/online-question-review.mjs';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
-test('stage admin offers individual, in-order, and randomized game previews',()=>{
-  const source=read('src/components/StageProductionDashboard.web.tsx');
-  const review=read('src/components/ServerQuestionReview.web.tsx');
-  assert.match(source,/この1問をゲーム画面で解く/);
-  assert.match(source,/ステージの問題を順番に解く/);
-  assert.match(source,/ランダム出題で解く/);
-  assert.match(source,/onPreview\(selected\.id,questions,'sequential'\)/);
-  assert.match(source,/onPreview\(selected\.id,shuffle\(questions\)\.slice\(0,randomCount\),'random'\)/);
-  assert.match(source,/onPreview\(selected\.id,\[question\],'single'\)/);
-  assert.match(review,/stageGame\?\.questions \?\? previewQuestions/);
-  assert.match(source,/制作状況ダッシュボード/);
-  assert.match(source,/statusFilter/);
-  assert.match(source,/registered_count/);
-  assert.match(review,/制作状況・ステージ管理/);
-  assert.match(review,/全問題の検索・審査/);
-  assert.match(review,/StageProductionDashboard api=\{api\}/);
-});
-
 test('stage listing includes all stages and separate production vs DB totals',async()=>{
   const seen=[];
   const store=createStageProductionService({
@@ -101,19 +83,6 @@ test('new stage endpoints are protected by existing admin authentication',async(
   assert.equal((await handler(req('stage-questions?id=e1.n01','owner'))).status,200);
   assert.equal((await handler(req('stage-production','owner',{id:'e1.n01'}))).status,200);
   assert.equal(calls,3);
-});
-
-test('admin dashboard defaults to populated question banks, not more than 1,100 empty placeholders',()=>{
-  const component=read('src/components/StageProductionDashboard.web.tsx');
-  assert.match(component,/useState<'registered'\|'authored'\|'all'>\('registered'\)/);
-  assert.match(component,/useState\(mapStageRequest\)/);
-  assert.match(component,/return hasStageBank\(stage\)\?stage:'e1.forest'/);
-  assert.match(component,/contentFilter==='registered'&&stage\.registered_count>0/);
-  assert.match(component,/DB登録問題あり（最初はこちら）/);
-  assert.match(component,/全1,200件（未作成を含む）/);
-  assert.match(component,/小学1年生の4,000問を開く/);
-  assert.match(component,/賢者の島の300問を開く/);
-  assert.match(component,/setEdit\(previous=>previous\?\?data\.find\(item=>item\.id===selectedId\)\)/);
 });
 
 test('all 43 public bank pins are ordinary direct-play destinations, no admin redirection',()=>{

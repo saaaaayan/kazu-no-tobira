@@ -1,7 +1,7 @@
-// Writes SQL that loads the curriculum and the drafts into the DEV or test question database
+// Writes SQL that loads the curriculum and the drafts into the question database of one environment
 // and publishes the drafts there. Running it again changes nothing that is unchanged.
-//   node scripts/question-db-import.mjs <output folder> [commit] [test]
-//   supabase db query --remote=<DEV or test ref> --file <output folder>/NNN.sql   (in order)
+//   node scripts/question-db-import.mjs <output folder> [commit] [test|prod]
+//   supabase db query --remote=<ref> --file <output folder>/NNN.sql   (in order)
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,7 +15,7 @@ const { writeDevDrafts } = await import('./dev-draft-banks.mjs');
 
 const out = process.argv[2];
 const commit = process.argv[3] ?? '';
-const site = process.argv[4] === 'test' ? { id: 'test', name: 'テスト' } : { id: 'dev', name: '開発' };
+const site = { test: { id: 'test', name: 'テスト' }, prod: { id: 'prod', name: '本番' } }[process.argv[4]] ?? { id: 'dev', name: '開発' };
 if (!out) throw new Error('Give an output folder.');
 mkdirSync(out, { recursive: true });
 const temp = mkdtempSync(join(tmpdir(), 'question-db-'));
@@ -92,7 +92,7 @@ for (const bank of banks.values()) {
 
 const block = (data, body) => {
   const json = JSON.stringify(data);
-  if (json.includes('$qdb$') || body.includes('$imp$')) throw new Error('Unsafe text for SQL.');
+  if (json.includes('$qdb$') || json.includes('$imp$') || body.includes('$imp$')) throw new Error('Unsafe text for SQL.');
   return 'do $imp$\ndeclare d jsonb := $qdb$' + json + '$qdb$;\nbegin\n' + body + '\nend $imp$;\n';
 };
 const files = [];

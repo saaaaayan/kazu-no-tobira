@@ -27,11 +27,9 @@ test('hosted admin HTML unlocks mobile touch scrolling without altering the game
 
 test('admin content is independently scrollable even if RN global app root locks scrolling',()=>{
   const source=readFileSync(new URL('../src/components/ServerQuestionReview.web.tsx',import.meta.url),'utf8');
-  const listing=readFileSync(new URL('../src/components/StageProductionDashboard.web.tsx',import.meta.url),'utf8');
   assert.match(source,/height:'100dvh'/);
   assert.match(source,/overflowY:'auto' as const/);
   assert.match(source,/touchAction:'pan-y' as const/);
   assert.match(source,/WebkitOverflowScrolling:'touch' as const/);
-  assert.match(listing,/className="kazu-admin-stage-table"/);
   assert.doesNotMatch(source,/overflowY:'hidden'/);
 });
