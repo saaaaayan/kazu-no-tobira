@@ -17,3 +17,12 @@ test('production plays through the question database like the other web sites', 
   const exporter = readFileSync('scripts/export-ui-preview.mjs', 'utf8');
   assert.match(exporter, /^const questionDatabase=pages;\r?$/m);
 });
+
+test('a Codex judgement is read, and a broken one is refused', async () => {
+  const { severityRows, severitySql } = await import('../scripts/question-severity-import.mjs');
+  const item = { id: 'draft:toc.e1.n01:001', version: 'a'.repeat(64), severe: false };
+  const rows = severityRows({ judgedBy: 'K40', items: [item] }, '2026-12-30T00:00:00Z');
+  assert.equal(rows[0].severe, false);
+  assert.match(severitySql(rows, { dryRun: true }), /DRY RUN OK/);
+  assert.throws(() => severityRows({ judgedBy: 'K40', items: [{ ...item, severe: 'no' }] }, ''));
+});

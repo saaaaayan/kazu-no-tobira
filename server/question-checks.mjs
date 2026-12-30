@@ -43,7 +43,7 @@ export function createQuestionChecks(pool, site = '') {
             coalesce(bool_or(kind = 'content' and result = 'fail'), false) as "contentFail",
             coalesce(bool_or(kind = 'screen' and result = 'pass'), false) as "screenPass",
             coalesce(bool_or(kind = 'screen' and result = 'fail'), false) as "screenFail"
-          from (select distinct on (kind, ai) kind, ai, company, role, result from ${ns}.reviews
+          from (select distinct on (kind, ai) kind, ai, company, role, result from ${ns}.judged_reviews
                  where question_id = q.id and review_mark = v.review_mark
                  order by kind, ai, round desc, reviewed_at desc, id desc) latest) r`)).rows;
     },
