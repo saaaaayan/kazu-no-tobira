@@ -58,7 +58,11 @@ async function sessionState(c, identity) {
 }
 
 // Called only after the password has been verified.
+// The same lock as player creation, so a re-check and a cut-off cannot interleave.
+const lockAccount = (c, userId) => c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))', [userId]);
+
 export async function issueProof(c, identity, data) {
+  await lockAccount(c, identity.id);
   const state = await sessionState(c, identity);
   if (!state) refuse(401, 'login_required', '再ログインしてください。');
   await c.query('delete from learner_accounts.reauth_proofs where user_id=$1 and expires_at<=now()', [identity.id]);
@@ -170,12 +174,17 @@ export async function confirmPlayers(c, identity, data) {
       new Set(answers.map(a => a.id)).size !== answers.length) refuse(400, 'invalid_players', 'プレイヤーの答えを確認してください。');
   if (await useProof(c, identity, 'confirm-players', '', data) === 'replayed') return;
   const players = await listPlayers(c, identity.id);
+  // Only for an account that still has something to answer.
+  if (!await needsConfirmation(c, identity.id, players)) refuse(409, 'already_done', '確認は終わっています。画面を読み込み直してください。');
   let self = players.some(p => p.relation === 'self');
   for (const answer of answers) {
     const player = players.find(p => p.id === answer.id);
     if (!player || player.relation !== null) refuse(409, 'invalid_players', 'プレイヤーの状態が変わりました。画面を読み込み直してください。');
     const child = answer.relation === 'child';
-    if (child) checkChild(answer);
+    if (child) {
+      checkChild(answer);
+      if (player.grade === 'adult') refuse(400, 'child_grade', player.nickname + 'の今の学年を、先に直してください。');
+    }
     else {
       if (self) refuse(409, 'limit', '「自分」にできるプレイヤーは1人だけです。');
       self = true;
@@ -194,7 +203,7 @@ export async function confirmPlayers(c, identity, data) {
 }
 
 async function ownPlayer(c, identity, playerId) {
-  const found = await c.query('select relation,state from learner_accounts.players where user_id=$1 and id=$2', [identity.id, playerId]);
+  const found = await c.query('select relation,state,birth_date::text as birth_date from learner_accounts.players where user_id=$1 and id=$2', [identity.id, playerId]);
   if (!found.rows[0]) refuse(404, 'player_missing', 'プレイヤーを確認できません。');
   return found.rows[0];
 }
@@ -205,10 +214,12 @@ export async function changeConsent(c, identity, data, action) {
   if (action === 'consent' && data.consent_version !== CONSENT_VERSION) refuse(409, 'consent_outdated', '画面を読み込み直してから、もう一度お試しください。');
   const player = await ownPlayer(c, identity, data.player_id);
   if (player.relation !== 'child') refuse(400, 'not_child', 'お子さまのプレイヤーではありません。');
+  if (action === 'consent' && !(ageInJapan(player.birth_date) < ADULT_AGE)) refuse(400, 'child_age', '18歳以上の方は、お子さまとして再開できません。');
+  if (!Number.isInteger(data.previous_id)) refuse(409, 'consent_changed', '同意の状態が変わりました。画面を読み込み直してください。');
   if (await useProof(c, identity, action === 'withdraw' ? 'withdraw-consent' : 'restore-consent', data.player_id, data) === 'replayed') return;
   const latest = (await c.query(`select id,action from learner_accounts.consent_events
     where user_id=$1 and player_id=$2 and purpose='learning' order by id desc limit 1`, [identity.id, data.player_id])).rows[0];
-  if (!latest || Number(latest.id) !== Number(data.previous_id) || latest.action === action) {
+  if (!latest || String(latest.id) !== String(data.previous_id) || latest.action === action) {
     refuse(409, 'consent_changed', '同意の状態が変わりました。画面を読み込み直してください。');
   }
   await addConsentEvent(c, identity.id, data.player_id, action, action === 'consent' ? data.consent_version : CONSENT_VERSION, latest.id);
@@ -236,6 +247,7 @@ export async function deletePlayer(c, identity, data) {
 // After a password change or reset nothing signed in before it works any more,
 // including this device, even if Auth could not be told to end those sessions.
 export async function cutOffSessions(c, userId) {
+  await lockAccount(c, userId);
   await c.query('update learner_accounts.accounts set auth_generation=auth_generation+1,sessions_not_before=now() where user_id=$1', [userId]);
   for (const table of ['sessions', 'enrollment_permits', 'reauth_proofs']) {
     await c.query('delete from learner_accounts.' + table + ' where user_id=$1', [userId]);

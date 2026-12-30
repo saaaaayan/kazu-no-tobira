@@ -136,6 +136,8 @@ async function enrollmentRequest(c,identity,account,data){
   if(!permit||permit.mode!==data.action)return enrollmentDenied();
   let created=permit.consumed_player_id;
   if(!created){
+    // A permit outlives a change of rules: check again before creating.
+    if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先に保護者の確認をしてください。'}};
     const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
     if(data.action==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
     created=await createPlayer(c,identity,data,occupied);
@@ -283,8 +285,8 @@ async function transaction(identity,work){
     await c.query("set local statement_timeout = '5s'");
     // Supabase owns the auth schema. Check the exact authenticated session
     // with the connection role BEFORE restricting every learner-table operation.
-    const active=await c.query('select 1 from auth.sessions s where s.id=$1 and s.user_id=$2 and not exists(select 1 from learner_accounts.accounts a where a.user_id=s.user_id and a.sessions_not_before>s.created_at)',[identity.session,identity.id]);
-    if(!active.rowCount){await c.query('rollback');return {status:401,body:{error:'再ログインしてください。'}};}
+    const active=await c.query('select 1 from auth.sessions s where s.id=$1 and s.user_id=$2 and not exists(select 1 from learner_accounts.accounts a where a.user_id=s.user_id and a.sessions_not_before>=coalesce(s.created_at,\'-infinity\'))',[identity.session,identity.id]);
+    if(!active.rowCount){await c.query('rollback');return {status:401,body:{code:'session_revoked',error:'再ログインしてください。'}};}
     const liveSessions=(await c.query('select id from auth.sessions where user_id=$1',[identity.id])).rows?.map(row=>row.id)??[];
     await c.query('set local role kazu_learner_api');
     await c.query("select set_config('kazu.learner_user_id',$1,true)",[identity.id]);
@@ -328,9 +330,16 @@ async function changePassword(req,identity,data){
     const verified=response.ok?await response.json():null;
     if(typeof verified?.access_token!=='string'||verified.user?.id!==identity.id)return {status:response.status===429?429:response.status>=500?503:403,body:{code:'reauth_failed',error:'現在のパスワードを確認できませんでした。'}};
     authorization='Bearer '+verified.access_token;temporary=true;
-  }else if(!identity.mailed)return {status:403,body:{code:'link_expired',error:'メールのリンクを開き直してください。'}};
-  const changed=await authCall('/auth/v1/user','PUT',authorization,{password:data.password,...(temporary?{current_password:data.current_password}:{})});
-  if(!changed.ok){
+  }else{
+    if(!identity.mailed)return {status:403,body:{code:'link_expired',error:'メールのリンクを開き直してください。'}};
+    // A link session that was already cut off cannot set the password again.
+    const live=await transaction(identity,async()=>({status:200}));
+    if(live.status!==200)return live;
+    if(await reauthLimited(identity))return {status:429,body:tooManyAttempts};
+  }
+  // No answer from Auth: the password may have changed, so sign-ins are still ended.
+  const changed=await authCall('/auth/v1/user','PUT',authorization,{password:data.password,...(temporary?{current_password:data.current_password}:{})}).catch(()=>null);
+  if(changed&&!changed.ok){
     if(temporary)await authCall('/auth/v1/logout?scope=local','POST',authorization).catch(()=>null);
     return {status:changed.status>=500?503:400,body:{code:'password_refused',error:'このパスワードは使えません。別のパスワードにしてください。'}};
   }
@@ -348,7 +357,8 @@ async function changePassword(req,identity,data){
     }catch(e){try{await c.query('rollback');}catch{broken=true;}throw e;}finally{c.release(broken);}
   }catch(e){console.error('Sessions not cut off after password change',e?.code??e?.name);}
   try{ended=(await authCall('/auth/v1/logout?scope=global','POST',authorization)).ok;}catch{}
-  return {status:200,body:{changed:true,signed_out_everywhere:cut||ended}};
+  if(!changed)return {status:409,body:{code:'password_unknown',error:'パスワードが変わったか確認できませんでした。もう一度ログインして確かめてください。'}};
+  return {status:200,body:{changed:true,signed_out_everywhere:cut&&ended}};
 }
 Deno.serve(async req=>{
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -388,7 +398,7 @@ Deno.serve(async req=>{
       // Reject revoked original sessions before password verification, then
       // recheck after temporary login/logout before granting management access.
       const eligible=await eligibleAccount(identity);
-      if(eligible.status!==200)return json(eligible.status,{error:'再ログインしてください。'});
+      if(eligible.status!==200)return json(eligible.status,eligible.body);
       const status=await verifyParentPassword(identity,data.password);
       if(status!==200)return json(status,{error:'保護者の認証ができませんでした。'});
       const grant=await transaction(identity,async()=>({status:200,body:{grant:await issueParentGrant(identity)}}));
@@ -482,11 +492,12 @@ Deno.serve(async req=>{
         // Recheck the grant after acquiring the account lock. Never replace the
         // player or touch stage_progress; the existing UUID and slot stay fixed.
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
-        const own=await c.query('select start_grade,grade,created_at,grade_updated_at from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        const own=await c.query('select start_grade,grade,created_at,grade_updated_at,relation from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         const player=own.rows[0];
         if(Object.hasOwn(data,'start_grade')&&data.start_grade!==player.start_grade)return {status:400,body:{error:'開始学年は変更できません。'}};
         const current=currentLearnerGrade(player.grade,player.grade_updated_at??player.created_at);
+        if(data.grade==='adult'&&player.relation==='child')return {status:400,body:{code:'child_grade',error:'今の学年を確認してください。'}};
         let updated;
         if(Object.hasOwn(data,'grade')&&data.grade!==current){
           if(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade)))return {status:400,body:{error:'現在の学年を確認してください。'}};

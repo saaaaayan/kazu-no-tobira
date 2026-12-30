@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,reauthLearner,confirmLearnerPlayers,changeLearnerConsent,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,reauthLearner,confirmLearnerPlayers,changeLearnerConsent,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -162,7 +162,7 @@ function show(id,message=''){
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
   byId('resume-player').hidden=!overlay;
-  for(const name of ['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','pin-entry']){
+  for(const name of ['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','confirm-players','pin-entry']){
     const panel=byId(name);
     if((overlay||titleBehind)&&name===id){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
     else{panel.removeAttribute('role');panel.removeAttribute('aria-modal');}
@@ -201,7 +201,7 @@ function report(error){
     return;
   }
   if(!byId('edit-player').hidden){
-    notice.textContent='';byId('edit-player-error').textContent=message;return;
+    notice.textContent='';byId('edit-player-error').textContent=message;byId('edit-player-error').scrollIntoView?.({block:'center'});return;
   }
   if(!byId('delete-player').hidden){notice.textContent='';byId('delete-player-error').textContent=message;return;}
   if(!byId('pin-entry').hidden){notice.textContent='';byId('pin-entry-error').textContent=message;return;}
@@ -662,6 +662,8 @@ async function completeEnrollment(mode,fields){
   }catch(error){
     if(!learnerSignedIn()){show('login');throw error;}
     if(error instanceof LearnerEnrollmentReauth){needsParent();return;}
+    // A clear refusal says why; only an unknown outcome asks to try again.
+    if(error instanceof LearnerRefusal)throw error;
     // Preserve the draft and permit. Explicit retry reconciles the exact same
     // transaction on the server instead of creating a second player.
     throw new Error('とうろくを かくにんできなかったよ。もういちど おしてね。');
@@ -707,7 +709,7 @@ function renderParent(result){
   byId('player-count').textContent='お子さま：'+children+' / 3人'+(hasSelf?'（ほかに自分）':'');
   byId('open-add-player').hidden=children>=3&&hasSelf;
   byId('player-limit').hidden=children<3;
-  byId('open-confirm-players').hidden=!result.players.some(p=>p.relation===null);
+  byId('open-confirm-players').hidden=!result.account.needs_confirmation;
 }
 function leaveParent(){
   if(busy||progressPending)return;
@@ -804,6 +806,7 @@ function editedChild(){
   return player;
 }
 function finishChildChange(result,message){
+  byId('consent-form').reset();byId('birth-date-form').reset();
   currentAccount=result;renderParent(result);editPlayerId=null;
   show('parent-menu');
   if(!byId('parent-menu').hidden)byId('parent-player-status').textContent=message;

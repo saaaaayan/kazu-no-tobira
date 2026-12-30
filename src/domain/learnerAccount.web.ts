@@ -39,6 +39,8 @@ export class LearnerRegistrationIncomplete extends Error{
 export class LearnerPinRequired extends Error{
   constructor(){super('ひみつのパスワードを いれてね。');}
 }
+// A refusal whose message was written for the person at the screen.
+export class LearnerRefusal extends Error{}
 export class LearnerSessionEnded extends Error{
   constructor(){super('ログインの有効期限が切れました。保護者の方がログインしてください。');}
 }
@@ -183,6 +185,10 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
   if(authenticated&&kind==='login'&&loginSession)await refreshLogin();
   if(authenticated&&!token)throw new LearnerSessionEnded();
   let response=await transport(path,body,authenticated?token:undefined,method);
+  // Our server ended this sign-in (a password change): Auth may still refresh it, so drop it here.
+  if(response.status===401&&authenticated&&(await response.clone?.().json().catch(()=>null))?.code==='session_revoked'){
+    forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();throw new LearnerSessionEnded();
+  }
   if(response.status===401&&authenticated){
     if(kind==='login'&&loginSession){
       await refreshLogin(true);
@@ -208,7 +214,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
     // These refusals carry a message written for the person at the screen.
     if([400,403,409,429].includes(response.status)&&!response.bodyUsed){
       const detail=await response.clone().json().catch(()=>null);
-      if(typeof detail?.error==='string'&&shownRefusals.includes(detail.code))throw new Error(detail.error);
+      if(typeof detail?.error==='string'&&shownRefusals.includes(detail.code))throw new LearnerRefusal(detail.error);
     }
     if(body.action==='initialize'&&await incompleteRegistration(response)){
       forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();
@@ -232,7 +238,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
 }
 const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','child_age','child_grade','consent_outdated','consent_changed','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
-  'player_held','player_unconfirmed','invalid_password','password_refused','link_expired'];
+  'player_held','player_unconfirmed','invalid_password','password_refused','password_unknown','link_expired'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 // The documents the sign-up screen shows. The server holds the same values.
 export const documentVersions={terms:'draft-2026-12-31',privacy:'draft-2026-12-31'};

@@ -53,7 +53,7 @@ function harness(initial=[1],options={}){
       rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade,relation,state:'active'});
       return {rowCount:1,rows:[{id:'own-'+slot}]};
    }
-   if(sql.startsWith('select start_grade,grade,created_at,grade_updated_at from learner_accounts.players')){
+   if(sql.startsWith('select start_grade,grade,created_at,grade_updated_at,relation from learner_accounts.players')){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
      return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at}]:[]};
    }
@@ -447,7 +447,7 @@ test('controller hands off registration without management grant, preserves the 
  const context={enrollmentPermit:null,progressPending:false,currentAccount:{players:[{id:'old'}]},learnerSignedIn:()=>true,byId:()=>form,
   beginLearnerEnrollment:async(mode,grant)=>{calls.push(['begin',mode,grant]);return 'limited-token';},
   cancelLearnerEnrollment:async token=>{calls.push(['cancel',token]);},lockParent:()=>calls.push(['lock']),
-  resetEnrollment:f=>calls.push(['reset',f.id]),show:(...args)=>calls.push(['show',...args]),LearnerEnrollmentReauth:class extends Error{},
+  resetEnrollment:f=>calls.push(['reset',f.id]),show:(...args)=>calls.push(['show',...args]),LearnerEnrollmentReauth:class extends Error{},LearnerRefusal:class extends Error{},
   finishLearnerEnrollment:async(mode,p,token)=>{calls.push(['finish',mode,p.start_grade,token]);if(fail){fail=false;throw Error('offline');}return {players:[{id:'old'},created],created_player_id:'new'};},
   showAccount:async(result,auto)=>calls.push(['account',auto]),launchPlayer:async p=>calls.push(['launch',p.id])};
  const api=runInNewContext(code+';({start:startEnrollment,finish:completeEnrollment,discard:discardEnrollmentPermit})',context);
