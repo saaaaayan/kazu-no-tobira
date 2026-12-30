@@ -428,15 +428,19 @@ function TenFrame({ first, second, third = 0, red = false, numbered = false }: {
               {Array.from({ length: 5 }, (_, col) => {
                 const index = frame * 10 + row * 5 + col;
                 const gold = index < count && !(index < first) && !(third && index < first + second);
-                return <View key={col} style={[
-                  styles.cell,
-                  {width:dot,height:dot,borderRadius:dot/2},
-                  index < first ? (third || red ? styles.red : styles.blue)
-                    : index < first + second ? (third ? styles.blue : styles.gold)
-                      : index < count ? styles.gold : undefined,
-                ]}>
-                  {numbered && index < count &&
-                    <Text style={[styles.cellNumber,{fontSize:dot*0.55},gold&&styles.cellNumberOnGold]}>{index+1}</Text>}
+                // An empty place is a bare square of the grid. A white circle there
+                // was read as one more circle to count.
+                return <View key={col} style={[styles.slot,{width:dot+6,height:dot+6}]}>
+                  {index < count && <View style={[
+                    styles.cell,
+                    {width:dot,height:dot,borderRadius:dot/2},
+                    index < first ? (third || red ? styles.red : styles.blue)
+                      : index < first + second ? (third ? styles.blue : styles.gold)
+                        : styles.gold,
+                  ]}>
+                    {numbered &&
+                      <Text style={[styles.cellNumber,{fontSize:dot*0.55},gold&&styles.cellNumberOnGold]}>{index+1}</Text>}
+                  </View>}
                 </View>;
               })}
             </View>
@@ -554,8 +558,9 @@ const styles = StyleSheet.create({
   groupLabel: { color: '#243458', fontWeight: '700', fontSize: 13 },
   looseBalls: { flexDirection: 'row', gap: 3, flexWrap: 'wrap', maxWidth: 98 },
   frames: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  frame: { backgroundColor: '#fff', gap: 3, borderWidth: 1, borderColor: '#b7c2df', borderRadius: 8, padding: 5 },
-  frameRow: { flexDirection: 'row', gap: 3 },
+  slot: { alignItems:'center', justifyContent:'center', borderWidth: 0.5, borderColor: '#9aa8c8' },
+  frame: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#b7c2df', borderRadius: 8, padding: 5 },
+  frameRow: { flexDirection: 'row' },
   cell: { alignItems:'center', justifyContent:'center', width: 17, height: 17, borderWidth: 1, borderColor: '#8e9abc', borderRadius: 9 },
   blue: { backgroundColor: '#244b97', borderColor: '#244b97' },
   red: { backgroundColor: '#c54a40', borderColor: '#78261e' },
