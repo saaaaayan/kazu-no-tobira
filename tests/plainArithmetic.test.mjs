@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { followsSquare, plainArithmetic, plainLine } from '../src/domain/plainArithmetic.ts';
+import { followsSquare, plainArithmetic, plainLine, signBesideFigure } from '../src/domain/plainArithmetic.ts';
 import { displayMathParts } from '../src/domain/mathDisplayParts.ts';
 
 test('whole-number arithmetic uses the app font with even spacing', () => {
@@ -27,4 +27,16 @@ test('prose with plain arithmetic stays one wrapping line', () => {
   assert.equal(plainLine(displayMathParts('8+5 を けいさんします。')), '8 ＋ 5 を けいさんします。');
   assert.equal(plainLine(displayMathParts('□ − 4 ＝ 6')), undefined);
   assert.equal(plainLine(displayMathParts('1/2 は どれ')), undefined);
+});
+
+test('shapes used as unknowns are drawn at one size, with plain signs between them', () => {
+  const value = '●＋▲＝ 10　●−▲＝ 4　● は？';
+  const parts = displayMathParts(value);
+  assert.equal(parts.map(part => part.text).join(''), value);
+  assert.deepEqual(parts.filter(part => part.kind === 'shape').map(part => part.text), ['●', '▲', '●', '▲', '●']);
+  // Every formula between the shapes is shown in the app's font.
+  parts.forEach((part, index) => {
+    if (part.kind === 'math') assert.ok(signBesideFigure(parts, index) ?? plainArithmetic(part.latex, followsSquare(parts, index)), part.text);
+  });
+  assert.equal(plainLine(parts), undefined);
 });
