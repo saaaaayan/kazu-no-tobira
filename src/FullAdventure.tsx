@@ -538,10 +538,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     Boolean(bankQuestion?.preschoolTrace || bankQuestion?.preschoolNumberMatch),
   );
   // Every ordinary choice question is answered below the problem with a
-  // single tap. Keep tracing, picture-to-number linking and admin review
-  // on their dedicated input flows.
+  // single tap, also on the admin check screen, so it plays as the game does.
+  // Tracing and picture-to-number linking keep their own input flows.
   const inlineChoice=Boolean(question?.type==='choice' && !countingGuide && !numeralGuide &&
-    !pictureMatching && !sequenceFill && !bankQuestion?.preschoolTrace && !review);
+    !pictureMatching && !sequenceFill && !bankQuestion?.preschoolTrace);
   // The memo is absent for choice questions, so the results must not keep
   // the old two-column desktop layout with an empty left side.
   const choiceFeedback=Boolean(round?.feedback && question?.type==='choice');

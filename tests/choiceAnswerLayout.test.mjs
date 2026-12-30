@@ -8,7 +8,7 @@ const game=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf
 
 test('ordinary button-answer problems place large horizontal choices directly under the question',()=>{
   assert.match(game,/const inlineChoice=Boolean\(question\?\.type==='choice' && !countingGuide && !numeralGuide &&/u);
-  assert.match(game,/!pictureMatching && !sequenceFill && !bankQuestion\?\.preschoolTrace && !review\)/u);
+  assert.match(game,/!pictureMatching && !sequenceFill && !bankQuestion\?\.preschoolTrace\)/u);
   assert.match(game,/testID="kazu-inline-choice-panel"/u);
   assert.match(game,/style=\{\[styles.preschoolNumberRow,styles.inlineChoiceRow\]\}/u);
   assert.match(game,/inlineChoiceRow:\{maxWidth:560,flexWrap:'wrap'\}/u);
