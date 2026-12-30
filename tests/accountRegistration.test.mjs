@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm';
 import {allowedOrigins} from '../server/environment.mjs';
 import {isStatusRequest,maintenanceGate} from '../server/maintenance.mjs';
 import * as registration from '../server/account-registration.mjs';
+import * as players from '../server/account-players.mjs';
 import * as client from '../src/domain/learnerAccount.web.ts';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8').replaceAll('\r\n','\n');
@@ -85,7 +86,7 @@ function server({registered,account}){
     return {rows:[],rowCount:0};
   };
   runInNewContext(read('supabase/functions/learner-account/index.mjs').replace(/^(?:import |assertOwnProject)[^\n]*\n/gm,''),
-    {...registration,allowedOrigins,isStatusRequest,maintenanceGate,URL,
+    {...registration,...players,allowedOrigins,isStatusRequest,maintenanceGate,URL,
       Deno:{env:{get:key=>({SUPABASE_URL:'https://auth.test',SUPABASE_ANON_KEY:'public-test',KAZU_GUARDIAN_SIGNING_SECRET:'mock-signing-secret'})[key]},serve:fn=>{handler=fn;}},
       pg:{Pool:class{on(){}async connect(){return {query,release(){}};}}},
       fetch:async url=>{outside.push(url);return new Response(JSON.stringify({id:user,email:'guardian@example.test',email_confirmed_at:'confirmed',is_anonymous:false}));},

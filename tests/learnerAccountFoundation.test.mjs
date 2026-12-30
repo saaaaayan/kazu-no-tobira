@@ -17,14 +17,15 @@ test('account API verifies Auth and live session before accepting scoped operati
   const s=read('supabase/functions/learner-account/index.mjs');
   assert.match(s,/fetch\(backend\+'\/auth\/v1\/user'/);
   assert.match(s,/user\.is_anonymous\|\|!user\.email_confirmed_at/);
-  assert.match(s,/select 1 from auth.sessions where id=\$1 and user_id=\$2/);
+  assert.match(s,/select 1 from auth.sessions s where s.id=\$1 and s.user_id=\$2 and not exists\(select 1 from learner_accounts\.accounts a where a.user_id=s.user_id and a.sessions_not_before>s.created_at\)/);
   assert.match(s,/set local role kazu_learner_api/);
   assert.ok(s.indexOf('select 1 from auth.sessions')<s.indexOf('set local role kazu_learner_api'));
   assert.ok(s.indexOf('set local role kazu_learner_api')<s.indexOf('const r=await work(c,liveSessions)'));
   assert.ok(s.indexOf('if(!active.rowCount)')<s.indexOf('set local role kazu_learner_api'));
   assert.match(s,/pg_advisory_xact_lock/);
-  assert.match(s,/if\(!identity.recent&&data.action==='first-player'&&!await validParentGrant\(identity,data.parent_grant\)\)/);
-  assert.match(s,/if\(existing.rowCount\)/);
+  // Only an enrollment permit creates a player; the old direct paths are gone.
+  assert.match(s,/if\(enrollmentWrite&&!Object.hasOwn\(data,'enrollment_grant'\)\)return json\(403/);
+  assert.doesNotMatch(s,/insert into learner_accounts\.players/);
   assert.match(s,/if\(!account&&data\?\.action==='initialize'&&identity.recent\)/);
   assert.match(s,/if\(!await createAccount\(c,identity\.id\)\)return \{status:403,body:\{code:'registration_incomplete'/);
   assert.match(read('server/account-registration.mjs'),/insert into learner_accounts\.accounts\(user_id,membership\) values\(\$1,'free'\) on conflict\(user_id\) do nothing/);

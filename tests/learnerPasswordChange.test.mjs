@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as auth from '../src/domain/learnerAccount.web.ts';
 
-const oldToken='original.test.token',freshToken='verified.test.token';
+const oldToken='original.test.token';
 const user={id:'account-owner',email:'owner@example.test',email_confirmed_at:'2026-12-01T00:00:00Z',is_anonymous:false};
 const account={account:{user_id:user.id,membership:'free'},players:[]};
 test('authenticated password change validates current password, handles failures, and revokes sessions on success',async t=>{
@@ -26,35 +26,23 @@ test('authenticated password change validates current password, handles failures
  await assert.rejects(auth.changeLearnerPassword('oldpass1','oldpass1'),/異なる/);
  await assert.rejects(auth.changeLearnerPassword('','newpass2'),/現在/);
  assert.equal(calls.length,count);
- enqueue(user);queue.push({status:400});
- await assert.rejects(auth.changeLearnerPassword('incorrect','newpass2'));
+ // A refusal keeps the current sign-in; the message says why.
+ queue.push({status:403,body:{code:'reauth_failed',error:'現在のパスワードを確認できませんでした。'}});
+ await assert.rejects(auth.changeLearnerPassword('incorrect','newpass2'),/現在のパスワードを確認できません/);
  loggedIn();
- assert.ok(!calls.some(c=>c.options.method==='PUT'));
- enqueue(user,{access_token:freshToken,user:{id:'other-user'}});
- await assert.rejects(auth.changeLearnerPassword('oldpass1','newpass2'),/確認/);
+ queue.push({status:400,body:{code:'password_refused',error:'このパスワードは使えません。別のパスワードにしてください。'}});
+ await assert.rejects(auth.changeLearnerPassword('oldpass1','newpass2'),/別のパスワード/);
  loggedIn();
- assert.ok(!calls.some(c=>c.options.method==='PUT'));
- enqueue(user,{access_token:freshToken,user});queue.push({status:422});enqueue({});
- await assert.rejects(auth.changeLearnerPassword('oldpass1','newpass2'));
- loggedIn();
- assert.match(calls.at(-1).url,/logout\?scope=local$/);
- assert.equal(calls.at(-1).options.headers.Authorization,'Bearer '+freshToken);
- enqueue(account);await auth.initializeLearner();
- assert.equal(calls.at(-1).options.headers.Authorization,'Bearer '+oldToken);
- enqueue(user,{access_token:freshToken,user},user,{});
+ enqueue({changed:true,signed_out_everywhere:true});
  assert.deepEqual(await auth.changeLearnerPassword('oldpass1','newpass2'),{signedOutEverywhere:true});
- const [lookup,reauth,update,logout]=calls.slice(-4);
- assert.match(lookup.url,/\/auth\/v1\/user$/);
- assert.equal(lookup.options.headers.Authorization,'Bearer '+oldToken);
- assert.deepEqual(JSON.parse(reauth.options.body),{email:user.email,password:'oldpass1'});
- assert.equal(update.options.method,'PUT');
- assert.equal(update.options.headers.Authorization,'Bearer '+freshToken);
- assert.deepEqual(JSON.parse(update.options.body),{password:'newpass2',current_password:'oldpass1'});
- assert.match(logout.url,/logout\?scope=global$/);
+ // One call to our server: the screen never changes the password or ends sign-ins itself.
+ assert.match(calls.at(-1).url,/\/functions\/v1\/learner-account$/);
+ assert.equal(calls.at(-1).options.headers.Authorization,'Bearer '+oldToken);
+ assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'change-password',current_password:'oldpass1',password:'newpass2'});
+ assert.ok(!calls.some(c=>c.options.method==='PUT'));
  assert.equal(auth.learnerSignedIn(),false);
  await assert.rejects(auth.initializeLearner(),/ログイン/);
- enqueue({access_token:oldToken},account,user,{access_token:freshToken,user},user);
- queue.push({status:503});
+ enqueue({access_token:oldToken},account,{changed:true,signed_out_everywhere:false});
  await auth.loginLearner(user.email,'newpass2');
  assert.deepEqual(await auth.changeLearnerPassword('newpass2','newpass3'),{signedOutEverywhere:false});
  assert.equal(auth.learnerSignedIn(),false);

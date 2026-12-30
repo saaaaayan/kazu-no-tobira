@@ -66,7 +66,7 @@ async function asLearnerApi(pool, user, work) {
 }
 
 // Counts this attempt and reports whether any of its limits is already used up.
-async function overLimit(pool, buckets) {
+export async function overLimit(pool, buckets) {
   return asLearnerApi(pool, null, async c => {
     await c.query("delete from learner_accounts.rate_events where at < now() - interval '1 day'");
     let over = false;

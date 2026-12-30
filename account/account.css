@@ -164,3 +164,12 @@ body.preparation-active>main,body.preparation-active>header{visibility:hidden;po
 .prep-recommendation{border:1px solid #f3d184;border-radius:12px;padding:18px;text-align:center;margin:12px 0 16px;background:#172f4d}
 .prep-recommendation strong{display:block;font-size:1.5rem;color:#f4d99c}
 .prep-recommendation span{display:block;font-size:1rem;color:#fff0d1}
+
+/* Who plays, a child's consent and the guardian's answers about older players. */
+.relation-choice{border:1px solid #ad915655;border-radius:9px;margin:0 0 16px;padding:10px 12px}
+.relation-choice legend{font-weight:600;padding:0 6px}
+label[hidden]{display:none}
+.consent-text{font-size:.9rem;border:1px solid #ad915655;border-radius:9px;padding:10px;overflow-wrap:anywhere}
+input[type=radio]{width:22px;height:22px;flex-shrink:0;margin:0;accent-color:#cf9e58}
+.enrollment-island input[type=radio]{width:18px;height:18px}
+#open-confirm-players[hidden],#skip-confirm-players[hidden]{display:none}

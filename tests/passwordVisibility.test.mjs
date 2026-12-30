@@ -60,7 +60,7 @@ test('all password fields have independent accessible visibility controls and cl
  assert.match(source,/const fields=new FormData\(form\);[\s\S]*?resetPasswords\(form\);/);
  assert.match(source,/function show\(id,message=''\)\{\s*resetPasswords\(\)/);
  const html=read('account/index.html');
- assert.equal((html.match(/type="password"/g)||[]).length,9);
+ assert.equal((html.match(/type="password"/g)||[]).length,15);
  const pins=html.match(/<input[^>]+data-pin="true"[^>]*>/g);
  assert.equal(pins.length,3);
  for(const field of pins){

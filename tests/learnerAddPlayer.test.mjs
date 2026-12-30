@@ -1,6 +1,7 @@
 import { allowedOrigins } from '../server/environment.mjs';
 import { isStatusRequest, maintenanceGate } from '../server/maintenance.mjs';
 import * as registration from '../server/account-registration.mjs';
+import * as players from '../server/account-players.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,12 +12,19 @@ const owner='11111111-1111-4111-8111-111111111111';
 const other='22222222-2222-4222-8222-222222222222';
 const session='33333333-3333-4333-8333-333333333333';
 function harness(initial=[1],options={}){
- const rows=initial.map(slot=>({user_id:owner,slot,id:'44444444-4444-4444-8444-00000000000'+slot,nickname:'既存',grade:'e1',start_grade:'e1'}));
- rows.push({user_id:other,slot:1,id:'55555555-5555-4555-8555-000000000001',nickname:'他人',grade:'e2',start_grade:'e2'});
+ const rows=initial.map(slot=>({user_id:owner,slot,id:'44444444-4444-4444-8444-00000000000'+slot,nickname:'既存',grade:'e1',start_grade:'e1',relation:'child',state:'active'}));
+ rows.push({user_id:other,slot:1,id:'55555555-5555-4555-8555-000000000001',nickname:'他人',grade:'e2',start_grade:'e2',relation:'child',state:'active'});
  const calls=[];let handler;let permit=null;
  const query=async(sql,args=[])=>{
    calls.push({sql,args});
    if(sql.startsWith('select 1 from auth.sessions'))return {rowCount:options.revoked?0:1};
+   if(sql.startsWith('select 1 from learner_accounts.agreements'))return {rowCount:1,rows:[{}]};
+   if(sql.startsWith('select learner_accounts.new_learner()'))return {rows:[{id:'learner'}]};
+   // The password re-check itself is covered in accountPlayers.test.mjs.
+   if(sql.startsWith('update learner_accounts.reauth_proofs'))return {rowCount:1,rows:[{}]};
+   if(sql.startsWith('select relation from learner_accounts.players')||sql.startsWith('select relation,state from learner_accounts.players')){
+     const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};
+   }
    if(sql.startsWith('select q.id,q.stage_id,q.fingerprint,q.exact,v.payload')){
      const eligible=(options.prepRows??[]).filter(r=>r.active!==false&&(r.status==='ready'||(args[1]===true&&options.membership==='test'&&['unreviewed','verified'].includes(r.status)))&&args[0].includes(r.stage_id)&&(args.length===2||r.id===args[2]));
      return {rows:eligible};
@@ -39,17 +47,17 @@ function harness(initial=[1],options={}){
    if(sql.startsWith('select slot from learner_accounts.players'))return {rows:rows.filter(r=>r.user_id===args[0]).map(r=>({slot:r.slot}))};
    if(sql.startsWith('select 1 from learner_accounts.players'))return {rowCount:rows.filter(r=>r.user_id===args[0]).length};
    if(sql.startsWith('insert into learner_accounts.players')){
-      const [user_id,slot,nickname,grade,start_grade]=sql.includes('values($1,1,$2,$3,$4)')?[args[0],1,...args.slice(1)]:args;
+      const [user_id,slot,nickname,grade,start_grade,relation]=args;
       assert.equal(user_id,owner);
-      assert.ok(slot>=1&&slot<=3&&!rows.some(r=>r.user_id===user_id&&r.slot===slot));
-      rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade});
+      assert.ok((relation==='self'?slot===0:slot>=1&&slot<=3)&&!rows.some(r=>r.user_id===user_id&&r.slot===slot));
+      rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade,relation,state:'active'});
       return {rowCount:1,rows:[{id:'own-'+slot}]};
    }
    if(sql.startsWith('select start_grade,grade,created_at,grade_updated_at from learner_accounts.players')){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
      return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at}]:[]};
    }
-   if(sql.startsWith('select start_grade,pin_hash,pin_version from learner_accounts.players')){
+   if(sql.startsWith('select start_grade,pin_hash,pin_version,relation,state from learner_accounts.players')){
      const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};
    }
    if(sql.startsWith('update learner_accounts.players set pin_hash=')){
@@ -90,18 +98,24 @@ function harness(initial=[1],options={}){
    return new Response(JSON.stringify({id:owner,email:'guardian@example.test',email_confirmed_at:'confirmed',is_anonymous:false}));
  },Response,TextDecoder,TextEncoder,crypto:globalThis.crypto,AbortSignal,atob,console};
  context.allowedOrigins = allowedOrigins;
- Object.assign(context,{isStatusRequest,maintenanceGate,URL,...registration});
+ Object.assign(context,{isStatusRequest,maintenanceGate,URL,...registration,...players});
  runInNewContext(server.replace(/^(?:import |assertOwnProject)[^\n]*\n/gm,''),context);
  const bearer=(sid=session)=>'header.'+Buffer.from(JSON.stringify({sub:owner,session_id:sid,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)-(options.recent?0:3600)}]})).toString('base64url')+'.signature';
  const sendRaw=(data,authenticated=true,sid=session)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer(sid)}:{})},body:JSON.stringify(data)}));
  const unlock=async()=>{const r=await sendRaw({action:'parent-unlock',password:'guardian-password'});return (await r.json()).grant;};
- const send=async(data,authenticated=true)=>{
-   if(data.action==='add-player'&&authenticated&&!options.revoked&&!options.noAccount&&!Object.hasOwn(data,'parent_grant'))data={...data,parent_grant:await unlock()};
-   return sendRaw(data,authenticated);
+ const enroll=async(data,parent_grant,authenticated=true)=>{
+   const begun=await sendRaw({action:'enrollment-begin',mode:data.action,...(parent_grant?{parent_grant}:{})},authenticated);
+   if(begun.status!==200)return begun;
+   const {enrollment_grant}=await begun.json();
+   return sendRaw({...asChild(data),enrollment_grant},authenticated);
  };
- return {send,sendRaw,unlock,rows,calls};
+ const send=async(data,authenticated=true)=>data.action==='add-player'
+   ?enroll(data,authenticated&&!options.revoked&&!options.noAccount?await unlock():undefined,authenticated):sendRaw(data,authenticated);
+ return {send,sendRaw,enroll,unlock,rows,calls};
 }
 const input={action:'add-player',nickname:'二人目',grade:'e2',start_grade:'e1'};
+const proof={proof_id:'77777777-7777-4777-8777-777777777777',operation_id:'88888888-8888-4888-8888-888888888888'};
+const asChild=data=>({relation:'child',birth_date:'2018-05-01',consent_version:players.CONSENT_VERSION,...proof,...data});
 test('parent-verified family may add two players; fourth is rejected',async()=>{
  const h=harness();
  const response=await h.send({...input,user_id:other,slot:99});
@@ -126,11 +140,11 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  const html=read('account/index.html'),screen=read('account/screen.mjs'),client=read('src/domain/learnerAccount.web.ts');
  assert.match(html,/id="add-player-form"/);
  assert.match(html,/id="cancel-add-player"/);
- assert.match(screen,/byId\('open-add-player'\).hidden=result.players.length>=3/);
+ assert.match(screen,/byId\('open-add-player'\).hidden=children>=3&&hasSelf/);
  assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'\].includes\(id\)/);
  assert.match(screen,/await finishLearnerEnrollment\(mode,/);
  assert.match(screen,/await showAccount\(result,false\);\s*try\{await launchPlayer\(created\)/);
- assert.match(client,/action:'add-player',\.\.\.player/);
+ assert.match(client,/action:mode,\.\.\.player,enrollment_grant:grant/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
 });
 
@@ -139,9 +153,12 @@ test('parent grant requires correct password and cannot be forged',async()=>{
  assert.equal((await h.sendRaw(input)).status,403);
  assert.equal((await h.sendRaw({action:'parent-unlock',password:'wrong'})).status,403);
  const grant=await h.unlock();assert.match(grant,/^\d{10}\.[0-9a-f]{64}$/);
- assert.equal((await h.sendRaw({...input,parent_grant:grant.slice(0,-1)+(grant.endsWith('0')?'1':'0')})).status,403);
- assert.equal((await h.sendRaw({...input,parent_grant:'1000000000.'+grant.split('.')[1]})).status,403);
- assert.equal((await h.sendRaw({...input,parent_grant:grant})).status,200);
+ const begin={action:'enrollment-begin',mode:'add-player'};
+ assert.equal((await h.sendRaw({...begin,parent_grant:grant.slice(0,-1)+(grant.endsWith('0')?'1':'0')})).status,403);
+ assert.equal((await h.sendRaw({...begin,parent_grant:'1000000000.'+grant.split('.')[1]})).status,403);
+ // Naming a parent grant is no longer enough to create a player.
+ assert.equal((await h.sendRaw({...asChild(input),parent_grant:grant})).status,403);
+ assert.equal((await h.enroll(input,grant)).status,200);
 });
 
 test('guardian can update only own profile fields, preserving IDs, slots and progress',async()=>{
@@ -217,7 +234,7 @@ test('manual correction resets only the school-grade baseline',()=>{
 
 test('guardian deletion checks confirmation, ownership, valid session, and safely reuses the slot',async()=>{
  const h=harness([1,2,3]),grant=await h.unlock(),id=h.rows[1].id;
- const input={action:'delete-player',player_id:id,confirm:true};
+ const input={action:'delete-player',player_id:id,confirm:true,...proof};
  assert.equal((await h.sendRaw(input)).status,403);
  assert.equal((await h.sendRaw({...input,parent_grant:grant,confirm:false})).status,400);
  assert.equal((await h.sendRaw({...input,parent_grant:grant,player_id:'invalid'})).status,400);
@@ -234,7 +251,7 @@ test('guardian deletion checks confirmation, ownership, valid session, and safel
 });
 test('last player can be deleted and replaced under parent authorization',async()=>{
  const h=harness(),grant=await h.unlock(),id=h.rows[0].id;
- const r=await h.sendRaw({action:'delete-player',player_id:id,confirm:true,parent_grant:grant});
+ const r=await h.sendRaw({action:'delete-player',player_id:id,confirm:true,parent_grant:grant,...proof});
  assert.equal(r.status,200);assert.deepEqual((await r.json()).players,[]);
  assert.equal((await h.send(input)).status,200);assert.equal(h.rows.find(p=>p.user_id===owner).slot,1);
 });
@@ -243,7 +260,7 @@ test('delete UI explicitly confirms irreversible loss and detaches only the dele
  assert.match(html,/id="delete-player-form"/);assert.match(html,/元に戻せません/);assert.match(html,/type="checkbox" name="confirm" value="yes" required/);
  assert.match(screen,/function openDeletePlayer\(id\)[\s\S]*?if\(!hasParentGrant\(\)\)/);
  assert.match(screen,/function detachDeletedPlayer\(id\)[\s\S]*?if\(activePlayer===id\)[\s\S]*?replaceChildren\(\)/);
- assert.match(client,/action:'delete-player',player_id:id,parent_grant:parentGrant,confirm:true/);
+ assert.match(client,/reauthLearner\(password,'delete-player',id,\{\}\);\s*return playerOperation\('delete-player',\{player_id:id,parent_grant:parentGrant,confirm:true,\.\.\.proof\}\)/);
  const migration=read('supabase/migrations/20261202110536_learner_guardian_player_delete.sql');
  assert.match(migration,/grant delete on learner_accounts.players to kazu_learner_api/);
  assert.match(migration,/for delete to kazu_learner_api using \(user_id::text = current_setting/);
@@ -334,14 +351,16 @@ test('approved preparation decks contain no solutions, grade server-side, and ne
 test('long enrollment can obtain a fresh guardian grant without weakening first-player or add-player authorization',async()=>{
  const h=harness([]);
  const first={action:'first-player',nickname:'初回',grade:'e2',start_grade:'e1'};
- const stale=await h.sendRaw(first);assert.equal(stale.status,403);assert.equal((await stale.json()).code,'enrollment_parent_required');
+ const stale=await h.enroll(first);assert.equal(stale.status,403);assert.equal((await stale.json()).code,'enrollment_parent_required');
  const grant=await h.unlock();
- const registered=await h.sendRaw({...first,parent_grant:grant});assert.equal(registered.status,200);
+ const registered=await h.enroll(first,grant);assert.equal(registered.status,200);
  assert.equal((await registered.json()).players[0].start_grade,'e1');
- assert.equal((await h.sendRaw({...first,parent_grant:grant})).status,409);
- const denied=await h.sendRaw({action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2'});
- assert.equal(denied.status,403);assert.equal((await denied.json()).code,'enrollment_parent_required');
- assert.equal((await h.sendRaw({action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2',parent_grant:grant})).status,200);
+ assert.equal((await h.enroll(first,grant)).status,409);
+ const added={action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2'};
+ for(const direct of [added,{...added,parent_grant:grant}]){
+   const denied=await h.sendRaw(direct);assert.equal(denied.status,403);assert.equal((await denied.json()).code,'enrollment_parent_required');
+ }
+ assert.equal((await h.enroll(added,grant)).status,200);
 });
 
 test('only server-assigned test membership can try unreviewed stage-01 questions',async()=>{
@@ -371,7 +390,7 @@ test('one-time enrollment permit survives the general guardian grant expiry and 
  const {enrollment_grant}=await started.json();
  assert.match(enrollment_grant,/^[0-9a-f]{64}$/);
  const expired='1000000000.'+grant.split('.')[1];
- const draft={...input,enrollment_grant,parent_grant:expired};
+ const draft={...asChild(input),enrollment_grant,parent_grant:expired};
  const first=await h.sendRaw(draft);assert.equal(first.status,200);
  const registered=await first.json();assert.equal(registered.created_player_id,'own-2');
  const repeated=await h.sendRaw({...draft,nickname:'再送'});assert.equal(repeated.status,200);
@@ -395,18 +414,18 @@ test('initial enrollment is authorized at entry, expires safely, and a replaceme
  const begun=await fresh.sendRaw({action:'enrollment-begin',mode:'first-player'});
  assert.equal(begun.status,200);
  const {enrollment_grant}=await begun.json();
- assert.equal((await fresh.sendRaw({...input,action:'first-player',enrollment_grant})).status,200);
+ assert.equal((await fresh.sendRaw({...asChild(input),action:'first-player',enrollment_grant})).status,200);
  assert.equal((await fresh.sendRaw({action:'enrollment-begin',mode:'first-player'})).status,409);
  const h=harness([]),grant=await h.unlock();
  assert.equal((await h.sendRaw({action:'enrollment-begin',mode:'first-player'})).status,403);
  const a=await(await h.sendRaw({action:'enrollment-begin',mode:'first-player',parent_grant:grant})).json();
  const b=await(await h.sendRaw({action:'enrollment-begin',mode:'first-player',parent_grant:grant})).json();
  assert.notEqual(a.enrollment_grant,b.enrollment_grant);
- assert.equal((await h.sendRaw({...input,action:'first-player',enrollment_grant:a.enrollment_grant})).status,403);
- assert.equal((await h.sendRaw({...input,action:'first-player',enrollment_grant:b.enrollment_grant})).status,200);
+ assert.equal((await h.sendRaw({...asChild(input),action:'first-player',enrollment_grant:a.enrollment_grant})).status,403);
+ assert.equal((await h.sendRaw({...asChild(input),action:'first-player',enrollment_grant:b.enrollment_grant})).status,200);
  const e=harness([1],{permitExpired:true});const expired=await(await e.sendRaw({action:'enrollment-begin',mode:'add-player',parent_grant:await e.unlock()})).json();
- assert.equal((await e.sendRaw({...input,enrollment_grant:expired.enrollment_grant})).status,403);
- const full=harness([1,2,3]);assert.equal((await full.sendRaw({action:'enrollment-begin',mode:'add-player',parent_grant:await full.unlock()})).status,409);
+ assert.equal((await e.sendRaw({...asChild(input),enrollment_grant:expired.enrollment_grant})).status,403);
+ const full=harness([1,2,3]);full.rows.push({user_id:owner,slot:0,id:'own-self',nickname:'おや',grade:'adult',start_grade:'e1',relation:'self',state:'active'});assert.equal((await full.sendRaw({action:'enrollment-begin',mode:'add-player',parent_grant:await full.unlock()})).status,409);
 });
 test('child enrollment holds no general parent grant and launches the exact registered player',()=>{
  const s=read('account/screen.mjs');

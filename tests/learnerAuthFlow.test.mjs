@@ -49,16 +49,19 @@ test('email enrollment, callback, recovery and login use scoped calls; no real n
   assert.match(calls.at(-1).url,/logout\?scope=local/);
   await assert.rejects(auth.initializeLearner());
   queue.push(user);assert.equal(await auth.acceptLearnerCallback({type:'recovery',accessToken:jwt}),'recovery');
-  await assert.rejects(auth.firstLearnerPlayer({nickname:'Test',grade:'e1',start_grade:'e1'}));
-  queue.push(user,{});await auth.finishLearnerPassword('reset123');
-  assert.equal(calls.at(-2).options.method,'PUT');
-  assert.equal(calls.at(-2).options.headers.Authorization,'Bearer '+jwt);
+  await assert.rejects(auth.finishLearnerEnrollment('first-player',{nickname:'Test',grade:'e1',start_grade:'e1'},'a'.repeat(64)));
+  // The new password goes to our server, with the reset link's session.
+  queue.push({changed:true,signed_out_everywhere:true});
+  assert.deepEqual(await auth.finishLearnerPassword('reset123'),{signedOutEverywhere:true});
+  assert.match(calls.at(-1).url,/\/functions\/v1\/learner-account$/);
+  assert.equal(calls.at(-1).options.headers.Authorization,'Bearer '+jwt);
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'set-password',password:'reset123'});
   await assert.rejects(auth.finishLearnerPassword('another-test-password'));
   queue.push({access_token:jwt},account);
   assert.deepEqual(await auth.loginLearner('test@example.test','long-test-password'),account);
   assert.equal(JSON.parse(calls.at(-1).options.body).action,'initialize');
   queue.push({...account,players:[{nickname:'Test'}]});
-  await auth.firstLearnerPlayer({nickname:'Test',grade:'e1',start_grade:'e1'});
+  await auth.finishLearnerEnrollment('first-player',{nickname:'Test',grade:'e1',start_grade:'e1'},'a'.repeat(64));
   assert.equal(JSON.parse(calls.at(-1).options.body).action,'first-player');
   queue.push({player:{id:'own-player',nickname:'Test',start_grade:'e1',pin_required:false}});
   assert.equal((await auth.selectLearnerPlayer('own-player')).start_grade,'e1');

@@ -90,11 +90,31 @@
 <button type="submit">パスワードを変更する</button>
 </form>
 </section>
+<section id="confirm-players" hidden>
+<h2>保護者の方の確認</h2><p>保護者の方が操作してください。ご自身の生年月日と、それぞれのプレイヤーがだれかを答えると遊べます。答えていないプレイヤーの記録は、消えずに残ります。</p>
+<form id="confirm-players-form">
+<label>保護者の方の生年月日<input name="birth_date" type="date" required min="1900-01-01" autocomplete="bday"></label>
+<p class="consent-text" id="confirm-consent-text">お子さまを選んだ場合の同意：保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。同意は、保護者メニューからいつでも取り消せます。取り消すと、そのお子さまは遊べなくなります。</p>
+<div id="confirm-player-list"></div>
+<p><a href="https://kazu-no-tobira.com/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a> ／ <a href="https://kazu-no-tobira.com/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a></p>
+<label class="consent-label"><input type="checkbox" name="agree_terms" required>利用規約に同意します（必須）</label>
+<label class="consent-label"><input type="checkbox" name="confirm_privacy" required>プライバシーポリシーを確認しました（必須）</label>
+<label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label>
+<button type="submit">この内容で確認する</button>
+</form>
+<button type="button" class="secondary" id="skip-confirm-players" hidden>あとで答える</button>
+<button class="text" data-logout>ログアウト</button>
+</section>
 <section id="player" hidden>
 <h2>最初のプレイヤーを登録</h2>
 <form id="player-form" data-enrollment-step="profile" novalidate>
 <p class="enrollment-progress" data-enrollment-progress aria-live="polite">1 / 3　プレイヤー情報</p>
 <div data-step="profile">
+<fieldset class="relation-choice"><legend>だれが遊びますか</legend>
+<label class="consent-label" data-relation-self><input type="radio" name="relation" value="self">自分（保護者）</label>
+<label class="consent-label" data-relation-child><input type="radio" name="relation" value="child">お子さま</label>
+</fieldset>
+<label data-child-only hidden>お子さまの生年月日<input name="birth_date" type="date" min="1900-01-01" autocomplete="off"></label>
 <p>本名ではなく、好きなニックネームを使ってください。</p>
 <label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
 <label>今の学年<select name="grade" required></select></label>
@@ -129,8 +149,14 @@
 </div>
 <div data-step="confirm" hidden>
 <h3 class="enrollment-heading">ここから ぼうけんを はじめよう！</h3>
-<dl class="enrollment-summary"><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる島</dt><dd data-summary="island"></dd></dl>
+<dl class="enrollment-summary"><dt>遊ぶ人</dt><dd data-summary="relation"></dd><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる島</dt><dd data-summary="island"></dd></dl>
 <p class="player-edit-help">選んだ島までの島で遊べます。どの島も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
+<div data-child-only hidden>
+<h3 class="enrollment-heading">保護者の方の同意</h3>
+<p class="consent-text">保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。同意は、保護者メニューからいつでも取り消せます。取り消すと、そのお子さまは遊べなくなります。</p>
+<label class="consent-label"><input type="checkbox" name="child_consent">上の内容に同意します</label>
+<label>保護者の方のアカウントのパスワード<input name="consent_password" type="password" autocomplete="current-password"></label>
+</div>
 <button type="submit">ここから ぼうけんを はじめる</button>
 <button type="button" class="secondary" data-enrollment-action="island">島を えらびなおす</button>
 <button type="button" class="secondary" data-enrollment-action="profile">プレイヤー情報を なおす</button>
@@ -154,7 +180,8 @@
 <section id="parent-menu" hidden>
 <div class="player-selector-heading"><h2>保護者メニュー</h2><button type="button" class="secondary" id="close-parent-menu">× とじる</button></div>
 <p id="parent-membership"></p><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
-<p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>プレイヤーは3人まで登録できます。</p>
+<p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>お子さまは3人まで登録できます。</p>
+<button type="button" class="secondary" id="open-confirm-players" hidden>確認待ちのプレイヤーに答える</button>
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
 <button type="button" class="secondary" id="parent-revoke-sessions">ほかの端末をログアウトする</button>
 <p>保護者の操作は5分間で再認証が必要になります。</p>
@@ -164,6 +191,11 @@
 <form id="add-player-form" data-enrollment-step="profile" novalidate>
 <p class="enrollment-progress" data-enrollment-progress aria-live="polite">1 / 3　プレイヤー情報</p>
 <div data-step="profile">
+<fieldset class="relation-choice"><legend>だれが遊びますか</legend>
+<label class="consent-label" data-relation-self><input type="radio" name="relation" value="self">自分（保護者）</label>
+<label class="consent-label" data-relation-child><input type="radio" name="relation" value="child">お子さま</label>
+</fieldset>
+<label data-child-only hidden>お子さまの生年月日<input name="birth_date" type="date" min="1900-01-01" autocomplete="off"></label>
 <p>本名ではなく、好きなニックネームを使ってください。</p>
 <label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
 <label>今の学年<select name="grade" required></select></label>
@@ -198,8 +230,14 @@
 </div>
 <div data-step="confirm" hidden>
 <h3 class="enrollment-heading">ここから ぼうけんを はじめよう！</h3>
-<dl class="enrollment-summary"><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる島</dt><dd data-summary="island"></dd></dl>
+<dl class="enrollment-summary"><dt>遊ぶ人</dt><dd data-summary="relation"></dd><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる島</dt><dd data-summary="island"></dd></dl>
 <p class="player-edit-help">選んだ島までの島で遊べます。どの島も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
+<div data-child-only hidden>
+<h3 class="enrollment-heading">保護者の方の同意</h3>
+<p class="consent-text">保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。同意は、保護者メニューからいつでも取り消せます。取り消すと、そのお子さまは遊べなくなります。</p>
+<label class="consent-label"><input type="checkbox" name="child_consent">上の内容に同意します</label>
+<label>保護者の方のアカウントのパスワード<input name="consent_password" type="password" autocomplete="current-password"></label>
+</div>
 <button type="submit">ここから ぼうけんを はじめる</button>
 <button type="button" class="secondary" data-enrollment-action="island">島を えらびなおす</button>
 <button type="button" class="secondary" data-enrollment-action="profile">プレイヤー情報を なおす</button>
@@ -223,6 +261,20 @@
 <p id="pin-setting-error" role="alert" aria-atomic="true"></p><button type="submit" class="secondary">ひみつのパスワードを設定・変更する</button>
 </form><button type="button" class="secondary" id="remove-player-pin" hidden>ひみつのパスワードを解除する</button>
 </div>
+<div class="pin-settings" id="child-settings" hidden><h3>お子さまの利用の同意</h3><p>状態：<strong id="consent-status"></strong></p>
+<p class="consent-text" id="consent-text"></p>
+<form id="consent-form">
+<label class="consent-label" id="consent-agree" hidden><input type="checkbox" name="agree">上の内容に同意します</label>
+<label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label>
+<button type="submit" class="secondary" id="consent-submit">同意を取り消す</button>
+</form>
+<h3>生年月日の訂正</h3>
+<form id="birth-date-form">
+<label>正しい生年月日<input name="birth_date" type="date" required min="1900-01-01" autocomplete="off"></label>
+<label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label>
+<button type="submit" class="secondary">生年月日を訂正する</button>
+</form>
+</div>
 </section>
 <section id="delete-player" hidden>
 <div class="player-selector-heading"><h2>プレイヤーの削除</h2><button type="button" class="secondary" id="cancel-delete-player">× とじる</button></div>
@@ -230,6 +282,7 @@
 <p>このプレイヤーの学習記録・攻略実績・称号がすべて消えます。元に戻せません。他のプレイヤーやアカウントは削除されません。</p>
 <form id="delete-player-form">
 <label class="delete-confirm-label"><input type="checkbox" name="confirm" value="yes" required>記録が消えることを確認しました。</label>
+<label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label>
 <p id="delete-player-error" role="alert"></p>
 <button type="submit" class="danger-button">このプレイヤーを削除する</button>
 <button type="button" class="secondary" id="keep-player">削除せずに戻る</button>

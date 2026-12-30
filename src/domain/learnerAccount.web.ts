@@ -9,9 +9,17 @@ export class LearnerRequestError extends Error{
   status:number;
   constructor(status:number,message:string){super(message);this.status=status;}
 }
-export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean};
-export type LearnerAccount = {account:{user_id:string;membership:'test'|'free'}|null;players:LearnerPlayer[]};
-export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string};
+export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean;
+  relation?:'self'|'child'|null;state?:'active'|'held';consent_id?:number|null};
+export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean}|null;players:LearnerPlayer[]};
+export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string};
+// One password re-check for one operation; sent back with that operation.
+export type LearnerProof = {proof_id:string;operation_id:string};
+export type ReauthOperation = 'add-child'|'confirm-players'|'delete-player'|'withdraw-consent'|'restore-consent'|'correct-birth-date';
+// The consent text a child's guardian is shown. The server holds the same value.
+export const consentVersion='draft-2026-12-31';
+// A player the guardian has not answered about, or whose consent was withdrawn, cannot play.
+export function playableLearnerPlayer(p:LearnerPlayer){return p.relation!==null&&p.state!=='held';}
 type SessionKind = 'login'|'recovery'|'invite';
 let token: string | undefined;
 let kind: SessionKind | undefined;
@@ -82,13 +90,13 @@ export function resumeLearnerPlayer(account:LearnerAccount):LearnerPlayer|undefi
       if(raw){
         const saved=JSON.parse(raw);
         if(saved?.generation===generation&&typeof saved.playerId==='string'){
-          const player=account.players.find(p=>p.id===saved.playerId);
+          const player=account.players.find(p=>p.id===saved.playerId&&playableLearnerPlayer(p));
           if(player)return player;
         }
       }
     }catch{}
   }
-  return account.players.length===1?account.players[0]:undefined;
+  return account.players.length===1&&playableLearnerPlayer(account.players[0])?account.players[0]:undefined;
 }
 function locked<T>(fn:()=>Promise<T>):Promise<T>{
   return typeof navigator!=='undefined'&&navigator.locks?navigator.locks.request(storageKey,fn):fn();
@@ -197,6 +205,11 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
     if(detail?.code==='pin_locked')throw new Error('5分ほど まってから もういちど ためしてね。');
   }
   if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body){
+    // These refusals carry a message written for the person at the screen.
+    if([400,403,409,429].includes(response.status)&&!response.bodyUsed){
+      const detail=await response.clone().json().catch(()=>null);
+      if(typeof detail?.error==='string'&&shownRefusals.includes(detail.code))throw new Error(detail.error);
+    }
     if(body.action==='initialize'&&await incompleteRegistration(response)){
       forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();
       throw new LearnerRegistrationIncomplete();
@@ -217,6 +230,9 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
   }
   return checkResponse(response);
 }
+const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','child_age','child_grade','consent_outdated','consent_changed','relation_required',
+  'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
+  'player_held','player_unconfirmed','invalid_password','password_refused','link_expired'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 // The documents the sign-up screen shows. The server holds the same values.
 export const documentVersions={terms:'draft-2026-12-31',privacy:'draft-2026-12-31'};
@@ -286,13 +302,11 @@ export async function acceptLearnerCallback(callback:Callback):Promise<'confirme
 export async function finishLearnerPassword(password:string){
   if(kind!=='recovery'&&kind!=='invite')throw new Error('メールのリンクを開き直してください。');
   checkPassword(password);
-  await request('/auth/v1/user',{password},true,'PUT');
-  // A reset signs out every device. The password is already changed even if this fails.
-  let signedOutEverywhere=false;
-  try{checkResponse(await transport('/auth/v1/logout?scope=global',{},token));signedOutEverywhere=true;}
-  catch{try{await logoutTemporary();}catch{}}
+  // The server changes the password and ends every sign-in, this one included.
+  const result=await(await request('/functions/v1/learner-account',{action:'set-password',password},true)).json();
+  if(result.changed!==true)throw new Error('パスワードを設定できませんでした。');
   forgetLogin(savedLogin()?.generation);clear();
-  return {signedOutEverywhere};
+  return {signedOutEverywhere:result.signed_out_everywhere===true};
 }
 async function incompleteRegistration(response:Response){
   if(response.status!==403)return false;
@@ -328,38 +342,17 @@ export async function changeLearnerPassword(currentPassword:string,newPassword:s
   checkPassword(newPassword);
   if(!currentPassword)throw new Error('現在のパスワードを入力してください。');
   if(currentPassword===newPassword)throw new Error('現在と異なるパスワードを設定してください。');
-  const user:{id?:string;email?:string;email_confirmed_at?:string;is_anonymous?:boolean}=await(await request('/auth/v1/user',undefined,true)).json();
-  if(!user.id||!user.email||!user.email_confirmed_at||user.is_anonymous)throw new Error('アカウントを確認できませんでした。もう一度ログインしてください。');
-  // A fresh password-authenticated session verifies the old secret on Auth,
-  // even if requiring current_password is not enabled in project settings.
-  const verified:{access_token?:string;user?:{id?:string}}=await(await request('/auth/v1/token?grant_type=password',{email:user.email,password:currentPassword})).json();
-  if(!verified.access_token||verified.user?.id!==user.id)throw new Error('現在のパスワードを確認できませんでした。');
-  const previousToken=token,previousSession=loginSession;
-  loginSession=undefined;token=verified.access_token;kind='login';
-  try{
-    await request('/auth/v1/user',{password:newPassword,current_password:currentPassword},true,'PUT');
-  }catch(error){
-    // Dispose of the extra authentication session on failure; resume the
-    // original session if still valid. Never log or persist either password.
-    try{await logoutTemporary();}catch{clear();}
-    token=previousToken;loginSession=previousSession;kind=previousToken?'login':undefined;
-    throw error;
-  }
-  // Revoke other sessions as well as the fresh one after a successful update.
-  let signedOutEverywhere=false;
-  try{await request('/auth/v1/logout?scope=global',{},true);signedOutEverywhere=true;}
-  catch{/* The password update already succeeded; do not claim it failed. */}
-  finally{forgetLogin(previousSession?.generation);clear();}
-  return {signedOutEverywhere};
+  const previousSession=loginSession;
+  // The server checks the current password, changes it and ends every sign-in.
+  const result=await(await request('/functions/v1/learner-account',{action:'change-password',current_password:currentPassword,password:newPassword},true)).json();
+  if(result.changed!==true)throw new Error('パスワードを変更できませんでした。');
+  forgetLogin(previousSession?.generation);clear();
+  return {signedOutEverywhere:result.signed_out_everywhere===true};
 }
 
 export async function initializeLearner():Promise<LearnerAccount>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'initialize'},true)).json();
-}
-export async function firstLearnerPlayer(player:NewLearnerPlayer,parentGrant?:string):Promise<LearnerAccount>{
-  requireLogin();
-  return (await request('/functions/v1/learner-account',{action:'first-player',...player,...(parentGrant?{parent_grant:parentGrant}:{})},true)).json();
 }
 export type EnrollmentMode='first-player'|'add-player';
 export async function beginLearnerEnrollment(mode:EnrollmentMode,parentGrant?:string):Promise<string>{
@@ -372,9 +365,37 @@ export async function cancelLearnerEnrollment(grant:string):Promise<void>{
   requireLogin();
   await request('/functions/v1/learner-account',{action:'enrollment-cancel',enrollment_grant:grant},true);
 }
-export async function finishLearnerEnrollment(mode:EnrollmentMode,player:NewLearnerPlayer,grant:string):Promise<LearnerAccount&{created_player_id:string}>{
+export async function finishLearnerEnrollment(mode:EnrollmentMode,player:NewLearnerPlayer&Partial<LearnerProof>,grant:string):Promise<LearnerAccount&{created_player_id:string}>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:mode,...player,enrollment_grant:grant},true)).json();
+}
+// The password goes to our server only, which answers with a single-use proof.
+export async function reauthLearner(password:string,operation:ReauthOperation,target:string,content:object):Promise<LearnerProof>{
+  requireLogin();
+  if(!password)throw new Error('パスワードを入力してください。');
+  const operation_id=globalThis.crypto.randomUUID();
+  const result=await(await request('/functions/v1/learner-account',{action:'reauth',password,operation,target,content,operation_id},true)).json();
+  if(typeof result.proof_id!=='string')throw new Error('保護者の認証ができませんでした。');
+  return {proof_id:result.proof_id,operation_id};
+}
+async function playerOperation(action:string,fields:object):Promise<LearnerAccount>{
+  requireLogin();
+  return (await request('/functions/v1/learner-account',{action,...fields},true)).json();
+}
+export type PlayerAnswer={id:string;relation:'self'|'child';birth_date?:string;consent_version?:string};
+export type PlayerConfirmation={birthDate:string;players:PlayerAnswer[];password:string};
+export async function confirmLearnerPlayers({birthDate,players,password}:PlayerConfirmation):Promise<LearnerAccount>{
+  const content={birth_date:birthDate,terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true,players};
+  return playerOperation('confirm-players',{...content,...await reauthLearner(password,'confirm-players','',content)});
+}
+export async function changeLearnerConsent(id:string,previousId:number,consent:boolean,password:string):Promise<LearnerAccount>{
+  const operation=consent?'restore-consent':'withdraw-consent';
+  const content={previous_id:previousId,...(consent?{consent_version:consentVersion}:{})};
+  return playerOperation(operation,{player_id:id,...content,...await reauthLearner(password,operation,id,content)});
+}
+export async function correctLearnerBirthDate(id:string,birthDate:string,password:string):Promise<LearnerAccount>{
+  const content={birth_date:birthDate};
+  return playerOperation('correct-birth-date',{player_id:id,...content,...await reauthLearner(password,'correct-birth-date',id,content)});
 }
 export type PreparationCard={id:string;type:'number'|'choice';prompt:string;question:string;choices?:string[];tokens?:string[];question_token:string};
 export async function preparationReady():Promise<{available:boolean;preview:boolean}>{
@@ -401,17 +422,13 @@ export async function unlockLearnerParent(password:string):Promise<string>{
   if(typeof result.grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(result.grant))throw new Error('保護者の認証ができませんでした。');
   return result.grant;
 }
-export async function addLearnerPlayer(player:NewLearnerPlayer,parentGrant:string):Promise<LearnerAccount>{
-  requireLogin();
-  return (await request('/functions/v1/learner-account',{action:'add-player',...player,parent_grant:parentGrant},true)).json();
-}
 export async function updateLearnerPlayer(id:string,player:Pick<NewLearnerPlayer,'nickname'>&Partial<Pick<NewLearnerPlayer,'grade'>>,parentGrant:string):Promise<LearnerAccount>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'update-player',nickname:player.nickname,...(player.grade===undefined?{}:{grade:player.grade}),player_id:id,parent_grant:parentGrant},true)).json();
 }
-export async function deleteLearnerPlayer(id:string,parentGrant:string):Promise<LearnerAccount>{
-  requireLogin();
-  return (await request('/functions/v1/learner-account',{action:'delete-player',player_id:id,parent_grant:parentGrant,confirm:true},true)).json();
+export async function deleteLearnerPlayer(id:string,parentGrant:string,password:string):Promise<LearnerAccount>{
+  const proof=await reauthLearner(password,'delete-player',id,{});
+  return playerOperation('delete-player',{player_id:id,parent_grant:parentGrant,confirm:true,...proof});
 }
 export async function setLearnerPlayerPin(id:string,pin:string|null,parentGrant:string):Promise<LearnerAccount>{
   requireLogin();
