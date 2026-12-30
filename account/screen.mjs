@@ -1024,7 +1024,9 @@ bind('login-form',async fields=>{
 bind('recover-form',async fields=>{await requestLearnerRecovery(String(fields.get('email')).trim());show('sent');});
 bind('resend-form',async fields=>{await resendLearnerConfirmation(String(fields.get('email')).trim());show('sent');});
 bind('password-form',async fields=>{
-  const result=await finishLearnerPassword(password(fields));
+  let result;
+  try{result=await finishLearnerPassword(password(fields));}
+  catch(error){if(error.signedOut)show('login');throw error;}
   show('login',result.signedOutEverywhere
     ?'パスワードを設定しました。新しいパスワードでログインしてください。'
     :'パスワードを設定しました。新しいパスワードでログインしてください。他の端末のログアウトを確認できなかったため、念のため各端末でログアウトしてください。');

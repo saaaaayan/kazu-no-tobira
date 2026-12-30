@@ -214,7 +214,8 @@ export async function changeConsent(c, identity, data, action) {
   if (action === 'consent' && data.consent_version !== CONSENT_VERSION) refuse(409, 'consent_outdated', '画面を読み込み直してから、もう一度お試しください。');
   const player = await ownPlayer(c, identity, data.player_id);
   if (player.relation !== 'child') refuse(400, 'not_child', 'お子さまのプレイヤーではありません。');
-  if (action === 'consent' && !(ageInJapan(player.birth_date) < ADULT_AGE)) refuse(400, 'child_age', '18歳以上の方は、お子さまとして再開できません。');
+  const age = ageInJapan(player.birth_date);
+  if (action === 'consent' && (age === null || age >= ADULT_AGE)) refuse(400, 'child_age', '18歳以上の方は、お子さまとして再開できません。');
   if (!Number.isInteger(data.previous_id)) refuse(409, 'consent_changed', '同意の状態が変わりました。画面を読み込み直してください。');
   if (await useProof(c, identity, action === 'withdraw' ? 'withdraw-consent' : 'restore-consent', data.player_id, data) === 'replayed') return;
   const latest = (await c.query(`select id,action from learner_accounts.consent_events

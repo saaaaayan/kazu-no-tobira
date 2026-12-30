@@ -410,11 +410,11 @@ Deno.serve(async req=>{
         const account=await c.query('select membership from learner_accounts.accounts where user_id=$1',[identity.id]);
         return {status:['test','free'].includes(account.rows[0]?.membership)?200:403,body:{}};
       });
-      if(allowed.status!==200)return json(allowed.status,{error:'再ログインしてください。'});
+      if(allowed.status!==200)return json(allowed.status,allowed.status===401?allowed.body:{error:'再ログインしてください。'});
       // Auth ends the other sign-ins; the server then drops what they had been allowed to do.
       const ended=await fetch(backend+'/auth/v1/logout?scope=others',{method:'POST',headers:{apikey:key,Authorization:req.headers.get('authorization')},signal:AbortSignal.timeout(5000)});
       if(!ended.ok)return json(503,{error:'ただいま接続できません。もう一度お試しください。'});
-      const revoked=await transaction(identity,async c=>{await revokeOtherSessions(c,identity);return {status:200,body:{revoked:true}};});
+      const revoked=await transaction(identity,async c=>{await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);await revokeOtherSessions(c,identity);return {status:200,body:{revoked:true}};});
       return json(revoked.status,revoked.body);
     }
     // A player is created only through an enrollment permit.

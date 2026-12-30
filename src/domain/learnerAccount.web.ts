@@ -181,18 +181,21 @@ export function validPassword(password:string){
 function checkPassword(password:string){
   if(!validPassword(password))throw new Error('パスワードは8文字以上、UTF-8で72バイト以内にしてください。');
 }
+// Our server ended this sign-in (a password change). Auth may still refresh it, so drop it here.
+async function dropRevokedLogin(response:Response){
+  if(response.status!==401||(await response.clone?.().json().catch(()=>null))?.code!=='session_revoked')return;
+  forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();throw new LearnerSessionEnded();
+}
 async function request(path:string,body?:unknown,authenticated=false,method?:string){
   if(authenticated&&kind==='login'&&loginSession)await refreshLogin();
   if(authenticated&&!token)throw new LearnerSessionEnded();
   let response=await transport(path,body,authenticated?token:undefined,method);
-  // Our server ended this sign-in (a password change): Auth may still refresh it, so drop it here.
-  if(response.status===401&&authenticated&&(await response.clone?.().json().catch(()=>null))?.code==='session_revoked'){
-    forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();throw new LearnerSessionEnded();
-  }
+  if(authenticated)await dropRevokedLogin(response);
   if(response.status===401&&authenticated){
     if(kind==='login'&&loginSession){
       await refreshLogin(true);
       response=await transport(path,body,token,method);
+      await dropRevokedLogin(response);
       // If a freshly refreshed token is still rejected, retain the session
       // unless Auth itself explicitly invalidated it.
       if(response.status===401)throw new Error('認証を確認できませんでした。もう一度お試しください。');
@@ -214,7 +217,12 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
     // These refusals carry a message written for the person at the screen.
     if([400,403,409,429].includes(response.status)&&!response.bodyUsed){
       const detail=await response.clone().json().catch(()=>null);
-      if(typeof detail?.error==='string'&&shownRefusals.includes(detail.code))throw new LearnerRefusal(detail.error);
+      if(typeof detail?.error==='string'&&shownRefusals.includes(detail.code)){
+        // The server ended every sign-in without knowing whether the password changed.
+        const signedOut=detail.code==='password_unknown';
+        if(signedOut){forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();}
+        throw Object.assign(new LearnerRefusal(detail.error),{signedOut});
+      }
     }
     if(body.action==='initialize'&&await incompleteRegistration(response)){
       forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();

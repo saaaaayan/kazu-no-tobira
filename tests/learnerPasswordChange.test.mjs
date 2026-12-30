@@ -67,7 +67,7 @@ test('password change is separate from recovery and accessed through authenticat
  assert.match(screen,/currentAccount&&adventureReady&&!byId\('adventure'\).inert&&learnerSignedIn\(\)\)openParent\(\)/);
  assert.match(screen,/changeLearnerPassword\(String\(fields.get\('current_password'\)\?\?''\),password\(fields\)\)/);
  assert.match(screen,/show\('login',result.signedOutEverywhere/);
- assert.match(screen,/bind\('password-form',async fields=>\{\r?\n\s*const result=await finishLearnerPassword/);
+ assert.match(screen,/bind\('password-form',async fields=>\{\s*let result;\s*try\{result=await finishLearnerPassword/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|console\.log/);
 });
 
