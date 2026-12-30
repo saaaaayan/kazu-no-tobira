@@ -31,11 +31,17 @@ test('email enrollment, callback, recovery and login use scoped calls; no real n
     assert.ok(queue.length,'unexpected network request');
     return new Response(JSON.stringify(queue.shift()),{status:200});
   });
-  await assert.rejects(auth.requestLearnerRegistration('test@example.test','short'));
+  const signup={birthDate:'1980-04-01',email:'test@example.test',observation:false};
+  await assert.rejects(auth.requestLearnerRegistration({...signup,password:'short'}));
+  // Under 18: nothing is sent anywhere.
+  await assert.rejects(auth.requestLearnerRegistration({...signup,password:'test1234',birthDate:new Date().getFullYear()-10+'-01-01'}));
   assert.equal(calls.length,0);
-  queue.push({});
-  await auth.requestLearnerRegistration('test@example.test','test1234');
-  assert.match(calls.at(-1).url,/\/signup\?redirect_to=https%3A%2F%2Fgame\.kazu-no-tobira\.com%2Faccount%2F/);
+  queue.push({status:'sent'});
+  await auth.requestLearnerRegistration({...signup,password:'test1234'});
+  assert.match(calls.at(-1).url,/\/functions\/v1\/learner-account$/);
+  assert.equal(calls.at(-1).options.headers.Authorization,undefined);
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'register',birth_date:'1980-04-01',email:'test@example.test',password:'test1234',
+    terms_version:auth.documentVersions.terms,privacy_version:auth.documentVersions.privacy,agree_terms:true,confirm_privacy:true,observation:false});
   queue.push({},{});await auth.resendLearnerConfirmation('test@example.test');await auth.requestLearnerRecovery('test@example.test');
   assert.match(calls.at(-1).url,/\/recover\?redirect_to=/);
   queue.push(user,{});

@@ -25,6 +25,9 @@ let refreshPending:Promise<void>|undefined;
 function clear(){token=undefined;kind=undefined;loginSession=undefined;}
 export class LearnerEnrollmentReauth extends Error{constructor(){super('登録するには保護者の確認が必要です。');}}
 export class PreparationUnavailable extends Error{constructor(){super('じゅんびクエストの もんだいを じゅんびちゅうだよ。');}}
+export class LearnerRegistrationIncomplete extends Error{
+  constructor(){super('このアカウントは登録が完了していません。運営事務局へお問い合わせください。');}
+}
 export class LearnerPinRequired extends Error{
   constructor(){super('ひみつのパスワードを いれてね。');}
 }
@@ -194,6 +197,14 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
     if(detail?.code==='pin_locked')throw new Error('5分ほど まってから もういちど ためしてね。');
   }
   if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body){
+    if(body.action==='initialize'&&await incompleteRegistration(response)){
+      forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();
+      throw new LearnerRegistrationIncomplete();
+    }
+    if(body.action==='register'&&[400,403,409].includes(response.status)){
+      const detail=await response.json().catch(()=>null);
+      if(typeof detail?.error==='string'&&detail.code)throw new Error(detail.error);
+    }
     if(['first-player','add-player','enrollment-begin'].includes(String(body.action))&&response.status===403){
       const detail=await response.json().catch(()=>null);
       if(detail?.code==='enrollment_parent_required')throw new LearnerEnrollmentReauth();
@@ -207,15 +218,37 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
   return checkResponse(response);
 }
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
-export async function requestLearnerRegistration(email:string,password:string) {
+// The documents the sign-up screen shows. The server holds the same values.
+export const documentVersions={terms:'draft-2026-12-31',privacy:'draft-2026-12-31'};
+// Age in full years on today's date in Japan; null if this is not a real past date.
+// The screen uses it so that nobody under 18 is asked for anything else.
+export function ageInJapan(birthDate:string,now=new Date()):number|null{
+  const match=birthDate.match(/^(\d{4})-(\d\d)-(\d\d)$/);
+  if(!match)return null;
+  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+  const born=new Date(Date.UTC(year,month-1,day));
+  if(born.getUTCFullYear()!==year||born.getUTCMonth()!==month-1||born.getUTCDate()!==day)return null;
+  const today=new Date(now.getTime()+9*60*60*1000);
+  const before=today.getUTCMonth()+1<month||(today.getUTCMonth()+1===month&&today.getUTCDate()<day);
+  const age=today.getUTCFullYear()-year-(before?1:0);
+  return age>=0&&age<=130?age:null;
+}
+export type LearnerRegistration={birthDate:string;email:string;password:string;observation:boolean};
+// Sign-up goes through our server, which checks the age and records the agreements.
+export async function requestLearnerRegistration(registration:LearnerRegistration){
+  const {birthDate,email,password,observation}=registration;
   checkPassword(password);
-  const result:{access_token?:string}=await(await request('/auth/v1/signup'+redirect,{email,password})).json();
-  // Registration must not establish a session until email ownership is verified.
-  if(result.access_token){
-    token=result.access_token;kind='login';
-    try{await logoutTemporary();}catch{clear();}
-    throw new Error('メール確認の設定に問題があります。運営事務局へお問い合わせください。');
-  }
+  const age=ageInJapan(birthDate);
+  if(age===null)throw new Error('生年月日を確認してください。');
+  if(age<18)throw new Error('保護者の方にお願いしてください。');
+  await request('/functions/v1/learner-account',{action:'register',birth_date:birthDate,email,password,
+    terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true,observation});
+}
+// Ends the sign-in on every other device, for a lost or shared device.
+export async function revokeOtherLearnerSessions(parentGrant:string):Promise<void>{
+  requireLogin();
+  const result=await(await request('/functions/v1/learner-account',{action:'revoke-sessions',parent_grant:parentGrant},true)).json();
+  if(result.revoked!==true)throw new Error('ほかの端末のログアウトを確認できませんでした。');
 }
 export async function resendLearnerConfirmation(email:string){
   await request('/auth/v1/resend'+redirect,{type:'signup',email});
@@ -254,9 +287,17 @@ export async function finishLearnerPassword(password:string){
   if(kind!=='recovery'&&kind!=='invite')throw new Error('メールのリンクを開き直してください。');
   checkPassword(password);
   await request('/auth/v1/user',{password},true,'PUT');
-  // Password change succeeded even if the local logout request fails.
-  try{await logoutTemporary();}catch{clear();}
-  forgetLogin(savedLogin()?.generation);
+  // A reset signs out every device. The password is already changed even if this fails.
+  let signedOutEverywhere=false;
+  try{checkResponse(await transport('/auth/v1/logout?scope=global',{},token));signedOutEverywhere=true;}
+  catch{try{await logoutTemporary();}catch{}}
+  forgetLogin(savedLogin()?.generation);clear();
+  return {signedOutEverywhere};
+}
+async function incompleteRegistration(response:Response){
+  if(response.status!==403)return false;
+  const detail=await response.clone().json().catch(()=>null);
+  return detail?.code==='registration_incomplete';
 }
 export async function loginLearner(email:string,password:string):Promise<LearnerAccount>{
   return locked(async()=>{
@@ -267,7 +308,15 @@ export async function loginLearner(email:string,password:string):Promise<Learner
     forgetLogin(previous?.generation);
     installLogin(result,globalThis.crypto.randomUUID(),Boolean(storage()));
     // Do not log out for a transient failure fetching the account.
-    return checkResponse(await transport('/functions/v1/learner-account',{action:'initialize'},token)).json();
+    const response=await transport('/functions/v1/learner-account',{action:'initialize'},token);
+    if(await incompleteRegistration(response)){
+      // Nothing can be done with this user, so do not keep it signed in.
+      const generation=loginSession?.generation;
+      try{await logoutTemporary();}catch{clear();}
+      forgetLogin(generation);
+      throw new LearnerRegistrationIncomplete();
+    }
+    return checkResponse(response).json();
   });
 }
 function requireLogin(){if(kind!=='login'||(!token&&!loginSession))throw new Error('ログインしてください。');}

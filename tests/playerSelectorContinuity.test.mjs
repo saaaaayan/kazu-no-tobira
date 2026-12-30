@@ -9,7 +9,7 @@ test('opening settings and returning preserves the same game frame and full view
  const ids=['login','restore-login','players','parent-auth','parent-menu','change-password','add-player','edit-player','adventure'];
  const nodes=new Map(),messages=[],classes=new Map();let removals=0;
  const byId=id=>{
-   if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,replaceChildren(){removals++;},setAttribute(){},removeAttribute(){},querySelector(){return null;}});
+   if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,reset(){},replaceChildren(){removals++;},setAttribute(){},removeAttribute(){},querySelector(){return null;}});
    return nodes.get(id);
  };
  let grant=true;
@@ -64,7 +64,7 @@ test('restoring multiple players without an active game reveals the title but ne
  const ids=['login','restore-login','player','players','parent-auth','parent-menu','change-password','add-player','edit-player','adventure'];
  const nodes=new Map(),messages=[],classes=new Map();
  const byId=id=>{
-   if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,replaceChildren(){},setAttribute(){},removeAttribute(){},querySelector(){return null;}});
+   if(!nodes.has(id))nodes.set(id,{hidden:false,inert:false,reset(){},replaceChildren(){},setAttribute(){},removeAttribute(){},querySelector(){return null;}});
    return nodes.get(id);
  };
  let grant=true;

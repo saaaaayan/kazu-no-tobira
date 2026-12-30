@@ -1,5 +1,6 @@
 import { allowedOrigins } from '../server/environment.mjs';
 import { isStatusRequest, maintenanceGate } from '../server/maintenance.mjs';
+import * as registration from '../server/account-registration.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -89,8 +90,8 @@ function harness(initial=[1],options={}){
    return new Response(JSON.stringify({id:owner,email:'guardian@example.test',email_confirmed_at:'confirmed',is_anonymous:false}));
  },Response,TextDecoder,TextEncoder,crypto:globalThis.crypto,AbortSignal,atob,console};
  context.allowedOrigins = allowedOrigins;
- Object.assign(context,{isStatusRequest,maintenanceGate,URL});
- runInNewContext(server.replace(/^import \{ allowedOrigins[^\n]*\nimport pg[^\n]*\nimport \{ isStatusRequest[^\n]*\nassertOwnProject\(Deno\.env\);\r?\n/,''),context);
+ Object.assign(context,{isStatusRequest,maintenanceGate,URL,...registration});
+ runInNewContext(server.replace(/^(?:import |assertOwnProject)[^\n]*\n/gm,''),context);
  const bearer=(sid=session)=>'header.'+Buffer.from(JSON.stringify({sub:owner,session_id:sid,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)-(options.recent?0:3600)}]})).toString('base64url')+'.signature';
  const sendRaw=(data,authenticated=true,sid=session)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer(sid)}:{})},body:JSON.stringify(data)}));
  const unlock=async()=>{const r=await sendRaw({action:'parent-unlock',password:'guardian-password'});return (await r.json()).grant;};
