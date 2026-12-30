@@ -19,7 +19,7 @@ import { hasStageBank } from '../domain/questionBank';
 import { hasDevDraftRound } from '../domain/devDrafts';
 import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
-import { stageLessonFor, stageLessons } from '../domain/stageLessons';
+import { stageLessonFor } from '../domain/stageLessons';
 import { featureAccess } from '../domain/accessPlan';
 import { learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable } from '../domain/trialEntry';
 import {stageMapState,stageMapPalette,stageMapStates,checkpointMapState} from '../domain/stageMapState';
@@ -314,17 +314,6 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           <Text style={styles.previewHeading}>このしまの もんだいは じゅんびちゅう</Text>
           <Text style={styles.hintText}>いまは ちずを みられるよ。ほかの しまも みてみよう。</Text>
         </>}
-      </View>}
-      {stageLessons().some(lesson => lesson.grade === grade.id) && lessons.length > 0 && <View style={styles.studyCard} testID="stage-lesson-sample">
-        <Text accessibilityRole="header" style={styles.mapTitle}>くらべる：たんげんの がくしゅう</Text>
-        {lessons.map(lesson => <View key={lesson.id} style={styles.studyEntry}>
-          <Text style={styles.hintText}>{lesson.title}</Text>
-          <View style={styles.studyButtons}>
-            <Pressable accessibilityRole="button" onPress={()=>onLearn(lesson)} style={styles.studyButton}>
-              <Text style={styles.studyButtonText}>たんげんの がくしゅう</Text>
-            </Pressable>
-          </View>
-        </View>)}
       </View>}
       {!preview && lessons.length > 0 && <View style={styles.studyCard}>
         <Text accessibilityRole="header" style={styles.mapTitle}>オイラーと まなぶ</Text>
