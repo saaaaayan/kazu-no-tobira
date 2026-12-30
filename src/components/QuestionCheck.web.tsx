@@ -57,14 +57,20 @@ const stageName = (stage: WorldStage) => {
 
 type Item = { stage: WorldStage; question: BankQuestion };
 
-// ?q=<question ID> opens that question directly. Draft IDs carry the stage.
-function linked() {
-  const id = new URLSearchParams(window.location.search).get('q') ?? '';
-  const [, gradeId, road, number] = /^draft:toc\.(\w+)\.([nts])(\d\d):\d+$/.exec(id) ?? [];
+// The map pin of a bank name such as toc.e2.n14.
+function pinOf(name: string) {
+  const [, gradeId, road, number] = /toc\.(\w+)\.([nts])(\d\d)(?::\d+)?$/.exec(name) ?? [];
   if (!gradeId) return undefined;
   const order = Number(number) + (road === 'n' ? -1 : road === 't' ? 49 : 69);
   const stage = worldGrades.find(item => item.id === gradeId)?.stages[order];
-  return stage && { id, gradeId, stage };
+  return stage && { gradeId, stage };
+}
+
+// ?q=<question ID> opens that question directly. Draft IDs carry the stage they were written for.
+function linked() {
+  const id = new URLSearchParams(window.location.search).get('q') ?? '';
+  const pin = /^draft:toc\.\w+\.[nts]\d\d:\d+$/.test(id) ? pinOf(id) : undefined;
+  return pin && { id, ...pin };
 }
 const when = (value: string) => new Date(value).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 // The environment strip of dev and test sits above everything.
@@ -157,6 +163,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     return () => { live = false; };
     // Read again when the range changes, so results imported meanwhile are shown.
   }, [api, range]);
+
+  // A linked question that has moved is shown at the stage it is in now.
+  useEffect(() => {
+    const pin = link && pinOf(progress[link.id]?.stageId ?? '');
+    if (pin && pin.stage.id !== link.stage.id) { setGradeId(pin.gradeId); setStageId(pin.stage.id); }
+  }, [link, progress[link?.id ?? '']?.stageId]);
 
   useEffect(() => {
     let live = true;
@@ -343,7 +355,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
           onClick={() => setAllAtOnce(value => !value)}>{allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る'}</button>
         <small>{here + 1} / {listed.length}　移動では何も記録しません（← → キーも使えます）</small>
       </div>
-      {allAtOnce ? <QuestionAllAtOnce key={playing.question.id} question={playing.question}/> :
+      {allAtOnce ? <QuestionAllAtOnce key={playing.question.id} question={playing.question} gradeId={playing.stage.gradeId}/> :
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>}
     </div>

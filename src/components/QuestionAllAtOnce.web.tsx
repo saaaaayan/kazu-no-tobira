@@ -3,7 +3,6 @@ import { ruby } from './Ruby';
 import { QuestionDiagram, WorkedSolution } from './QuestionSupport';
 import type { BankQuestion } from '../domain/questionBank';
 
-const kanaGrade = (id: string) => id.startsWith('draft:toc.e1.') || id.startsWith('e1.');
 const head = { margin: '14px 0 4px', fontSize: 14, color: '#305a87' };
 
 /**
@@ -11,8 +10,9 @@ const head = { margin: '14px 0 4px', fontSize: 14, color: '#305a87' };
  * the hints, both explanations, the mistake messages and the answer. Reading
  * only; it records nothing.
  */
-export default function QuestionAllAtOnce({ question }: { question: BankQuestion }) {
-  const kana = kanaGrade(question.id);
+export default function QuestionAllAtOnce({ question, gradeId }: { question: BankQuestion; gradeId: string }) {
+  // The grade of the stage it is in: a moved question keeps the id of the grade it left.
+  const kana = gradeId === 'e1';
   const hints = question.hints ?? (question.hint ? [question.hint] : []);
   return <div className="kazu-plain" style={{ padding: 16, maxWidth: 760, margin: '0 auto', width: '100%', boxSizing: 'border-box', color: '#172846', lineHeight: 1.8 }}>
     {questionIdLabel(question.id) && <div style={{ fontSize: 11, color: '#526382', textAlign: 'right' }}>{questionIdLabel(question.id)}</div>}

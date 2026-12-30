@@ -15,7 +15,7 @@ export const checkLabels: Record<CheckState, string> = { unchecked: '未確認',
 
 /** What the database records about the current version of a question. */
 export type Progress = { id: string; machine: boolean; published: boolean; approved: boolean; contentCount: number;
-  contentPassed: boolean; contentFail: boolean; screenPass: boolean; screenFail: boolean };
+  contentPassed: boolean; contentFail: boolean; screenPass: boolean; screenFail: boolean; stageId?: string };
 
 /** The stage of QUESTION_PRODUCTION_FLOW, from the records only. Stage 9 (production) is not seen from here. */
 export function stageOf(p: Progress): { number: 3 | 4 | 5 | 6 | 7 | 8; label: string } {
@@ -49,7 +49,8 @@ export const stageText = (p: Progress) => `段階${stageOf(p).number} ${stageOf(
 export type GradeSummary = { id: string; stages: number; filled: number; questions: number;
   content: Record<ContentState, number>; screen: Record<CheckState, number>; stageCounts: [string, number][] };
 
-/** Totals by island from the records. A question id carries its island: draft:toc.e1.n01:001. */
+/** Totals by island from the records, by the stage a question is in now. A moved question keeps its id
+ * (draft:toc.e1.n01:001), so the id alone would count it under the island it left. */
 export function overviewByGrade(rows: readonly Progress[], checks: readonly Check[],
   stages: readonly { id: string; island: string; registered: number }[]): { total: GradeSummary; grades: GradeSummary[] } {
   const owner = new Map(checks.map(check => [check.questionId, check.result]));
@@ -63,7 +64,7 @@ export function overviewByGrade(rows: readonly Progress[], checks: readonly Chec
   }
   const counted = new Map<string, number>();
   for (const row of rows) {
-    const island = /toc\.([^.]+)\./.exec(row.id)?.[1] ?? '';
+    const island = /toc\.([^.]+)\./.exec(row.stageId ?? row.id)?.[1] ?? '';
     for (const target of [total, grade(island)]) {
       target.questions++;
       target.content[contentState(row)]++;
