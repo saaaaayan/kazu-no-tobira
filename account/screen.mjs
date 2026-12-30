@@ -287,7 +287,7 @@ function profileProblem(form){
 function showChildFields(form){
   const child=form.elements.namedItem('relation').value==='child';
   for(const part of form.querySelectorAll('[data-child-only]'))part.hidden=!child;
-  for(const name of ['birth_date','child_consent','consent_password'])form.elements.namedItem(name).required=child;
+  for(const name of ['birth_date','child_consent'])form.elements.namedItem(name).required=child;
 }
 // Only the choices that still have room are offered.
 function offerRelations(form){
@@ -652,9 +652,6 @@ async function completeEnrollment(mode,fields){
   if(relation==='child'){
     if(fields.get('child_consent')!=='on')throw new Error('同意の欄を確認してください。');
     Object.assign(player,{birth_date:String(fields.get('birth_date')),consent_version:consentVersion});
-    // The guardian's password for exactly this child. A wrong one keeps the draft.
-    try{Object.assign(player,await reauthLearner(String(fields.get('consent_password')??''),'add-child','',player));}
-    catch(error){if(!learnerSignedIn())show('login');throw error;}
   }
   let result;
   try{
@@ -811,7 +808,7 @@ bind('birth-date-form',async fields=>{
   if(!hasParentGrant()){show('parent-auth');return;}
   const value=String(fields.get('birth_date')),age=ageInJapan(value);
   if(age===null||age>=18)throw new Error('18歳未満の生年月日を入れてください。');
-  finishChildChange(await correctLearnerBirthDate(editedChild().id,value,String(fields.get('password')??'')),'生年月日を訂正しました。');
+  finishChildChange(await correctLearnerBirthDate(editedChild().id,value,parentGrant),'生年月日を訂正しました。');
 });
 bind('confirm-players-form',async fields=>{
   if(!currentAccount||!learnerSignedIn())return;

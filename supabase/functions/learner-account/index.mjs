@@ -420,7 +420,7 @@ Deno.serve(async req=>{
     // A player is created only through an enrollment permit.
     const enrollmentWrite=enrollmentModes.includes(data?.action);
     if(enrollmentWrite&&!Object.hasOwn(data,'enrollment_grant'))return json(403,{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'});
-    if(['update-player','delete-player','set-player-pin'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
+    if(['update-player','delete-player','set-player-pin','correct-birth-date'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
     if(['first-player','add-player','update-player'].includes(data?.action)){
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
@@ -485,7 +485,11 @@ Deno.serve(async req=>{
         return {status:200,body:{progress:rows}};
       }
       if(data?.action==='confirm-players')await confirmPlayers(c,identity,data);
-      if(data?.action==='correct-birth-date')await correctBirthDate(c,identity,data);
+      if(data?.action==='correct-birth-date'){
+        // Recheck the grant after acquiring the account lock.
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
+        await correctBirthDate(c,identity,data);
+      }
       if(data?.action==='update-player'){
         // Recheck the grant after acquiring the account lock. Never replace the
         // player or touch stage_progress; the existing UUID and slot stay fixed.

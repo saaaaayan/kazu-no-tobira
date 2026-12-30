@@ -21,10 +21,8 @@ const refuse = (status, code, message) => { throw new Refused(status, code, mess
 // What each re-check is for. The same fields are hashed when the password is
 // entered and when the operation runs, so nothing can be swapped in between.
 const contentFields = {
-  'add-child': ['nickname', 'grade', 'start_grade', 'birth_date', 'consent_version'],
   'confirm-players': ['birth_date', 'terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
   'delete-player': [],
-  'correct-birth-date': ['birth_date'],
 };
 export const reauthOperations = Object.keys(contentFields);
 
@@ -141,8 +139,6 @@ export async function createPlayer(c, identity, data, occupied) {
     if (data.grade === 'adult') refuse(400, 'child_grade', '今の学年を確認してください。');
     slot = [1, 2, 3].find(n => !occupied.some(row => row.slot === n));
     if (slot === undefined) refuse(409, 'limit', 'お子さまは3人まで登録できます。');
-    // The last check before writing, so a refusal never costs the guardian the proof.
-    if (await useProof(c, identity, 'add-child', '', data) === 'replayed') refuse(409, 'already_done', 'この登録は完了しています。画面を読み込み直してください。');
   }
   const child = data.relation === 'child';
   const inserted = await c.query(`insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade,relation,birth_date,state,learner_id)
@@ -212,7 +208,6 @@ export async function correctBirthDate(c, identity, data) {
   if (age === null) refuse(400, 'invalid_birth_date', '生年月日を確認してください。');
   if (age >= ADULT_AGE) refuse(400, 'child_age', 'お子さまとして登録できるのは18歳未満の方です。');
   if ((await ownPlayer(c, identity, data.player_id)).relation !== 'child') refuse(400, 'not_child', 'お子さまのプレイヤーではありません。');
-  if (await useProof(c, identity, 'correct-birth-date', data.player_id, data) === 'replayed') return;
   await c.query('update learner_accounts.players set birth_date=$3 where user_id=$1 and id=$2', [identity.id, data.player_id, data.birth_date]);
 }
 

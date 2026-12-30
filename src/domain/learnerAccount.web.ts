@@ -15,7 +15,7 @@ export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';n
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string};
 // One password re-check for one operation; sent back with that operation.
 export type LearnerProof = {proof_id:string;operation_id:string};
-export type ReauthOperation = 'add-child'|'confirm-players'|'delete-player'|'correct-birth-date';
+export type ReauthOperation = 'confirm-players'|'delete-player';
 // The consent text a child's guardian is shown. The server holds the same value.
 export const consentVersion='draft-2026-12-31-2';
 // A player the guardian has not answered about, or one left stopped, cannot play.
@@ -402,9 +402,8 @@ export async function confirmLearnerPlayers({birthDate,players,password}:PlayerC
   const content={birth_date:birthDate,terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true,players};
   return playerOperation('confirm-players',{...content,...await reauthLearner(password,'confirm-players','',content)});
 }
-export async function correctLearnerBirthDate(id:string,birthDate:string,password:string):Promise<LearnerAccount>{
-  const content={birth_date:birthDate};
-  return playerOperation('correct-birth-date',{player_id:id,...content,...await reauthLearner(password,'correct-birth-date',id,content)});
+export async function correctLearnerBirthDate(id:string,birthDate:string,parentGrant:string):Promise<LearnerAccount>{
+  return playerOperation('correct-birth-date',{player_id:id,birth_date:birthDate,parent_grant:parentGrant});
 }
 export type PreparationCard={id:string;type:'number'|'choice';prompt:string;question:string;choices?:string[];tokens?:string[];question_token:string};
 export async function preparationReady():Promise<{available:boolean;preview:boolean}>{

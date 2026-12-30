@@ -7,7 +7,7 @@ import * as client from '../src/domain/learnerAccount.web.ts';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8').replaceAll('\r\n','\n');
 const identity={id:'11111111-1111-4111-8111-111111111111',session:'33333333-3333-4333-8333-333333333333'};
 const uuid='44444444-4444-4444-8444-444444444444';
-const child={nickname:'はな',grade:'e2',start_grade:'e1',relation:'child',birth_date:'2018-05-01',consent_version:players.CONSENT_VERSION,proof_id:uuid,operation_id:uuid};
+const child={nickname:'はな',grade:'e2',start_grade:'e1',relation:'child',birth_date:'2018-05-01',consent_version:players.CONSENT_VERSION};
 function fake(answer=()=>undefined){
   const calls=[];
   return {calls,async query(sql,args=[]){
@@ -23,16 +23,13 @@ test('the screen and the server show and expect the same consent text version',(
   assert.equal(client.consentVersion,players.CONSENT_VERSION);
 });
 
-test('a child is created only under 18, with the current consent and a used password proof',async()=>{
+test('a child is created only under 18, with the current consent, without entering the password again',async()=>{
   for(const [change,code] of [[{relation:undefined},'relation_required'],[{birth_date:'1990-01-01'},'child_age'],[{birth_date:'2999-01-01'},'invalid_birth_date'],
-    [{consent_version:'old'},'consent_outdated'],[{grade:'adult'},'child_grade'],[{proof_id:undefined},'proof_required']]){
+    [{consent_version:'old'},'consent_outdated'],[{grade:'adult'},'child_grade']]){
     const c=fake();
     await assert.rejects(players.createPlayer(c,identity,{...child,...change},[]),refused(code));
     assert.ok(!wrote(c),code);
   }
-  const unused=fake(sql=>sql.startsWith('update learner_accounts.reauth_proofs')||sql.startsWith('select 1 from learner_accounts.reauth_proofs')?{rows:[],rowCount:0}:undefined);
-  await assert.rejects(players.createPlayer(unused,identity,child,[]),refused('proof_required'));
-  assert.ok(!wrote(unused));
   const c=fake();
   await players.createPlayer(c,identity,child,[{slot:0},{slot:1}]);
   const inserted=c.calls.find(x=>x.sql.startsWith('insert into learner_accounts.players'));
@@ -57,8 +54,8 @@ test('the proof is bound to this session, operation, target and content',async()
   for(const condition of ['p.session_id=$3','p.operation=$4','p.target=$5','p.content_hash=$6','p.expires_at>now()','p.used_at is null','s.generation=p.session_generation','a.auth_generation=p.auth_generation'])assert.ok(sql.includes(condition),condition);
   assert.deepEqual(args.slice(1,5),[identity.id,identity.session,'delete-player',uuid]);
   const hashes=[];
-  for(const birth_date of ['2018-05-01','2018-05-02']){
-    const f=fake();await players.useProof(f,identity,'correct-birth-date',uuid,{birth_date,proof_id:uuid,operation_id:uuid});hashes.push(f.calls[0].args[5]);
+  for(const previous_id of [1,2]){
+    const f=fake();await players.useProof(f,identity,'confirm-players','',{birth_date:'1980-01-0'+previous_id,proof_id:uuid,operation_id:uuid});hashes.push(f.calls[0].args[5]);
   }
   assert.notEqual(hashes[0],hashes[1]);
 });
@@ -102,7 +99,7 @@ test('the new tables are closed to browsers and the learner role cannot read lea
 test('children give consent on the screen with the password, and self needs none',()=>{
   const screen=read('account/screen.mjs'),html=read('account/index.html');
   assert.match(screen,/if\(relation==='child'\)\{\s*if\(fields\.get\('child_consent'\)!=='on'\)/);
-  assert.match(screen,/reauthLearner\(String\(fields\.get\('consent_password'\)\?\?''\),'add-child'/);
+  assert.doesNotMatch(screen,/consent_password|'add-child'/);
   assert.equal((html.match(/name="relation" value="child"/g)||[]).length,2);
   assert.match(html,/<section id="confirm-players" hidden>/);
 });
