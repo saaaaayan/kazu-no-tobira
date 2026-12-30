@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { countingNumbers, countsEachRow, firstMarkIsRed, rowOnPlate, takenMustShow } from '../src/domain/countingMarks.ts';
 import { drawProposed } from '../scripts/dev-draft-figures.mjs';
+import { forRandom } from '../src/domain/questionChecks.ts';
 
 const rows=(...list)=>list.map(tokens=>({tokens}));
 
@@ -40,4 +41,9 @@ test('figures do not draw the answer and do not fall back to plain dots',()=>{
   assert.match(svg({proposedKind:'pictureGraphLayout',description:'図',rows:[{label:'うさぎ',token:'rabbit',count:2},{label:'ぶどう',token:'grape',count:2}]}),/🐰[\s\S]*🍇/);
   assert.match(svg({proposedKind:'threeStepStory',description:'池の魚の場面',initial:4,step1:5,step2:-2}),/🐟/);
   assert.match(svg({proposedKind:'shapeBoard',mode:'tiles',shape:'square',transform:'turn',description:'大きな三角形から回転'}),/？/);
+});
+
+test('a random run offers only what I have not checked, unless the screen filter asks otherwise',()=>{
+  assert.deepEqual(['unchecked','changed','ok','fix'].map(state=>forRandom(state,'')),[true,true,false,false]);
+  assert.equal(forRandom('ok','ok'),true);
 });

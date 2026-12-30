@@ -107,6 +107,11 @@ export function fingerprint(question: unknown): string {
   return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
 }
 
+/** Whether a random run offers a question: one not yet checked, or one in the state the filter asks for. */
+export function forRandom(owner: CheckState, filter: '' | CheckState): boolean {
+  return filter !== '' || owner === 'unchecked' || owner === 'changed';
+}
+
 /** A question changed after its check needs another look. */
 export function checkState(check: Check | undefined, current: string): CheckState {
   if (!check) return 'unchecked';
