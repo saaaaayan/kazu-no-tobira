@@ -353,7 +353,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から12cmまでのものさし。0から9cm 4mm（94mm）にカードがある図。",
         "maxCm": 12,
-        "objectLabel": "かーど",
+        "objectLabel": "カード",
         "startMm": 0,
         "endMm": 94
       }

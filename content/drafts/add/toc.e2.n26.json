@@ -301,7 +301,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から6cmまでのものさし。0から4cm 6mm（46mm）にシールがある図。",
         "maxCm": 6,
-        "objectLabel": "しーる",
+        "objectLabel": "シール",
         "startMm": 0,
         "endMm": 46
       }
