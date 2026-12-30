@@ -379,7 +379,7 @@ export async function cancelLearnerEnrollment(grant:string):Promise<void>{
   requireLogin();
   await request('/functions/v1/learner-account',{action:'enrollment-cancel',enrollment_grant:grant},true);
 }
-export async function finishLearnerEnrollment(mode:EnrollmentMode,player:NewLearnerPlayer&Partial<LearnerProof>,grant:string):Promise<LearnerAccount&{created_player_id:string}>{
+export async function finishLearnerEnrollment(mode:EnrollmentMode,player:NewLearnerPlayer,grant:string):Promise<LearnerAccount&{created_player_id:string}>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:mode,...player,enrollment_grant:grant},true)).json();
 }
