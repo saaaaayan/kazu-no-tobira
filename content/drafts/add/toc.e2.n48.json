@@ -51,34 +51,7 @@
           "answer": "たんじょうびの ｜月《つき》",
           "explanation": "たんじょうびの ｜月《つき》で ｜分《わ》けても、にんきの ｜花《はな》は わからないよ。｜花《はな》の しゅるいで ｜分《わ》けよう。"
         }
-      ],
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "dataTableGraph",
-        "description": "すきなはな4種類（チューリップ9、ひまわり11、さくら7、ばら5、計32人）の表。",
-        "mode": "table",
-        "title": "すきな はな",
-        "unit": "にん",
-        "showTotal": true,
-        "categories": [
-          {
-            "label": "チューリップ",
-            "count": 9
-          },
-          {
-            "label": "ひまわり",
-            "count": 11
-          },
-          {
-            "label": "さくら",
-            "count": 7
-          },
-          {
-            "label": "ばら",
-            "count": 5
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "draft:toc.e2.n48:012",
