@@ -138,8 +138,8 @@ export function devDraftTitle(gradeId: string, kind: string, order: number, enab
   return kind === 'normal' ? titles[order] : kind === 'extra' ? trialTitles[order - 50] : undefined;
 }
 
-// The development site reads what is published in its question database (C47). The test
-// and production builds still carry the drafts as files until their databases are set up.
+// The web sites read what is published in their question database (C47). Builds without it
+// (the apps, for now) read the drafts carried as files.
 export async function fetchDevBank(name: string): Promise<{ questions: BankQuestion[] }> {
   const response = questionDatabaseEnabled
     ? await fetch(backend + '/functions/v1/guest-activity?bank=toc.' + name, { headers: { apikey: publicKey }, cache: 'no-store' })
