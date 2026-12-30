@@ -21,10 +21,9 @@ const [profile,...extra]=process.argv.slice(3);
 const local = profile === '--local-dev' ? developmentText(process.env) : undefined;
 if (extra.length || (profile && !local && profile!=='--pages')) throw new Error('Unknown UI preview export profile.');
 const pages=profile==='--pages' || Boolean(local);
-// The development and test sites play through the question database. The production database has no
-// questions yet, so its build (and the staging workflow's rehearsal of it) stays on the drafts.
-const questionDatabase=Boolean(local) || (profile==='--pages' &&
-  process.env.CF_PAGES_BRANCH==='staging' && process.env.REHEARSE_PRODUCTION_RELEASE!=='true');
+// Every web site (development, test and production) plays through the question database, where the
+// server picks the round, judges the answers and keeps the record.
+const questionDatabase=pages;
 // Grade-one and grade-two questions in content/drafts are in every web build. They are not reviewed yet
 // (owner's decision, 2026-12-30: acceptable while the game is a prototype).
 const draftsDir=pages ? resolve('content/drafts') : undefined;

@@ -12,3 +12,8 @@ test('the questions in content/drafts convert and every web build uses them', ()
   } finally { rmSync(target, { recursive: true, force: true }); }
   assert.match(readFileSync('scripts/export-ui-preview.mjs', 'utf8'), /const draftsDir=pages \? resolve\('content\/drafts'\) : undefined;/);
 });
+
+test('production plays through the question database like the other web sites', () => {
+  const exporter = readFileSync('scripts/export-ui-preview.mjs', 'utf8');
+  assert.match(exporter, /^const questionDatabase=pages;\r?$/m);
+});
