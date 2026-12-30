@@ -317,26 +317,7 @@
           "answer": "はじめ35・へった24・のこり□",
           "explanation": "それは 35 − 24 ＝ □ の しきだよ。はじめが □ だよ。"
         }
-      ],
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "tapeDiagram",
-        "description": "はじめ□が、へった24とのこり35に分かれているテープ図。",
-        "whole": {
-          "label": "はじめ",
-          "value": "□"
-        },
-        "parts": [
-          {
-            "label": "へった",
-            "value": 24
-          },
-          {
-            "label": "のこり",
-            "value": 35
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "draft:toc.e2.n15:016",

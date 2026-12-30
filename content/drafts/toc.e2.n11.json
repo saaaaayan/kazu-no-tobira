@@ -123,11 +123,10 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "hissanLayout",
-        "description": "57−4の筆算で、一の位（7の下）に4を揃えて書く位置を示す図。",
+        "description": "57−4の筆算のわくで、上の段に57だけ書き、下の段（4を書く場所）は空欄にした図。",
         "op": "-",
         "top": 57,
-        "bottom": 4,
-        "highlightPlace": "ones"
+        "bottom": ""
       }
     },
     {

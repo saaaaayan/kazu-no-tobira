@@ -123,12 +123,11 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "hissanLayout",
-        "description": "63−28の筆算で、十の位から1くり下げて一の位を13にする図。",
+        "description": "63−28の筆算（くり下げの案内なし）。",
         "op": "-",
         "top": 63,
         "bottom": 28,
-        "showBorrowGuide": true,
-        "highlightPlace": "ones"
+        "showBorrowGuide": false
       }
     },
     {

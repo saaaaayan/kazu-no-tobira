@@ -317,26 +317,7 @@
           "answer": "はじめ□・へった25・のこり60",
           "explanation": "それは □−25＝60 の しきだよ。"
         }
-      ],
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "tapeDiagram",
-        "description": "ぜんぶ60が、はじめ□とふえた25に分かれているテープ図。",
-        "whole": {
-          "label": "ぜんぶ",
-          "value": 60
-        },
-        "parts": [
-          {
-            "label": "はじめ",
-            "value": "□"
-          },
-          {
-            "label": "ふえた",
-            "value": 25
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "draft:toc.e2.n15:006",

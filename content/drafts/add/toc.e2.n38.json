@@ -135,12 +135,12 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "capacityMeasure",
-        "description": "1000mL（1L）まで目盛りが付いた容器に1000mLいっぱい入っている図。",
+        "description": "1000mLまで目盛りが付いた容器に1000mLいっぱい入っている図。",
         "mode": "readGraduatedCup",
         "unit": "mL",
         "containers": [
           {
-            "label": "1Lます",
+            "label": "いれもの",
             "value": 1000,
             "maxScale": 1000,
             "tickStep": 100,

@@ -213,11 +213,10 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "hissanLayout",
-        "description": "68−5の筆算で、一の位（8の下）に5を揃えて書く位置を示す図。",
+        "description": "68−5の筆算のわくで、上の段に68だけ書き、下の段（5を書く場所）は空欄にした図。",
         "op": "-",
         "top": 68,
-        "bottom": 5,
-        "highlightPlace": "ones"
+        "bottom": ""
       }
     },
     {

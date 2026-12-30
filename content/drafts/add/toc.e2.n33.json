@@ -145,11 +145,11 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "dayTimeline",
-        "description": "1日24時間の帯図。左半分が「ごぜん（0じ〜12じ、12じかん）」、中央が「しょうご（ひるの 12じ）」、右半分が「ごご（0じ〜12じ、12じかん）」。",
+        "description": "1日24時間の帯図。左半分が「ごぜん」、中央が「しょうご（ひるの 12じ）」、右半分が「ごご（？じかん）」と示され、時間数の答えは伏せてある。",
         "mode": "fullDay24h",
-        "morningLabel": "ごぜん（12じかん）",
+        "morningLabel": "ごぜん",
         "noonLabel": "しょうご（ひるの 12じ）",
-        "afternoonLabel": "ごご（12じかん）"
+        "afternoonLabel": "ごご（？じかん）"
       }
     },
     {
