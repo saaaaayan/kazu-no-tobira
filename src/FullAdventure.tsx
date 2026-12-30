@@ -766,7 +766,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView ref={scroll} style={styles.scrollViewport} keyboardShouldPersistTaps="handled" scrollEnabled={!round||!drawing}
+      <ScrollView ref={scroll} style={[styles.scrollViewport,compactQuestion&&scrollGutterViewport]} keyboardShouldPersistTaps="handled" scrollEnabled={!round||!drawing}
         onLayout={event=>setScrollViewportHeight(event.nativeEvent.layout.height)}
         contentContainerStyle={[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll,compactQuestion && styles.questionScroll]}>
         <View pointerEvents={loadingRound ? 'none' : 'auto'} accessibilityState={{ busy: loadingRound }}
@@ -1104,12 +1104,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     <View style={[styles.answerArea,
                       wide&&!countingGuide&&!numeralGuide&&question.type!=='choice'&&styles.answerWide,
                       choiceFeedback&&styles.choiceFeedbackArea,round.feedback&&styles.feedbackAnswerFull,styles.compactAnswerArea,
-                      bankQuestion?.diagram?.kind==='matchstick'&&styles.feedbackAnswerFull]}>
+                      bankQuestion?.diagram?.kind==='matchstick'&&styles.feedbackAnswerFull,
+                      Boolean(round.feedback)&&styles.feedbackAnswerFlush,wide&&Boolean(round.feedback)&&styles.feedbackGrow]}>
                       {round.feedback ? (
                         <>
                           <View accessibilityLiveRegion="polite" style={[styles.feedbackBox,
                             choiceFeedback&&styles.choiceFeedbackBox,
-                            round.feedback==='incorrect'&&styles.wrongBox,styles.compactFeedbackBox]}>
+                            round.feedback==='incorrect'&&styles.wrongBox,styles.compactFeedbackBox,
+                            wide&&styles.feedbackGrow]}>
                             {round.feedback==='correct' && <SparkleBurst/>}
                             <View style={styles.feedbackTop}>
                               <Text style={[styles.feedbackMark,round.feedback==='incorrect'&&styles.wrongMark,styles.compactFeedbackMark]}>{round.feedback==='correct'?'〇':'✕'}</Text>
@@ -1256,7 +1258,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       </ScrollView>
       {round && question && !round.complete && (isolated || canAccessStage(access,round.stage)) &&
         (round.feedback || (!countingGuide && !numeralGuide && !inlineChoice && !sequenceFill && !autoTraceEnabled && !autoGradePreschoolChoice)) && (
-        <View testID="question-action-dock" style={styles.actionDock}>
+        <View testID="question-action-dock" style={[styles.actionDock,scrollGutter]}>
           <View style={styles.actionDockInner}>
             {round.feedback ? <>
               <Text style={[styles.dockStatus,round.feedback==='incorrect'&&styles.dockWrong]}>
@@ -1275,6 +1277,11 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     </SafeAreaView>
   );
 }
+
+// A desktop scroll bar narrows the question above the button. Reserving the same
+// space in both keeps their edges aligned; touch screens reserve nothing.
+const scrollGutter = {overflow:'hidden',scrollbarGutter:'stable'} as object;
+const scrollGutterViewport = {scrollbarGutter:'stable'} as object;
 
 function GameButton({label,onPress,disabled=false,secondary=false,gold=false}: {
   label:string;onPress:()=>void;disabled?:boolean;secondary?:boolean;gold?:boolean;
@@ -1343,16 +1350,19 @@ const styles = StyleSheet.create({
   compactPlayPanel: {padding:8,gap:6,borderRadius:14},
   compactBack: {minHeight:40,paddingVertical:2},
   questionFlow: {gap:8},
-  feedbackColumns: {flexDirection:'row',alignItems:'flex-start'},
+  feedbackColumns: {flexDirection:'row',alignItems:'stretch'},
   feedbackColumn: {flex:1,minWidth:0},
   compactQuestionPanel: {padding:10,gap:5,borderRadius:13},
   feedbackWork: {flexDirection:'column',alignItems:'stretch',gap:6},
   feedbackAnswerFull: {width:'100%',alignSelf:'stretch'},
   compactAnswerArea: {padding:8,gap:6},
   compactFeedbackBox: {padding:10,gap:6,borderRadius:13},
+  // After grading, the result card must line up with the question card on every side.
+  feedbackAnswerFlush: {padding:0,backgroundColor:'transparent'},
+  feedbackGrow: {flexGrow:1},
   compactFeedbackMark: {fontSize:40,lineHeight:46},
-  actionDock: {flexShrink:0,backgroundColor:'#fffdf7',borderTopWidth:1,borderColor:'#d5cce5',paddingHorizontal:10,paddingVertical:6},
-  actionDockInner: {width:'100%',maxWidth:1090,alignSelf:'center',flexDirection:'row',alignItems:'center',gap:8},
+  actionDock: {flexShrink:0,backgroundColor:'#fffdf7',borderTopWidth:1,borderColor:'#d5cce5',paddingHorizontal:14,paddingVertical:6},
+  actionDockInner: {width:'100%',maxWidth:1074,alignSelf:'center',flexDirection:'row',alignItems:'center',gap:8},
   dockStatus: {color:'#236d58',fontWeight:'900',fontSize:15,flexShrink:1},
   dockWrong: {color:'#b02f44'},
   dockButton: {flex:1,minWidth:0},
