@@ -3,22 +3,46 @@ const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
 const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
 
 export const onlineReview = process.env.EXPO_PUBLIC_KAZU_ONLINE_REVIEW === '1';
-// Both keys stay in memory only: closing or reloading the page ends the login.
+// Production keeps both keys in memory only: closing or reloading the page ends the login.
+// The development and test sites also save them in this browser, so the login stays until logout.
 type Login = { token: string; refresh?: string; expiresAt: number };
 let login: Login | undefined;
 let renewing: Promise<void> | undefined;
 
+export const keepsLogin = () => typeof window !== 'undefined' && /^(dev|test)-game\./.test(window.location.hostname);
+const storageKey = 'kazu-admin-login-v1';
+
+function savedLogin(): Login | undefined {
+  if (!keepsLogin()) return undefined;
+  try {
+    const value = JSON.parse(window.localStorage.getItem(storageKey) ?? '') as Partial<Login>;
+    return typeof value.token === 'string' && typeof value.refresh === 'string' && typeof value.expiresAt === 'number'
+      ? value as Login : undefined;
+  } catch { return undefined; }
+}
+
+function setLogin(value: Login) {
+  login = value;
+  if (!keepsLogin()) return;
+  // A browser that refuses to save still stays logged in until the page is closed.
+  try { window.localStorage.setItem(storageKey, JSON.stringify(value)); } catch {}
+}
+
 export function clearOnlineSession() {
   login = undefined;
+  if (keepsLogin()) try { window.localStorage.removeItem(storageKey); } catch {}
 }
 
 type TokenResponse = { access_token?: string; refresh_token?: string; expires_in?: number };
 const loginFrom = (result: TokenResponse & { access_token: string }): Login => ({ token: result.access_token,
   refresh: result.refresh_token, expiresAt: Date.now() + (Number(result.expires_in) || 3600) * 1000 });
 
-const keepsLogin = () => typeof window !== 'undefined' && /^(dev|test)-game\./.test(window.location.hostname);
-
-async function renew(current: Login) {
+async function renew() {
+  // Another tab may have renewed already; a renewal key that was used must not be sent again.
+  const saved = savedLogin();
+  if (saved && saved.refresh !== login?.refresh) login = saved;
+  const current = login;
+  if (!current?.refresh || Date.now() <= current.expiresAt - 120_000) return;
   try {
     const response = await fetch(backend + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
@@ -29,7 +53,7 @@ async function renew(current: Login) {
     if (!response.ok) return;
     const result: TokenResponse = await response.json();
     // A logout or a new login while waiting wins over this answer.
-    if (result.access_token && login === current) login = loginFrom({ ...result, access_token: result.access_token });
+    if (result.access_token && login === current) setLogin(loginFrom({ ...result, access_token: result.access_token }));
   } catch {
     // A lost connection leaves the current key; the next request tries again.
   }
@@ -40,7 +64,9 @@ async function renew(current: Login) {
 async function accessToken() {
   if (keepsLogin() && login?.refresh && Date.now() > login.expiresAt - 120_000) {
     // One renewal at a time: a renewal key can be used only once.
-    renewing ??= renew(login).finally(() => { renewing = undefined; });
+    // The browser lock makes other tabs wait their turn as well.
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    renewing ??= Promise.resolve(locks ? locks.request(storageKey, renew) : renew()).finally(() => { renewing = undefined; });
     await renewing;
   }
   return login?.token;
@@ -83,7 +109,22 @@ export async function onlineReviewLogin(credentials: { email: string; password: 
   if (!session.ok) throw new Error('管理者の権限確認に失敗しました。');
   const verified: { role?: string } = await session.json();
   if (verified.role !== 'question_admin') throw new Error('このアカウントには管理者権限がありません。');
-  login = loginFrom({ ...result, access_token: result.access_token });
+  setLogin(loginFrom({ ...result, access_token: result.access_token }));
+}
+
+// Takes up the login saved in this browser. False where none is saved, or it no longer works.
+export async function restoreOnlineSession() {
+  const saved = savedLogin();
+  if (!saved) return false;
+  login = saved;
+  try {
+    const response = await onlineReviewFetch('session');
+    if (response.status === 401 || response.status === 403) clearOnlineSession();
+    return response.ok;
+  } catch {
+    // A lost connection: the saved login is kept for the next visit.
+    return false;
+  }
 }
 
 // The check screen needs the answers, which only an administrator's request receives.

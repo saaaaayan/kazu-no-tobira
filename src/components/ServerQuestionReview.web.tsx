@@ -5,7 +5,7 @@ import LearnerList from './LearnerList.web';
 import { environmentOf } from '../domain/questionChecks';
 import {Image} from 'react-native';
 import {adminAdventureTheme} from './adminAdventureTheme';
-import { onlineReview, onlineReviewLogin, onlineReviewFetch, clearOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
+import { onlineReview, onlineReviewLogin, onlineReviewFetch, clearOnlineSession, keepsLogin, restoreOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
 const ADMIN_HERO_ART = require('../../assets/euler-math-title.png');
 function AdminBannerArt(){return <div className="kazu-admin-banner-art" aria-hidden="true"><Image source={ADMIN_HERO_ART} resizeMode="cover" style={{width:'100%',height:'100%'}}/></div>;}
 function AdminTheme(){return <style>{adminAdventureTheme}</style>;}
@@ -92,7 +92,8 @@ export default function ServerQuestionReview() {
     const expired = () => setSignedIn(false);
     window.addEventListener('review-session-expired',expired);
     const leave = () => { clearOnlineSession(); expired(); };
-    if (onlineReview) window.addEventListener('pagehide', leave);
+    if (onlineReview && keepsLogin()) void restoreOnlineSession().then(kept => { if (kept) setSignedIn(true); });
+    else if (onlineReview) window.addEventListener('pagehide', leave);
     else {
       void api<{mode:'local'|'supabase'}>('login-mode',undefined,controller.signal).then(result=>setMode(result.mode)).catch(()=>{});
       void api('session',undefined,controller.signal).then(() => setSignedIn(true)).catch(() => {});
