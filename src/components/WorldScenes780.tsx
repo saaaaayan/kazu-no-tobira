@@ -250,7 +250,9 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   const [oceanTop,setOceanTop]=useState<number | undefined>();
   const [canvasTop,setCanvasTop]=useState(0);
   const [detailStageId,setDetailStageId]=useState<string|null>(null);
-  const actual=measuredWidth(width);
+  // A width measured before the window got narrower must not push the map off the screen.
+  const {width:windowWidth}=useWindowDimensions();
+  const actual=measuredWidth(Math.min(width||360,windowWidth-16));
   const compactStageMap=compactIslandStageMap(actual);
   const standardPixelMap=isStandardPixelIsland(grade.id);
   const standardTheme=standardPixelIslandConfig(grade.id);

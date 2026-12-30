@@ -156,7 +156,7 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "tapeDiagram",
-        "description": "はじめ73にんから28にんかえったのこりを示すテープ図。",
+        "description": "はじめ73にんから28にん かえったのこりを示すテープ図。",
         "whole": {
           "label": "はじめ",
           "value": 73
@@ -272,7 +272,7 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "tapeDiagram",
-        "description": "はじめ86にんに57にんふえたテープ図。",
+        "description": "はじめ86にんに57にん ふえたテープ図。",
         "parts": [
           {
             "label": "はじめ",

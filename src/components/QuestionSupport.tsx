@@ -121,6 +121,7 @@ function CountingBoard({ diagram, phase }: {
           const icon = token==='dot'
             ? <View style={{ width:sizes.symbol, height:sizes.symbol, borderRadius:sizes.symbol/2,
                 backgroundColor:lit?'#28735b':'#253e70' }} />
+            : tint && token==='candy' ? <CandyMark size={sizes.symbol} color={tint.color}/>
             : <Text style={{ fontSize:sizes.symbol, color:tint?.color ?? (token==='marked' ? '#3f765b' : '#253e70') }}>{tint?.glyph ?? shape[0]}</Text>;
           const ignored=Boolean(diagram.targetToken && token!==diagram.targetToken);
           return interactive ? <Pressable key={id} style={card} disabled={ignored}
@@ -376,12 +377,22 @@ function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePict
       accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
       <Text style={[styles.gradeOneGraphLabel,{width:labelWidth}]}>{ruby(row.label)}</Text>
       <View style={[styles.gradeOneGraphPictures,stacked&&styles.graphPicturesStacked]}>
-        {Array.from({length:row.count},(_,i)=>
-          <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tintedCountingMark(row.label,row.token)?.color}}>
-            {tintedCountingMark(row.label,row.token)?.glyph ?? tokenArt[row.token][0]}</Text>)}
+        {Array.from({length:row.count},(_,i)=>{
+          const tint=tintedCountingMark(row.label,row.token);
+          if(tint && row.token==='candy') return <CandyMark key={i} size={size} color={tint.color}/>;
+          return <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tint?.color}}>
+            {tint?.glyph ?? tokenArt[row.token][0]}</Text>;
+        })}
       </View>
     </View>)}
   </View>;
+}
+
+// A candy named by a color keeps the shape of a candy (the emoji cannot be recolored).
+function CandyMark({ size, color }: { size: number; color: string }) {
+  return <SvgXml width={size*1.25} height={size*1.25} xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="'+color+'">'
+    + '<path d="M9 16 1 9v14zM23 16 31 9v14z"/><circle cx="16" cy="16" r="9"/>'
+    + '<path d="M11 14c2-4 7-4 9-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'}/>;
 }
 
 function TenFrame({ first, second, third = 0, red = false }: { first: number; second: number; third?: number; red?: boolean }) {
