@@ -56,5 +56,5 @@ test('right box is a question mark until grading; feedback reveals exactly the m
   assert.match(view,/はこに わける/u);
   assert.match(game,/diagram && !\(round.feedback && \(countingGuide \|\| diagram.kind==='preschoolSplit'\)\) && \(/u);
   assert.match(game,/\(countingGuide \|\| diagram\?\.kind==='preschoolSplit'\) && diagram &&/u);
-  assert.match(game,/<QuestionDiagram diagram=\{diagram\} phase="solution"\/>/u);
+  assert.match(game,/<QuestionDiagram diagram=\{diagram\} phase="solution" story=\{question\.question\}\/>/u);
 });

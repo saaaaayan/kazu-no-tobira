@@ -424,7 +424,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         {shown.map(({ stage: target, question }) => <div key={question.id} style={{ border: '1px solid #cbd5e1', borderRadius: 10, padding: 8, minWidth: 0 }}>
           <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}</button>
           <p style={{ whiteSpace: 'pre-wrap' }}>{ruby(question.question)}</p>
-          {question.diagram && <QuestionDiagram diagram={question.diagram} phase="question"/>}
+          {question.diagram && <QuestionDiagram story={question.question} diagram={question.diagram} phase="question"/>}
           {question.choices && <p>{question.choices.map(choice => <span key={choice} style={{ ...chip(choice === question.answer ? '#c8ecd5' : '#e2e8f0'), marginRight: 6 }}>{ruby(choice)}</span>)}</p>}
         </div>)}
       </div> :

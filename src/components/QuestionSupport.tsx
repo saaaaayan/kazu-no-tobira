@@ -11,9 +11,10 @@ import { fitCountingBoardSizes, countingTileAppearance } from '../domain/countin
 import { countingTapNumber, countingTapNumberInRow, toggleCountingTap } from '../domain/countingTapOrder';
 
 import { countingTokenArt as tokenArt, tintedCountingMark } from '../domain/countingTokens';
+import { countingNumbers, countsEachRow, rowOnPlate } from '../domain/countingMarks';
 
-function CountingBoard({ diagram, phase }: {
-  diagram: Extract<BankDiagram,{ kind:'countingBoard' }>; phase: 'question' | 'hint' | 'solution';
+function CountingBoard({ diagram, phase, story }: {
+  diagram: Extract<BankDiagram,{ kind:'countingBoard' }>; phase: 'question' | 'hint' | 'solution'; story: string;
 }) {
   const { width: viewportWidth } = useWindowDimensions();
   // 解説は画面そのものより狭いカード内に表示される。ウィンドウ幅ではなく
@@ -33,12 +34,16 @@ function CountingBoard({ diagram, phase }: {
   // Large groups wrap in tens (fives on a phone) so none is left alone on a line.
   const perRow=!diagram.guide && !sideBySide && !positionRow && !verticalPosition && maxColumns>10
     ? (availableWidth>=600?10:5) : undefined;
-  const sizes=fitCountingBoardSizes(groupWidth,Boolean(diagram.guide)||verticalPosition,
+  const plated=diagram.rows.map(row=>!positionRow && !verticalPosition && rowOnPlate(story,row.label,row.tokens));
+  // A plate's rim takes room beside the things on it.
+  const sizes=fitCountingBoardSizes(plated.includes(true)?groupWidth-36:groupWidth,Boolean(diagram.guide)||verticalPosition,
     sideBySide?2:perRow??maxColumns);
   const looseGap=diagram.spacing==='wide'?20:8;
   // Counting by touch stays available while a hint is open.
   const interactive=!positionRow && !verticalPosition && phase!=='solution';
-  const numbered=diagram.guide && phase==='solution';
+  // Every explanation picture is counted out, except where the place matters, not the number.
+  const numbered=phase==='solution' && !positionRow && !verticalPosition;
+  const numbers=countingNumbers(diagram.rows,countsEachRow(story,diagram.arrangement),diagram.targetToken);
   const [taps,setTaps] = useState<{ forDiagram:BankDiagram; ids:Set<string> }>();
   const selected = taps?.forDiagram===diagram ? taps.ids : new Set<string>();
   const toggle = (id: string) => setTaps(previous => ({
@@ -86,6 +91,8 @@ function CountingBoard({ diagram, phase }: {
       style={sideBySide ? styles.sideBySideCountingGroup :
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox]}>
       {label && <Text style={{ color:'#293f61', fontSize:18, fontWeight:'700' }}>{ruby(label)}</Text>}
+      <View testID={plated[row]?'counting-plate':undefined} style={plated[row] ? [styles.countingPlate,
+        {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : styles.countingNoPlate}>
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
         width:'100%', minWidth:0, alignSelf:'center',
         maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : '100%',
@@ -138,20 +145,22 @@ function CountingBoard({ diagram, phase }: {
             </Pressable>
             : <View key={id} style={{alignItems:'center',flexShrink:1,minWidth:0}}>
               <View accessible accessibilityLabel={shape[1]} style={card}>{icon}</View>
-              {numbered && (!diagram.targetToken || token===diagram.targetToken) &&
-                <Text style={{fontSize:20,color:'#162d48',fontWeight:'800'}}>
-                  {diagram.rows.slice(0,row).reduce((sum,other)=>sum+other.tokens.filter(t=>!diagram.targetToken||t===diagram.targetToken).length,0)
-                    +tokens.slice(0,column+1).filter(t=>!diagram.targetToken||t===diagram.targetToken).length}
-                </Text>}
+              {numbered && numbers[row][column]>0 &&
+                <Text style={styles.countingNumber}>{numbers[row][column]}</Text>}
             </View>;
         })}
+      </View>
       </View>
     </View>)}
     </View>
   </View>;
 }
 
-export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phase: 'question' | 'hint' | 'solution' }) {
+export function QuestionDiagram({ diagram, phase, story = '' }: {
+  diagram: BankDiagram; phase: 'question' | 'hint' | 'solution';
+  /** The question's text; it decides the plates and how the things are numbered. */
+  story?: string;
+}) {
   if (diagram.kind === 'gradeOneNumberLine') {
     const values=Array.from({length:(diagram.end-diagram.start)/diagram.step+1},
       (_,i)=>diagram.start+i*diagram.step);
@@ -200,7 +209,7 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       </View>
     </View>;
   }
-  if (diagram.kind === 'gradeOnePictureGraph') return <PictureGraph diagram={diagram}/>;
+  if (diagram.kind === 'gradeOnePictureGraph') return <PictureGraph diagram={diagram} numbered={phase==='solution'}/>;
   if (diagram.kind === 'preschoolSplit') {
     const toy=tokenArt[diagram.token][0];
     const remaining=diagram.total-diagram.placedLeft;
@@ -268,14 +277,17 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
       <View style={styles.plateCountOuter}>
         <View style={styles.plateCountInner}>
           {Array.from({length:diagram.count},(_,i)=>(
-            <Text key={i} style={styles.plateCountToy}>{toy[0]}</Text>
+            <View key={i} style={{alignItems:'center'}}>
+              <Text style={styles.plateCountToy}>{toy[0]}</Text>
+              {phase==='solution' && <Text style={styles.countingNumber}>{i+1}</Text>}
+            </View>
           ))}
         </View>
       </View>
     </View>;
   }
-  if (diagram.kind === 'countingBoard') return <CountingBoard diagram={diagram} phase={phase}/>;
-  if (diagram.kind === 'tenFrame') return <TenFrame first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red'}/>;
+  if (diagram.kind === 'countingBoard') return <CountingBoard diagram={diagram} phase={phase} story={story}/>;
+  if (diagram.kind === 'tenFrame') return <TenFrame first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red'} numbered={phase==='solution'}/>;
 
   const solved = phase === 'solution';
   if (diagram.kind === 'bundlesAndOnes') {
@@ -356,7 +368,7 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
   </View>;
 }
 
-function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>}) {
+function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>;numbered:boolean}) {
   const most=Math.max(1,...diagram.rows.map(row=>row.count));
   const labelWidth=Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*19+4;
   const viewport=useWindowDimensions().width;
@@ -379,9 +391,14 @@ function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePict
       <View style={[styles.gradeOneGraphPictures,stacked&&styles.graphPicturesStacked]}>
         {Array.from({length:row.count},(_,i)=>{
           const tint=tintedCountingMark(row.label,row.token);
-          if(tint && row.token==='candy') return <CandyMark key={i} size={size} color={tint.color}/>;
-          return <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tint?.color}}>
+          if(tint && row.token==='candy') return <View key={i} style={{alignItems:'center'}}><CandyMark size={size} color={tint.color}/>
+            {numbered && <Text style={{fontSize:Math.max(10,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}</View>;
+          const picture=<Text style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tint?.color}}>
             {tint?.glyph ?? tokenArt[row.token][0]}</Text>;
+          return <View key={i} style={{alignItems:'center'}}>
+            {picture}
+            {numbered && <Text style={{fontSize:Math.max(10,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}
+          </View>;
         })}
       </View>
     </View>)}
@@ -395,7 +412,7 @@ function CandyMark({ size, color }: { size: number; color: string }) {
     + '<path d="M11 14c2-4 7-4 9-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'}/>;
 }
 
-function TenFrame({ first, second, third = 0, red = false }: { first: number; second: number; third?: number; red?: boolean }) {
+function TenFrame({ first, second, third = 0, red = false, numbered = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean }) {
   const count = first + second + third;
   const dot = useWindowDimensions().width >= 700 ? 28 : 21;
   const label = third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
@@ -410,13 +427,17 @@ function TenFrame({ first, second, third = 0, red = false }: { first: number; se
             <View key={row} style={styles.frameRow}>
               {Array.from({ length: 5 }, (_, col) => {
                 const index = frame * 10 + row * 5 + col;
+                const gold = index < count && !(index < first) && !(third && index < first + second);
                 return <View key={col} style={[
                   styles.cell,
                   {width:dot,height:dot,borderRadius:dot/2},
                   index < first ? (third || red ? styles.red : styles.blue)
                     : index < first + second ? (third ? styles.blue : styles.gold)
                       : index < count ? styles.gold : undefined,
-                ]}/>;
+                ]}>
+                  {numbered && index < count &&
+                    <Text style={[styles.cellNumber,{fontSize:dot*0.55},gold&&styles.cellNumberOnGold]}>{index+1}</Text>}
+                </View>;
               })}
             </View>
           ))}
@@ -446,13 +467,19 @@ export function WorkedSolution({ question, wrongAnswer, kana }: { question: Bank
     <View style={styles.details}>
       {reason && <MathText value={reason} style={styles.reason} />}
       {question.diagram && !(question.diagram.kind==='countingBoard' && question.diagram.guide) &&
-        <QuestionDiagram diagram={question.diagram} phase="solution" />}
+        <QuestionDiagram diagram={question.diagram} phase="solution" story={question.question} />}
       <WrittenSolution kana={kana} steps={question.steps} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  countingNoPlate:{width:'100%'},
+  countingPlate:{width:'100%',alignSelf:'center',alignItems:'center',paddingHorizontal:14,paddingVertical:6,
+    backgroundColor:'#ffffff',borderColor:'#a9bbd8',borderWidth:3,borderBottomWidth:8,borderRadius:999},
+  countingNumber:{fontSize:20,color:'#162d48',fontWeight:'800'},
+  cellNumber:{color:'#ffffff',fontWeight:'900'},
+  cellNumberOnGold:{color:'#3d3320'},
   gradeOneVisual:{width:'100%',backgroundColor:'#edf4ff',padding:14,borderRadius:14,gap:12},
   gradeOneVisualTitle:{fontSize:18,fontWeight:'900',color:'#233f68',textAlign:'center'},
   gradeOneNumberLine:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},
@@ -529,7 +556,7 @@ const styles = StyleSheet.create({
   frames: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   frame: { backgroundColor: '#fff', gap: 3, borderWidth: 1, borderColor: '#b7c2df', borderRadius: 8, padding: 5 },
   frameRow: { flexDirection: 'row', gap: 3 },
-  cell: { width: 17, height: 17, borderWidth: 1, borderColor: '#8e9abc', borderRadius: 9 },
+  cell: { alignItems:'center', justifyContent:'center', width: 17, height: 17, borderWidth: 1, borderColor: '#8e9abc', borderRadius: 9 },
   blue: { backgroundColor: '#244b97', borderColor: '#244b97' },
   red: { backgroundColor: '#c54a40', borderColor: '#78261e' },
   gold: { backgroundColor: '#efb857', borderColor: '#885517' },

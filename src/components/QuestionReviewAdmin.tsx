@@ -242,7 +242,7 @@ export default function QuestionReviewAdmin({ onBack }: { onBack: () => void }) 
           <Text selectable style={styles.meta}>ID：{selected.question.id}</Text>
           <Text style={styles.meta}>形式：{selected.question.format}　難易度：{selected.question.difficulty}</Text>
           <MathText style={styles.questionText} value={selected.question.question}/>
-          {selected.question.diagram && <QuestionDiagram diagram={selected.question.diagram} phase="question"/>}
+          {selected.question.diagram && <QuestionDiagram story={selected.question.question} diagram={selected.question.diagram} phase="question"/>}
           <Text style={styles.label}>正答</Text>
           <MathText style={styles.answer} value={selected.question.answer}/>
           <Text style={styles.label}>基本解説</Text>

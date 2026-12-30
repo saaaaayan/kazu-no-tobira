@@ -925,7 +925,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     {question.figure && <StudyFigureView figure={question.figure}/>}
                     {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                     {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
-                      <QuestionDiagram diagram={diagram} phase={round.hintLevel && !round.feedback ? 'hint' : round.feedback && !hideAnswer ? 'solution' : 'question'} key={question.id} />
+                      <QuestionDiagram diagram={diagram} phase={round.hintLevel && !round.feedback ? 'hint' : round.feedback && !hideAnswer ? 'solution' : 'question'} key={question.id} story={question.question} />
                     )}
                     <MathText style={styles.prompt} value={question.prompt}/>
                     {traceActivity && bankQuestion?.preschoolTrace && <PreschoolTracePad key={question.id}
@@ -1097,6 +1097,23 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       </View>
                     )}
                   </View>
+                  {/* Right under the question, where a choice question shows it too: not beside the answer box. */}
+                  {!round.feedback && !countingGuide && !numeralGuide && !inlineChoice && !sequenceFill && hints.length>0 &&
+                    <View testID="question-hints" style={styles.hintArea}>
+                      {hints.slice(0, round.hintLevel).map((hint, i) => (
+                        <View key={i} style={styles.hintBox}>
+                          <MathText style={styles.hintText} prefix={hints.length > 1 ? 'ヒント ' + (i + 1) + '　' : '💡 '} value={hint}/>
+                        </View>
+                      ))}
+                      {(round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
+                        <Pressable accessibilityRole="button"
+                          disabled={saving} onPress={showHint} style={styles.hintButton}>
+                          <Text style={styles.hintButtonText}>{hints.length > 1
+                            ? ['ヒント1を みる', 'もうすこし ヒントを みる', 'さいごの ヒントを みる'][round.hintLevel]
+                            : '💡 ヒントを みる'}</Text>
+                        </Pressable>
+                      )}
+                    </View>}
                   {((!countingGuide && !numeralGuide && !inlineChoice && !sequenceFill) || round.feedback) && <View testID={choiceFeedback?'choice-feedback-centered':undefined}
                     style={[styles.workArea,wide&&!countingGuide&&!numeralGuide&&question.type!=='choice'&&styles.workWide,
                       choiceFeedback&&styles.choiceFeedbackWork,round.feedback&&styles.feedbackWork,wide&&Boolean(round.feedback)&&styles.feedbackColumn,
@@ -1140,10 +1157,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             </View>}
                             <Text style={styles.answerHeading}>{countingGuide ? 'こたえの わけ' : kana ? 'きほんの かいせつ' : '基本の かいせつ'}</Text>
                             {(countingGuide || diagram?.kind==='preschoolSplit') && diagram &&
-                              <QuestionDiagram diagram={diagram} phase="solution"/>}
+                              <QuestionDiagram diagram={diagram} phase="solution" story={question.question}/>}
                             <MathText style={styles.explanation} value={question.explanation}/>
                             {preschoolStage && <QuestionReadAloud text={question.explanation}/>}
-                            {bankQuestion?.solutionFigure && <QuestionDiagram diagram={bankQuestion.solutionFigure} phase="solution"/>}
+                            {bankQuestion?.solutionFigure && <QuestionDiagram story={question.question} diagram={bankQuestion.solutionFigure} phase="solution"/>}
                             {(bankQuestion || question.steps) && <>
                               <GameButton secondary label={canReadWorkedSolution
                                 ? showWorkedSolution ? 'くわしい かいせつを とじる' : 'くわしい かいせつを みる'
@@ -1229,24 +1246,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               )}
                             </>
                           )}
-                          {hints.slice(0, round.hintLevel).map((hint, i) => (
-                            <View key={i} style={styles.hintBox}>
-                              <MathText style={styles.hintText} prefix={hints.length > 1 ? 'ヒント ' + (i + 1) + '　' : '💡 '} value={hint}/>
-                            </View>
-                          ))}
-                          {(round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
-                            <Pressable accessibilityRole="button"
-                              disabled={saving} onPress={showHint} style={styles.hintButton}>
-                              <Text style={styles.hintButtonText}>{hints.length > 1
-                                ? ['ヒント1を みる', 'もうすこし ヒントを みる', 'さいごの ヒントを みる'][round.hintLevel]
-                                : '💡 ヒントを みる'}</Text>
-                            </Pressable>
-                          )}
                           {!!message&&<Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text>}
                         </>
                       )}
                     </View>
-                    {bankQuestion?.diagram?.kind!=='matchstick' && !countingGuide && !numeralGuide && !bankQuestion?.preschoolTrace && question.type!=='choice' &&
+                    {/* Beside the result card a memo would leave the two cards with different heights. */}
+                    {!(wide&&round.feedback) && bankQuestion?.diagram?.kind!=='matchstick' && !countingGuide && !numeralGuide && !bankQuestion?.preschoolTrace && question.type!=='choice' &&
                       <CalculationMemo kana={kana} key={question.id} onDrawingChange={setDrawing} collapsedByDefault={!wide||Boolean(round.feedback)}/>}
                   </View>}
                 </View>
@@ -1471,8 +1476,10 @@ const styles = StyleSheet.create({
     borderRadius:12, padding:12 },
   preschoolHintText: { color:'#eef1fb', fontSize:17, fontWeight:'800', textAlign:'center' },
   preschoolError: { color:'#fff1bb', fontWeight:'800', fontSize:16 },
-  hintButton: { alignSelf: 'flex-start', padding: 9, borderRadius: 9, backgroundColor: '#e9e4f6', minHeight: 40, justifyContent: 'center' },
-  hintButtonText: { color: '#4d4e79', fontWeight: '800' },
+  hintArea: {gap:8},
+  hintButton: { alignSelf:'center', width:'100%', maxWidth:480, paddingVertical:10, paddingHorizontal:16, borderRadius:14,
+    backgroundColor:'#ffffff', borderWidth:2, borderColor:'#8d84c4', minHeight:52, justifyContent:'center', alignItems:'center' },
+  hintButtonText: { color: '#4d4e79', fontWeight: '900', fontSize: 17 },
   hintBox: { borderRadius: 10, backgroundColor: '#e9edf6', padding: 12 },
   hintText: { color: '#3d4663', fontSize: 15, lineHeight: 23, fontWeight: '700' },
   hintNote: { color: '#775a43', fontSize: 14, textAlign: 'center' },
