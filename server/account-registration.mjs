@@ -1,13 +1,24 @@
-// Sign-up with an age check and recorded agreements, and what the server keeps
-// about signed-in devices. Nothing here logs an address, a password or a date of birth.
+// Sign-up by mail link and what the server keeps about signed-in devices.
+// Nothing here logs an address, a password or a date of birth.
+//
+// The account is created only when the person who received the mail sets a
+// password on the linked page and sends the declaration and agreements with it.
 
-// The versions of the documents shown on the sign-up screen. The screen sends
+// The versions of the documents shown on the registration screen. The screen sends
 // the versions it showed; anything else is refused so a changed text is read again.
 export const DOCUMENT_VERSIONS = Object.freeze({ terms: 'draft-2026-12-31', privacy: 'draft-2026-12-31' });
 export const ADULT_AGE = 18;
-export const REGISTRATION_DAYS = 7;
 // Attempts per hour. The overall limit holds even if a caller forges its address.
-export const SIGNUP_LIMITS = Object.freeze({ mail: 3, address: 10, all: 60 });
+export const SIGNUP_LIMITS = Object.freeze({ mail: 3, address: 10, all: 60, burst: 20 });
+// Auth limits sign-ups and reset mails from one source in five minutes, and every
+// call from this server comes from one source.
+export const BURST_SECONDS = 300;
+// Per signed-in link user, per hour.
+export const LINK_LIMIT = 30;
+export const COMPLETE_LIMIT = 10;
+// Every registration answer waits at least this long, so that a second call to
+// Auth for a confirmed address is not visible. Provisional until measured on test.
+export const MIN_ANSWER_MS = 1500;
 // One attempt per address in this time, which is how often Auth sends a mail to
 // it. Without it, Auth's own 429 would differ between new and registered addresses.
 export const MAIL_COOLDOWN_SECONDS = 60;
@@ -28,21 +39,26 @@ export function ageInJapan(birthDate, now = new Date()) {
   return age >= 0 && age <= 130 ? age : null;
 }
 
-export function registrationProblem(data, now = new Date()) {
-  const age = ageInJapan(data.birth_date, now);
-  if (age === null) return { status: 400, body: { code: 'invalid_birth_date', error: '生年月日を確認してください。' } };
-  if (age < ADULT_AGE) return { status: 403, body: { code: 'under_age', error: '保護者の方にお願いしてください。' } };
-  if (data.terms_version !== DOCUMENT_VERSIONS.terms || data.privacy_version !== DOCUMENT_VERSIONS.privacy) {
-    return { status: 409, body: { code: 'outdated_documents', error: '画面を読み込み直してから、もう一度お試しください。' } };
+const refusal = (status, code, error) => ({ status, body: { code, error } });
+const reload = () => refusal(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
+const validPassword = password => typeof password === 'string' && [...password].length >= 8 && new TextEncoder().encode(password).length <= 72;
+
+export function registrationProblem(data) {
+  // An old screen still sends a password here: it must be read again.
+  if (data.password !== undefined) return reload();
+  if (data.adult !== true) return refusal(400, 'adult_required', '登録できるのは18歳以上の方です。');
+  if (typeof data.email !== 'string' || data.email.length > 254 || !emailPattern.test(data.email)) {
+    return refusal(400, 'invalid_credentials', 'メールアドレスを確認してください。');
   }
-  if (data.agree_terms !== true || data.confirm_privacy !== true || typeof data.observation !== 'boolean') {
-    return { status: 400, body: { code: 'agreement_required', error: '利用規約への同意とプライバシーポリシーの確認が必要です。' } };
+  return null;
+}
+
+export function completionProblem(data) {
+  if (data.terms_version !== DOCUMENT_VERSIONS.terms || data.privacy_version !== DOCUMENT_VERSIONS.privacy) return reload();
+  if (data.adult !== true || data.agree_terms !== true || data.confirm_privacy !== true) {
+    return refusal(400, 'agreement_required', '利用規約への同意とプライバシーポリシーの確認が必要です。');
   }
-  const { email, password } = data;
-  if (typeof email !== 'string' || email.length > 254 || !emailPattern.test(email) ||
-      typeof password !== 'string' || [...password].length < 8 || new TextEncoder().encode(password).length > 72) {
-    return { status: 400, body: { code: 'invalid_credentials', error: 'メールアドレスとパスワードを確認してください。' } };
-  }
+  if (!validPassword(data.password)) return refusal(400, 'invalid_password', 'パスワードは8文字以上、UTF-8で72バイト以内にしてください。');
   return null;
 }
 
@@ -85,66 +101,83 @@ export async function overLimit(pool, buckets) {
 const sent = () => ({ status: 200, body: { status: 'sent' } });
 const unavailable = () => ({ status: 503, body: { error: 'ただいま接続できません。もう一度お試しください。' } });
 
-// The only way to sign up: the server checks the age and the agreements, asks
-// Auth to create the user and records the result. The answer is the same whether
-// or not the address was already registered.
-export async function register(data, { pool, fetcher = fetch, backend, key, origin, address, hash, now = new Date() }) {
-  const problem = registrationProblem(data, now);
+// 32 random bytes, plus one of each kind of character a password rule may ask for.
+// Nobody ever learns it: the person sets their own on the linked page.
+function throwawayPassword() {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + 'aA1!';
+}
+
+// Asks Auth to send one mail: a confirmation to a new or unconfirmed address, a
+// password reset to a confirmed one. Records nothing. The answer is the same
+// whichever it was, and also when Auth says too many mails were asked for.
+export async function register(data, { pool, fetcher = fetch, backend, key, origin, address, hash,
+  now = () => Date.now(), sleep = ms => new Promise(done => setTimeout(done, ms)) }) {
+  const problem = registrationProblem(data);
   if (problem) return problem;
   const mail = 'mail:' + await hash('mail:' + data.email.toLowerCase());
   const buckets = [
     ['all:', SIGNUP_LIMITS.all],
+    ['all:', SIGNUP_LIMITS.burst, BURST_SECONDS],
     ['address:' + await hash('address:' + address), SIGNUP_LIMITS.address],
     [mail, SIGNUP_LIMITS.mail],
     [mail, 1, MAIL_COOLDOWN_SECONDS],
   ];
-  const tooMany = { status: 429, body: { code: 'rate_limited', error: '少し時間をおいて、もう一度お試しください。' } };
-  if (await overLimit(pool, buckets)) return tooMany;
-  const redirect = encodeURIComponent((origin === 'https://saaaaayan.github.io' ? 'https://game.kazu-no-tobira.com' : origin) + '/account/');
-  const response = await fetcher(backend + '/auth/v1/signup?redirect_to=' + redirect, {
-    method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: data.email, password: data.password }), signal: AbortSignal.timeout(10000),
-  });
-  const result = await response.json().catch(() => ({}));
+  if (await overLimit(pool, buckets)) return refusal(429, 'rate_limited', '少し時間をおいて、もう一度お試しください。');
+  const started = now();
+  const redirect = '?redirect_to=' + encodeURIComponent((origin === 'https://saaaaayan.github.io' ? 'https://game.kazu-no-tobira.com' : origin) + '/account/');
+  const call = async (path, payload) => {
+    const response = await fetcher(backend + path + redirect, {
+      method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(10000),
+    });
+    const result = await response.json().catch(() => ({}));
+    return { response, result, code: result.error_code ?? result.code };
+  };
+  // Status and code only: the message from Auth can contain the address.
+  const note = (what, status, code) => console.error(what, status, typeof code === 'string' ? code : '');
+  const answer = async result => {
+    const wait = MIN_ANSWER_MS - (now() - started);
+    if (wait > 0) await sleep(wait);
+    return result;
+  };
+  const resetInstead = async () => {
+    try {
+      const { response, code } = await call('/auth/v1/recover', { email: data.email });
+      if (!response.ok) note('Reset mail refused by Auth', response.status, code);
+    } catch { note('Reset mail not requested', 0, ''); }
+    return answer(sent());
+  };
+  const { response, result, code } = await call('/auth/v1/signup', { email: data.email, password: throwawayPassword() });
   if (!response.ok) {
-    const code = result.error_code ?? result.code;
-    if (code === 'user_already_exists') return sent();
-    if (response.status === 429) return tooMany;
-    if (code === 'weak_password') return { status: 400, body: { code: 'invalid_credentials', error: 'このパスワードは使えません。別のパスワードにしてください。' } };
-    // Status and code only: the message from Auth can contain the address.
-    console.error('Sign-up refused by Auth', response.status, typeof code === 'string' ? code : '');
-    return response.status >= 500 ? unavailable() : { status: 400, body: { code: 'signup_refused', error: '登録できませんでした。入力内容を確認してください。' } };
+    if (code === 'user_already_exists') return resetInstead();
+    note('Sign-up refused by Auth', response.status, code);
+    if (response.status === 429) return answer(sent());
+    return answer(response.status >= 500 ? unavailable() : refusal(400, 'signup_refused', '登録できませんでした。入力内容を確認してください。'));
   }
   // A session here means email confirmation is switched off. Do not keep it.
   if (result.access_token) {
     await fetcher(backend + '/auth/v1/logout?scope=global', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + result.access_token }, signal: AbortSignal.timeout(5000) }).catch(() => null);
     console.error('Sign-up returned a session; email confirmation must be on');
-    return unavailable();
+    return answer(unavailable());
   }
+  // Auth answers a confirmed address with a placeholder user that has no identities.
   const user = result.user ?? result;
-  // Auth answers an address that is already registered with a placeholder user
-  // that has no identities. Nothing is recorded for it.
-  if (!uuid.test(user.id ?? '') || !Array.isArray(user.identities) || !user.identities.length) return sent();
-  await asLearnerApi(pool, user.id, c => c.query(
-    `insert into learner_accounts.registrations(user_id,terms_version,privacy_version,observation,expires_at)
-     values($1,$2,$3,$4,now()+make_interval(days => $5))
-     on conflict(user_id) do update set adult_confirmed_at=now(),terms_version=excluded.terms_version,
-       privacy_version=excluded.privacy_version,observation=excluded.observation,expires_at=excluded.expires_at
-     where learner_accounts.registrations.expires_at<=now()`,
-    [user.id, data.terms_version, data.privacy_version, data.observation, REGISTRATION_DAYS]));
-  return sent();
+  if (!uuid.test(user.id ?? '') || !Array.isArray(user.identities) || !user.identities.length) return resetInstead();
+  return answer(sent());
 }
 
-// Creates the account only for a user who signed up through register. Returns
-// false for one that did not: such a user can do nothing.
+// Writes the account and what was agreed to, in the caller's transaction, after
+// the password was set and every sign-in ended. False if an account exists.
 export async function createAccount(c, userId) {
-  const found = await c.query('select terms_version,privacy_version,observation from learner_accounts.registrations where user_id=$1 and expires_at>now()', [userId]);
-  const registration = found.rows[0];
-  if (!registration) return false;
-  await c.query("insert into learner_accounts.accounts(user_id,membership) values($1,'free') on conflict(user_id) do nothing", [userId]);
-  const items = [['terms', 'required', registration.terms_version], ['privacy', 'confirmed', registration.privacy_version]];
-  if (registration.observation) items.push(['observation', 'optional', registration.privacy_version]);
-  for (const [item, kind, version] of items) {
+  const made = await c.query("insert into learner_accounts.accounts(user_id,membership) values($1,'free') on conflict(user_id) do nothing", [userId]);
+  if (!made.rowCount) return false;
+  // The declaration is kept here; the column names are from the first design.
+  await c.query(
+    `insert into learner_accounts.registrations(user_id,terms_version,privacy_version,observation,expires_at)
+     values($1,$2,$3,false,now())
+     on conflict(user_id) do update set adult_confirmed_at=now(),terms_version=excluded.terms_version,
+       privacy_version=excluded.privacy_version,observation=false,expires_at=excluded.expires_at`,
+    [userId, DOCUMENT_VERSIONS.terms, DOCUMENT_VERSIONS.privacy]);
+  for (const [item, kind, version] of [['terms', 'required', DOCUMENT_VERSIONS.terms], ['privacy', 'confirmed', DOCUMENT_VERSIONS.privacy]]) {
     await c.query('insert into learner_accounts.agreements(user_id,item,kind,version) values($1,$2,$3,$4) on conflict(user_id,item,version) do nothing', [userId, item, kind, version]);
   }
   return true;

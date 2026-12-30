@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -17,12 +17,11 @@ async function sendPending(player,grant){
     if(activePlayer===player)frame.contentWindow?.postMessage({channel:'kazu-learner-progress-v1',refreshed:true,progress},location.origin);
   }catch{/* The next load shows it. */}
 }
-const ids=['restore-login','login','registration-info','age-check','age-child','signup','recover','resend','sent','confirmed','password','change-password','confirm-players','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','pin-entry','adventure'];
+const ids=['restore-login','login','registration-info','age-child','signup','finish-registration','recover','sent','confirmed','password','change-password','confirm-players','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','pin-entry','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
 // Held only between the age check and the sign-up form; never stored.
-let birthDate=null;
 let currentAccount=null;
 let activePlayer=null;
 let activeGrant;
@@ -144,9 +143,9 @@ document.addEventListener('visibilitychange',()=>{
 function show(id,message=''){
   resetPasswords();
   if(preparationGame)closePreparationGame(false);
-  // Nothing else is asked for before an adult's date of birth has been entered.
-  if(id==='signup'&&!birthDate)id='age-check';
-  if(id!=='signup'){birthDate=null;byId('age-check-form').reset();}
+  // Only a page opened from a mail link can finish a registration.
+  if(id==='finish-registration'&&!learnerLinkAddress())id='login';
+  byId('finish-registration-email').textContent=id==='finish-registration'?learnerLinkAddress():'';
   if(['parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','confirm-players'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
   if(['parent-menu','add-player','change-password','edit-player','delete-player'].includes(id)&&!hasParentGrant()&&!(id==='add-player'&&enrollmentPermit?.mode==='add-player'))id='parent-auth';
   if(enrollmentPermit&&id!==(enrollmentPermit.mode==='first-player'?'player':'add-player'))discardEnrollmentPermit();
@@ -979,20 +978,20 @@ byId('resume-player').addEventListener('click',()=>{
 byId('back-to-players').addEventListener('click',()=>{if(!busy&&!progressPending&&currentAccount)void run(()=>showAccount(currentAccount,false));});
 for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';show(button.dataset.screen);}});
 for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>{if(progressPending)return;void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});});
-bind('age-check-form',async fields=>{
-  const value=String(fields.get('birth_date'));
-  const age=ageInJapan(value);
-  if(age===null)throw new Error('生年月日を確認してください。');
-  // Under 18: the date goes nowhere and no other field is shown.
-  if(age<18){show('age-child');return;}
-  birthDate=value;
-  show('signup');
-});
 bind('signup-form',async fields=>{
-  if(!birthDate){show('age-check');return;}
-  await requestLearnerRegistration({birthDate,email:String(fields.get('email')).trim(),password:password(fields),observation:fields.has('observation')});
+  await requestLearnerRegistration({email:String(fields.get('email')).trim(),adult:fields.has('adult')});
   byId('signup-form').reset();
   show('sent');
+});
+bind('finish-registration-form',async fields=>{
+  const password=String(fields.get('password')??'');
+  if(!validPassword(password))throw new Error('パスワードは8文字以上、UTF-8で72バイト以内にしてください。');
+  if(!fields.has('agree_terms')||!fields.has('confirm_privacy'))throw new Error('利用規約への同意とプライバシーポリシーの確認が必要です。');
+  const {email}=await completeLearnerRegistration(password);
+  byId('finish-registration-form').reset();
+  // Registered. Sign in with what was just typed; only on failure ask for it again.
+  try{await showAccount(await loginLearner(email,password));}
+  catch{show(learnerSignedIn()?'restore-login':'login','登録しました。ログインしてください。');}
 });
 byId('parent-revoke-sessions').addEventListener('click',()=>{
   if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
@@ -1010,7 +1009,6 @@ bind('login-form',async fields=>{
   }
 });
 bind('recover-form',async fields=>{await requestLearnerRecovery(String(fields.get('email')).trim());show('sent');});
-bind('resend-form',async fields=>{await resendLearnerConfirmation(String(fields.get('email')).trim());show('sent');});
 bind('password-form',async fields=>{
   let result;
   try{result=await finishLearnerPassword(password(fields));}
@@ -1084,7 +1082,8 @@ async function startAccount(){
 }
 async function acceptCallback(){
   const next=await acceptLearnerCallback(callback);
-  if(next==='recovery'||next==='invite')show('password');
+  if(next==='register')show('finish-registration');
+  else if(next==='recovery'||next==='invite')show('password');
   else if(next==='confirmed')show('confirmed');
   else show(registrationEntry?(document.body.dataset.inviteOnly==='true'?'registration-info':'signup'):'login');
 }

@@ -26,8 +26,9 @@ test('account API verifies Auth and live session before accepting scoped operati
   // Only an enrollment permit creates a player; the old direct paths are gone.
   assert.match(s,/if\(enrollmentWrite&&!Object.hasOwn\(data,'enrollment_grant'\)\)return json\(403/);
   assert.doesNotMatch(s,/insert into learner_accounts\.players/);
-  assert.match(s,/if\(!account&&data\?\.action==='initialize'&&identity.recent\)/);
-  assert.match(s,/if\(!await createAccount\(c,identity\.id\)\)return \{status:403,body:\{code:'registration_incomplete'/);
+  // Signing in never creates an account; only the mail link's completion does.
+  assert.match(s,/if\(!account&&data\?\.action==='initialize'\)return \{status:403,body:\{code:'registration_incomplete'/);
+  assert.equal(s.match(/createAccount\(c,identity\.id\)/g).length,1);
   assert.match(read('server/account-registration.mjs'),/insert into learner_accounts\.accounts\(user_id,membership\) values\(\$1,'free'\) on conflict\(user_id\) do nothing/);
   assert.doesNotMatch(s,/insert into learner_accounts\.accounts/);
   assert.match(s,/!\['test','free'\]\.includes\(account.membership\)/);

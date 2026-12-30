@@ -31,24 +31,38 @@ test('email enrollment, callback, recovery and login use scoped calls; no real n
     assert.ok(queue.length,'unexpected network request');
     return new Response(JSON.stringify(queue.shift()),{status:200});
   });
-  const signup={birthDate:'1980-04-01',email:'test@example.test',observation:false};
-  await assert.rejects(auth.requestLearnerRegistration({...signup,password:'short'}));
-  // Under 18: nothing is sent anywhere.
-  await assert.rejects(auth.requestLearnerRegistration({...signup,password:'test1234',birthDate:new Date().getFullYear()-10+'-01-01'}));
+  // Without the declaration nothing is sent; the sign-up screen sends no password.
+  await assert.rejects(auth.requestLearnerRegistration({email:'test@example.test',adult:false}));
   assert.equal(calls.length,0);
   queue.push({status:'sent'});
-  await auth.requestLearnerRegistration({...signup,password:'test1234'});
+  await auth.requestLearnerRegistration({email:'test@example.test',adult:true});
   assert.match(calls.at(-1).url,/\/functions\/v1\/learner-account$/);
   assert.equal(calls.at(-1).options.headers.Authorization,undefined);
-  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'register',birth_date:'1980-04-01',email:'test@example.test',password:'test1234',
-    terms_version:auth.documentVersions.terms,privacy_version:auth.documentVersions.privacy,agree_terms:true,confirm_privacy:true,observation:false});
-  queue.push({},{});await auth.resendLearnerConfirmation('test@example.test');await auth.requestLearnerRecovery('test@example.test');
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'register',email:'test@example.test',adult:true});
+  queue.push({});await auth.requestLearnerRecovery('test@example.test');
   assert.match(calls.at(-1).url,/\/recover\?redirect_to=/);
-  queue.push(user,{});
+  // A link for someone without an account finishes the registration.
+  queue.push({...user,email:'test@example.test'},{account:false,administrator:false});
+  assert.equal(await auth.acceptLearnerCallback({type:'signup',accessToken:jwt}),'register');
+  assert.equal(auth.learnerLinkAddress(),'test@example.test');
+  await assert.rejects(auth.finishLearnerPassword('reset123'));
+  await assert.rejects(auth.completeLearnerRegistration('short'));
+  queue.push({registered:true});
+  assert.deepEqual(await auth.completeLearnerRegistration('test1234'),{email:'test@example.test'});
+  assert.equal(calls.at(-1).options.headers.Authorization,'Bearer '+jwt);
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'complete-registration',password:'test1234',adult:true,
+    terms_version:auth.documentVersions.terms,privacy_version:auth.documentVersions.privacy,agree_terms:true,confirm_privacy:true});
+  assert.equal(auth.learnerLinkAddress(),'');
+  await assert.rejects(auth.completeLearnerRegistration('test1234'));
+  // With an account, a confirmation link only says so, and a reset link sets a password.
+  queue.push(user,{account:true,administrator:false},{});
   assert.equal(await auth.acceptLearnerCallback({type:'signup',accessToken:jwt}),'confirmed');
   assert.match(calls.at(-1).url,/logout\?scope=local/);
+  // An administrator without an account keeps the password screen.
+  queue.push(user,{account:false,administrator:true});
+  assert.equal(await auth.acceptLearnerCallback({type:'recovery',accessToken:jwt}),'recovery');
   await assert.rejects(auth.initializeLearner());
-  queue.push(user);assert.equal(await auth.acceptLearnerCallback({type:'recovery',accessToken:jwt}),'recovery');
+  queue.push(user,{account:true,administrator:false});assert.equal(await auth.acceptLearnerCallback({type:'recovery',accessToken:jwt}),'recovery');
   await assert.rejects(auth.finishLearnerEnrollment('first-player',{nickname:'Test',grade:'e1',start_grade:'e1'},'a'.repeat(64)));
   // The new password goes to our server, with the reset link's session.
   queue.push({changed:true,signed_out_everywhere:true});

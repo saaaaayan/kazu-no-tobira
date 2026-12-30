@@ -1,7 +1,7 @@
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
-import { createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions } from '../../../server/account-registration.mjs';
+import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions } from '../../../server/account-registration.mjs';
 import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
@@ -75,13 +75,13 @@ async function authenticate(req){
   // Only parse claims AFTER the Auth server has validated this exact token.
   const p=bearer.slice(7).split('.')[1];
   if(!p)return null;
-  const claims=JSON.parse(atob(p.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(p.length/4)*4,'=')));
+  const claims=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(p.length/4)*4,'=')),x=>x.charCodeAt(0))));
   if(claims.sub!==user.id||!uuid.test(claims.session_id??''))return null;
   const now=Math.floor(Date.now()/1000);
   const recent=Array.isArray(claims.amr)&&claims.amr.some(a=>['password','otp','oauth','sso'].includes(a.method)&&Number.isFinite(a.timestamp)&&a.timestamp<=now+10&&a.timestamp>=now-300);
   // A reset or invitation link proves the mailbox rather than the old password.
   const mailed=Array.isArray(claims.amr)&&claims.amr.some(a=>['recovery','otp','invite','magiclink'].includes(a.method)&&Number.isFinite(a.timestamp)&&a.timestamp<=now+10&&a.timestamp>=now-3600);
-  return {id:user.id,session:claims.session_id,recent,mailed,email:user.email};
+  return {id:user.id,session:claims.session_id,recent,mailed,email:user.email,claimedEmail:claims.email};
 }
 // Parent grants are short-lived, scoped to the exact signed-in session, and
 // never stored by the browser. Use a distinct derivation context, not an API key as a token.
@@ -315,6 +315,66 @@ async function reauth(identity,data){
 }
 const validNewPassword=p=>typeof p==='string'&&[...p].length>=8&&new TextEncoder().encode(p).length<=72;
 const authCall=(path,method,authorization,payload)=>fetch(backend+path,{method,headers:{apikey:key,'Content-Type':'application/json',Authorization:authorization},...(payload?{body:JSON.stringify(payload)}:{}),signal:AbortSignal.timeout(5000)});
+const lockOwn=(c,identity)=>c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
+const linkExpired={status:403,body:{code:'link_expired',error:'リンクの期限が切れています。メールをもう一度送ってください。'}};
+const tryAgain={status:409,body:{code:'registration_retry',error:'登録できませんでした。「パスワードを忘れた方」からメールを送り直して、もう一度お試しください。'}};
+// The same check as the question administration: that screen's people need no learner account.
+const isAdministrator=async identity=>(await pool.query('select question_catalog.active_owner_session($1,$2) as allowed',[identity.id,identity.session])).rows[0]?.allowed===true;
+const hasAccount=async(c,identity)=>Boolean((await c.query('select 1 from learner_accounts.accounts where user_id=$1',[identity.id])).rows.length);
+// What a page opened from a mail link should show.
+async function linkStatus(identity){
+  if(!identity.mailed)return linkExpired;
+  if(await overLimit(pool,[['link:'+await rateHash('link:'+identity.id),LINK_LIMIT]]))return {status:429,body:tooManyAttempts};
+  const found=await transaction(identity,async c=>({status:200,body:{account:await hasAccount(c,identity)}}));
+  if(found.status!==200)return found;
+  return {status:200,body:{account:found.body.account,administrator:await isAdministrator(identity)}};
+}
+// The only way an account is created. The person holding the mail link sets the
+// password and agrees in one request: whoever set a password before them is shut out.
+async function completeRegistration(req,identity,data){
+  if(!identity.mailed)return linkExpired;
+  const registered={status:409,body:{code:'already_registered',error:'このメールアドレスは登録が済んでいます。ログインしてください。'}};
+  const found=await transaction(identity,async c=>await hasAccount(c,identity)?registered:{status:200});
+  if(found.status!==200)return found;
+  if(await isAdministrator(identity))return registered;
+  const address=value=>typeof value==='string'?value.toLowerCase():'';
+  if(!address(identity.email)||address(identity.claimedEmail)!==address(identity.email))return linkExpired;
+  const problem=completionProblem(data);
+  if(problem)return problem;
+  if(await overLimit(pool,[['complete:'+await rateHash('complete:'+identity.id),COMPLETE_LIMIT]]))return {status:429,body:tooManyAttempts};
+  const authorization=req.headers.get('authorization');
+  const endAll=async()=>{try{return (await authCall('/auth/v1/logout?scope=global','POST',authorization)).ok;}catch{return false;}};
+  // A password Auth will not take, the previous one included, creates nothing.
+  const changed=await authCall('/auth/v1/user','PUT',authorization,{password:data.password}).catch(()=>null);
+  if(!changed){await endAll();return tryAgain;}
+  if(!changed.ok){
+    if(changed.status>=500){await endAll();return tryAgain;}
+    return {status:400,body:{code:'password_refused',error:'このパスワードは使えません。別のパスワードにしてください。'}};
+  }
+  if(!await endAll())return tryAgain;
+  // This sign-in has just been ended, so transaction() would refuse it.
+  const c=await pool.connect();let broken=false;
+  try{
+    await c.query('begin');
+    await c.query("set local statement_timeout = '5s'");
+    await lockOwn(c,identity);
+    const now=(await c.query("select email, coalesce(email_change,'')<>'' and email_change_sent_at>now()-interval '24 hours' as changing from auth.users where id=$1",[identity.id])).rows[0];
+    if(!now||address(now.email)!==address(identity.email)||now.changing){
+      await c.query('rollback');
+      return {status:409,body:{code:'email_change_pending',error:'メールアドレスの変更の手続き中です。時間をおいて、もう一度お試しください。'}};
+    }
+    await c.query('set local role kazu_learner_api');
+    await c.query("select set_config('kazu.learner_user_id',$1,true)",[identity.id]);
+    if(!await createAccount(c,identity.id)){await c.query('rollback');return registered;}
+    await cutOffSessions(c,identity.id);
+    await c.query('commit');
+    return {status:200,body:{registered:true}};
+  }catch(e){
+    try{await c.query('rollback');}catch{broken=true;}
+    console.error('Registration not saved',e?.code??e?.name);
+    return tryAgain;
+  }finally{c.release(broken);}
+}
 // The password is changed here rather than by the screen, so that ending the
 // other sign-ins never depends on the screen finishing its work.
 async function changePassword(req,identity,data){
@@ -333,8 +393,10 @@ async function changePassword(req,identity,data){
   }else{
     if(!identity.mailed)return {status:403,body:{code:'link_expired',error:'メールのリンクを開き直してください。'}};
     // A link session that was already cut off cannot set the password again.
-    const live=await transaction(identity,async()=>({status:200}));
+    const live=await transaction(identity,async c=>({status:200,body:{account:await hasAccount(c,identity)}}));
     if(live.status!==200)return live;
+    // Without an account the person finishes registration instead, which records the agreements.
+    if(!live.body.account&&!await isAdministrator(identity))return {status:403,body:{code:'finish_first',error:'登録が終わっていません。メールをもう一度送って、登録の続きをしてください。'}};
     if(await reauthLimited(identity))return {status:429,body:tooManyAttempts};
   }
   // No answer from Auth: the password may have changed, so sign-ins are still ended.
@@ -382,10 +444,18 @@ Deno.serve(async req=>{
     }
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date'].includes(data.action)))return json(400,{error:'Invalid request'});
     // Closing: nothing new starts, while a round already being played can still be saved.
     // A quest starts at the first island; a later grade continues one already being played.
     if(gate.mode==='closing'&&data?.action==='preparation-start'&&data.grade===learnerGradeOrder[0])return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい クエストは はじめられないよ。'});
+    if(data?.action==='link-status'){
+      const result=await linkStatus(identity);
+      return json(result.status,result.body);
+    }
+    if(data?.action==='complete-registration'){
+      const result=await completeRegistration(req,identity,data);
+      return json(result.status,result.body);
+    }
     if(data?.action==='reauth'){
       const result=await reauth(identity,data);
       return json(result.status,result.body);
@@ -435,14 +505,10 @@ Deno.serve(async req=>{
     const r=await transaction(identity,async(c,liveSessions)=>{
       // Serialize initialization and player creation for this account.
       if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
-      // Only an authenticated, confirmed user with a recent login may enroll.
-      // Membership is server-assigned; public enrollment never creates test/admin/premium privileges.
-      let account=(await c.query('select user_id,membership,created_at,kind from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
-      if(!account&&data?.action==='initialize'&&identity.recent){
-        // Only a user who signed up through register, with its age check and agreements.
-        if(!await createAccount(c,identity.id))return {status:403,body:{code:'registration_incomplete',error:'登録が完了していません。'}};
-        account=(await c.query('select user_id,membership,created_at,kind from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
-      }
+      // An account is made only by complete-registration. Membership is server-assigned;
+      // public registration never creates test/admin/premium privileges.
+      const account=(await c.query('select user_id,membership,created_at,kind from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
+      if(!account&&data?.action==='initialize')return {status:403,body:{code:'registration_incomplete',error:'登録が終わっていません。'}};
       if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
       if(data?.action==='initialize')await noteSession(c,identity,liveSessions);
       if(enrollmentWrite||['enrollment-begin','enrollment-cancel'].includes(data?.action))return enrollmentRequest(c,identity,account,data);

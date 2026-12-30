@@ -20,7 +20,8 @@ export type ReauthOperation = 'confirm-players'|'delete-player';
 export const consentVersion='draft-2026-12-31-2';
 // A player the guardian has not answered about, or one left stopped, cannot play.
 export function playableLearnerPlayer(p:LearnerPlayer){return p.relation!==null&&p.state!=='held';}
-type SessionKind = 'login'|'recovery'|'invite';
+type SessionKind = 'login'|'recovery'|'invite'|'register';
+let mailAddress = '';
 let token: string | undefined;
 let kind: SessionKind | undefined;
 type SavedLogin={generation:string;refreshToken:string};
@@ -30,11 +31,11 @@ const storageKey='kazu.learner.login.v1';
 const lastPlayerKey='kazu.learner.last-player.v1';
 let loginSession:LiveLogin|undefined;
 let refreshPending:Promise<void>|undefined;
-function clear(){token=undefined;kind=undefined;loginSession=undefined;}
+function clear(){token=undefined;kind=undefined;loginSession=undefined;mailAddress='';}
 export class LearnerEnrollmentReauth extends Error{constructor(){super('登録するには保護者の確認が必要です。');}}
 export class PreparationUnavailable extends Error{constructor(){super('じゅんびクエストの もんだいを じゅんびちゅうだよ。');}}
 export class LearnerRegistrationIncomplete extends Error{
-  constructor(){super('このアカウントは登録が完了していません。運営事務局へお問い合わせください。');}
+  constructor(){super('登録が終わっていません。「パスワードを忘れた方」からメールを送ると、登録の続きができます。');}
 }
 export class LearnerPinRequired extends Error{
   constructor(){super('ひみつのパスワードを いれてね。');}
@@ -246,7 +247,8 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
 }
 const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','child_age','child_grade','consent_outdated','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
-  'player_held','player_unconfirmed','invalid_password','password_refused','password_unknown','link_expired'];
+  'player_held','player_unconfirmed','invalid_password','password_refused','password_unknown','link_expired',
+  'already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 // The documents the sign-up screen shows. The server holds the same values.
 export const documentVersions={terms:'draft-2026-12-31',privacy:'draft-2026-12-31'};
@@ -263,25 +265,17 @@ export function ageInJapan(birthDate:string,now=new Date()):number|null{
   const age=today.getUTCFullYear()-year-(before?1:0);
   return age>=0&&age<=130?age:null;
 }
-export type LearnerRegistration={birthDate:string;email:string;password:string;observation:boolean};
-// Sign-up goes through our server, which checks the age and records the agreements.
-export async function requestLearnerRegistration(registration:LearnerRegistration){
-  const {birthDate,email,password,observation}=registration;
-  checkPassword(password);
-  const age=ageInJapan(birthDate);
-  if(age===null)throw new Error('生年月日を確認してください。');
-  if(age<18)throw new Error('保護者の方にお願いしてください。');
-  await request('/functions/v1/learner-account',{action:'register',birth_date:birthDate,email,password,
-    terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true,observation});
+// Only the address and the declaration are sent. The password is chosen later,
+// on the page the mail links to.
+export async function requestLearnerRegistration({email,adult}:{email:string;adult:boolean}){
+  if(!adult)throw new Error('登録できるのは18歳以上の方です。');
+  await request('/functions/v1/learner-account',{action:'register',email,adult:true});
 }
 // Ends the sign-in on every other device, for a lost or shared device.
 export async function revokeOtherLearnerSessions(parentGrant:string):Promise<void>{
   requireLogin();
   const result=await(await request('/functions/v1/learner-account',{action:'revoke-sessions',parent_grant:parentGrant},true)).json();
   if(result.revoked!==true)throw new Error('ほかの端末のログアウトを確認できませんでした。');
-}
-export async function resendLearnerConfirmation(email:string){
-  await request('/auth/v1/resend'+redirect,{type:'signup',email});
 }
 export async function requestLearnerRecovery(email:string){
   await request('/auth/v1/recover'+redirect,{email});
@@ -298,26 +292,60 @@ export function parseLearnerCallback(hash:string,search=''):Callback {
   if(type==='signup'||type==='recovery'||type==='invite'||type==='magiclink'||type==='email_change')return {type,accessToken};
   return {type:'error'};
 }
-export async function acceptLearnerCallback(callback:Callback):Promise<'confirmed'|'recovery'|'invite'|'login'|'none'> {
+// On a page opened from a mail link, an ended sign-in means the link is too old.
+async function onLink<T>(work:()=>Promise<T>):Promise<T>{
+  try{return await work();}
+  catch(error){
+    if(error instanceof LearnerSessionEnded)throw new LearnerRefusal('リンクの期限が切れています。メールをもう一度送ってください。');
+    throw error;
+  }
+}
+export async function acceptLearnerCallback(callback:Callback):Promise<'confirmed'|'recovery'|'invite'|'register'|'login'|'none'> {
   clear();
   if(callback.type==='none')return 'none';
-  if(callback.type==='error'||!('accessToken' in callback))throw new Error('リンクが無効か、有効期限が切れています。メールを送り直してください。');
+  const expired='リンクが無効か、有効期限が切れています。メールをもう一度送ってください。';
+  if(callback.type==='error'||!('accessToken' in callback))throw new Error(expired);
   token=callback.accessToken;
   try{
-    const user:{id?:string;email_confirmed_at?:string;is_anonymous?:boolean}=await(await request('/auth/v1/user',undefined,true)).json();
+    const response=await transport('/auth/v1/user',undefined,token);
+    if([401,403].includes(response.status))throw new Error(expired);
+    const user:{id?:string;email?:string;email_confirmed_at?:string;is_anonymous?:boolean}=await checkResponse(response).json();
     if(!user.id||!user.email_confirmed_at||user.is_anonymous)throw new Error('メールアドレスを確認できませんでした。');
-    if(callback.type==='recovery'||callback.type==='invite'){kind=callback.type;return callback.type;}
+    if(callback.type==='signup'||callback.type==='recovery'||callback.type==='invite'){
+      // Someone who has no account yet finishes registering, whichever mail brought them.
+      const status=await(await onLink(()=>request('/functions/v1/learner-account',{action:'link-status'},true))).json();
+      if(status.account===false&&status.administrator===false){
+        kind='register';mailAddress=user.email??'';
+        return 'register';
+      }
+      if(status.account!==true&&status.administrator!==true)throw new Error('登録の状態を確認できませんでした。');
+      if(callback.type!=='signup'){kind=callback.type;return callback.type;}
+    }
     // Do not automatically enroll or sign in from an unsolicited link.
     kind='login';
     await logoutTemporary();
     return callback.type==='signup'||callback.type==='email_change'?'confirmed':'login';
   }catch(e){clear();throw e;}
 }
+// The address the mail link was sent to, shown before anything is agreed to.
+export function learnerLinkAddress(){return kind==='register'?mailAddress:'';}
+// Sets the password and records the agreements in one request. The link's own
+// sign-in ends; the screen then signs in with the password just typed.
+export async function completeLearnerRegistration(password:string):Promise<{email:string}>{
+  if(kind!=='register')throw new Error('メールのリンクを開き直してください。');
+  checkPassword(password);
+  const email=mailAddress;
+  const result=await(await onLink(()=>request('/functions/v1/learner-account',{action:'complete-registration',password,adult:true,
+    terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true},true))).json();
+  if(result.registered!==true)throw new Error('登録できませんでした。メールをもう一度送ってください。');
+  clear();
+  return {email};
+}
 export async function finishLearnerPassword(password:string){
   if(kind!=='recovery'&&kind!=='invite')throw new Error('メールのリンクを開き直してください。');
   checkPassword(password);
   // The server changes the password and ends every sign-in, this one included.
-  const result=await(await request('/functions/v1/learner-account',{action:'set-password',password},true)).json();
+  const result=await(await onLink(()=>request('/functions/v1/learner-account',{action:'set-password',password},true))).json();
   if(result.changed!==true)throw new Error('パスワードを設定できませんでした。');
   forgetLogin(savedLogin()?.generation);clear();
   return {signedOutEverywhere:result.signed_out_everywhere===true};
