@@ -1,3 +1,4 @@
+import { questionIdLabel } from '../domain/questionIdLabel';
 import { ruby } from './Ruby';
 import { QuestionDiagram, WorkedSolution } from './QuestionSupport';
 import type { BankQuestion } from '../domain/questionBank';
@@ -14,6 +15,7 @@ export default function QuestionAllAtOnce({ question }: { question: BankQuestion
   const kana = kanaGrade(question.id);
   const hints = question.hints ?? (question.hint ? [question.hint] : []);
   return <div className="kazu-plain" style={{ padding: 16, maxWidth: 760, margin: '0 auto', width: '100%', boxSizing: 'border-box', color: '#172846', lineHeight: 1.8 }}>
+    {questionIdLabel(question.id) && <div style={{ fontSize: 11, color: '#526382', textAlign: 'right' }}>{questionIdLabel(question.id)}</div>}
     <p style={{ fontSize: 20, fontWeight: 700, margin: 0, whiteSpace: 'pre-wrap' }}>{ruby(question.question)}</p>
     {question.diagram && <QuestionDiagram story={question.question} diagram={question.diagram} phase="question"/>}
     {question.choices && <p>選択肢：{question.choices.map(choice => <span key={choice} style={{

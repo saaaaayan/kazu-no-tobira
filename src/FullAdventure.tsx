@@ -1,4 +1,5 @@
 import { ruby } from './components/Ruby';
+import { questionIdLabel } from './domain/questionIdLabel';
 import { rubyBase, rubyReading } from './domain/ruby';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { createTapGuard } from './domain/tapGuard';
@@ -880,6 +881,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       <Text style={styles.stageTitle}>{ruby(label(preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
                       {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
+                      {questionIdLabel(question.id)&&<Text testID="question-id" selectable style={styles.questionId}>{questionIdLabel(question.id)}</Text>}
                     </View>
                     <Text style={styles.stageCategory}>{ruby(label(preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
                       ? (kana ? 'まえの 5ステージから でるよ' : '学習範囲：直前の冒険5ステージ')
@@ -1396,6 +1398,7 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', paddingVertical: 7, minHeight: 40, justifyContent: 'center' },
   backText: { color: '#305a87', fontWeight: '900', fontSize: 15 },
   questionPanel: { backgroundColor: '#27335c', borderRadius: 19, padding: 17, gap: 9, overflow: 'hidden' },
+  questionId: { color: '#aab6dd', fontSize: 11 },
   questionHeader: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 7, alignItems: 'center' },
   stageTitle: { color: '#f9e3b7', fontWeight: '900', fontSize: 17 },
   stageCategory: { color:'#f2e2ad',fontSize:14,fontWeight:'800',lineHeight:20 },
