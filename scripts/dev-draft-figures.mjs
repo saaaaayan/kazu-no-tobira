@@ -1,10 +1,13 @@
 // DEV only (C37): simple SVG drawings for K40's figures that the app has no component for.
 // A drawing shows only what the question states; it never writes the answer.
 import { toCells } from '../src/domain/matchstick.ts';
+import { countingTokenArt } from '../src/domain/countingTokens.ts';
 import { gradeTwoFigures } from './dev-draft-figures-e2.mjs';
 
 const INK = '#29345d', BLUE = '#8fb8ee', YELLOW = '#f6d778', RED = '#ee9c8f', GREEN = '#a9d99a', PAPER = '#fffdf5';
-const EMOJI = { apple: '🍎', flower: '🌼', star: '⭐', cat: '🐱', dog: '🐶', bear: '🐻', car: '🚗', train: '🚃', balloon: '🎈', orange: '🍊', strawberry: '🍓', bird: '🐦', frog: '🐸' };
+const EMOJI = { apple: '🍎', flower: '🌼', star: '⭐', cat: '🐱', dog: '🐶', bear: '🐻', car: '🚗', train: '🚃', balloon: '🎈', orange: '🍊', strawberry: '🍓', bird: '🐦', frog: '🐸', fish: '🐟' };
+// Every other token takes the picture the app uses, so none falls back to a plain dot.
+for (const [token, [picture]] of Object.entries(countingTokenArt)) EMOJI[token] ??= picture;
 const WIDTH = 320;
 
 // Figure labels have no room for ruby: furigana words are drawn by their reading.
@@ -23,6 +26,10 @@ const tokens = (emoji, count, x, y, perRow, step = 24) => Array.from({ length: c
 // A solid drawn inside an 80x70 cell whose top-left corner is (x, y).
 function solid(type, x, y, face) {
   const on = name => face === name ? RED : undefined;
+  // A box whose faces differ in size: long, low and shallow.
+  if (type === 'cuboid') return poly(`${x - 8},${y + 28} ${x + 10},${y + 12} ${x + 92},${y + 12} ${x + 74},${y + 28}`, on('square') ?? '#cfe0f8')
+    + poly(`${x + 74},${y + 28} ${x + 92},${y + 12} ${x + 92},${y + 40} ${x + 74},${y + 56}`, '#6f98d0')
+    + poly(`${x - 8},${y + 28} ${x + 74},${y + 28} ${x + 74},${y + 56} ${x - 8},${y + 56}`, BLUE);
   if (type === 'ball') return circle(x + 40, y + 36, 28, BLUE) + `<ellipse cx="${x + 31}" cy="${y + 25}" rx="9" ry="6" fill="#fff" opacity="0.8"/>`;
   if (type === 'cylinder') return `<path d="M${x + 18} ${y + 16}v40a22 9 0 0 0 44 0v-40" fill="${GREEN}" stroke="${INK}" stroke-width="2"/>`
     + `<ellipse cx="${x + 40}" cy="${y + 16}" rx="22" ry="9" fill="${on('circle') ?? '#d5efcd'}" stroke="${INK}" stroke-width="2"/>`;
@@ -41,8 +48,9 @@ function showcase(d) {
     const item = items[0];
     const sides = item.solidType === 'triangularPrism' && /側面/.test(d.description)
       ? poly('132,30 190,32 190,64 132,62', '#f2b766') : '';
-    return { height: 130, body: solid(item.solidType, 120, 4, item.highlightFace) + sides
-      + poly('70,96 250,96 230,124 90,124', PAPER) + text(160, 115, 'かみ', 12) + text(262, 40, item.objectName, 12) };
+    const shape = item.solidType === 'box' && !/サイコロ/.test(item.objectName) ? 'cuboid' : item.solidType;
+    return { height: 130, body: solid(shape, 120, 4, item.highlightFace) + sides
+      + poly('70,96 250,96 230,124 90,124', PAPER) + text(160, 115, 'かみ', 12) + text(268, 40, item.objectName, 12) };
   }
   if (d.scene === 'rollTest') {
     if (items.length === 1) return { height: 100, body: solid('cylinder', 50, 4) + text(90, 92, 'たてに おく', 12)
@@ -153,6 +161,8 @@ function shapeBoard(d) {
   if (d.segments || (d.mode === 'tiles' && d.tiles)) return latticeBoard(d);
   if (d.options && d.tileSize) return tilePuzzle(d);
   if (d.mode === 'rods' && ROD_SHAPES.includes(d.shape)) return rods(d.shape);
+  // A change of pieces is what the question asks about: draw only the start.
+  if (d.mode === 'tiles' && d.transform) return beforeMove(/大きな三角形から/.test(d.description));
   if (d.mode === 'tiles' && TILE_SHAPES.includes(d.shape)) return tileShapes(d.shape);
   // An unknown shape is better left out than drawn as something else.
   const known = ['square', 'rectangle', 'triangle', 'twoSquares', 'largeTriangle', 'slantedSquare'];
@@ -169,20 +179,27 @@ function shapeBoard(d) {
     }
     return { height: 130, body };
   }
+  if (d.mode === 'split' && d.shape === 'triangle') {
+    return { height: 132, body: poly('160,14 100,118 220,118', YELLOW) + line(160, 16, 160, 116, dash) };
+  }
   if (d.mode === 'split') {
     const cut = d.parts === 'triangle' ? line(110, 116, 210, 16, dash) : line(160, 16, 160, 116, dash);
     return { height: 132, body: rect(110, 16, 100, 100, YELLOW) + cut };
   }
   const pair = (x, y) => poly(`${x},${y} ${x + 70},${y} ${x},${y + 70}`, BLUE) + poly(`${x + 70},${y} ${x + 70},${y + 70} ${x},${y + 70}`, YELLOW);
-  if (d.transform === 'flip') return { height: 100, body: pair(30, 15) + arrow(130, 50)
-    + poly('240,15 240,85 170,85', BLUE) + poly('240,15 310,85 240,85', YELLOW) };
-  if (d.transform === 'slide') return { height: 100, body: pair(20, 15) + arrow(112, 50)
-    + poly('150,85 220,15 220,85', BLUE) + poly('220,15 290,15 220,85', YELLOW) };
   if (d.shape === 'rectangle') return { height: 110, body: pair(90, 20)
     + poly('160,20 230,20 160,90', RED) + poly('230,20 230,90 160,90', GREEN) };
   if (d.shape === 'largeTriangle') return { height: 150, body: poly('160,10 125,70 195,70', BLUE)
     + poly('125,70 90,130 160,130', YELLOW) + poly('125,70 195,70 160,130', RED) + poly('195,70 160,130 230,130', GREEN) };
   return { height: 110, body: pair(125, 20) };
+}
+
+// Two triangle tiles as they are before being moved, then a question mark.
+function beforeMove(largeTriangle) {
+  const tiles = largeTriangle
+    ? poly('100,14 100,90 30,90', BLUE) + poly('100,14 170,90 100,90', YELLOW)
+    : poly('60,18 130,18 60,88', BLUE) + poly('130,18 130,88 60,88', YELLOW);
+  return { height: 104, body: tiles + arrow(188, 52) + text(260, 66, '？', 40) };
 }
 
 function positionGrid(d) {
@@ -405,14 +422,23 @@ function ordinalLine(d) {
 
 function ordinalAddition(d) {
   if (d.frontCount) {
-    const line = people(d.frontCount + d.behindCount, d.frontCount, 36);
-    return { height: 76, body: line.body + text(line.x(d.frontCount - 1), 66, `まえから ${d.frontCount}ばんめ`, 12) };
+    // 「まえに 4にん、うしろに 4にん」 does not count the person in between.
+    const line = people(d.frontCount + 1 + d.behindCount, d.frontCount + 1, 36);
+    return { height: 76, body: line.body + text(line.x(d.frontCount), 66, 'ゆうさん', 12) };
   }
   const row = people(d.frontInclusive + d.behind, d.frontInclusive, 36);
   return { height: 76, body: row.body + text(row.x(d.frontInclusive - 1), 66, 'はなさん', 12) };
 }
 
 function ringToss(d) {
+  if (/たまいれ/.test(d.description)) {
+    // A basket per try, with its balls in rows of four inside it.
+    const basket = (x, label, count) => text(x + 70, 17, label, 13)
+      + poly(`${x + 8},30 ${x + 132},30 ${x + 112},104 ${x + 28},104`, PAPER)
+      + Array.from({ length: count }, (_, i) =>
+        circle(x + 43 + (i % 4) * 18, 92 - Math.floor(i / 4) * 18, 8, RED)).join('');
+    return { height: 112, body: basket(12, '1かいめ', d.firstCount) + basket(168, '2かいめ', d.secondCount) };
+  }
   const panel = (x, label, count) => rect(x, 24, 140, 80, PAPER) + text(x + 70, 17, label, 13)
     + line(x + 70, 44, x + 70, 92, 'style="stroke:#a9742f;stroke-width:8"')
     + Array.from({ length: count }, (_, i) => `<ellipse cx="${x + 70}" cy="${88 - i * 12}" rx="28" ry="7" fill="none" stroke="#d85c4a" stroke-width="4"/>`).join('');
@@ -420,8 +446,10 @@ function ringToss(d) {
 }
 
 function increase(d) {
-  if (d.total && d.initial === undefined) return { height: 76, body: tokens('●', d.start, 24, 46, 5, 28) + arrow(122, 40) + text(133, 24, '＋？', 13)
-    + rect(164, 8, 148, 60, PAPER) + text(238, 44, `ぜんぶで ${d.total}`, 15) };
+  // Here the first number is the unknown one; drawing it would be the answer.
+  if (d.total && d.initial === undefined) return { height: 76, body: rect(8, 8, 100, 60, PAPER) + text(58, 46, '？わ', 18)
+    + arrow(122, 40) + text(133, 24, `＋${d.total - d.start}わ`, 13)
+    + rect(164, 8, 148, 60, PAPER) + text(238, 44, `ぜんぶで ${d.total}わ`, 15) };
   const emoji = EMOJI[d.token] ?? '●';
   return { height: 76, body: tokens(emoji, d.initial, 24, 46, 5, 28) + arrow(122, 40) + text(133, 24, '＋？だい', 13)
     + rect(164, 8, 148, 60, PAPER) + text(238, 44, `ぜんぶで ${d.total}だい`, 15) };
@@ -437,7 +465,7 @@ function bundles(d) {
 }
 
 function story(d) {
-  const emoji = /かえる/.test(d.description) ? EMOJI.frog : EMOJI.bird;
+  const emoji = /かえる/.test(d.description) ? EMOJI.frog : /魚|さかな/.test(d.description) ? EMOJI.fish : EMOJI.bird;
   const panel = (i, label, count) => rect(4 + i * 106, 24, 100, 76, PAPER) + text(54 + i * 106, 17, label, 12)
     + tokens(emoji, count, 18 + i * 106, 46, 4, 23);
   const step = value => value < 0 ? `${-value} いなくなる` : `${value} くる`;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { countingNumbers, countsEachRow, rowOnPlate } from '../src/domain/countingMarks.ts';
+import { countingNumbers, countsEachRow, firstMarkIsRed, rowOnPlate, takenMustShow } from '../src/domain/countingMarks.ts';
+import { drawProposed } from '../scripts/dev-draft-figures.mjs';
 
 const rows=(...list)=>list.map(tokens=>({tokens}));
 
@@ -23,4 +24,20 @@ test('things the story puts on a plate are drawn on a plate',()=>{
   assert.equal(rowOnPlate('かごの みかんと おさらの みかん','かご',['orange']),false);
   assert.equal(rowOnPlate('ドーナツを 2つの おさらに ぜんぶ わけて のせます。',undefined,['donut']),false);
   assert.equal(rowOnPlate('ふうせんは なんこですか？',undefined,['balloon']),false);
+});
+
+test('a subtraction picture shows what was taken only when the words do not say it',()=>{
+  assert.equal(takenMustShow('えを みてね。あめを いくらか たべました。',4),true);
+  assert.equal(takenMustShow('りんごが 7こ あります。3こ たべました。',3),false);
+  assert.equal(takenMustShow('1こも たべませんでした。',0),false);
+  assert.equal(firstMarkIsRed('あかい たまと しろい たまを あわせると 9こです。'),true);
+  assert.equal(firstMarkIsRed('あおい まると きいろい まる'),false);
+});
+
+test('figures do not draw the answer and do not fall back to plain dots',()=>{
+  const svg=diagram=>drawProposed({kind:'proposed',...diagram}).svg;
+  assert.match(svg({proposedKind:'increaseUnknownGain',start:4,total:9,description:'ふえる図'}),/＋5わ/);
+  assert.match(svg({proposedKind:'pictureGraphLayout',description:'図',rows:[{label:'うさぎ',token:'rabbit',count:2},{label:'ぶどう',token:'grape',count:2}]}),/🐰[\s\S]*🍇/);
+  assert.match(svg({proposedKind:'threeStepStory',description:'池の魚の場面',initial:4,step1:5,step2:-2}),/🐟/);
+  assert.match(svg({proposedKind:'shapeBoard',mode:'tiles',shape:'square',transform:'turn',description:'大きな三角形から回転'}),/？/);
 });

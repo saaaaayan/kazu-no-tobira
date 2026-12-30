@@ -11,7 +11,7 @@ import { fitCountingBoardSizes, countingTileAppearance } from '../domain/countin
 import { countingTapNumber, countingTapNumberInRow, toggleCountingTap } from '../domain/countingTapOrder';
 
 import { countingTokenArt as tokenArt, tintedCountingMark } from '../domain/countingTokens';
-import { countingNumbers, countsEachRow, rowOnPlate } from '../domain/countingMarks';
+import { countingNumbers, countsEachRow, firstMarkIsRed, rowOnPlate, takenMustShow } from '../domain/countingMarks';
 
 function CountingBoard({ diagram, phase, story }: {
   diagram: Extract<BankDiagram,{ kind:'countingBoard' }>; phase: 'question' | 'hint' | 'solution'; story: string;
@@ -287,9 +287,10 @@ export function QuestionDiagram({ diagram, phase, story = '' }: {
     </View>;
   }
   if (diagram.kind === 'countingBoard') return <CountingBoard diagram={diagram} phase={phase} story={story}/>;
-  if (diagram.kind === 'tenFrame') return <TenFrame first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red'} numbered={phase==='solution'}/>;
+  if (diagram.kind === 'tenFrame') return <TenFrame first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red' || firstMarkIsRed(story)} numbered={phase==='solution'}/>;
 
   const solved = phase === 'solution';
+  const taken = solved || ((diagram.kind === 'takeAway' || diagram.kind === 'borrowTen') && takenMustShow(story, diagram.used));
   if (diagram.kind === 'bundlesAndOnes') {
     return (
       <View style={styles.transfer}>
@@ -312,8 +313,8 @@ export function QuestionDiagram({ diagram, phase, story = '' }: {
     return (
       <View style={styles.transfer}>
         <View style={styles.group}>
-          <Text style={styles.groupLabel}>{solved ? '10から とりだす（きいろ）' : '10の まとまり'}</Text>
-          <TenFrame first={solved ? 10-diagram.used : 10} second={solved ? diagram.used : 0}/>
+          <Text style={styles.groupLabel}>{taken ? '10から とりだす（きいろ）' : '10の まとまり'}</Text>
+          <TenFrame first={taken ? 10-diagram.used : 10} second={taken ? diagram.used : 0} crossed={taken}/>
         </View>
         <View style={styles.group}>
           <Text style={styles.groupLabel}>はじめの ばら</Text>
@@ -323,10 +324,10 @@ export function QuestionDiagram({ diagram, phase, story = '' }: {
     );
   }
   if (diagram.kind === 'takeAway') {
-    return solved ? (
+    return taken ? (
       <View style={styles.group}>
         <Text style={styles.groupLabel}>{diagram.used ? 'あおは のこり、きいろは ひいた ぶん' : 'ひくのは 0こ。ぜんぶ のこるよ'}</Text>
-        <TenFrame first={diagram.total - diagram.used} second={diagram.used}/>
+        <TenFrame first={diagram.total - diagram.used} second={diagram.used} crossed/>
       </View>
     ) : <TenFrame first={diagram.total} second={0}/>;
   }
@@ -412,7 +413,7 @@ function CandyMark({ size, color }: { size: number; color: string }) {
     + '<path d="M11 14c2-4 7-4 9-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'}/>;
 }
 
-function TenFrame({ first, second, third = 0, red = false, numbered = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean }) {
+function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean }) {
   const count = first + second + third;
   const dot = useWindowDimensions().width >= 700 ? 28 : 21;
   const label = third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
@@ -438,8 +439,8 @@ function TenFrame({ first, second, third = 0, red = false, numbered = false }: {
                       : index < first + second ? (third ? styles.blue : styles.gold)
                         : styles.gold,
                   ]}>
-                    {numbered &&
-                      <Text style={[styles.cellNumber,{fontSize:dot*0.55},gold&&styles.cellNumberOnGold]}>{index+1}</Text>}
+                    {(numbered || (crossed && gold)) &&
+                      <Text style={[styles.cellNumber,{fontSize:dot*0.55},gold&&styles.cellNumberOnGold]}>{crossed && gold ? '✕' : index+1}</Text>}
                   </View>}
                 </View>;
               })}

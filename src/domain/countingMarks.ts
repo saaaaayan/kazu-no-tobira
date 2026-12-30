@@ -3,6 +3,17 @@
 // and plates without new fields in the question data.
 const plain = (text: string) => text.replace(/《[^》]*》/g, '').replace(/｜/g, '');
 
+/** A subtraction picture must show what was taken when the words do not say how many. */
+export function takenMustShow(question: string, used: number): boolean {
+  const numbers: string[] = plain(question).match(/[0-9]+/g) ?? [];
+  return used > 0 && !numbers.includes(String(used));
+}
+
+/** The first color the story names is the color of the first marks. */
+export function firstMarkIsRed(question: string): boolean {
+  return /^あか/.test(plain(question).match(/あか|あお|きいろ/)?.[0] ?? '');
+}
+
 /** The rows are compared or shared out, so each row is counted from 1. */
 export function countsEachRow(question: string, arrangement?: string): boolean {
   const text = plain(question);
