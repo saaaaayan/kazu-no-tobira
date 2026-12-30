@@ -26,3 +26,9 @@ test('a Codex judgement is read, and a broken one is refused', async () => {
   assert.match(severitySql(rows, { dryRun: true }), /DRY RUN OK/);
   assert.throws(() => severityRows({ judgedBy: 'K40', items: [{ ...item, severe: 'no' }] }, ''));
 });
+
+test('the round written once for a whole result file is kept', async () => {
+  const { reviewRows } = await import('../scripts/question-review-import.mjs');
+  const [row] = reviewRows({ ai: 'Claude', round: 2, reviews: [{ id: 'q', version: 'm', result: 'pass' }] }, {}, 't', 'now');
+  assert.equal(row.round, 2);
+});

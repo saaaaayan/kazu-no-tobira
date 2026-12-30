@@ -31,7 +31,7 @@ export function reviewRows(result, versions, taskId, reviewedAt) {
       throw new Error('Cannot read the review of ' + (review.id ?? '?') + ' in ' + taskId);
     }
     return { id: review.id, mark: version, ai, model: result.model ?? '', company, role, kind,
-      round: review.round ?? 1, result: review.result, task: result.taskId ?? taskId, at: result.reviewedAt ?? reviewedAt,
+      round: review.round ?? result.round ?? 1, result: review.result, task: result.taskId ?? taskId, at: result.reviewedAt ?? reviewedAt,
       // codexChecked: the version Codex reviewed, when this review checked that its points are fixed.
       meta: { ...(review.screen === undefined ? {} : { screen: review.screen }),
         ...(review.codexChecked ? { codexChecked: String(review.codexChecked) } : {}) }, points };
