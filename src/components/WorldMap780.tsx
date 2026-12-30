@@ -224,7 +224,7 @@ export function WorldChest({ opened, perfect, stage }: {opened:boolean;perfect:b
         <Path d="M47 84V121M133 84V121" stroke="#f3d38c" strokeWidth={8}/>
         <Rect x={79} y={81} width={22} height={24} rx={5} fill="#ffe6a1" stroke="#8f6550" strokeWidth={2}/>
       </Svg>
-      <Text style={styles.chestTitle}>{perfect?'🌟 パーフェクト！ 宝石を発見！':opened?'✨ たからばこが ひらいた！':'もういちど ちょうせんしよう'}</Text>
+      <Text style={styles.chestTitle}>{perfect?(stage.gradeId==='e1'?'🌟 パーフェクト！ ほうせきを はっけん！':'🌟 パーフェクト！ 宝石を発見！'):opened?'✨ たからばこが ひらいた！':'もういちど ちょうせんしよう'}</Text>
     </View>
   );
 }

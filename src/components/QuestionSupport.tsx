@@ -10,7 +10,7 @@ import { MathDisplay, MathText } from './MathText';
 import { fitCountingBoardSizes, countingTileAppearance } from '../domain/countingBoardSizes';
 import { countingTapNumber, countingTapNumberInRow, toggleCountingTap } from '../domain/countingTapOrder';
 
-import { countingTokenArt as tokenArt } from '../domain/countingTokens';
+import { countingTokenArt as tokenArt, tintedCountingMark } from '../domain/countingTokens';
 
 function CountingBoard({ diagram, phase }: {
   diagram: Extract<BankDiagram,{ kind:'countingBoard' }>; phase: 'question' | 'hint' | 'solution';
@@ -109,16 +109,19 @@ function CountingBoard({ diagram, phase }: {
           const tapNumber = sideBySide ? countingTapNumberInRow(selected,id) : countingTapNumber(selected,id);
           const lit = tapNumber!==undefined;
           const shape = tokenArt[token];
+          const tint = tintedCountingMark(label, token);
           // くま・丸・図形のすべてで、見た目の白い枠を使わない。
           // タップ用の透明な幅と高さは残す（小さくても48px、幼児向けは62〜112px）。
-          const card = { width:sizes.tile, height:sizes.tile, alignItems:'center', justifyContent:'center',
+          // A row that may not wrap shrinks instead of being cut off if the
+          // card narrows before the new width has been measured.
+          const card = { width:sizes.tile, height:sizes.tile, flexShrink:1, minWidth:0, alignItems:'center', justifyContent:'center',
             position:'relative', ...countingTileAppearance() } as const;
           // 「●」の文字サイズはブラウザーやフォントによって小さく見える。
           // どの数え上げ図でも、丸はフォントに依存しない円形Viewを使う。
           const icon = token==='dot'
             ? <View style={{ width:sizes.symbol, height:sizes.symbol, borderRadius:sizes.symbol/2,
                 backgroundColor:lit?'#28735b':'#253e70' }} />
-            : <Text style={{ fontSize:sizes.symbol, color:token==='marked' ? '#3f765b' : '#253e70' }}>{shape[0]}</Text>;
+            : <Text style={{ fontSize:sizes.symbol, color:tint?.color ?? (token==='marked' ? '#3f765b' : '#253e70') }}>{tint?.glyph ?? shape[0]}</Text>;
           const ignored=Boolean(diagram.targetToken && token!==diagram.targetToken);
           return interactive ? <Pressable key={id} style={card} disabled={ignored}
             onPress={() => toggle(id)}
@@ -132,7 +135,7 @@ function CountingBoard({ diagram, phase }: {
                 backgroundColor:'#28735b',alignItems:'center',justifyContent:'center',
               }}><Text style={{color:'#fff',fontSize:20,fontWeight:'900'}}>{tapNumber}</Text></View>}
             </Pressable>
-            : <View key={id} style={{alignItems:'center'}}>
+            : <View key={id} style={{alignItems:'center',flexShrink:1,minWidth:0}}>
               <View accessible accessibilityLabel={shape[1]} style={card}>{icon}</View>
               {numbered && (!diagram.targetToken || token===diagram.targetToken) &&
                 <Text style={{fontSize:20,color:'#162d48',fontWeight:'800'}}>
@@ -352,13 +355,14 @@ function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePict
       const width=Math.round(event.nativeEvent.layout.width);
       if(width>0 && width!==measured) setMeasured(width);
     }}>
-    <Text style={styles.gradeOneVisualTitle}>えの かずを くらべよう</Text>
+    <Text style={styles.gradeOneVisualTitle}>えの ず</Text>
     {diagram.rows.map(row=><View key={row.label} style={styles.gradeOneGraphRow}
       accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
       <Text style={[styles.gradeOneGraphLabel,{width:labelWidth}]}>{ruby(row.label)}</Text>
       <View style={styles.gradeOneGraphPictures}>
         {Array.from({length:row.count},(_,i)=>
-          <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3)}}>{tokenArt[row.token][0]}</Text>)}
+          <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tintedCountingMark(row.label,row.token)?.color}}>
+            {tintedCountingMark(row.label,row.token)?.glyph ?? tokenArt[row.token][0]}</Text>)}
       </View>
     </View>)}
   </View>;

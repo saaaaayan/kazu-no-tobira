@@ -572,7 +572,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       setRound({...round,liveHints:result.hint?[...hints,result.hint]:hints,noMoreHints:!result.more,
         hintLevel:result.hint?round.hintLevel+1:round.hintLevel,usedHint:round.usedHint||Boolean(result.hint)});
     } catch(error) {
-      setMessage(error instanceof Error ? error.message : 'ヒントを読み込めませんでした。');
+      setMessage(error instanceof Error ? error.message : label('ヒントを読み込めませんでした。'));
     } finally { submitting.current=false; setSaving(false); }
   }
 
@@ -859,9 +859,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     <Text style={styles.finishCount}>{round.problems.length}もんのうち {round.correct}もん せいかい</Text>
                   </View>
                   <CompanionMoment mood={!testing && cleared?'clear':'encourage'} variation={round.dialogueOffset + round.index}/>
-                  {testing ? <Text style={styles.hintNote}>{trialRound?(learnerStart?'たいけん おしまい！ この きろくは のこらないよ。':kana?'たいけん おしまい！ この きろくは のこらないよ。とうろくは じゅんびちゅうだよ。':'たいけん おしまい！ この きろくは のこらないよ。無料登録は準備中です。'):learnerStart?(accountProgress?'ぼうけんの きろくを ほぞんしたよ。':'この ぼうけんの あいだだけ きろくが のこるよ。'):'テストの結果は 記録されません。'}</Text> : !specialRound && <WorldChest opened={cleared} perfect={perfect} stage={round.stage}/>}
+                  {testing ? <Text style={styles.hintNote}>{trialRound?(learnerStart?'たいけん おしまい！ この きろくは のこらないよ。':kana?'たいけん おしまい！ この きろくは のこらないよ。とうろくは じゅんびちゅうだよ。':'たいけん おしまい！ この きろくは のこらないよ。無料登録は準備中です。'):learnerStart?(accountProgress?'ぼうけんの きろくを ほぞんしたよ。':'この ぼうけんの あいだだけ きろくが のこるよ。'):kana?'テストの けっかは のこりません。':'テストの結果は 記録されません。'}</Text> : !specialRound && <WorldChest opened={cleared} perfect={perfect} stage={round.stage}/>}
                   {!testing && !specialRound && cleared && round.usedHint && (
-                    <Text style={styles.hintNote}>ヒントをつかったので、パーフェクトは 次のチャレンジで めざそう！</Text>
+                    <Text style={styles.hintNote}>{round.correct<round.problems.length?'まちがいと ヒントが あったので':'ヒントを つかったので'}、パーフェクトは つぎの チャレンジで めざそう！</Text>
                   )}
                   {!testing && !guest && cleared && <Text style={styles.rewardMessage}>しょうごう ずかん：{newlyEarnedTitles}こ はっけんずみ</Text>}
                   {checkpointDue&&roundCheckpoint&&<GameButton label="かくにんテストへ" onPress={()=>startCheckpoint(roundCheckpoint)} gold/>}
@@ -882,7 +882,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                     </View>
                     <Text style={styles.stageCategory}>{ruby(label(preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
-                      ? '学習範囲：直前の冒険5ステージ'
+                      ? (kana ? 'まえの 5ステージから でるよ' : '学習範囲：直前の冒険5ステージ')
                       : '単元・カテゴリ：'+(uiPreview && gradeOnePreviewStageInfo(round.stage)?.unit ||
                           stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))))}</Text>
                     {!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}

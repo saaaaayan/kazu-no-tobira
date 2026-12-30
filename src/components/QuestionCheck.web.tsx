@@ -10,6 +10,8 @@ import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, screenState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
+import QuestionAllAtOnce from './QuestionAllAtOnce.web';
+import { QuestionDiagram } from './QuestionSupport';
 import { onlineBankFetch } from '../domain/onlineReview.web';
 
 type AdminApi = <T>(path: string, body?: unknown, signal?: AbortSignal) => Promise<T>;
@@ -54,15 +56,33 @@ const stageName = (stage: WorldStage) => {
 };
 
 type Item = { stage: WorldStage; question: BankQuestion };
+
+// ?q=<question ID> opens that question directly. Draft IDs carry the stage.
+function linked() {
+  const id = new URLSearchParams(window.location.search).get('q') ?? '';
+  const [, gradeId, road, number] = /^draft:toc\.(\w+)\.([nts])(\d\d):\d+$/.exec(id) ?? [];
+  if (!gradeId) return undefined;
+  const order = Number(number) + (road === 'n' ? -1 : road === 't' ? 49 : 69);
+  const stage = worldGrades.find(item => item.id === gradeId)?.stages[order];
+  return stage && { id, gradeId, stage };
+}
+const when = (value: string) => new Date(value).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+// The environment strip of dev and test sits above everything.
+const stripHeight = () => document.getElementById('kazu-staging-banner')?.offsetHeight ?? 0;
 const PAGE = 100;
 const readLocal = (): Check[] => { try { return JSON.parse(window.localStorage.getItem(LOCAL_KEY) ?? '[]') as Check[]; } catch { return []; } };
 const writeLocal = (list: Check[]) => window.localStorage.setItem(LOCAL_KEY, JSON.stringify(list));
 
 export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPlaying: (playing: boolean) => void }) {
-  const [gradeId, setGradeId] = useState('e1');
+  const [link] = useState(linked);
+  const pendingLink = useRef(link?.id);
+  const [gradeId, setGradeId] = useState(link?.gradeId ?? 'e1');
   const [kind, setKind] = useState<'' | WorldStage['kind']>('');
   // '' means every grade, or every stage of the chosen range.
-  const [stageId, setStageId] = useState<string>(() => worldGrades.find(item => item.id === 'e1')!.stages[0].id);
+  const [stageId, setStageId] = useState<string>(() => link?.stage.id ?? worldGrades.find(item => item.id === 'e1')!.stages[0].id);
+  const [mineOnly, setMineOnly] = useState(false);
+  const [allAtOnce, setAllAtOnce] = useState(false);
+  const [tiles, setTiles] = useState(false);
   const [filter, setFilter] = useState<'' | CheckState>('');
   const [contentFilter, setContentFilter] = useState<'' | ContentState>('');
   const [stageFilter, setStageFilter] = useState('');
@@ -177,6 +197,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const found = (question: BankQuestion) => !needle || [question.id, question.question, question.answer]
     .join(' ').normalize('NFKC').toLowerCase().includes(needle);
   const matches = (question: BankQuestion, screen: '' | CheckState = filter) => (!screen || screenOf(question) === screen) &&
+    (!mineOnly || stateOf(question) === 'unchecked' || stateOf(question) === 'changed') &&
     found(question) && (!duplicatesOnly || duplicates.has(question.id)) &&
     (!contentFilter || contentState(progress[question.id]) === contentFilter) && (!stageFilter || stageNameOf(question) === stageFilter);
   // Stages stay in their order; inside one stage, by question ID or in the order of play.
@@ -187,9 +208,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   }), [items, range, sort]);
   const shown = ordered.filter(item => matches(item.question));
   function downloadCsv() {
-    const lines = [['問題ID', '地点', '内容', '画面', '段階', '問題文', '答え', 'コメント'],
+    const lines = [['問題ID', '地点', '内容', '画面', '自分の確認', '自分が確認した日時', '段階', '問題文', '答え', 'コメント'],
       ...shown.map(({ stage: target, question }) => [question.id, rubyBase(fullName(target)), contentLabels[contentState(progress[question.id])],
-        checkLabels[screenOf(question)], stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
+        checkLabels[screenOf(question)], checkLabels[stateOf(question)], checks[question.id] ? when(checks[question.id].updatedAt) : '', stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
     const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(csvLine).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -198,12 +219,13 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   // Without any choice, a random question is one whose screen has not been looked at.
-  const randomScreen = filter || (contentFilter || stageFilter ? '' : 'unchecked');
-  const randomLabel = [contentFilter && '内容：' + contentLabels[contentFilter], randomScreen && '画面：' + checkLabels[randomScreen], stageFilter]
+  const randomScreen = filter || (contentFilter || stageFilter || mineOnly ? '' : 'unchecked');
+  const randomLabel = [contentFilter && '内容：' + contentLabels[contentFilter], randomScreen && '画面：' + checkLabels[randomScreen], mineOnly && '自分が未確認', stageFilter]
     .filter(Boolean).join('・');
   const chips = (question: BankQuestion) => <>
     <span style={chip(contentColor[contentState(progress[question.id])])}>内容 {contentLabels[contentState(progress[question.id])]}</span>
-    <span style={chip(stateColor[screenOf(question)])}>画面 {checkLabels[screenOf(question)]}</span></>;
+    <span style={chip(stateColor[stateOf(question)])}>自分の確認 {checkLabels[stateOf(question)]}{checks[question.id] ? '（' + when(checks[question.id].updatedAt) + '）' : ''}</span>
+    <span style={chip(stateColor[progress[question.id]?.screenFail ? 'fix' : progress[question.id]?.screenPass ? 'ok' : 'unchecked'])}>AIの画面確認 {progress[question.id]?.screenFail ? '要修正' : progress[question.id]?.screenPass ? 'OK' : 'なし'}</span></>;
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const at = Math.min(page, pages - 1);
 
@@ -214,6 +236,30 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     setNotice('');
     setPlaying({ stage: target, question, random, run: Date.now() });
   }
+
+  useEffect(() => {
+    const wanted = pendingLink.current && ordered.find(item => item.question.id === pendingLink.current);
+    if (wanted) { pendingLink.current = undefined; play(wanted.stage, wanted.question, false); }
+  }, [ordered]);
+
+  // Moving between questions records nothing.
+  const listed = playing && shown.some(item => item.question.id === playing.question.id) ? shown : ordered;
+  const here = playing ? listed.findIndex(item => item.question.id === playing.question.id) : -1;
+  const move = (step: number) => {
+    const target = here < 0 ? undefined : listed[here + step];
+    if (target) play(target.stage, target.question, false);
+  };
+  useEffect(() => {
+    if (!playing) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if ((event.target as HTMLElement | null)?.closest('input, textarea, select')) return;
+      if (event.key === 'ArrowLeft') move(-1);
+      if (event.key === 'ArrowRight') move(1);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
 
   // Picks a stage in the chosen range first, so only the needed files are read.
   async function playRandom(skip?: string) {
@@ -285,10 +331,18 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   };
 
   // The question fills the window so it is laid out as in the app; the record is a strip below it.
-  if (playing) return <section style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
+  if (playing) return <section style={{ position: 'fixed', top: stripHeight(), right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
     <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: 6, alignItems: 'center', borderBottom: '1px solid #cbd5e1', color: '#172846' }}>
+        <button type="button" style={button} disabled={here <= 0} onClick={() => move(-1)}>‹ 前の問題</button>
+        <button type="button" style={button} disabled={here < 0 || here >= listed.length - 1} onClick={() => move(1)}>次の問題 ›</button>
+        <button type="button" style={{ ...button, background: allAtOnce ? '#cadbf9' : button.background }} aria-pressed={allAtOnce}
+          onClick={() => setAllAtOnce(value => !value)}>{allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る'}</button>
+        <small>{here + 1} / {listed.length}　移動では何も記録しません（← → キーも使えます）</small>
+      </div>
+      {allAtOnce ? <QuestionAllAtOnce key={playing.question.id} question={playing.question}/> :
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
-        phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>
+        phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>}
     </div>
     <div style={{ flex: wide ? '0 0 320px' : '0 0 auto', maxHeight: wide ? undefined : '45%', overflowY: 'auto', [wide ? 'borderLeft' : 'borderTop']: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13, boxSizing: 'border-box' }}>
       {!wide && !open && <div style={{ display: 'flex', gap: 8 }}>
@@ -340,6 +394,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <label>問題ID・問題文・答え<br/><input value={query} placeholder="検索" onChange={event => { setQuery(event.target.value); setPage(0); }}/></label>
         <label style={{ alignSelf: 'end' }}><input type="checkbox" checked={duplicatesOnly}
           onChange={event => { setDuplicatesOnly(event.target.checked); setPage(0); }}/> 重複候補だけ（今の範囲で、問題文・答え・図が同じもの）</label>
+        <label style={{ alignSelf: 'end' }}><input type="checkbox" checked={mineOnly}
+          onChange={event => { setMineOnly(event.target.checked); setPage(0); }}/> 自分がまだ確認していない問題だけ</label>
         <label>並び順<br/><select value={sort} onChange={event => { setSort(event.target.value as typeof sort); setPage(0); }}>
           <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option></select></label>
         <label>内容<br/><select value={contentFilter} onChange={event => { setContentFilter(event.target.value as typeof contentFilter); setPage(0); }}>
@@ -356,6 +412,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
           onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>要修正の一覧をコピー（{fixes.length}件）</button>
         <button type="button" style={button} disabled={!shown.length} onClick={downloadCsv}>表示中の一覧をCSVで保存（{shown.length}件）</button>
         <button type="button" style={button} disabled={!roads.length} onClick={() => { setNotice(''); setApproving(true); }}>まとめて承認{roads.length ? '' : '（学年を選んで）'}</button>
+        <button type="button" style={button} disabled={!stage} aria-pressed={tiles} onClick={() => setTiles(value => !value)}>{tiles && stage ? '一覧表示に戻す' : '図と問題文を並べて見る' + (stage ? '' : '（地点を選んで）')}</button>
       </div>
       <p role="status">{notice}</p>
     </div>
@@ -363,14 +420,22 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       <p style={{ marginTop: 0 }}>{stage ? fullName(stage) : (gradeId ? gradeTitle(gradeId) : 'すべての学年') + 'のすべての地点'}　{shown.length} / {items.length}問。問題を押すと、実際の出題画面が開きます。{loading}</p>
       {readAt ? <p style={{ color: '#526382', fontSize: 12 }}>{readAt}</p> : null}
       {stageCounts() ? <p>{stageCounts()}（本番に公開しているかは、ここでは分かりません。本番は別に確認します）</p> : null}
-      {shown.slice(at * PAGE, (at + 1) * PAGE).map(({ stage: target, question }) => <button key={target.id + question.id} type="button"
+      {tiles && stage ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
+        {shown.map(({ stage: target, question }) => <div key={question.id} style={{ border: '1px solid #cbd5e1', borderRadius: 10, padding: 8, minWidth: 0 }}>
+          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}</button>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{ruby(question.question)}</p>
+          {question.diagram && <QuestionDiagram diagram={question.diagram} phase="question"/>}
+          {question.choices && <p>{question.choices.map(choice => <span key={choice} style={{ ...chip(choice === question.answer ? '#c8ecd5' : '#e2e8f0'), marginRight: 6 }}>{ruby(choice)}</span>)}</p>}
+        </div>)}
+      </div> :
+      shown.slice(at * PAGE, (at + 1) * PAGE).map(({ stage: target, question }) => <button key={target.id + question.id} type="button"
         onClick={() => play(target, question, false)} style={{ ...button, display: 'flex', gap: 10, width: '100%', textAlign: 'left', marginBottom: 6, background: '#fff' }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4, alignSelf: 'flex-start' }}>{chips(question)}</span>
         <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{ruby(fullName(target))}</small>}{ruby(question.question)}
           <small style={{ display: 'block', color: '#526382', userSelect: 'text' }}>{question.id}　{stageNameOf(question)}</small>
           {checks[question.id]?.comment ? <small style={{ display: 'block', color: '#8a3a2f' }}>{checks[question.id].comment}</small> : null}</span>
       </button>)}
-      {pages > 1 && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      {!(tiles && stage) && pages > 1 && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <button type="button" style={button} disabled={at === 0} onClick={() => setPage(at - 1)}>‹ 前へ</button>
         <span>{at + 1} / {pages}ページ</span>
         <button type="button" style={button} disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>次へ ›</button>

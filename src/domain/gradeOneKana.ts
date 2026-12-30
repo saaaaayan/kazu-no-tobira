@@ -2,6 +2,7 @@
 // that other grades share are rewritten only when a grade-one screen shows them.
 const WORDS: readonly (readonly [string, string])[] = [
   ['カリキュラム確認用10問', 'かくにんの 10もん'],
+  ['ヒントを読み込めませんでした。', 'ヒントを よみこめませんでした。'],
   ['数のひみつを発見', 'かずの ひみつを はっけん'],
   ['ひらめきの天文台', 'ひらめきの てんもんだい'],
   ['小学1年生', 'しょうがく 1ねんせい'],

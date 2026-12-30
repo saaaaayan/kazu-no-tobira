@@ -136,7 +136,7 @@ export default function BatchApproval({ api, gradeId, roads, load, stageName, sa
   if (run && playing !== undefined) {
     const item = run.sample[playing];
     const wide = window.innerWidth >= 900;
-    return <section style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
+    return <section style={{ position: 'fixed', top: document.getElementById('kazu-staging-banner')?.offsetHeight ?? 0, right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
       <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
         <ReviewQuestionPreview key={item.id} stage={item.stage} questions={[item.question]} phone={window.innerWidth < 640} detailed onClose={() => comment.trim() ? setNotice('コメントがあります。要修正 か OK を押してください。') : void judge('ok')}
           onDone={() => comment.trim() ? setNotice('コメントがあります。要修正 か OK を押してください。') : void judge('ok')}/>

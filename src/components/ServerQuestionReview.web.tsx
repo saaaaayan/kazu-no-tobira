@@ -42,7 +42,9 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
 }
 
 function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
-  const [section,setSection]=useState<'overview'|'activity'|'check'>('overview');
+  const [section,setSection]=useState<'overview'|'activity'|'check'>(
+    // ?q=<question ID> is a link to one question.
+    () => new URLSearchParams(window.location.search).has('q') ? 'check' : 'overview');
   const [checking,setChecking]=useState(false);
   const [notice, setNotice] = useState('');
   const here=environmentOf(window.location.hostname);

@@ -3,6 +3,19 @@
  * 文字でなく絵文字を使う場合も、問題文は読めるようにひらがなにする。
  * ここの公開試作版用図柄は教材としての承認済み問題とは別。
  */
+// Emoji cannot be recolored, so a row named by a color (「あかい はな」) is drawn
+// with a plain mark in that color. Other tokens keep their picture: a row such as
+// 「あかの はこ」 full of apples names the box, not the apples.
+const LABEL_COLORS: readonly (readonly [string, string])[] = [
+  ['あか','#d6333f'], ['あお','#2563c9'], ['きいろ','#d19a00'],
+];
+const TINTABLE: Readonly<Record<string,string>> = { flower:'✿', star:'★', square:'■', candy:'●', heart:'♥' };
+export function tintedCountingMark(label: string | undefined, token: string) {
+  const glyph = TINTABLE[token];
+  const color = LABEL_COLORS.find(([word]) => label?.startsWith(word))?.[1];
+  return glyph && color ? { glyph, color } : undefined;
+}
+
 export const countingTokenArt = {
   dot: ['●','まる'],
   triangle: ['▲','さんかく'],
