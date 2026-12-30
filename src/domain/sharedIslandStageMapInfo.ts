@@ -12,6 +12,9 @@ export function sharedIslandStageMapInfo(grade:WorldGrade,stage:WorldStage):{
   title:string;goal:string;provisional:boolean;
 }{
   if(grade.id!==stage.gradeId)throw new Error('Stage and island do not match');
+  if(stage.curriculum){
+    return {title:stage.title.replace(/^EX・|^ひみつ・/,''),goal:stage.goal??stage.subtitle,provisional:false};
+  }
   if(stage.gradeId==='preschool'){
     const info=preschoolStageMapInfo(stage);
     return {title:info.title,goal:info.goal,provisional:false};

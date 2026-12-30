@@ -1,6 +1,8 @@
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
+import { play } from '../../../server/play.mjs';
+import { publishedBank } from '../../../server/published-bank.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend = Deno.env.get('SUPABASE_URL');
@@ -51,12 +53,29 @@ Deno.serve(async req => {
   const gate=await maintenanceGate(req,{env:Deno.env,backend,key});
   if (isStatusRequest(req)) return json(gate.status,gate.body);
   if (gate.stopped) return json(503,gate.stopped);
+  const questionAdmin = async token => {
+    if (!/^Bearer [\w.-]{1,8192}$/i.test(token)) return false;
+    const response=await fetch(backend+'/functions/v1/question-admin/session',{headers:{apikey:key,Authorization:token,Origin:origin},signal:AbortSignal.timeout(5000)});
+    return response.ok && (await response.json()).role==='question_admin';
+  };
   try {
+    const bank = req.method==='GET' ? new URL(req.url).searchParams.get('bank') : null;
+    if (bank!==null) {
+      // Only the administrator's check screen reads whole stages; players start a round.
+      const token=req.headers.get('authorization');
+      if (!token || !await questionAdmin(token)) return json(403,{error:'管理者権限が必要です。'});
+      const [status,body]=await publishedBank(pool,bank,{whole:true});
+      return json(status,body);
+    }
+    const action = new URL(req.url).searchParams.get('play');
+    if (req.method==='POST' && action!==null) {
+      const [status,body]=await play(pool,action,await readBody(req));
+      return json(status,body);
+    }
     if (req.method==='GET') {
       const token=req.headers.get('authorization');
       if (!token || !/^Bearer [\w.-]{1,8192}$/i.test(token)) return json(401,{error:'管理者ログインが必要です。'});
-      const response=await fetch(backend+'/functions/v1/question-admin/session',{headers:{apikey:key,Authorization:token,Origin:origin},signal:AbortSignal.timeout(5000)});
-      if (!response.ok || (await response.json()).role!=='question_admin') return json(403,{error:'管理者権限が必要です。'});
+      if (!await questionAdmin(token)) return json(403,{error:'管理者権限が必要です。'});
       const data=await db(async c=>{
         const summary=(await c.query(`select count(distinct guest_id)::int as guests,
           count(distinct guest_id) filter(where recorded_at >= date_trunc('day',now() at time zone 'Asia/Tokyo') at time zone 'Asia/Tokyo')::int as today_guests,

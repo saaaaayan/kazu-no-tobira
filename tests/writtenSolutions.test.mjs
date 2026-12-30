@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildSageIntroBanks } from '../scripts/sage-intro-unit.mjs';
-import { worldGrades } from '../src/domain/worldCatalog.ts';
+import { templateGrades as worldGrades } from '../src/domain/worldCatalog.ts';
 import { generateWorldQuestions, checkMathAnswer } from '../src/domain/worldQuestions.ts';
 import { renderMathSvg } from '../src/domain/mathSvg.ts';
 

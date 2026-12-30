@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { worldGrades, worldStageById } from '../src/domain/worldCatalog.ts';
+import { worldGrades, worldStageById, stageCounts } from '../src/domain/worldCatalog.ts';
 import { canPlayWorldStage, worldStageAction } from '../src/domain/playMode.ts';
 import { emptyProgress } from '../src/domain/progress.ts';
 import { unitLessons, expectedLessonAnswer, advanceLesson, answerLessonCheck, lessonCheckStart, newLessonProgress } from '../src/domain/unitLessons.ts';
@@ -27,7 +27,7 @@ test('12学年の導入教材は順序、例題、正確な確認問題、無料
       assert.equal(stage.unitIndex,0,id);
     }
     const islandIndex=worldGrades.findIndex(grade=>grade.id===lesson.grade);
-    const earlier=islandIndex===0?[]:worldGrades[islandIndex-1].stages.slice(0,50);
+    const earlier=islandIndex===0?[]:worldGrades[islandIndex-1].stages.slice(0,stageCounts(worldGrades[islandIndex-1]).normal);
     const progress={...emptyProgress,stages:Object.fromEntries(earlier.map(stage=>[stage.id,{clearedAt:now}]))};
     const stage=worldStageById.get(lesson.linkedStageIds[0]);
     assert.equal(worldStageAction('normal',progress,stage),'learn',stage.id);

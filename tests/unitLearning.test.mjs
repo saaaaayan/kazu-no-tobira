@@ -73,7 +73,7 @@ test('10までのかずは足し算と区別し、既存の数の順序バンク
   assert.equal(elementaryLessonPlan.find(item=>item.id==='e1.add-small').prerequisiteIds.includes('e1.number-parts'),true);
   assert.equal(featureAccess.unitLessons,'free');
   assert.equal(featureAccess.workedSolutions,'premium');
-  assert.equal(worldStages.filter(stage=>stageAccessPlan(stage)==='free').length,600);
+  assert.equal(worldStages.filter(stage=>stageAccessPlan(stage)==='free').length,750);
   assert.equal(stageAccessPlan({ kind:'normal',gradeId:'sage' }),'premium');
   for (const id of countToTen.linkedStageIds) {
     const stage = worldStageById.get(id);

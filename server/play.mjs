@@ -1,0 +1,187 @@
+// A round played through the server (DD_SAVE, DD_QUIZ): the server picks the questions and
+// fixes them, takes one answer for each, and decides the result itself.
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { presentation, publishedQuestions, judge } from './published-bank.mjs';
+import { pickDevDraftRound } from '../src/domain/roundPick.ts';
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const secretPattern = /^[A-Za-z0-9_-]{43}$/;
+const stagePattern = /^toc\.[a-z0-9]+\.[nts]\d{2,3}$/;
+const hash = value => createHash('sha256').update(value).digest('hex');
+// New keys a clock hour and a day. Anyone may ask for a key, so the total is what is bounded.
+export const issueLimits = { hour: 500, day: 3000 };
+// Rounds one player may start in a day.
+export const startLimit = 300;
+const unknownPlayer = [401, { error: 'もういちど はじめてね。', code: 'unknown_player' }];
+
+async function work(pool, run) {
+  const client = await pool.connect();
+  let broken = false;
+  try {
+    await client.query('begin');
+    await client.query("set local statement_timeout = '5s'");
+    const result = await run(client);
+    await client.query('commit');
+    return result;
+  } catch (error) {
+    try { await client.query('rollback'); } catch { broken = true; }
+    throw error;
+  } finally { client.release(broken); }
+}
+
+// Finds the player of a key and holds their row, so that one player's writes go one at a time.
+async function enter(client, secret) {
+  await client.query('set local role kazu_play');
+  await client.query("select set_config('kazu.secret', $1, true)", [hash(secret)]);
+  const { rows: [learner] } = await client.query(`select id from learning.learners
+    where secret_hash = $1 and last_used_at >= now() - interval '90 days' for update`, [hash(secret)]);
+  if (!learner) return;
+  await client.query("select set_config('kazu.learner', $1, true)", [learner.id]);
+  await client.query('update learning.learners set last_used_at = now() where id = $1', [learner.id]);
+  return learner.id;
+}
+
+async function issue(pool) {
+  const id = randomUUID(), secret = randomBytes(32).toString('base64url');
+  const reply = await work(pool, async client => {
+    await client.query('set local role kazu_play');
+    await client.query("select set_config('kazu.learner', $1, true)", [id]);
+    // Issues go one at a time, so that the limit cannot be passed by asking all at once.
+    await client.query('select pg_advisory_xact_lock(75419823)');
+    await client.query("delete from learning.issue_counts where hour < now() - interval '2 days'");
+    const { rows: [made] } = await client.query(`select
+      coalesce(sum(count) filter (where hour = date_trunc('hour', now())), 0)::int as hour,
+      coalesce(sum(count), 0)::int as day from learning.issue_counts where hour > now() - interval '24 hours'`);
+    if (made.hour >= issueLimits.hour || made.day >= issueLimits.day) {
+      return [429, { error: 'いま こみあっています。すこし まってから あそんでね。' }];
+    }
+    await client.query(`insert into learning.issue_counts (hour, count) values (date_trunc('hour', now()), 1)
+      on conflict (hour) do update set count = learning.issue_counts.count + 1`);
+    await client.query('insert into learning.learners (id, secret_hash) values ($1, $2)', [id, hash(secret)]);
+    return [200, { secret }];
+  });
+  // Unused for ninety days: removed with everything recorded for it, a few at a time and
+  // apart from the issue, so that a slow or failed removal never stops a new player.
+  await work(pool, async client => {
+    await client.query('set local role kazu_play');
+    await client.query('select learning.purge_expired()');
+  }).catch(error => console.error('Expired players were not removed:', error?.code ?? error?.name));
+  return reply;
+}
+
+// The round the player stopped in, if it can still be finished.
+async function openRound(client, learner) {
+  const { rows } = await client.query(`select a.id, a.stage_id, i.seq, v.payload_text, r.is_correct, r.used_hint,
+      exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
+        where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
+          and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id)) as suspended
+    from learning.attempts a
+    join learning.attempt_items i on i.attempt_id = a.id
+    join question_catalog.versions v on v.version_id = i.version_id
+    left join learning.attempt_answers r on r.attempt_id = a.id and r.seq = i.seq
+    where a.learner_id = $1 and a.status = 'in_progress' order by i.seq`, [learner]);
+  if (!rows.length) return;
+  const answered = rows.filter(row => typeof row.is_correct === 'boolean');
+  return { attempt: rows[0].id, stageId: rows[0].stage_id, rows, answered,
+    broken: rows.some(row => row.suspended && typeof row.is_correct !== 'boolean') };
+}
+
+// The same stage goes on where it stopped. Another stage, after any answer, starts only
+// when the player has agreed to give up the unfinished one.
+async function start(pool, { secret, stageId, discardAttempt }) {
+  if (!stagePattern.test(stageId ?? '')) return [400, { error: '地点の指定を確認してください。' }];
+  // The key is checked before anything about the stage is read or said.
+  if (!await work(pool, client => enter(client, secret))) return unknownPlayer;
+  const questions = await publishedQuestions(pool, stageId);
+  if (!questions.length) return [404, { error: '問題を準備中です。' }];
+  const letter = stageId.split('.')[2][0];
+  const picked = pickDevDraftRound(questions.map(item => item.question),
+    letter === 'n' ? 10 : letter === 't' ? 5 : questions.length);
+  const versions = new Map(questions.map(item => [item.question.id, item.versionId]));
+  return work(pool, async client => {
+    const learner = await enter(client, secret);
+    if (!learner) return unknownPlayer;
+    const open = await openRound(client, learner);
+    if (open && !open.broken && open.stageId === stageId) {
+      return [200, { attempt: open.attempt,
+        questions: open.rows.map(row => presentation(JSON.parse(row.payload_text))),
+        results: open.answered.map(row => row.is_correct),
+        usedHint: open.answered.some(row => row.used_hint) }];
+    }
+    // Giving up names the round agreed to, so that a newer one is never lost by it.
+    if (open && !open.broken && open.answered.length && discardAttempt !== open.attempt) {
+      return [409, { error: 'とちゅうの ぼうけんが あります。', pending: open.stageId, pendingAttempt: open.attempt }];
+    }
+    const { rows: [today] } = await client.query(`select count(*)::int as started from learning.attempts
+      where learner_id = $1 and started_at > now() - interval '24 hours'`, [learner]);
+    if (today?.started >= startLimit) return [429, { error: 'きょうは たくさん あそんだね。また あした。' }];
+    await client.query(`update learning.attempts set status = 'abandoned', ended_at = now()
+      where learner_id = $1 and status = 'in_progress'`, [learner]);
+    const attempt = randomUUID();
+    await client.query('insert into learning.attempts (id, learner_id, stage_id) values ($1, $2, $3)',
+      [attempt, learner, stageId]);
+    for (const [seq, question] of picked.entries()) {
+      await client.query(`insert into learning.attempt_items (attempt_id, seq, question_id, version_id)
+        values ($1, $2, $3, $4)`, [attempt, seq, question.id, versions.get(question.id)]);
+    }
+    return [200, { attempt, questions: picked.map(presentation), results: [], usedHint: false }];
+  });
+}
+
+async function answer(pool, { secret, attempt, seq, answer: input, usedHint }) {
+  if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
+      typeof input !== 'string' || !input || input.length > 200) return [400, { error: 'こたえを確認してください。' }];
+  return work(pool, async client => {
+    const learner = await enter(client, secret);
+    if (!learner) return unknownPlayer;
+    const { rows: [item] } = await client.query(`select a.stage_id, a.status, v.payload_text,
+        r.input, r.is_correct,
+        exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
+          where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
+            and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id)) as suspended
+      from learning.attempts a
+      join learning.attempt_items i on i.attempt_id = a.id
+      join question_catalog.versions v on v.version_id = i.version_id
+      left join learning.attempt_answers r on r.attempt_id = a.id and r.seq = i.seq
+      where a.id = $1 and a.learner_id = $2 and i.seq = $3`, [attempt, learner, seq]);
+    if (!item) return [404, { error: '地図にもどって、もういちど始めてね。' }];
+    const question = JSON.parse(item.payload_text);
+    // Sent again (a lost reply): the same answer gets the saved judgement, another is refused.
+    const again = item.input !== null && item.input !== undefined;
+    if (again && item.input !== input) return [409, { error: 'この問題は、もう答えています。' }];
+    if (!again) {
+      if (item.status !== 'in_progress') return [409, { error: '地図にもどって、もういちど始めてね。' }];
+      if (item.suspended) return [409, { error: 'この問題は、いま出していません。地図にもどってね。' }];
+      // Questions are answered in the order they were fixed.
+      const { rows: [done] } = await client.query(
+        'select count(*)::int as answered from learning.attempt_answers where attempt_id = $1', [attempt]);
+      if (seq !== (done?.answered ?? 0)) return [409, { error: '地図にもどって、もういちど始めてね。' }];
+    }
+    const judged = judge(question, input);
+    if (!judged) return [400, { error: 'こたえを確認してください。' }];
+    if (!again) {
+      await client.query(`insert into learning.attempt_answers (attempt_id, seq, input, is_correct, used_hint)
+        values ($1, $2, $3, $4, $5)`, [attempt, seq, input, judged.correct, usedHint === true]);
+      const { rows: [sum] } = await client.query(`select
+          (select count(*)::int from learning.attempt_items where attempt_id = $1) as total,
+          count(*)::int as answered, count(*) filter (where is_correct)::int as correct
+        from learning.attempt_answers where attempt_id = $1`, [attempt]);
+      if (sum.answered === sum.total) {
+        await client.query("update learning.attempts set status = 'confirmed', ended_at = now() where id = $1", [attempt]);
+        await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
+          values ($1, $2, $3, $4, $5)`, [attempt, learner, item.stage_id, sum.correct, sum.total]);
+      }
+    }
+    return [200, judged];
+  });
+}
+
+export async function play(pool, action, body) {
+  if (action === 'issue') return issue(pool);
+  // A body that did not arrive whole says nothing about the player's key.
+  if (!body || typeof body !== 'object') return [400, { error: 'もういちど おしてね。' }];
+  if (!secretPattern.test(body?.secret ?? '')) return unknownPlayer;
+  if (action === 'start') return start(pool, body);
+  if (action === 'answer') return answer(pool, body);
+  return [404, { error: 'Not found' }];
+}

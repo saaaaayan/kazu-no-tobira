@@ -55,10 +55,10 @@ for (const filename of draftFiles) {
 for (const island of worldIslands) for (const stage of island.stages) {
   const bank=banks.get(stage.id);
   if (bank) assert.equal(bank.gradeId,island.id);
-  const source=bank?'bank':hasGeneratedWorldQuestions(island.id)?'fallback':'unavailable';
+  const source=bank?'bank':hasGeneratedWorldQuestions(island.id)&&!stage.curriculum?'fallback':'unavailable';
   const draft=draftStages.has(stage.id);
   const rounds=bank?[{ source:'bank', questions:bank.questions }]:[];
-  if ((!bank || draft) && hasGeneratedWorldQuestions(island.id)) {
+  if ((!bank || draft) && hasGeneratedWorldQuestions(island.id) && !stage.curriculum) {
     for (const seed of seeds) rounds.push({ source:'fallback', questions:generateWorldQuestions(stage,seed) });
   }
   const info={stage,island,source,bank,draft:draftStages.has(stage.id),registered:bank?.questions.length ?? 0,sampled:0,numeric:0,choice:0,
@@ -189,7 +189,7 @@ const summary={
     diagram:sum('diagramReviewed'),approvedIndependent:approved.size,revisionListed:sum('revision'),
     unlinkedLedgerIds:Object.keys(ledger).filter(id=>!matchedReviews.has(id)).sort()},
 };
-assert.equal(summary.stages,1040);
+assert.equal(summary.stages,worldIslands.reduce((n,island)=>n+island.stages.length,0));
 
 const columns=['ステージID','学年・島','種別','単元','技能','目標（現行）','前提技能・教材','期待する表現（案）','思考・誤概念・難易度の設計',
   '出題元','登録数','サンプル数','数値回答','単一選択','形式','難易度別','図あり','図参照が明示された問い','参照図なし',

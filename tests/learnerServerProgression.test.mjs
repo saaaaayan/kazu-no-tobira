@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {worldIslands} from '../src/domain/worldCatalog.ts';
+import {templateIslands as worldIslands,worldIslands as currentIslands} from '../src/domain/worldCatalog.ts';
 import {learnerStageAvailable} from '../src/domain/trialEntry.ts';
 import {decodeLearnerProgress} from '../src/domain/learnerProgress.ts';
 const source=readFileSync(new URL('../supabase/functions/learner-account/index.mjs',import.meta.url),'utf8');
@@ -11,6 +11,12 @@ const {learnerStageIds,learnerResultAllowed}=runInNewContext(code+';({learnerSta
 const row=(stage_id,best_correct=8,perfect=false)=>({stage_id,best_correct,perfect,updated_at:'2026-12-01T00:00:00Z'});
 test('server route matches canonical client order including relocated first grade landmarks',()=>{
  for(const island of worldIslands.slice(0,13))assert.deepEqual(Array.from(learnerStageIds(island.id)),island.stages.map(s=>s.id));
+ // Every stage the server can record exists on the current map. Stages past
+ // n50 and x10 have no questions yet; the server and DB must be widened first.
+ for(const island of currentIslands.slice(0,13)){
+  const ids=new Set(island.stages.map(s=>s.id));
+  assert.ok(learnerStageIds(island.id).every(id=>ids.has(id)),island.id);
+ }
 });
 test('server accepts earlier islands but rejects skipped stages, locked future grades and premature checkpoints',()=>{
  const [first,second,third]=learnerStageIds('e1');

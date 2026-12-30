@@ -120,7 +120,7 @@ test('full seeded completion reveals extension maps but not extension questions'
  const {decodeLearnerProgress}=await import('../src/domain/learnerProgress.ts');
  const {learnerIslandAvailable}=await import('../src/domain/trialEntry.ts');
  const rows=worldIslands.flatMap(g=>[...g.stages.map(s=>s.id),...checkpointsFor(g).map(c=>c.id)]).map(stage_id=>({stage_id,best_correct:10,perfect:true,updated_at:'2026-12-04T00:00:00Z'}));
- assert.equal(rows.length,1200);
+ assert.equal(rows.length,1540);
  const full=decodeLearnerProgress(rows);
  assert.ok(worldIslands.every(g=>learnerIslandAvailable(full,'e1',g.id)));
  const incomplete=decodeLearnerProgress(rows.slice(0,-1));

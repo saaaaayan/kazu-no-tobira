@@ -19,8 +19,28 @@ test('production rejects staging settings and private source; question bytes tra
  verifyProduction(root);
  const before=immutableInventory(root);writeFileSync(join(root,'question-banks','a.json'),'{"changed":true}');
  assert.notDeepEqual(immutableInventory(root),before);
+ assert.deepEqual(Object.keys(before),['question-banks/a.json']);
  writeFileSync(join(root,'index.html'),'https://test-game.kazu-no-tobira.com');assert.throws(()=>verifyProduction(root),/rejected/);
  writeFileSync(join(root,'index.html'),'ok');mkdirSync(join(root,'scripts'));writeFileSync(join(root,'scripts','x.mjs'),'ok');assert.throws(()=>verifyProduction(root),/rejected/);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+// Run on Windows too: these rules must not depend on the platform path separator.
+test('production rejects private folders at any depth and scans Pages control files',()=>{
+ const root=mkdtempSync(join(tmpdir(),'kazu-paths-'));
+ try{
+  writeFileSync(join(root,'version.json'),JSON.stringify({version:'a'.repeat(40),releaseVersion:'0.1.6',profile:'ui-preview'}));
+  for(const folder of ['.git','.github','scripts','tests','docs','staging-url-check','node_modules']){
+   mkdirSync(join(root,'nested',folder),{recursive:true});writeFileSync(join(root,'nested',folder,'x.mjs'),'ok');
+   assert.throws(()=>verifyProduction(root),error=>error.message.includes('nested/'+folder+'/x.mjs: private or staging file'),folder);
+   rmSync(join(root,'nested'),{recursive:true});
+  }
+  for(const name of ['_headers','_redirects']){
+   writeFileSync(join(root,name),coordinates[0][1]);
+   assert.throws(()=>verifyProduction(root),error=>error.message.includes(name+': staging coordinate or marker'),name);
+   rmSync(join(root,name));
+  }
+  verifyProduction(root);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

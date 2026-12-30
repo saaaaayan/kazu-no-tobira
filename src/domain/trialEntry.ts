@@ -1,4 +1,4 @@
-import {worldIslands,type WorldGrade} from './worldCatalog.ts';
+import {worldIslands,gradeDefinitions,stageCounts,type WorldGrade,type WorldStage} from './worldCatalog.ts';
 import {uiPreviewSampleKind,uiPreviewRound} from './uiPreviewRound.ts';
 import {checkpointsFor,type Checkpoint} from './stageStructure.ts';
 import type {Progress} from './progress.ts';
@@ -21,7 +21,12 @@ export function learnerCheckpointAvailable(progress:Progress,startGrade:string,i
 export function trialStageForGrade(grade: WorldGrade) {
   const canonical = worldIslands.find(g=>g.id===grade.id);
   if (!canonical || !/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(canonical.id)) return undefined;
-  return canonical.stages.find(stage=>stage.kind==='normal' && stage.order===0 && Boolean(uiPreviewSampleKind(stage)));
+  const first=canonical.stages.find(stage=>stage.kind==='normal' && stage.order===0);
+  if(!first)return undefined;
+  const definition=gradeDefinitions.find(item=>item.id===canonical.id);
+  const stage:WorldStage=first.curriculum&&definition?{...first,curriculum:false,sampleOnly:true,
+    title:'試しの 問題',subtitle:definition.units[0].title,goal:undefined,family:definition.units[0].family}:first;
+  return uiPreviewSampleKind(stage)?stage:undefined;
 }
 export const trialGradeOptions = worldIslands.filter(g=>/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(g.id)).map(grade=>({
   grade,stage:trialStageForGrade(grade),
@@ -53,12 +58,12 @@ export function learnerIslandAvailable(progress: import('./progress.ts').Progres
     })&&checkpointsFor(island).every(c=>progress.checkpoints?.[c.id]?.total===10&&progress.checkpoints[c.id]?.correct===10));
   }
   if(index<=start)return true;
-  return worldIslands.slice(start,index).every(island=>island.stages.slice(0,50).every(stage=>Boolean(progress.stages[stage.id]?.clearedAt))&&priorCheckpointsPassed(progress,island,50));
+  return worldIslands.slice(start,index).every(island=>island.stages.slice(0,stageCounts(island).normal).every(stage=>Boolean(progress.stages[stage.id]?.clearedAt))&&priorCheckpointsPassed(progress,island,stageCounts(island).normal));
 }
 export function learnerStageAvailable(progress: import('./progress.ts').Progress, startGrade: string, stage: import('./worldCatalog.ts').WorldStage): boolean {
   if(! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(stage.gradeId)||!learnerIslandAvailable(progress,startGrade,stage.gradeId)||!uiPreviewSampleKind(stage))return false;
   const island=worldIslands.find(g=>g.id===stage.gradeId);
   if(!island||island.stages[stage.order]?.id!==stage.id)return false;
-  if(stage.kind==='secret'&&!island.stages.slice(0,60).every(s=>Boolean((progress.stages[s.id] as import('./worldProgress.ts').FullStageProgress|undefined)?.perfectAt)))return false;
+  if(stage.kind==='secret'&&!island.stages.slice(0,stageCounts(island).main).every(s=>Boolean((progress.stages[s.id] as import('./worldProgress.ts').FullStageProgress|undefined)?.perfectAt)))return false;
   return priorCheckpointsPassed(progress,island,stage.order)&&island.stages.slice(0,stage.order).every(s=>Boolean(progress.stages[s.id]?.clearedAt));
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sageIsland, worldIslands } from '../src/domain/worldCatalog.ts';
+import { sageIsland, worldIslands, stageCounts } from '../src/domain/worldCatalog.ts';
 import { emptyProgress } from '../src/domain/progress.ts';
 import { canPlayWorldStage, progressAfterWorldAnswer } from '../src/domain/playMode.ts';
 import { isIslandUnlocked, isWorldStageUnlocked } from '../src/domain/worldProgress.ts';
@@ -9,20 +9,21 @@ import { dealAssessmentCycle } from '../src/domain/balancedAssessment.ts';
 const premium = { plan:'premium', verifiedUntil:Infinity };
 import { drawStageRound, decodeStageDeck } from '../src/domain/stageDeck.ts';
 
-test('16島の1,040ステージに、規定どおりの試験位置と出題範囲を割り当てる', () => {
+test('16島の1,350ステージに、規定どおりの試験位置と出題範囲を割り当てる', () => {
   assert.equal(assessmentIslands.length, 16);
   assert.equal(assessmentIslands[0].name, 'ぬいぐるみの島');
   assert.deepEqual(assessmentIslands.slice(-3).map(island => island.name), ['魔法使いの島', '王国', '宇宙の島']);
   const all = assessmentIslands.flatMap(island => island.stages);
-  assert.equal(new Set(all.map(stage => stage.id)).size, 1040);
-  assert.equal(all.filter(stage => stage.assessment?.kind === 'checkpoint').length, 144);
+  assert.equal(new Set(all.map(stage => stage.id)).size, 1350);
+  assert.equal(all.filter(stage => stage.assessment?.kind === 'checkpoint').length, 174);
   assert.equal(all.filter(stage => stage.assessment?.kind === 'final').length, 16);
   for (const island of assessmentIslands) {
-    assert.equal(island.stages.length, 65);
+    const counts = stageCounts(worldIslands.find(item => item.id === island.id));
+    assert.equal(island.stages.length, counts.main + counts.secret);
     const ids = island.stages.map(stage => stage.id);
     assert.deepEqual(
       island.stages.filter(stage => stage.assessment?.kind === 'checkpoint').map(stage => stage.number),
-      [5,10,15,20,25,30,35,40,45],
+      Array.from({length:counts.normal/5-1},(_,i)=>(i+1)*5),
     );
     for (const stage of island.stages) {
       assert.equal(stage.bankSize, 100);
@@ -31,11 +32,11 @@ test('16島の1,040ステージに、規定どおりの試験位置と出題範�
         assert.deepEqual(stage.assessment.sourceStageIds, ids.slice(stage.number - 5, stage.number - 1));
       }
     }
-    assert.deepEqual(island.stages[49].assessment, {
+    assert.deepEqual(island.stages[counts.normal-1].assessment, {
       kind: 'final',
-      sourceStageIds: ids.slice(0,50).filter((_,index) => index%5 !== 4),
+      sourceStageIds: ids.slice(0,counts.normal).filter((_,index) => index%5 !== 4),
     });
-    assert.equal(island.stages.filter(stage => stage.track === 'extra').length, 10);
+    assert.equal(island.stages.filter(stage => stage.track === 'extra').length, counts.extra);
     assert.equal(island.stages.filter(stage => stage.track === 'secret').length, 5);
   }
 });
@@ -43,10 +44,10 @@ test('16島の1,040ステージに、規定どおりの試験位置と出題範�
 test('賢者の島は高3の通常・EX60地点が必要で、未配信地点は試験モードでも出題しない', () => {
   assert.equal(worldIslands.length, 16);
   const grade = worldIslands.find(island => island.id === 'h3');
-  const stages = Object.fromEntries(grade.stages.slice(0,60).map(stage => [stage.id, {clearedAt:'2026-11-15'}]));
+  const stages = Object.fromEntries(grade.stages.slice(0,stageCounts(grade).main).map(stage => [stage.id, {clearedAt:'2026-11-15'}]));
   const complete = { ...emptyProgress, stages };
   const incomplete = { ...complete, stages: { ...stages } };
-  delete incomplete.stages[grade.stages[49].id];
+  delete incomplete.stages[grade.stages[stageCounts(grade).normal-1].id];
   assert.equal(isIslandUnlocked(incomplete, 'sage'), false);
   assert.equal(isIslandUnlocked(complete, 'sage'), true);
   assert.equal(isWorldStageUnlocked(complete, sageIsland.stages[0]), true);

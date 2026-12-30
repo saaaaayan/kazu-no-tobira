@@ -26,7 +26,7 @@ test('管理者審査は競合を検出し、ボツ・改訂を反映して選�
   const store = openQuestionReviewStore(path,dir);
   try {
     assert.equal(store.importBanks(),2);
-    assert.equal(store.stageTotals().length,1040);
+    assert.equal(store.stageTotals().length,1350);
     assert.equal(store.list(new URLSearchParams('stage_id='+stage)).total,2);
     assert.deepEqual(store.readyQuestions(stage),[]);
     assert.throws(() => store.review({items:items(first),status:'ready',note:''},'owner'),{status:409});

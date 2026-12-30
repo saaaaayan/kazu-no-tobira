@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { CompanionAvatar } from './AdventureCompanion';
-import { worldGrades, type WorldGrade, type WorldStage } from '../domain/worldCatalog';
+import { worldGrades, stageCounts, type WorldGrade, type WorldStage } from '../domain/worldCatalog';
 import { adventureTitles } from '../domain/titles';
 import { gradeProgress, isWorldStageUnlocked, unlockSummary } from '../domain/worldProgress';
 import type { Progress } from '../domain/progress';
@@ -81,7 +81,7 @@ export function WorldMap780({ progress, onGrade, onTitles }: {
                 <Text style={styles.gradeTitle}>{emblems[index]} {grade.island}</Text>
                 <Text style={styles.gradeTheme}>{grade.theme}</Text>
                 <View style={styles.gradeFoot}>
-                  <Text style={styles.gradeCount}>{stats.cleared} / 65 ステージ</Text>
+                  <Text style={styles.gradeCount}>{stats.cleared} / {grade.stages.length} ステージ</Text>
                   <Text style={unlocked ? styles.openText : styles.lockedText}>{unlocked ? 'すすむ ›' : '🔒 おたのしみに'}</Text>
                 </View>
               </View>
@@ -113,14 +113,14 @@ export function IslandStageMap({ grade, progress, onBack, onStart, onTitles }: {
           <Text style={styles.bannerTag}>{grade.title} の 島</Text>
           <Text style={styles.bannerTitle}>{grade.island}</Text>
           <Text style={styles.bannerSubtitle}>{grade.theme}</Text>
-          <Text style={styles.bannerCount}>クリア {stats.cleared} / 65　✦ {stats.perfect} パーフェクト</Text>
+          <Text style={styles.bannerCount}>クリア {stats.cleared} / {grade.stages.length}　✦ {stats.perfect} パーフェクト</Text>
         </View>
         <CompanionAvatar size={115} mood={stats.mainPerfect?'clear':'ready'} />
       </View>
       <View style={styles.islandMenu}>
         {([
-          ['normal',stageLabels.normal,'50'],
-          ['extra',stageLabels.extra,'10'],
+          ['normal',stageLabels.normal,String(stageCounts(grade).normal)],
+          ['extra',stageLabels.extra,String(stageCounts(grade).extra)],
           ['secret',stageLabels.secret,'5'],
         ] as const).map(([kind,label,count]) => (
           <Pressable key={kind} accessibilityRole="button" accessibilityState={{selected:tab===kind}}
@@ -133,11 +133,11 @@ export function IslandStageMap({ grade, progress, onBack, onStart, onTitles }: {
       {tab === 'secret' && !stats.mainPerfect && (
         <View style={styles.secretNotice}>
           <Text style={styles.secretTitle}>🔒 ひみつのトビラ</Text>
-          <Text style={styles.secretBody}>通常50＋EX10の 全60ステージを パーフェクトにすると ひらくよ！</Text>
-          <Text style={styles.secretProgress}>いまのパーフェクト：{grade.stages.slice(0,60).filter(stage => {
+          <Text style={styles.secretBody}>通常{stageCounts(grade).normal}＋EX{stageCounts(grade).extra}の 全{stageCounts(grade).main}ステージを パーフェクトにすると ひらくよ！</Text>
+          <Text style={styles.secretProgress}>いまのパーフェクト：{grade.stages.slice(0,stageCounts(grade).main).filter(stage => {
             const record = progress.stages[stage.id] as {perfectAt?:string;clearedAt?:string}|undefined;
             return Boolean(record?.perfectAt || (grade.id==='e1' && ['e1.forest','e1.bridge','e1.tower'].includes(stage.id) && record?.clearedAt));
-          }).length} / 60</Text>
+          }).length} / {stageCounts(grade).main}</Text>
         </View>
       )}
       {stageGroups.map(group => (
@@ -153,7 +153,7 @@ export function IslandStageMap({ grade, progress, onBack, onStart, onTitles }: {
                 <Pressable key={stage.id} accessibilityRole="button" disabled={!unlocked}
                   accessibilityState={{disabled:!unlocked}} onPress={() => onStart(stage)}
                   style={({pressed})=>[styles.stageCard,!unlocked&&styles.stageLocked,perfect&&styles.stagePerfect,pressed&&styles.pressed]}>
-                  <Text style={styles.stageIndex}>{stage.kind==='normal' ? 'STAGE '+String(stage.order+1).padStart(2,'0') : stage.kind==='extra'?'EX '+String(stage.order-49).padStart(2,'0'):'SECRET '+String(stage.order-59).padStart(2,'0')}</Text>
+                  <Text style={styles.stageIndex}>{stage.kind==='normal' ? 'STAGE '+String(stage.order+1).padStart(2,'0') : stage.kind==='extra'?'EX '+String(stage.order-stageCounts(grade).normal+1).padStart(2,'0'):'SECRET '+String(stage.order-59).padStart(2,'0')}</Text>
                   <Text style={styles.stageIcon}>{!unlocked?'🔒':perfect?'🌟':cleared?'✅':'✦'}</Text>
                   <Text style={styles.stageName}>{stage.title}</Text>
                   <Text style={styles.stageDesc}>{!unlocked?'まえの もんを クリア':perfect?'パーフェクト！':cleared?'クリア！ もういちど あそべる':stage.questions+'もんに ちょうせん'}</Text>

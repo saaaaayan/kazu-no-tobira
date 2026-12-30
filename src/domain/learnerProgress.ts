@@ -8,7 +8,7 @@ const checkpointIds=new Set(worldIslands.flatMap(island=>checkpointsFor(island).
 type Request = {action:'load'}|{action:'save';stageId:string;correct:number;perfect:boolean};
 
 export function decodeLearnerProgress(rows:unknown):Progress{
-  if(!Array.isArray(rows)||rows.length>1200)throw new Error('Invalid player progress');
+  if(!Array.isArray(rows)||rows.length>2000)throw new Error('Invalid player progress');
   const stages:Progress['stages']={};
   const checkpoints:NonNullable<Progress['checkpoints']>={};
   for(const row of rows){
