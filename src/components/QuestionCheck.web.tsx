@@ -7,7 +7,7 @@ import { worldGrades, type WorldStage } from '../domain/worldCatalog';
 import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
-import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, screenState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState } from '../domain/questionChecks';
+import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, screenState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
 import QuestionAllAtOnce from './QuestionAllAtOnce.web';
@@ -218,9 +218,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  // Without any choice, a random question is one whose screen has not been looked at.
-  const randomScreen = filter || (contentFilter || stageFilter || mineOnly ? '' : 'unchecked');
-  const randomLabel = [contentFilter && '内容：' + contentLabels[contentFilter], randomScreen && '画面：' + checkLabels[randomScreen], mineOnly && '自分が未確認', stageFilter]
+  // A random question is one I have not checked, unless the screen filter asks for another state.
+  const randomPick = (question: BankQuestion) => matches(question) && forRandom(stateOf(question), filter);
+  const randomLabel = [contentFilter && '内容：' + contentLabels[contentFilter], filter ? '画面：' + checkLabels[filter] : '自分が未確認', stageFilter]
     .filter(Boolean).join('・');
   const chips = (question: BankQuestion) => <>
     <span style={chip(contentColor[contentState(progress[question.id])])}>内容 {contentLabels[contentState(progress[question.id])]}</span>
@@ -247,7 +247,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const here = playing ? listed.findIndex(item => item.question.id === playing.question.id) : -1;
   const move = (step: number) => {
     const target = here < 0 ? undefined : listed[here + step];
-    if (target) play(target.stage, target.question, false);
+    // Looking back or ahead keeps a random run going.
+    if (target) play(target.stage, target.question, playing!.random);
   };
   useEffect(() => {
     if (!playing) return;
@@ -268,7 +269,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       const order = [...range].sort(() => Math.random() - 0.5);
       for (const target of order) {
         const list = (await load(target).catch(() => [] as BankQuestion[]))
-          .filter(question => question.id !== skip && matches(question, randomScreen));
+          .filter(question => question.id !== skip && randomPick(question));
         if (list.length) { play(target, list[Math.floor(Math.random() * list.length)], true); return; }
       }
       setPlaying(undefined);
@@ -289,7 +290,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       setNotice('保存しました。');
       if (!next) return;
       if (playing.random) { await playRandom(playing.question.id); return; }
-      const following = ordered[ordered.findIndex(item => item.question.id === playing.question.id) + 1];
+      // The next one in the list that the filters still show.
+      const following = ordered.slice(ordered.findIndex(item => item.question.id === playing.question.id) + 1)
+        .find(item => matches(item.question));
       if (following) play(following.stage, following.question, false);
       else { setPlaying(undefined); setNotice('一覧の最後の問題まで保存しました。'); }
     } catch (problem) {
