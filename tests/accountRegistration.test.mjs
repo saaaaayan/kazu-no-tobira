@@ -14,11 +14,11 @@ const input={birth_date:'1980-04-01',email:'guardian@example.test',password:'pas
   agree_terms:true,confirm_privacy:true,observation:false};
 const hash=async value=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))).toString('hex');
 
-function fake({used=0,auth={id:user,identities:[{}]},status=200}={}){
+function fake({used=0,recent=0,auth={id:user,identities:[{}]},status=200}={}){
   const queries=[],sent=[];
   const query=async(sql,args=[])=>{
     queries.push({sql,args});
-    if(sql.startsWith('select count(*)'))return {rows:[{n:used}]};
+    if(sql.startsWith('select count(*)'))return {rows:[{n:args[1]===registration.MAIL_COOLDOWN_SECONDS?recent:used}]};
     return {rows:[],rowCount:0};
   };
   return {queries,sent,deps:{pool:{async connect(){return {query,release(){}};}},backend:'https://auth.test',key:'public-test',
@@ -60,6 +60,18 @@ test('attempts over the limit are refused before Auth is asked',async()=>{
   const f=fake({used:registration.SIGNUP_LIMITS.mail});
   assert.equal((await registration.register(input,f.deps)).status,429);
   assert.equal(f.sent.length,0);
+});
+
+test('a second mail to the same address within a minute is refused before Auth is asked',async()=>{
+  const f=fake({recent:1});
+  assert.equal((await registration.register(input,f.deps)).status,429);
+  assert.equal(f.sent.length,0);
+});
+
+test('a live registration cannot be rewritten by a later unauthenticated call',async()=>{
+  const f=fake();
+  await registration.register(input,f.deps);
+  assert.match(f.queries.find(q=>q.sql.startsWith('insert into learner_accounts.registrations')).sql,/where learner_accounts\.registrations\.expires_at<=now\(\)/);
 });
 
 function server({registered,account}){

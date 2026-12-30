@@ -8,6 +8,9 @@ export const ADULT_AGE = 18;
 export const REGISTRATION_DAYS = 7;
 // Attempts per hour. The overall limit holds even if a caller forges its address.
 export const SIGNUP_LIMITS = Object.freeze({ mail: 3, address: 10, all: 60 });
+// One attempt per address in this time, which is how often Auth sends a mail to
+// it. Without it, Auth's own 429 would differ between new and registered addresses.
+export const MAIL_COOLDOWN_SECONDS = 60;
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -68,13 +71,13 @@ async function overLimit(pool, buckets) {
     await c.query("delete from learner_accounts.rate_events where at < now() - interval '1 day'");
     let over = false;
     // A fixed order, so two attempts cannot wait on each other.
-    for (const [bucket, limit] of buckets) {
+    for (const [bucket, limit, seconds = 3600] of buckets) {
       await c.query('select pg_advisory_xact_lock(hashtextextended($1,518203))', [bucket]);
-      const used = await c.query("select count(*)::integer as n from learner_accounts.rate_events where bucket=$1 and at > now() - interval '1 hour'", [bucket]);
+      const used = await c.query('select count(*)::integer as n from learner_accounts.rate_events where bucket=$1 and at > now() - make_interval(secs => $2)', [bucket, seconds]);
       over ||= used.rows[0].n >= limit;
     }
     // A refused attempt is not counted, so waiting an hour is always enough.
-    if (!over) for (const [bucket] of buckets) await c.query('insert into learner_accounts.rate_events(bucket) values($1)', [bucket]);
+    if (!over) for (const bucket of new Set(buckets.map(([name]) => name))) await c.query('insert into learner_accounts.rate_events(bucket) values($1)', [bucket]);
     return over;
   });
 }
@@ -88,10 +91,12 @@ const unavailable = () => ({ status: 503, body: { error: 'ただいま接続で�
 export async function register(data, { pool, fetcher = fetch, backend, key, origin, address, hash, now = new Date() }) {
   const problem = registrationProblem(data, now);
   if (problem) return problem;
+  const mail = 'mail:' + await hash('mail:' + data.email.toLowerCase());
   const buckets = [
     ['all:', SIGNUP_LIMITS.all],
     ['address:' + await hash('address:' + address), SIGNUP_LIMITS.address],
-    ['mail:' + await hash('mail:' + data.email.toLowerCase()), SIGNUP_LIMITS.mail],
+    [mail, SIGNUP_LIMITS.mail],
+    [mail, 1, MAIL_COOLDOWN_SECONDS],
   ];
   const tooMany = { status: 429, body: { code: 'rate_limited', error: '少し時間をおいて、もう一度お試しください。' } };
   if (await overLimit(pool, buckets)) return tooMany;
@@ -124,7 +129,8 @@ export async function register(data, { pool, fetcher = fetch, backend, key, orig
     `insert into learner_accounts.registrations(user_id,terms_version,privacy_version,observation,expires_at)
      values($1,$2,$3,$4,now()+make_interval(days => $5))
      on conflict(user_id) do update set adult_confirmed_at=now(),terms_version=excluded.terms_version,
-       privacy_version=excluded.privacy_version,observation=excluded.observation,expires_at=excluded.expires_at`,
+       privacy_version=excluded.privacy_version,observation=excluded.observation,expires_at=excluded.expires_at
+     where learner_accounts.registrations.expires_at<=now()`,
     [user.id, data.terms_version, data.privacy_version, data.observation, REGISTRATION_DAYS]));
   return sent();
 }
@@ -144,9 +150,11 @@ export async function createAccount(c, userId) {
   return true;
 }
 
-export async function noteSession(c, identity) {
+// liveSessions is read by the caller with the connection role, because
+// Auth's own row protection may hide its sessions from the narrowed role.
+export async function noteSession(c, identity, liveSessions) {
   // Rows for sessions that Auth has ended are no longer needed.
-  await c.query('delete from learner_accounts.sessions s where s.user_id=$1 and not exists (select 1 from auth.sessions a where a.id=s.session_id and a.user_id=s.user_id)', [identity.id]);
+  await c.query('delete from learner_accounts.sessions where user_id=$1 and not (session_id=any($2::uuid[]))', [identity.id, liveSessions]);
   await c.query('insert into learner_accounts.sessions(session_id,user_id) values($1,$2) on conflict(session_id) do update set last_seen_at=now()', [identity.session, identity.id]);
 }
 

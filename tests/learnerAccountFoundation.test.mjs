@@ -20,7 +20,7 @@ test('account API verifies Auth and live session before accepting scoped operati
   assert.match(s,/select 1 from auth.sessions where id=\$1 and user_id=\$2/);
   assert.match(s,/set local role kazu_learner_api/);
   assert.ok(s.indexOf('select 1 from auth.sessions')<s.indexOf('set local role kazu_learner_api'));
-  assert.ok(s.indexOf('set local role kazu_learner_api')<s.indexOf('const r=await work(c)'));
+  assert.ok(s.indexOf('set local role kazu_learner_api')<s.indexOf('const r=await work(c,liveSessions)'));
   assert.ok(s.indexOf('if(!active.rowCount)')<s.indexOf('set local role kazu_learner_api'));
   assert.match(s,/pg_advisory_xact_lock/);
   assert.match(s,/if\(!identity.recent&&data.action==='first-player'&&!await validParentGrant\(identity,data.parent_grant\)\)/);

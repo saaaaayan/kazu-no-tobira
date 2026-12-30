@@ -266,7 +266,8 @@ async function rateHash(value){
   return hex(await crypto.subtle.sign('HMAC',await parentKey('signup-rate-v1'),new TextEncoder().encode(value)));
 }
 function callerAddress(req){
-  return req.headers.get('cf-connecting-ip')??req.headers.get('x-forwarded-for')?.split(',')[0].trim()??'unknown';
+  // Only the entry a proxy wrote: earlier X-Forwarded-For entries come from the caller.
+  return req.headers.get('cf-connecting-ip')?.trim()||req.headers.get('x-forwarded-for')?.split(',').at(-1).trim()||'unknown';
 }
 async function transaction(identity,work){
   const c=await pool.connect();let broken=false;
@@ -277,9 +278,10 @@ async function transaction(identity,work){
     // with the connection role BEFORE restricting every learner-table operation.
     const active=await c.query('select 1 from auth.sessions where id=$1 and user_id=$2',[identity.session,identity.id]);
     if(!active.rowCount){await c.query('rollback');return {status:401,body:{error:'再ログインしてください。'}};}
+    const liveSessions=(await c.query('select id from auth.sessions where user_id=$1',[identity.id])).rows?.map(row=>row.id)??[];
     await c.query('set local role kazu_learner_api');
     await c.query("select set_config('kazu.learner_user_id',$1,true)",[identity.id]);
-    const r=await work(c);await c.query('commit');return r;
+    const r=await work(c,liveSessions);await c.query('commit');return r;
   }catch(e){try{await c.query('rollback');}catch{broken=true;}throw e;}finally{c.release(broken);}
 }
 Deno.serve(async req=>{
@@ -324,8 +326,8 @@ Deno.serve(async req=>{
     if(data?.action==='revoke-sessions'){
       if(!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
       const allowed=await transaction(identity,async c=>{
-        const account=await c.query('select 1 from learner_accounts.accounts where user_id=$1',[identity.id]);
-        return {status:account.rowCount?200:403,body:{}};
+        const account=await c.query('select membership from learner_accounts.accounts where user_id=$1',[identity.id]);
+        return {status:['test','free'].includes(account.rows[0]?.membership)?200:403,body:{}};
       });
       if(allowed.status!==200)return json(allowed.status,{error:'再ログインしてください。'});
       // Auth ends the other sign-ins; the server then drops what they had been allowed to do.
@@ -348,7 +350,7 @@ Deno.serve(async req=>{
       typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|10)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
       !Number.isInteger(data.correct)||data.correct<0||data.correct>10||typeof data.perfect!=='boolean'||(data.perfect&&data.correct!==10)
     ))return json(400,{error:'Invalid result'});
-    const r=await transaction(identity,async c=>{
+    const r=await transaction(identity,async(c,liveSessions)=>{
       // Serialize initialization and player creation for this account.
       if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
       // Only an authenticated, confirmed user with a recent login may enroll.
@@ -360,7 +362,7 @@ Deno.serve(async req=>{
         account=(await c.query('select user_id,membership,created_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
       }
       if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
-      if(data?.action==='initialize')await noteSession(c,identity);
+      if(data?.action==='initialize')await noteSession(c,identity,liveSessions);
       if(enrollmentWrite||['enrollment-begin','enrollment-cancel'].includes(data?.action))return enrollmentRequest(c,identity,account,data);
       if(['preparation-ready','preparation-start','preparation-answer'].includes(data?.action))return preparationRequest(c,identity,data,account.membership==='test');
       if(data?.action==='select-player'){
