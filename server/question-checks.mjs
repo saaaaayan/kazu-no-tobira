@@ -45,7 +45,8 @@ export function createQuestionChecks(pool, site = '') {
             coalesce(bool_or(kind = 'screen' and result = 'fail'), false) as "screenFail"
           from (select distinct on (kind, ai) kind, ai, company, role, result from ${ns}.judged_reviews
                  where question_id = q.id and review_mark = v.review_mark
-                 order by kind, ai, round desc, reviewed_at desc, id desc) latest) r`)).rows;
+                 order by kind, ai, round desc, reviewed_at desc, id desc) latest) r
+        where q.active`)).rows;
     },
     async checkHistory(questionId) {
       if (!text(questionId, 200)) throw invalid('問題を選んでください。');

@@ -9,68 +9,6 @@
   "taskId": "T20261228-K40-10",
   "questions": [
     {
-      "id": "draft:toc.e1.n01:011",
-      "skillId": "e1.count",
-      "type": "number",
-      "format": "counting",
-      "difficulty": 1,
-      "role": "intro",
-      "prompt": "こたえを すうじで いれてね",
-      "question": "うえの おさらと したの おさらに みかんが あります。ぜんぶで なんこ ありますか？",
-      "answer": "4",
-      "hint": "うえと したの おさらに のって いる みかんを みてみよう。",
-      "hints": [
-        "うえと したの おさらに のって いる みかんを みてみよう。",
-        "うえの みかんから つづけて したの みかんまで かぞえよう。",
-        "うえに 2こ あるよ。したも あわせて さいごまで かぞえよう。"
-      ],
-      "steps": [
-        {
-          "title": "なにを しらべる？",
-          "body": "うえと したの みかんが ぜんぶで なんこか しらべるよ。"
-        },
-        {
-          "title": "かぞえてみよう",
-          "body": "うえに 1、2、したに 3、4 と つづけて かぞえるよ。"
-        },
-        {
-          "title": "こたえ",
-          "body": "みかんは ぜんぶで 4こだよ。"
-        }
-      ],
-      "explanation": "うえに 2こ、したに 2こ。あわせて みかんは 4こ あるよ。",
-      "mistakes": [
-        {
-          "answer": "2",
-          "explanation": "うえの おさらだけ かぞえたかな？ したの おさらにも 2こ あるよ。"
-        },
-        {
-          "answer": "5",
-          "explanation": "1こ おおく かぞえて しまったよ。うえと したを ゆっくり かぞえよう。"
-        }
-      ],
-      "pattern": "n01-a",
-      "diagram": {
-        "kind": "countingBoard",
-        "rows": [
-          {
-            "label": "うえ",
-            "tokens": [
-              "orange",
-              "orange"
-            ]
-          },
-          {
-            "label": "した",
-            "tokens": [
-              "orange",
-              "orange"
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": "draft:toc.e1.n01:012",
       "skillId": "e1.count",
       "type": "choice",
@@ -307,64 +245,6 @@
               "turtle",
               "turtle"
             ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "draft:toc.e1.n01:016",
-      "skillId": "e1.count",
-      "type": "number",
-      "format": "counting",
-      "difficulty": 2,
-      "role": "standard",
-      "prompt": "こたえを すうじで いれてね",
-      "question": "あかい はなと きいろい はなを あわせると、はなは なんぼん ありますか？",
-      "answer": "4",
-      "hint": "あかい はなと きいろい はなの えを みて、ぜんぶで なんぼんか かんがえよう。",
-      "hints": [
-        "あかい はなと きいろい はなの えを みて、ぜんぶで なんぼんか かんがえよう。",
-        "うえの れつの はなから つづけて、したの れつの はなまで かぞえよう。",
-        "あかい はなは 2ほん あるよ。きいろい はなも あわせて かぞえよう。"
-      ],
-      "steps": [
-        {
-          "title": "なにを しらべる？",
-          "body": "あかい はなと きいろい はなの ぜんぶの かずを しらべるよ。"
-        },
-        {
-          "title": "かぞえてみよう",
-          "body": "あかい はなが 2ほん、きいろい はなが 2ほんだよ。"
-        },
-        {
-          "title": "こたえ",
-          "body": "あわせて 1、2、3、4。はなは 4ほんだよ。"
-        }
-      ],
-      "explanation": "あかい はな 2ほんと きいろい はな 2ほんを あわせると 4ほんだよ。",
-      "mistakes": [
-        {
-          "answer": "2",
-          "explanation": "かたほうの いろだけ かぞえたかな？ 2つの いろを あわせて かぞえよう。"
-        },
-        {
-          "answer": "3",
-          "explanation": "もう 1ぽん はなが あるよ。うえと したを ぜんぶ かぞえよう。"
-        }
-      ],
-      "pattern": "n01-d",
-      "diagram": {
-        "kind": "gradeOnePictureGraph",
-        "rows": [
-          {
-            "label": "あかい はな",
-            "token": "flower",
-            "count": 2
-          },
-          {
-            "label": "きいろい はな",
-            "token": "flower",
-            "count": 2
           }
         ]
       }

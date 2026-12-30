@@ -145,6 +145,9 @@ insert into question_catalog.questions (id, stage_id, stem, format, difficulty, 
     fingerprint = excluded.fingerprint, status = 'unreviewed', reason = null,
     version = question_catalog.questions.version + 1, updated_at = now()
     where question_catalog.questions.fingerprint <> excluded.fingerprint;
+-- A question moved to another stage without being changed.
+update question_catalog.questions q set stage_id = i.stage, updated_at = now()
+  from incoming i where q.id = i.id and q.stage_id <> i.stage;
 insert into question_catalog.skills (id) select distinct skill from incoming where skill <> '' on conflict do nothing;
 insert into question_catalog.stage_skills (stage_id, skill_id)
   select distinct stage, skill from incoming where skill <> '' on conflict do nothing;
@@ -156,6 +159,14 @@ const release = site.id + '-v03-' + sha(questions.map(q => q.fp).join()).slice(0
 const items = questions.map(q => ({ stage_id: q.stage, question_id: q.id, fingerprint: q.fp }));
 write(block(items, `
 perform question_catalog.publish('${release}', 'K30', '${site.name}環境だけ', '${commit.replace(/[^0-9a-f]/g, '')}', d,
-  '2026-12-30 本人の指示。試作版の間、未審査の下書きを${site.name}で出す');`));
+  '2026-12-30 本人の指示。試作版の間、未審査の下書きを${site.name}で出す');
+-- A draft that moved or left the drafts is no longer shown at its old stage. Its records are kept.
+delete from question_catalog.publications p
+  where p.question_id like 'draft:toc.%' and p.stage_id in (select stage_id from jsonb_to_recordset(d) as i(stage_id text))
+    and not exists (select 1 from jsonb_to_recordset(d) as i(stage_id text, question_id text)
+      where i.stage_id = p.stage_id and i.question_id = p.question_id);
+update question_catalog.questions q set active = false, updated_at = now()
+  where q.active and q.id like 'draft:toc.%'
+    and not exists (select 1 from jsonb_to_recordset(d) as i(question_id text) where i.question_id = q.id);`));
 
 console.log(JSON.stringify({ islands: islands.length, stages: stages.length, questions: questions.length, files: files.length, release }));
