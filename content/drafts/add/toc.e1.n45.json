@@ -189,7 +189,7 @@
         "kind": "proposed",
         "proposedKind": "areaGridCompare",
         "description": "広さを比べたい2枚の折り紙（赤と青）を並べて描いた図。",
-        "mode": "overlap",
+        "mode": "sideBySide",
         "shapes": [
           {
             "label": "あかの おりがみ",

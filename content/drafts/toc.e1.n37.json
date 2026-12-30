@@ -201,13 +201,23 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "solidShapeShowcase",
-        "description": "筒の形を縦に置いた絵と横に寝かせた絵を並べて見せる図。",
-        "scene": "rollTest",
+        "description": "はこ・つつ・ボールの3つのかたちを並べて見せる図。",
+        "scene": "compareThree",
         "items": [
+          {
+            "id": "box",
+            "objectName": "はこ",
+            "solidType": "box"
+          },
           {
             "id": "cyl",
             "objectName": "つつ",
             "solidType": "cylinder"
+          },
+          {
+            "id": "ball",
+            "objectName": "ボール",
+            "solidType": "ball"
           }
         ]
       }
