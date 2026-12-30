@@ -167,7 +167,7 @@
       "role": "standard",
       "pattern": "n28-b",
       "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
-      "question": "｜図《ず》の けしごむの ｜長《なが》さは ｜何《なん》cm ｜何《なん》mm ですか？",
+      "question": "｜図《ず》の けしゴムの ｜長《なが》さは ｜何《なん》cm ｜何《なん》mm ですか？",
       "answer": "5cm 2mm",
       "choices": [
         "5cm 2mm",
@@ -175,9 +175,9 @@
         "5cm 7mm",
         "4cm 2mm"
       ],
-      "hint": "｜図《ず》の けしごむの ｜右《みぎ》はしが さす ものさしの ｜目《め》もりを ｜見《み》よう。",
+      "hint": "｜図《ず》の けしゴムの ｜右《みぎ》はしが さす ものさしの ｜目《め》もりを ｜見《み》よう。",
       "hints": [
-        "｜図《ず》の けしごむの ｜右《みぎ》はしが さす ものさしの ｜目《め》もりを ｜見《み》よう。",
+        "｜図《ず》の けしゴムの ｜右《みぎ》はしが さす ものさしの ｜目《め》もりを ｜見《み》よう。",
         "どの cm の ｜数字《すうじ》を こえて いて、そこから 1mm の ｜目《め》もりが いくつ すすんで いるか ｜数《かぞ》えよう。",
         "｜右《みぎ》はしの すぐ ｜左《ひだり》にある cm の ｜数字《すうじ》を ｜読《よ》んで、そこから 1mm の ｜目《め》もりを 1つずつ ｜数《かぞ》えて えらぼう。"
       ],
@@ -205,9 +205,9 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "rulerMeasure",
-        "description": "0から8cmまでのものさし。0から5cm 2mm（52mm）にけしごむがある図。",
+        "description": "0から8cmまでのものさし。0から5cm 2mm（52mm）にけしゴムがある図。",
         "maxCm": 8,
-        "objectLabel": "けしごむ",
+        "objectLabel": "けしゴム",
         "startMm": 0,
         "endMm": 52
       }
@@ -261,7 +261,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から10cmまでのものさし。0から8cm 7mm（87mm）にクレヨンがある図。",
         "maxCm": 10,
-        "objectLabel": "くれよん",
+        "objectLabel": "クレヨン",
         "startMm": 0,
         "endMm": 87
       }
@@ -309,7 +309,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から5cmまでのものさし。0から2cm 8mm（28mm）にクリップがある図。",
         "maxCm": 5,
-        "objectLabel": "くりっぷ",
+        "objectLabel": "クリップ",
         "startMm": 0,
         "endMm": 28
       }
@@ -407,7 +407,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から20cmまでのものさし。0から19cm 7mm（197mm）にリボンがある図。",
         "maxCm": 20,
-        "objectLabel": "りぼん",
+        "objectLabel": "リボン",
         "startMm": 0,
         "endMm": 197
       }
@@ -499,7 +499,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から18cmまでのものさし。0から16cm 9mm（169mm）にテープがある図。",
         "maxCm": 18,
-        "objectLabel": "てーぷ",
+        "objectLabel": "テープ",
         "startMm": 0,
         "endMm": 169
       }

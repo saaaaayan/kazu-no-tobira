@@ -69,7 +69,7 @@
       "format": "counting",
       "difficulty": 1,
       "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
-      "question": "｜図《ず》の けしごむの ｜長《なが》さは ｜何《なん》cm ｜何《なん》mm ですか？",
+      "question": "｜図《ず》の けしゴムの ｜長《なが》さは ｜何《なん》cm ｜何《なん》mm ですか？",
       "answer": "4cm 5mm",
       "choices": [
         "4cm 4mm",
@@ -77,9 +77,9 @@
         "5cm 4mm",
         "4cm 6mm"
       ],
-      "hint": "｜図《ず》の けしごむの ｜左《ひだり》はしと ｜右《みぎ》はしが さす ものさしの ｜目《め》もりを ｜見《み》よう。",
+      "hint": "｜図《ず》の けしゴムの ｜左《ひだり》はしと ｜右《みぎ》はしが さす ものさしの ｜目《め》もりを ｜見《み》よう。",
       "hints": [
-        "｜図《ず》の けしごむの ｜左《ひだり》はしと ｜右《みぎ》はしが さす ものさしの ｜目《め》もりを ｜見《み》よう。",
+        "｜図《ず》の けしゴムの ｜左《ひだり》はしと ｜右《みぎ》はしが さす ものさしの ｜目《め》もりを ｜見《み》よう。",
         "｜右《みぎ》はしが どの cm の ｜数字《すうじ》を こえて いて、そこから こまかい ｜目《め》もりが いくつ すすんで いるか ｜数《かぞ》えよう。",
         "｜右《みぎ》はしの すぐ ｜左《ひだり》にある cm の ｜数字《すうじ》を ｜読《よ》んで、5mm の すこし ｜長《なが》い ｜目《め》もりも めやすにして こまかい ｜目《め》もりを ｜数《かぞ》えて えらぼう。"
       ],
@@ -113,7 +113,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から7cmまでの1mm刻みものさし。0の目盛りから4cm 5mm（45mm）の位置まで消しゴムがある図。",
         "maxCm": 7,
-        "objectLabel": "けしごむ",
+        "objectLabel": "けしゴム",
         "startMm": 0,
         "endMm": 45
       }
@@ -169,7 +169,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から10cmまでの1mm刻みものさし。0の目盛りから7cm 3mm（73mm）の位置までクレヨンがある図。",
         "maxCm": 10,
-        "objectLabel": "くれよん",
+        "objectLabel": "クレヨン",
         "startMm": 0,
         "endMm": 73
       }
@@ -281,7 +281,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から26cmまでの1mm刻みものさし。0の目盛りから24cm 9mm（249mm）の位置までテープがある図（25cmの1mm手前）。",
         "maxCm": 26,
-        "objectLabel": "てーぷ",
+        "objectLabel": "テープ",
         "startMm": 0,
         "endMm": 249
       }
@@ -323,7 +323,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から8cmまでの1mm刻みものさし。0の目盛りから5cm（50mm）の位置までクリップがある図。",
         "maxCm": 8,
-        "objectLabel": "くりっぷ",
+        "objectLabel": "クリップ",
         "startMm": 0,
         "endMm": 50
       }
@@ -335,13 +335,13 @@
       "format": "counting",
       "difficulty": 2,
       "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
-      "question": "｜図《ず》の けしごむの ｜長《なが》さは、ぜんぶで ｜何《なん》mm ですか？",
+      "question": "｜図《ず》の けしゴムの ｜長《なが》さは、ぜんぶで ｜何《なん》mm ですか？",
       "answer": "37",
-      "hint": "｜図《ず》の けしごむの ｜長《なが》さと、「ぜんぶで ｜何《なん》mm か」を ｜見《み》よう。",
+      "hint": "｜図《ず》の けしゴムの ｜長《なが》さと、「ぜんぶで ｜何《なん》mm か」を ｜見《み》よう。",
       "hints": [
-        "｜図《ず》の けしごむの ｜長《なが》さと、「ぜんぶで ｜何《なん》mm か」を ｜見《み》よう。",
+        "｜図《ず》の けしゴムの ｜長《なが》さと、「ぜんぶで ｜何《なん》mm か」を ｜見《み》よう。",
         "｜図《ず》から 何cm 何mm かを ｜読《よ》みとってから、1cm は 10mm の きまりで mm だけに ｜直《なお》そう。",
-        "けしごむは 3cm 7mm だよ。30mm と 7mm を あわせた ｜数《かず》を いれよう。"
+        "けしゴムは 3cm 7mm だよ。30mm と 7mm を あわせた ｜数《かず》を いれよう。"
       ],
       "steps": [
         {
@@ -369,7 +369,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から6cmまでの1mm刻みものさし。0の目盛りから3cm 7mm（37mm）の位置まで消しゴムがある図。",
         "maxCm": 6,
-        "objectLabel": "けしごむ",
+        "objectLabel": "けしゴム",
         "startMm": 0,
         "endMm": 37
       }
@@ -415,7 +415,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から9cmまでの1mm刻みものさし。0の目盛りから6cm 2mm（62mm）の位置までテープがある図。",
         "maxCm": 9,
-        "objectLabel": "てーぷ",
+        "objectLabel": "テープ",
         "startMm": 0,
         "endMm": 62
       }
@@ -461,7 +461,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から12cmまでの1mm刻みものさし。0の目盛りから9cm 4mm（94mm）の位置までリボンがある図。",
         "maxCm": 12,
-        "objectLabel": "りぼん",
+        "objectLabel": "リボン",
         "startMm": 0,
         "endMm": 94
       }

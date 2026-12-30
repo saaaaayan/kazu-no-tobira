@@ -57,7 +57,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から3cmまで1mm刻みのものさし。0から2cm（20mm）にテープがある図。",
         "maxCm": 3,
-        "objectLabel": "てーぷ",
+        "objectLabel": "テープ",
         "startMm": 0,
         "endMm": 20
       }
@@ -155,7 +155,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から6cmまでのものさし。0から5cm（50mm）にリボンがある図。",
         "maxCm": 6,
-        "objectLabel": "りぼん",
+        "objectLabel": "リボン",
         "startMm": 0,
         "endMm": 50
       }
@@ -169,7 +169,7 @@
       "role": "standard",
       "pattern": "n26-c",
       "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
-      "question": "｜図《ず》の けしごむは、3cm より 7mm ｜長《なが》いです。この ｜長《なが》さの ｜書《か》きかたは どれですか？",
+      "question": "｜図《ず》の けしゴムは、3cm より 7mm ｜長《なが》いです。この ｜長《なが》さの ｜書《か》きかたは どれですか？",
       "answer": "3cm 7mm",
       "choices": [
         "37cm",
@@ -177,9 +177,9 @@
         "3cm 7mm",
         "10mm"
       ],
-      "hint": "けしごむの「3cm より 7mm ｜長《なが》い」と いう ことばと、せんたくしを ｜読《よ》もう。",
+      "hint": "けしゴムの「3cm より 7mm ｜長《なが》い」と いう ことばと、せんたくしを ｜読《よ》もう。",
       "hints": [
-        "けしごむの「3cm より 7mm ｜長《なが》い」と いう ことばと、せんたくしを ｜読《よ》もう。",
+        "けしゴムの「3cm より 7mm ｜長《なが》い」と いう ことばと、せんたくしを ｜読《よ》もう。",
         "cm の ぶぶんと mm の ぶぶんを じゅんばんに ならべて ｜書《か》く きまりを つかおう。",
         "もんだいの ｜文《ぶん》の cm の ｜数《かず》と mm の ｜数《かず》が、たんいごと ぎゃくに なって いない ｜書《か》きかたを えらぼう。"
       ],
@@ -207,9 +207,9 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "rulerMeasure",
-        "description": "0から5cmまでのものさし。0から3cm 7mm（37mm）にけしごむがある図。",
+        "description": "0から5cmまでのものさし。0から3cm 7mm（37mm）にけしゴムがある図。",
         "maxCm": 5,
-        "objectLabel": "けしごむ",
+        "objectLabel": "けしゴム",
         "startMm": 0,
         "endMm": 37
       }
@@ -253,7 +253,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から10cmまでのものさし。0から9cm（90mm）にクレヨンがある図。",
         "maxCm": 10,
-        "objectLabel": "くれよん",
+        "objectLabel": "クレヨン",
         "startMm": 0,
         "endMm": 90
       }

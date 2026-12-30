@@ -59,7 +59,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から3cmまで1mm刻みで目盛りがついたものさし。0から1cm（10mm）の区間が色帯で強調されている図。",
         "maxCm": 3,
-        "objectLabel": "てーぷ",
+        "objectLabel": "テープ",
         "startMm": 0,
         "endMm": 10
       }
@@ -71,7 +71,7 @@
       "format": "numeral",
       "difficulty": 1,
       "prompt": "｜正《ただ》しい ｜答《こた》えを えらんでね",
-      "question": "4cm の けしごむの ｜長《なが》さを mm で あらわすと、どれですか？",
+      "question": "4cm の けしゴムの ｜長《なが》さを mm で あらわすと、どれですか？",
       "answer": "40mm",
       "choices": [
         "4mm",
@@ -115,7 +115,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から6cmまで目盛りのあるものさしの上に、0から4cm（40mm）の消しゴムを置いた図。",
         "maxCm": 6,
-        "objectLabel": "けしごむ",
+        "objectLabel": "けしゴム",
         "startMm": 0,
         "endMm": 40
       }
@@ -171,7 +171,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から5cmまでのものさしに、0から2cm 3mm（23mm）の位置までクリップを置いた図。",
         "maxCm": 5,
-        "objectLabel": "くりっぷ",
+        "objectLabel": "クリップ",
         "startMm": 0,
         "endMm": 23
       }
@@ -307,7 +307,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から5cmまでのものさしに、0から3cm（30mm）のテープを置いた図。",
         "maxCm": 5,
-        "objectLabel": "てーぷ",
+        "objectLabel": "テープ",
         "startMm": 0,
         "endMm": 30
       }
@@ -353,7 +353,7 @@
         "proposedKind": "rulerMeasure",
         "description": "0から9cmまでのものさしに、0から7cm（70mm）のクレヨンを置いた図。",
         "maxCm": 9,
-        "objectLabel": "くれよん",
+        "objectLabel": "クレヨン",
         "startMm": 0,
         "endMm": 70
       }
