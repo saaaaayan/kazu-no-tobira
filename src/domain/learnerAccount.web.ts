@@ -18,7 +18,7 @@ export type LearnerProof = {proof_id:string;operation_id:string};
 export type ReauthOperation = 'add-child'|'confirm-players'|'delete-player'|'correct-birth-date';
 // The consent text a child's guardian is shown. The server holds the same value.
 export const consentVersion='draft-2026-12-31-2';
-// A player the guardian has not answered about, or whose consent was withdrawn, cannot play.
+// A player the guardian has not answered about, or one left stopped, cannot play.
 export function playableLearnerPlayer(p:LearnerPlayer){return p.relation!==null&&p.state!=='held';}
 type SessionKind = 'login'|'recovery'|'invite';
 let token: string | undefined;

@@ -202,7 +202,7 @@ export async function confirmPlayers(c, identity, data) {
 }
 
 async function ownPlayer(c, identity, playerId) {
-  const found = await c.query('select relation,state,birth_date::text as birth_date from learner_accounts.players where user_id=$1 and id=$2', [identity.id, playerId]);
+  const found = await c.query('select relation from learner_accounts.players where user_id=$1 and id=$2', [identity.id, playerId]);
   if (!found.rows[0]) refuse(404, 'player_missing', 'プレイヤーを確認できません。');
   return found.rows[0];
 }
