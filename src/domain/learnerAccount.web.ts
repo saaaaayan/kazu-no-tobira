@@ -10,14 +10,14 @@ export class LearnerRequestError extends Error{
   constructor(status:number,message:string){super(message);this.status=status;}
 }
 export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean;
-  relation?:'self'|'child'|null;state?:'active'|'held';consent_id?:number|null};
+  relation?:'self'|'child'|null;state?:'active'|'held'};
 export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string};
 // One password re-check for one operation; sent back with that operation.
 export type LearnerProof = {proof_id:string;operation_id:string};
-export type ReauthOperation = 'add-child'|'confirm-players'|'delete-player'|'withdraw-consent'|'restore-consent'|'correct-birth-date';
+export type ReauthOperation = 'add-child'|'confirm-players'|'delete-player'|'correct-birth-date';
 // The consent text a child's guardian is shown. The server holds the same value.
-export const consentVersion='draft-2026-12-31';
+export const consentVersion='draft-2026-12-31-2';
 // A player the guardian has not answered about, or whose consent was withdrawn, cannot play.
 export function playableLearnerPlayer(p:LearnerPlayer){return p.relation!==null&&p.state!=='held';}
 type SessionKind = 'login'|'recovery'|'invite';
@@ -244,7 +244,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
   }
   return checkResponse(response);
 }
-const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','child_age','child_grade','consent_outdated','consent_changed','relation_required',
+const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','child_age','child_grade','consent_outdated','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
   'player_held','player_unconfirmed','invalid_password','password_refused','password_unknown','link_expired'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
@@ -401,11 +401,6 @@ export type PlayerConfirmation={birthDate:string;players:PlayerAnswer[];password
 export async function confirmLearnerPlayers({birthDate,players,password}:PlayerConfirmation):Promise<LearnerAccount>{
   const content={birth_date:birthDate,terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true,players};
   return playerOperation('confirm-players',{...content,...await reauthLearner(password,'confirm-players','',content)});
-}
-export async function changeLearnerConsent(id:string,previousId:number,consent:boolean,password:string):Promise<LearnerAccount>{
-  const operation=consent?'restore-consent':'withdraw-consent';
-  const content={previous_id:previousId,...(consent?{consent_version:consentVersion}:{})};
-  return playerOperation(operation,{player_id:id,...content,...await reauthLearner(password,operation,id,content)});
 }
 export async function correctLearnerBirthDate(id:string,birthDate:string,password:string):Promise<LearnerAccount>{
   const content={birth_date:birthDate};

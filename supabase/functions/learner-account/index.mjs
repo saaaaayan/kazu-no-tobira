@@ -2,7 +2,7 @@ import { allowedOrigins, assertOwnProject } from '../../../server/environment.mj
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
 import { createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions } from '../../../server/account-registration.mjs';
-import { REAUTH_LIMIT, Refused, changeConsent, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
+import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend=Deno.env.get('SUPABASE_URL');
@@ -171,7 +171,7 @@ async function validPlayerGrant(identity,id,version,grant){
 }
 function publicPlayer(p){
   // The date of birth is never sent back to a screen.
-  return {id:p.id,slot:p.slot,nickname:p.nickname,grade:currentLearnerGrade(p.grade,p.grade_updated_at??p.created_at),start_grade:p.start_grade,created_at:p.created_at,pin_required:Boolean(p.pin_required??p.pin_hash),relation:p.relation??null,state:p.state??'held',consent_id:p.consent_id==null?null:Number(p.consent_id)};
+  return {id:p.id,slot:p.slot,nickname:p.nickname,grade:currentLearnerGrade(p.grade,p.grade_updated_at??p.created_at),start_grade:p.start_grade,created_at:p.created_at,pin_required:Boolean(p.pin_required??p.pin_hash),relation:p.relation??null,state:p.state??'held'};
 }
 async function accountBody(c,identity,account){
   const {kind,...shown}=account;
@@ -382,7 +382,7 @@ Deno.serve(async req=>{
     }
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','revoke-sessions','reauth','change-password','set-password','confirm-players','withdraw-consent','restore-consent','correct-birth-date'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date'].includes(data.action)))return json(400,{error:'Invalid request'});
     // Closing: nothing new starts, while a round already being played can still be saved.
     // A quest starts at the first island; a later grade continues one already being played.
     if(gate.mode==='closing'&&data?.action==='preparation-start'&&data.grade===learnerGradeOrder[0])return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい クエストは はじめられないよ。'});
@@ -424,7 +424,7 @@ Deno.serve(async req=>{
     if(['first-player','add-player','update-player'].includes(data?.action)){
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
-    if(['load-progress','save-progress','update-player','delete-player','set-player-pin','select-player','withdraw-consent','restore-consent','correct-birth-date'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+    if(['load-progress','save-progress','update-player','delete-player','set-player-pin','select-player','correct-birth-date'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
     if(data?.action==='set-player-pin'&&data.pin!==null&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
     if(data?.action==='select-player'&&Object.hasOwn(data,'pin')&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
     if(data?.action==='delete-player'&&data.confirm!==true)return json(400,{error:'削除の確認が必要です。'});
@@ -485,8 +485,6 @@ Deno.serve(async req=>{
         return {status:200,body:{progress:rows}};
       }
       if(data?.action==='confirm-players')await confirmPlayers(c,identity,data);
-      if(data?.action==='withdraw-consent')await changeConsent(c,identity,data,'withdraw');
-      if(data?.action==='restore-consent')await changeConsent(c,identity,data,'consent');
       if(data?.action==='correct-birth-date')await correctBirthDate(c,identity,data);
       if(data?.action==='update-player'){
         // Recheck the grant after acquiring the account lock. Never replace the

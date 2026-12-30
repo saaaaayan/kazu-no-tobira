@@ -5,7 +5,7 @@
 import { ADULT_AGE, DOCUMENT_VERSIONS, ageInJapan } from './account-registration.mjs';
 
 // The version of the consent text shown for a child. The screen sends the one it showed.
-export const CONSENT_VERSION = 'draft-2026-12-31';
+export const CONSENT_VERSION = 'draft-2026-12-31-2';
 export const MAX_CHILDREN = 3;
 export const REAUTH_SECONDS = 300;
 export const REAUTH_LIMIT = 20;
@@ -24,8 +24,6 @@ const contentFields = {
   'add-child': ['nickname', 'grade', 'start_grade', 'birth_date', 'consent_version'],
   'confirm-players': ['birth_date', 'terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
   'delete-player': [],
-  'withdraw-consent': ['previous_id'],
-  'restore-consent': ['previous_id', 'consent_version'],
   'correct-birth-date': ['birth_date'],
 };
 export const reauthOperations = Object.keys(contentFields);
@@ -94,8 +92,7 @@ export async function useProof(c, identity, operation, target, data) {
   return proofMissing();
 }
 
-export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state,
-  (select e.id from learner_accounts.consent_events e where e.player_id=p.id and e.purpose='learning' order by e.id desc limit 1) as consent_id`;
+export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state`;
 
 export async function listPlayers(c, userId) {
   return (await c.query(`select ${playerColumns} from learner_accounts.players p where p.user_id=$1 order by p.slot`, [userId])).rows;
@@ -122,9 +119,11 @@ function checkChild(data) {
   if (data.consent_version !== CONSENT_VERSION) refuse(409, 'consent_outdated', '画面を読み込み直してから、もう一度お試しください。');
 }
 
-async function addConsentEvent(c, userId, playerId, action, version, previousId) {
-  await c.query(`insert into learner_accounts.consent_events(user_id,player_id,purpose,version,actor_role,action,previous_id)
-    values($1,$2,'learning',$3,'guardian',$4,$5)`, [userId, playerId, version, action, previousId]);
+// The record of the guardian's consent. It stays after the player is deleted,
+// which is how a consent is taken back.
+async function addConsentEvent(c, userId, playerId, version) {
+  await c.query(`insert into learner_accounts.consent_events(user_id,player_id,purpose,version,actor_role,action)
+    values($1,$2,'learning',$3,'guardian','consent')`, [userId, playerId, version]);
 }
 
 async function newLearner(c) {
@@ -152,7 +151,7 @@ export async function createPlayer(c, identity, data, occupied) {
   const id = inserted.rows[0]?.id;
   if (!id) throw new Error('Enrollment insert failed');
   if (child) {
-    await addConsentEvent(c, identity.id, id, 'consent', data.consent_version, null);
+    await addConsentEvent(c, identity.id, id, data.consent_version);
     await c.query("update learner_accounts.accounts set kind='family' where user_id=$1", [identity.id]);
   }
   return id;
@@ -192,7 +191,7 @@ export async function confirmPlayers(c, identity, data) {
     await c.query(`update learner_accounts.players set relation=$3,birth_date=$4,slot=$5,state='active',learner_id=$6 where user_id=$1 and id=$2`,
       [identity.id, player.id, answer.relation, child ? answer.birth_date : null, child ? player.slot : 0, await newLearner(c)]);
     if (child) {
-      await addConsentEvent(c, identity.id, player.id, 'consent', answer.consent_version, null);
+      await addConsentEvent(c, identity.id, player.id, answer.consent_version);
       await c.query("update learner_accounts.accounts set kind='family' where user_id=$1", [identity.id]);
     }
   }
@@ -206,25 +205,6 @@ async function ownPlayer(c, identity, playerId) {
   const found = await c.query('select relation,state,birth_date::text as birth_date from learner_accounts.players where user_id=$1 and id=$2', [identity.id, playerId]);
   if (!found.rows[0]) refuse(404, 'player_missing', 'プレイヤーを確認できません。');
   return found.rows[0];
-}
-
-// action is 'withdraw' or 'consent'. previous_id is the event the guardian saw:
-// a request prepared before a later change cannot overwrite it.
-export async function changeConsent(c, identity, data, action) {
-  if (action === 'consent' && data.consent_version !== CONSENT_VERSION) refuse(409, 'consent_outdated', '画面を読み込み直してから、もう一度お試しください。');
-  const player = await ownPlayer(c, identity, data.player_id);
-  if (player.relation !== 'child') refuse(400, 'not_child', 'お子さまのプレイヤーではありません。');
-  const age = ageInJapan(player.birth_date);
-  if (action === 'consent' && (age === null || age >= ADULT_AGE)) refuse(400, 'child_age', '18歳以上の方は、お子さまとして再開できません。');
-  if (!Number.isInteger(data.previous_id)) refuse(409, 'consent_changed', '同意の状態が変わりました。画面を読み込み直してください。');
-  if (await useProof(c, identity, action === 'withdraw' ? 'withdraw-consent' : 'restore-consent', data.player_id, data) === 'replayed') return;
-  const latest = (await c.query(`select id,action from learner_accounts.consent_events
-    where user_id=$1 and player_id=$2 and purpose='learning' order by id desc limit 1`, [identity.id, data.player_id])).rows[0];
-  if (!latest || String(latest.id) !== String(data.previous_id) || latest.action === action) {
-    refuse(409, 'consent_changed', '同意の状態が変わりました。画面を読み込み直してください。');
-  }
-  await addConsentEvent(c, identity.id, data.player_id, action, action === 'consent' ? data.consent_version : CONSENT_VERSION, latest.id);
-  await c.query('update learner_accounts.players set state=$3 where user_id=$1 and id=$2', [identity.id, data.player_id, action === 'consent' ? 'active' : 'held']);
 }
 
 export async function correctBirthDate(c, identity, data) {

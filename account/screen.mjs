@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,reauthLearner,confirmLearnerPlayers,changeLearnerConsent,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,resendLearnerConfirmation,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,reauthLearner,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -609,7 +609,7 @@ async function showAccount(result,autoLaunch=true,answered=false){
     button.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から）'+waiting+(player.pin_required?' 🔒':'')+' ▶';
     button.addEventListener('click',()=>{
       if(player.relation===null){if(!busy)openConfirmPlayers();return;}
-      if(player.state==='held'){notice.textContent='保護者の方の同意が取り消されています。保護者メニューから再開できます。';notice.focus();return;}
+      if(player.state==='held'){notice.textContent='このプレイヤーは停止中です。保護者の方が、削除して登録し直してください。';notice.focus();return;}
       void run(()=>launchPlayer(player));
     });
     li.append(button);list.append(li);
@@ -790,14 +790,9 @@ function openEditPlayer(id){
   editPlayerId=id;
   byId('pin-setting-status').textContent=player.pin_required?'設定済み':'未設定';
   byId('remove-player-pin').hidden=!player.pin_required;
-  byId('consent-form').reset();byId('birth-date-form').reset();
-  const child=player.relation==='child',held=player.state==='held';
+  byId('birth-date-form').reset();
+  const child=player.relation==='child';
   byId('child-settings').hidden=!child;
-  byId('consent-status').textContent=held?'取り消し中（遊べません）':'同意あり';
-  byId('consent-text').textContent=held?byId('confirm-consent-text').textContent.replace(/^[^：]*：/,''):'同意を取り消すと、このお子さまは遊べなくなります。記録は消えません。';
-  byId('consent-agree').hidden=!held;
-  byId('consent-form').elements.namedItem('agree').required=held;
-  byId('consent-submit').textContent=held?'同意して再開する':'同意を取り消す';
   show('edit-player');
 }
 function editedChild(){
@@ -806,20 +801,11 @@ function editedChild(){
   return player;
 }
 function finishChildChange(result,message){
-  byId('consent-form').reset();byId('birth-date-form').reset();
+  byId('birth-date-form').reset();
   currentAccount=result;renderParent(result);editPlayerId=null;
   show('parent-menu');
   if(!byId('parent-menu').hidden)byId('parent-player-status').textContent=message;
 }
-bind('consent-form',async fields=>{
-  if(progressPending||!currentAccount||!learnerSignedIn())return;
-  if(!hasParentGrant()){show('parent-auth');return;}
-  const player=editedChild(),restore=player.state==='held';
-  if(restore&&fields.get('agree')!=='on')throw new Error('同意の欄を確認してください。');
-  const result=await changeLearnerConsent(player.id,player.consent_id,restore,String(fields.get('password')??''));
-  if(!restore)detachDeletedPlayer(player.id);
-  finishChildChange(result,restore?'同意を記録して、再開しました。':'同意を取り消しました。');
-});
 bind('birth-date-form',async fields=>{
   if(progressPending||!currentAccount||!learnerSignedIn())return;
   if(!hasParentGrant()){show('parent-auth');return;}
