@@ -78,7 +78,7 @@ function tilePuzzle(d) {
 function magicTriangle(d = {}) {
   const points = [[160, 34], [105, 116], [50, 198], [160, 198], [270, 198], [215, 116]];
   const side = d.cards ? '<line x1="160" y1="34" x2="50" y2="198" stroke="#f6d778" stroke-width="54" stroke-linecap="round" opacity="0.75"/>'
-    + text(52, 92, 'ここの わ', 13) : '';
+    + text(52, 92, 'ここの れつ', 13) : '';
   return { height: 232, body: side + line(160, 34, 50, 198) + line(50, 198, 270, 198) + line(270, 198, 160, 34)
     + points.map(([x, y]) => circle(x, y, 22, PAPER)).join('') };
 }
