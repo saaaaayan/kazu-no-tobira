@@ -104,7 +104,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
       <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
         <Text style={styles.backText}>‹ トップへ もどる</Text>
       </Pressable>
-      <Text style={styles.worldMapHint}>島を えらんでね</Text>
+      <Text style={styles.worldMapHint}>しまを えらんでね</Text>
     </View>
     <View style={[styles.atlas,{height:imageHeight},{width:'100%',alignSelf:'center'},compact&&styles.portraitAtlas]} onLayout={event=>{
       const next=Math.round(event.nativeEvent.layout.width);

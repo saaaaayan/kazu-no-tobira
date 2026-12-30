@@ -53,6 +53,11 @@ function showcase(d) {
         + text(46 + i * 96, 168, item.objectName, 12)).join('') };
   }
   if (/枠/.test(d.description)) {
+    if (items.length === 4) {
+      // Two and two: 「はこ・サイコロ」 and 「つつ・ボール」.
+      return { height: 110, body: rect(2, 4, 154, 100, PAPER) + rect(164, 4, 154, 100, PAPER)
+        + [0, 76, 162, 238].map((x, i) => named(items[i], x, 10)).join('') };
+    }
     // The last listed item is alone in the right-hand frame.
     const left = items.slice(0, -1);
     return { height: 110, body: rect(4, 4, 196, 100, PAPER) + rect(212, 4, 104, 100, PAPER)
@@ -323,9 +328,10 @@ function balanceScale(d) {
 
 // Two tapes from the same start. Their lengths are 2 to 1 on purpose, not the answer.
 function tapeSumDifference(d) {
-  return { height: 128, body: text(24, 45, '●', 18) + rect(40, 30, 200, 22, RED) + text(24, 81, '▲', 18) + rect(40, 66, 100, 22, BLUE)
+  // Moved down so the name above the upper brace is not cut off.
+  return { height: 138, body: '<g transform="translate(0 10)">' + text(24, 45, '●', 18) + rect(40, 30, 200, 22, RED) + text(24, 81, '▲', 18) + rect(40, 66, 100, 22, BLUE)
     + line(140, 56, 140, 66, 'stroke-dasharray="3 3"') + brace(141, 240, 24, `ちがい ${d.difference}`, true)
-    + `<path d="M250 30h12v58h-12" fill="none" stroke="${INK}" stroke-width="2"/>` + text(288, 56, 'あわせて', 12) + text(288, 74, d.sum, 18) };
+    + `<path d="M250 30h12v58h-12" fill="none" stroke="${INK}" stroke-width="2"/>` + text(288, 56, 'あわせて', 12) + text(288, 74, d.sum, 18) + '</g>' };
 }
 
 // The nine-by-nine table without its answers; one pair shows what "an answer appears" means.
@@ -528,10 +534,12 @@ function capacityCompare(d) {
     return { height: 140, body: list.map((c, i) => vessel(cell * (i + 0.5), 112, c) + text(cell * (i + 0.5), 130, c.label, 12)).join('') };
   }
   const rows = Math.ceil(Math.max(...list.map(c => c.cupCount)) / 5);
-  return { height: 130 + rows * 26, body: list.map((c, i) => {
+  // A tall bottle needs a lower base line so that its top stays in the picture.
+  const base = Math.max(92, ...list.map(c => (VESSEL[c.shape] || [50, 70])[1] + 14)), down = base - 92;
+  return { height: 130 + down + rows * 26, body: list.map((c, i) => {
     const cx = cell * (i + 0.5);
-    return vessel(cx, 92, c) + text(cx, 108, c.label, 12) + Array.from({ length: c.cupCount }, (_, n) =>
-      rect(cx - 62 + (n % 5) * 26, 118 + Math.floor(n / 5) * 26, 18, 20, WATER)).join('');
+    return vessel(cx, base, c) + text(cx, base + 16, c.label, 12) + Array.from({ length: c.cupCount }, (_, n) =>
+      rect(cx - 62 + (n % 5) * 26, base + 26 + Math.floor(n / 5) * 26, 18, 20, WATER)).join('');
   }).join('') };
 }
 

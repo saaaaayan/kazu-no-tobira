@@ -154,12 +154,14 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
   if (diagram.kind === 'gradeOneNumberLine') {
     const values=Array.from({length:(diagram.end-diagram.start)/diagram.step+1},
       (_,i)=>diagram.start+i*diagram.step);
+    // Long numbers (9990, 9991, …) do not fit on one line: six to a line.
+    const wrapped=values.length*String(diagram.end).length>24;
     return <View testID="grade-one-number-line" style={styles.gradeOneVisual}>
       <Text style={styles.gradeOneVisualTitle}>かずの ならび</Text>
-      <View style={styles.gradeOneNumberLine}>
-        {values.map(value=><View key={value} style={styles.gradeOneNumberCell}
+      <View style={[styles.gradeOneNumberLine,wrapped&&styles.numberLineWrapped]}>
+        {values.map(value=><View key={value} style={[styles.gradeOneNumberCell,wrapped&&styles.numberCellWrapped]}
           accessible accessibilityLabel={value===diagram.hidden&&phase!=='solution'?'はてなの ばしょ':value+'の ところ'}>
-          <Text style={[styles.gradeOneNumberText,value===diagram.hidden&&styles.gradeOneUnknown]}>
+          <Text style={[styles.gradeOneNumberText,wrapped&&styles.numberTextWrapped,value===diagram.hidden&&styles.gradeOneUnknown]}>
             {value===diagram.hidden&&phase!=='solution'?'？':value}
           </Text>
         </View>)}
@@ -244,11 +246,14 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
         return <View key={item.label} testID={'preschool-magnitude-'+item.label}
           style={styles.magnitudeRow}>
           <Text style={styles.magnitudeLabel}>{item.label}</Text>
-          <View style={[styles.magnitudeShape,{
-            width:extent,height:length?18:extent,
-            borderRadius:length?9:extent/2,
-            backgroundColor:item.color,
-          }]}/>
+          <View style={styles.magnitudeTrack}>
+            <View style={[styles.magnitudeShape,{
+              width:length?`${extent/(42+Math.max(diagram.first,diagram.second)*38)*100}%`:extent,
+              maxWidth:extent,height:length?18:extent,
+              borderRadius:length?9:extent/2,
+              backgroundColor:item.color,
+            }]}/>
+          </View>
         </View>;
       })}
     </View>;
@@ -269,7 +274,7 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
     </View>;
   }
   if (diagram.kind === 'countingBoard') return <CountingBoard diagram={diagram} phase={phase}/>;
-  if (diagram.kind === 'tenFrame') return <TenFrame first={diagram.first} second={diagram.second ?? 0} third={diagram.third}/>;
+  if (diagram.kind === 'tenFrame') return <TenFrame first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red'}/>;
 
   const solved = phase === 'solution';
   if (diagram.kind === 'bundlesAndOnes') {
@@ -334,10 +339,19 @@ export function QuestionDiagram({ diagram, phase }: { diagram: BankDiagram; phas
 
 // Figures drawn at build time for DEV review of drafts (C37).
 function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) {
-  const width=Math.min(400,useWindowDimensions().width-64);
-  if (diagram.slots) return <FillableFigure diagram={diagram} width={Math.min(width,360)}/>;
-  return <View accessible accessibilityLabel={diagram.label} style={{alignSelf:'center'}}>
-    <SvgXml xml={diagram.svg} width={width} height={width*diagram.height/diagram.width}/>
+  // Sized from the card it sits in: beside the explanation the card is much
+  // narrower than the window.
+  const viewport=useWindowDimensions().width;
+  const [measured,setMeasured]=useState<number>();
+  const width=Math.min(400,measured??viewport-64);
+  return <View style={{alignSelf:'stretch',minWidth:0}} onLayout={event=>{
+    const next=Math.floor(event.nativeEvent.layout.width);
+    if(next>0 && next!==measured) setMeasured(next);
+  }}>
+    {diagram.slots ? <FillableFigure diagram={diagram} width={Math.min(width-16,360)}/> :
+    <View accessible accessibilityLabel={diagram.label} style={{alignSelf:'center'}}>
+      <SvgXml xml={diagram.svg} width={width} height={width*diagram.height/diagram.width}/>
+    </View>}
   </View>;
 }
 
@@ -349,17 +363,19 @@ function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePict
   // Icon size from the row with the most pictures, fitted to the card itself:
   // 28 is the card padding, 12 the gap after the label, 3 the gap between icons.
   const card=measured??Math.min(viewport,600)-110;
-  const size=Math.max(8,Math.min(30,Math.floor((card-28-12-labelWidth-(most-1)*3)/most/1.35)));
+  const fit=(room:number)=>Math.floor((room-(most-1)*3)/most/1.35);
+  const stacked=fit(card-28-12-labelWidth)<18;
+  const size=Math.max(8,Math.min(30,fit(stacked?card-28:card-28-12-labelWidth)));
   return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}
     onLayout={event=>{
       const width=Math.round(event.nativeEvent.layout.width);
       if(width>0 && width!==measured) setMeasured(width);
     }}>
     <Text style={styles.gradeOneVisualTitle}>えの ず</Text>
-    {diagram.rows.map(row=><View key={row.label} style={styles.gradeOneGraphRow}
+    {diagram.rows.map(row=><View key={row.label} style={[styles.gradeOneGraphRow,stacked&&styles.graphRowStacked]}
       accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
       <Text style={[styles.gradeOneGraphLabel,{width:labelWidth}]}>{ruby(row.label)}</Text>
-      <View style={styles.gradeOneGraphPictures}>
+      <View style={[styles.gradeOneGraphPictures,stacked&&styles.graphPicturesStacked]}>
         {Array.from({length:row.count},(_,i)=>
           <Text key={i} style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tintedCountingMark(row.label,row.token)?.color}}>
             {tintedCountingMark(row.label,row.token)?.glyph ?? tokenArt[row.token][0]}</Text>)}
@@ -368,13 +384,13 @@ function PictureGraph({diagram}:{diagram:Extract<BankDiagram,{kind:'gradeOnePict
   </View>;
 }
 
-function TenFrame({ first, second, third = 0 }: { first: number; second: number; third?: number }) {
+function TenFrame({ first, second, third = 0, red = false }: { first: number; second: number; third?: number; red?: boolean }) {
   const count = first + second + third;
   const dot = useWindowDimensions().width >= 700 ? 28 : 21;
   const label = third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
     : second > 0
     ? 'あおの まる ' + first + 'こ、きいろの まる ' + second + 'こ。1つの わくは 10こ。'
-    : 'あおの まる ' + first + 'こ。1つの わくは 10こ。';
+    : (red ? 'あかの まる ' : 'あおの まる ') + first + 'こ。1つの わくは 10こ。';
   return (
     <View accessible accessibilityLabel={label} style={[styles.frames,{alignSelf:'center'}]}>
       {Array.from({ length: count > 10 ? 2 : 1 }, (_, frame) => (
@@ -386,7 +402,7 @@ function TenFrame({ first, second, third = 0 }: { first: number; second: number;
                 return <View key={col} style={[
                   styles.cell,
                   {width:dot,height:dot,borderRadius:dot/2},
-                  index < first ? (third ? styles.red : styles.blue)
+                  index < first ? (third || red ? styles.red : styles.blue)
                     : index < first + second ? (third ? styles.blue : styles.gold)
                       : index < count ? styles.gold : undefined,
                 ]}/>;
@@ -431,6 +447,9 @@ const styles = StyleSheet.create({
   gradeOneNumberLine:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},
   gradeOneNumberCell:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',
     borderBottomColor:'#334568',borderBottomWidth:3,paddingVertical:10},
+  numberLineWrapped:{flexWrap:'wrap',rowGap:10},
+  numberCellWrapped:{flexGrow:0,flexBasis:'22%'},
+  numberTextWrapped:{fontSize:18},
   gradeOneNumberText:{fontWeight:'900',fontSize:21,color:'#253b66'},
   gradeOneUnknown:{color:'#a34d1e',fontSize:28},
   gradeOneShapesRow:{flexDirection:'row',justifyContent:'center',alignItems:'center',gap:8,flexWrap:'wrap'},
@@ -445,6 +464,8 @@ const styles = StyleSheet.create({
   gradeOneGraphRow:{flexDirection:'row',alignItems:'center',gap:12},
   gradeOneGraphLabel:{width:60,fontSize:18,fontWeight:'900',color:'#233f68'},
   gradeOneGraphPictures:{flexDirection:'row',flexWrap:'nowrap',gap:3,flex:1},
+  graphRowStacked:{flexDirection:'column',alignItems:'flex-start',gap:2},
+  graphPicturesStacked:{flex:0},
   gradeOneGraphIcon:{fontSize:30,lineHeight:39},
   splitScene:{width:'100%',padding:12,borderRadius:14,backgroundColor:'#edf4ff',gap:8},
   splitWhole:{gap:6,alignItems:'center',padding:10,borderRadius:11,backgroundColor:'#fff9e9'},
@@ -460,7 +481,8 @@ const styles = StyleSheet.create({
   magnitudeScene:{width:'100%',maxWidth:420,alignSelf:'center',padding:16,
     backgroundColor:'#edf4ff',borderRadius:14,gap:18},
   magnitudeRow:{flexDirection:'row',alignItems:'center',minHeight:80,gap:14},
-  magnitudeLabel:{width:55,color:'#27335c',fontWeight:'900',fontSize:22},
+  magnitudeTrack:{flex:1,minWidth:0},
+  magnitudeLabel:{width:55,flexShrink:0,color:'#27335c',fontWeight:'900',fontSize:22},
   magnitudeShape:{borderWidth:1,borderColor:'#243d65'},
   stackedCountingGroups:{gap:8},
   stackedCountingGroup:{gap:5},

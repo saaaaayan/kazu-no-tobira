@@ -27,6 +27,10 @@ export function convertDraft(draft, number, road = 'n', grade = 'e1') {
       (question.type === 'number' || (question.type === 'choice' && question.choices?.includes(question.answer)));
     if (!ok) throw new Error('Draft question cannot be shown: ' + question.id);
     if (question.diagram?.kind === 'matchstick') return { ...question, prompt: 'ぼうを タップして うごかしてね' };
+    // Red beads or balloons are not drawn in the frame's usual first color.
+    if (question.diagram?.kind === 'tenFrame' && !question.diagram.third && /^あかい/.test(question.question)) {
+      return { ...question, diagram: { ...question.diagram, firstColor: 'red' } };
+    }
     if (question.diagram?.kind !== 'proposed') return question;
     const figure = drawProposed(question.diagram);
     if (figure) return { ...question, diagram: figure };

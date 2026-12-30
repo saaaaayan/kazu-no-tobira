@@ -118,7 +118,7 @@ export function UnitLearning(props: LessonProps) {
   return <View style={styles.panel}>
     <View style={styles.hero}>
       <Pressable accessibilityRole="button" disabled={busy} onPress={onBack} style={styles.back}>
-        <Text style={styles.backText}>‹ 島の マップへ</Text>
+        <Text style={styles.backText}>{lesson.grade==='e1'?'‹ しまの マップへ':'‹ 島の マップへ'}</Text>
       </Pressable>
       <Text style={styles.eyebrow}>✦ オイラーの まなびの とびら</Text>
       <Text accessibilityRole="header" style={styles.title}>{lesson.title}</Text>
@@ -127,7 +127,7 @@ export function UnitLearning(props: LessonProps) {
     </View>
     <LessonContent key={progress.page} {...props} />
     {progress.page >= end - 1 && (
-      <Action label="島の マップへ もどる" disabled={busy} secondary onPress={onBack} />
+      <Action label={lesson.grade==='e1'?'しまの マップへ もどる':'島の マップへ もどる'} disabled={busy} secondary onPress={onBack} />
     )}
     {error ? <Text accessibilityLiveRegion="polite" style={styles.problem}>{error}</Text> : null}
   </View>;

@@ -49,7 +49,7 @@ test('world map has a compact direct home action and no redundant title, counter
  const nav=world.indexOf('testID="world-map-navigation"'),atlas=world.indexOf('<View style={[styles.atlas');
  assert.ok(nav>=0&&atlas>nav);
  assert.match(world.slice(nav,atlas),/onPress=\{onHome\}[\s\S]*?トップへ もどる/);
- assert.match(world.slice(nav,atlas),/島を えらんでね/);
+ assert.match(world.slice(nav,atlas),/しまを えらんでね/);
  assert.doesNotMatch(world,/styles\.worldBanner|styles\.stats|数のトビラ 世界地図|780 クリア/);
  assert.doesNotMatch(world,/setZoomed|拡大して見る/);
  assert.match(world,/<WorldMapViewport zoomed=\{false\}/);

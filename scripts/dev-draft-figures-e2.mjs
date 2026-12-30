@@ -2,6 +2,12 @@
 // the question states; unknown values are drawn as ？.
 export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BLUE, YELLOW, RED, GREEN, PAPER, WIDTH }) {
   const FILL = { red: RED, blue: BLUE, yellow: YELLOW, green: GREEN };
+  // A part named by a color is painted in that color, not in the next one in turn.
+  const NAMED = [[/^(あか|赤)/, RED], [/^(あお|青)/, BLUE], [/^(きいろ|黄)/, YELLOW], [/^(みどり|緑)/, GREEN], [/^(しろ|白)/, PAPER], [/^(くろ|黒)/, '#9aa0b4']];
+  const paintFor = (label, other) => {
+    const plain = String(label ?? '').replace(/｜|《[^》]*》/g, '');
+    return NAMED.find(([word]) => word.test(plain))?.[1] ?? other;
+  };
   const q = value => value === '?' ? '？' : value;
   const known = value => typeof value === 'number';
   const sum = list => list.reduce((a, b) => a + b, 0);
@@ -72,7 +78,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     let x = 15, body = '';
     parts.forEach((p, i) => {
       const w = widths[i] * scale;
-      body += rect(x, 44, w, 34, [BLUE, YELLOW, GREEN, RED][i % 4]) + text(x + w / 2, 66, q(p.value), 15) + text(x + w / 2, 96, p.label, 12);
+      body += rect(x, 44, w, 34, paintFor(p.label, [BLUE, YELLOW, GREEN, RED][i % 4])) + text(x + w / 2, 66, q(p.value), 15) + text(x + w / 2, 96, p.label, 12);
       x += w;
     });
     if (total) body += brace(15, 305, 40, `${total.label} ${q(total.value)}`, true);
@@ -156,14 +162,14 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     if (d.mode === 'join' && d.overlapCount) {
       const shared = 34, w = (290 + shared * (d.parts.length - 1)) / d.parts.length;
       let body = '';
-      d.parts.forEach((p, i) => { const x = 15 + i * (w - shared); body += rect(x, 44 + (i % 2) * 12, w, 26, [BLUE, YELLOW][i % 2], 'fill-opacity="0.85"') + text(x + w / 2, 102, p.label, 12); });
+      d.parts.forEach((p, i) => { const x = 15 + i * (w - shared); body += rect(x, 44 + (i % 2) * 12, w, 26, paintFor(p.label, [BLUE, YELLOW][i % 2]), 'fill-opacity="0.85"') + text(x + w / 2, 102, p.label, 12); });
       for (let i = 1; i < d.parts.length; i++) body += rect(15 + i * (w - shared), 40, shared, 46, 'none', 'stroke-dasharray="4 4"');
       return { height: 134, body: body + brace(15, 305, 36, d.totalLabel, true) + text(WIDTH / 2, 124, d.overlapLabel, 13) };
     }
     if (d.mode === 'join') {
       const sizes = d.parts.map(p => p.mm ?? p.cm);
       let x = 15, body = '';
-      d.parts.forEach((p, i) => { const w = sizes[i] / sum(sizes) * 290; body += rect(x, 40, w, 30, [BLUE, YELLOW][i % 2]) + text(x + w / 2, 90, p.label, 12); x += w; });
+      d.parts.forEach((p, i) => { const w = sizes[i] / sum(sizes) * 290; body += rect(x, 40, w, 30, paintFor(p.label, [BLUE, YELLOW][i % 2])) + text(x + w / 2, 90, p.label, 12); x += w; });
       return { height: 100, body: body + brace(15, 305, 36, d.totalLabel, true) };
     }
     if (d.mode === 'cut') {
@@ -175,7 +181,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const most = Math.max(...d.bars.map(b => b.cm ?? b.mm));
     const widths = d.bars.map(b => (b.cm ?? b.mm) / most * 280);
     const low = Math.min(...widths), high = Math.max(...widths);
-    return { height: 130, body: d.bars.map((b, i) => text(60, 14 + i * 46, b.label, 12) + rect(15, 20 + i * 46, widths[i], 22, [RED, BLUE][i % 2])).join('')
+    return { height: 130, body: d.bars.map((b, i) => text(60, 14 + i * 46, b.label, 12) + rect(15, 20 + i * 46, widths[i], 22, paintFor(b.label, [RED, BLUE][i % 2]))).join('')
       + thin(15 + low, 16, 15 + low, 100, 'stroke-dasharray="4 4"') + brace(15 + low, 15 + high, 100, d.diffLabel, false) };
   }
 
@@ -250,7 +256,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function planeShapeGrid(d) {
     const figures = d.figures;
     const points = f => [...(f.segments ?? []).flat(), ...(f.curves ?? []).flatMap(c => [c.from, c.to, c.control]),
-      ...(f.tiles ?? []).flatMap(t => t.points), ...(f.candidatePoints ?? []).map(p => p.coord), ...(f.circles ?? []).flatMap(c => [[c.center[0] - c.r, c.center[1] - c.r], [c.center[0] + c.r, c.center[1] + c.r]])];
+      ...(f.tiles ?? []).flatMap(t => t.points), ...(f.candidatePoints ?? []).map(p => p.coord), ...(f.setSquare ? [f.setSquare.vertex, f.setSquare.leg1, f.setSquare.leg2] : []), ...(f.circles ?? []).flatMap(c => [[c.center[0] - c.r, c.center[1] - c.r], [c.center[0] + c.r, c.center[1] + c.r]])];
     const perRow = figures.length === 1 ? 1 : 2;
     const cellW = 312 / perRow;
     let body = '', height = 0, rowTop = 4, rowHeight = 0;
@@ -301,7 +307,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
         const flat = s.from[1] === s.to[1];
         body += text(X(mx) + (flat ? 0 : mx < centreX ? -20 : 20), Y(my) + (flat ? (my < centreY ? 18 : -8) : 4), s.text, 13);
       }
-      if (f.id) body += text(4 + (i % perRow) * cellW + (f.id.length > 1 ? 34 : 14), rowTop + 16, f.id, 14);
+      if (f.id) body += text(4 + (i % perRow) * cellW + (f.id.length > 1 ? Math.max(34, f.id.length * 7 + 4) : 14), rowTop + 16, f.id, 14);
     });
     height = rowTop + rowHeight + 4;
     return { height, body };
@@ -310,16 +316,25 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function boxSolidNet(d) {
     const unit = d.dims?.unit ?? 'cm';
     if (d.mode === 'unfoldedNet') {
-      const size = Math.min(46, 280 / Math.max(...d.netCells.map(c => c.col + c.w)));
-      const x0 = (WIDTH - Math.max(...d.netCells.map(c => c.col + c.w)) * size) / 2;
-      return { height: Math.max(...d.netCells.map(c => c.row + c.h)) * size + 12, body: d.netCells.map(c =>
-        rect(x0 + c.col * size, 6 + c.row * size, c.w * size, c.h * size, FILL[c.color] ?? PAPER)
-        + text(x0 + (c.col + c.w / 2) * size, 6 + (c.row + c.h / 2) * size + 5, c.id, 15)).join('') };
+      // row and col number the faces of the net; each column and row is as wide as
+      // its own faces, so faces of different sizes meet edge to edge.
+      const spans = (key, size) => Array.from({ length: Math.max(...d.netCells.map(c => c[key])) + 1 },
+        (_, i) => Math.max(0, ...d.netCells.filter(c => c[key] === i).map(c => c[size])));
+      const widths = spans('col', 'w'), heights = spans('row', 'h');
+      const before = (list, i) => sum(list.slice(0, i));
+      const size = Math.min(46, 280 / sum(widths), 220 / sum(heights));
+      const x0 = (WIDTH - sum(widths) * size) / 2;
+      return { height: sum(heights) * size + 12, body: d.netCells.map(c => {
+        const x = x0 + before(widths, c.col) * size, y = 6 + before(heights, c.row) * size;
+        return rect(x, y, c.w * size, c.h * size, FILL[c.color] ?? PAPER)
+          + text(x + c.w * size / 2, y + c.h * size / 2 + 5, c.id, 15);
+      }).join('') };
     }
     if (d.mode === 'faceCards') {
       const u = 14;
-      return { height: Math.ceil(d.cards.length / 3) * 86 + 4, body: d.cards.map((c, i) => {
-        const x = 12 + (i % 3) * 104, y = 6 + Math.floor(i / 3) * 86;
+      const pitch = Math.max(...d.cards.map(c => c.h)) * u + 28;
+      return { height: Math.ceil(d.cards.length / 3) * pitch + 4, body: d.cards.map((c, i) => {
+        const x = 12 + (i % 3) * 104, y = 6 + Math.floor(i / 3) * pitch;
         return rect(x, y, c.w * u, c.h * u, '#cfe0f8') + text(x + c.w * u / 2, y + c.h * u + 16, c.label, 11);
       }).join('') };
     }
@@ -368,22 +383,25 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const rows = d.items.length;
     const longest = Math.max(...d.items.map(i => i.totalLength ?? 1));
     let body = '';
+    // Names such as 「あか 12cm」 need a wider column at the left.
+    const named = Math.max(0, ...d.items.map(i => String(i.label ?? '').length));
+    const left = Math.max(46, named * 9 + 14), full = 296 - left;
     d.items.forEach((item, i) => {
       const height = d.shape === 'tape' ? 26 : d.foldSteps ? 90 : 34;
       const y = 8 + i * (height + 30);
-      const width = 250 * ((item.totalLength ?? longest) / longest);
+      const width = full * ((item.totalLength ?? longest) / longest);
       const ratios = item.partRatios ?? Array(item.parts).fill(1);
-      let x = 46;
+      let x = left;
       ratios.forEach((r, k) => {
         const w = r / sum(ratios) * width;
         body += rect(x, y, w, height, item.shadedIndices?.includes(k) ? FILL[item.color] ?? YELLOW : PAPER);
         x += w;
       });
-      if (item.id) body += text(22, y + height / 2 + 5, item.id, 14);
-      if (item.label) body += text(22, y + height / 2 + 5, item.label, 12);
+      if (item.id) body += text(left / 2, y + height / 2 + 5, item.id, 14);
+      if (item.label) body += text(left / 2, y + height / 2 + 5, item.label, 12);
       const first = ratios[0] / sum(ratios) * width;
-      if (item.shadedLabel) body += text(46 + first / 2, y + height + 16, item.shadedLabel, 13);
-      if (item.lengthLabel) body += text(46 + width - 20, y + height + 16, item.lengthLabel, 12);
+      if (item.shadedLabel) body += text(left + first / 2, y + height + 16, item.shadedLabel, 13);
+      if (item.lengthLabel) body += text(left + width - 20, y + height + 16, item.lengthLabel, 12);
     });
     const height = d.shape === 'tape' ? 26 : d.foldSteps ? 90 : 34;
     return { height: rows * (height + 30) + 4, body };

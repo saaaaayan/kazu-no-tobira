@@ -15,7 +15,7 @@ export type BankDiagram = { kind:'gradeOneNumberLine'; start:number; end:number;
   | { kind: 'magnitudeCompare'; metric: 'length' | 'size'; first: number; second: number }
   | { kind: 'plateCount'; token: CountingToken; count: 0 | 1 | 2 }
   | { kind: 'countingBoard'; guide?: true; spacing?: 'wide'; arrangement?: 'side-by-side' | 'position-row' | 'vertical-position'; rows: readonly { label?: string; tokens: readonly CountingToken[] }[]; targetToken?: CountingToken; layoutComparison?: { before:'wide-gaps'|'even-gaps'|'small'|'large'|'left-packed'; after:'wide-gaps'|'even-gaps'|'small'|'large'|'left-packed'; beforeRows?: readonly number[] } }
-  | { kind: 'tenFrame'; first: number; second?: number; third?: number }
+  | { kind: 'tenFrame'; first: number; second?: number; third?: number; firstColor?: 'red' }
   | { kind: 'transferToTen'; inside: number; outside: number }
   | { kind: 'takeAway'; total: number; used: number }
   | { kind: 'borrowTen'; total: number; used: number }
