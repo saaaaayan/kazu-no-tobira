@@ -19,6 +19,7 @@ import { hasStageBank } from '../domain/questionBank';
 import { hasDevDraftRound } from '../domain/devDrafts';
 import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
+import { stageLessons } from '../domain/stageLessons';
 import { featureAccess } from '../domain/accessPlan';
 import { learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable } from '../domain/trialEntry';
 import {stageMapState,stageMapPalette,stageMapStates,checkpointMapState} from '../domain/stageMapState';
@@ -313,6 +314,32 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           <Text style={styles.previewHeading}>このしまの もんだいは じゅんびちゅう</Text>
           <Text style={styles.hintText}>いまは ちずを みられるよ。ほかの しまも みてみよう。</Text>
         </>}
+      </View>}
+      {stageLessons().some(lesson => lesson.grade === grade.id) && <View style={styles.studyCard} testID="stage-lesson-sample">
+        <Text accessibilityRole="header" style={styles.mapTitle}>ステージごとの がくしゅう（みほん）</Text>
+        {stageLessons().filter(lesson => lesson.grade === grade.id).map(lesson => {
+          const stage = grade.stages.find(item => lesson.linkedStageIds.includes(item.id));
+          if (!stage) return null;
+          return <View key={lesson.id} style={styles.studyEntry}>
+            <Text style={styles.mapTitle}>ステージ {stageText(stage)}　{lesson.title}</Text>
+            <View style={styles.studyButtons}>
+              <Pressable accessibilityRole="button" onPress={()=>onLearn(lesson)} style={styles.studyButton}>
+                <Text style={styles.studyButtonText}>がくしゅうする</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={()=>onStart(stage)} style={styles.studyStage}>
+                <Text style={styles.nextText}>もんだいを とく</Text>
+              </Pressable>
+            </View>
+          </View>;
+        })}
+        {lessons.map(lesson => <View key={lesson.id} style={styles.studyEntry}>
+          <Text style={styles.hintText}>くらべる：いまの たんげんの がくしゅう「{lesson.title}」</Text>
+          <View style={styles.studyButtons}>
+            <Pressable accessibilityRole="button" onPress={()=>onLearn(lesson)} style={styles.studyButton}>
+              <Text style={styles.studyButtonText}>たんげんの がくしゅう</Text>
+            </Pressable>
+          </View>
+        </View>)}
       </View>}
       {!preview && lessons.length > 0 && <View style={styles.studyCard}>
         <Text accessibilityRole="header" style={styles.mapTitle}>オイラーと まなぶ</Text>

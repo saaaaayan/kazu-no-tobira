@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 
 import { createTapGuard } from './domain/tapGuard';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { worldGrades, worldIslands, type WorldGrade, type WorldStage } from './domain/worldCatalog';
+import { worldGrades, worldIslands, worldStageById, type WorldGrade, type WorldStage } from './domain/worldCatalog';
 import { isStandardPixelIsland } from './domain/standardPixelIslandMap';
 import type { MathQuestion } from './domain/worldQuestions';
 import { checkMathAnswer, isValidMathAnswer } from './domain/mathAnswer';
@@ -71,6 +71,7 @@ import { savePracticeAnswer, type PracticeItem } from './domain/studyPractice';
 import { UnitLearning } from './components/UnitLearning';
 import QuestionReviewAdmin from './components/QuestionReviewAdmin';
 import { lessonForStage, newLessonProgress, type LessonProgress, type UnitLesson } from './domain/unitLessons';
+import { stageLessonFor } from './domain/stageLessons';
 
 type Feedback = 'correct' | 'incorrect';
 type AnswerMode = 'keyboard' | 'panel' | 'handwriting';
@@ -291,7 +292,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   function openLesson(lesson: UnitLesson, target?: WorldStage) {
     if (!progress || lessonWrite.current || starting.current || submitting.current) return;
     const saved = progress.lessons?.[lesson.id];
-    const practice = isolated || testing || Boolean(saved?.completedAt && !target);
+    // A sample stage lesson records nothing and leads to the questions of its own stage.
+    const sampleStage = lesson.linkedStageIds.find(id => stageLessonFor(id) === lesson);
+    target ??= sampleStage ? worldStageById.get(sampleStage) : undefined;
+    const practice = isolated || testing || Boolean(sampleStage) || Boolean(saved?.completedAt && !target);
     const record = practice ? newLessonProgress() : saved ?? newLessonProgress();
     setLessonError('');
     setStartError('');
@@ -752,7 +756,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const afterCheckpoint=round?.checkpoint&&checkpointCleared&&worldIslands.find(g=>g.id===round.stage.gradeId)?.stages[round.stage.order+1];
   const canContinueCheckpoint=learnerStart&&progress&&afterCheckpoint&&learnerStageAvailable(progress,learnerStart.grade.id,afterCheckpoint);
   const lessonStage = learning && (learning.target ?? grade.stages.find(stage => learning.lesson.linkedStageIds.includes(stage.id)));
-  const canChallenge = lessonStage && progress && canPlayWorldStage(playMode, progress, lessonStage, access);
+  const canChallenge = lessonStage && progress && (Boolean(stageLessonFor(lessonStage.id)) || canPlayWorldStage(playMode, progress, lessonStage, access));
   const newlyEarnedTitles = round && progress && !testing && !guest ? adventureTitles(progress).filter(t=>t.unlocked).length : 0;
   // Both maps and the question screen prioritize the child's next action.
   // The release notice remains on the title and in a small world-map footer.

@@ -1,0 +1,357 @@
+[
+ {
+  "id": "e1.stage-n01",
+  "grade": "e1",
+  "title": "1〜5の かず",
+  "goals": [
+   "ものを ひとつずつ かぞえる。",
+   "1から 5までの すうじを よむ。"
+  ],
+  "prerequisiteIds": [],
+  "readiness": "えを さわりながら いっしょに やって みよう。",
+  "summary": "1から 5まで かぞえよう",
+  "completionMessage": "よく できたね。つぎは もんだいに ちょうせんしよう！",
+  "steps": [
+   {
+    "title": "すずを かぞえよう",
+    "text": "ひとつずつ タッチして、1、2、3と となえよう。さいごに となえた かずが、ぜんぶの かずだよ。",
+    "diagram": {
+     "kind": "objects",
+     "picture": "bell",
+     "count": 3
+    },
+    "action": "count"
+   },
+   {
+    "title": "5まで かぞえよう",
+    "text": "1、2、3、4、5。ゆびを 1ぽんずつ たてながら いって みよう。",
+    "diagram": {
+     "kind": "objects",
+     "picture": "star",
+     "count": 5
+    },
+    "action": "count"
+   },
+   {
+    "title": "かずの みち",
+    "text": "かずは 1、2、3、4、5の じゅんに ならんで いるよ。",
+    "diagram": {
+     "kind": "path",
+     "first": 1,
+     "last": 5
+    }
+   }
+  ],
+  "workedExamples": [
+   {
+    "title": "れいだい",
+    "text": "きのみは なんこ あるかな？",
+    "diagram": {
+     "kind": "objects",
+     "picture": "berry",
+     "count": 4
+    },
+    "reveal": [
+     "ひだりから ひとつずつ ゆびで さそう。",
+     "1、2、3、4。さいごは 4だから、4こだよ。"
+    ]
+   }
+  ],
+  "checks": [
+   {
+    "id": "count",
+    "prompt": "ほしは なんこ？",
+    "diagram": {
+     "kind": "objects",
+     "picture": "star",
+     "count": 2
+    },
+    "choices": [
+     1,
+     2,
+     3
+    ],
+    "answer": 2,
+    "retryHint": "ひとつずつ ゆびで さして かぞえよう。",
+    "explanation": "1、2で 2こだよ。"
+   },
+   {
+    "id": "count5",
+    "prompt": "すずは なんこ？",
+    "diagram": {
+     "kind": "objects",
+     "picture": "bell",
+     "count": 5
+    },
+    "choices": [
+     4,
+     5,
+     3
+    ],
+    "answer": 5,
+    "retryHint": "おなじ すずを 2かい かぞえないように しよう。",
+    "explanation": "1、2、3、4、5で 5こだよ。"
+   }
+  ],
+  "linkedStageIds": [
+   "e1.n01"
+  ]
+ },
+ {
+  "id": "e1.stage-n02",
+  "grade": "e1",
+  "title": "6〜10の かず",
+  "goals": [
+   "6から 10までの ものを かぞえる。",
+   "「5と いくつ」で かずを みる。"
+  ],
+  "prerequisiteIds": [
+   "e1.stage-n01"
+  ],
+  "readiness": "えを さわりながら いっしょに やって みよう。",
+  "summary": "5の まとまりを つかって 10まで かぞえよう",
+  "completionMessage": "よく できたね。つぎは もんだいに ちょうせんしよう！",
+  "steps": [
+   {
+    "title": "5の まとまり",
+    "text": "5こで ひとまとまり。まとまりを みつけると、かぞえやすいよ。",
+    "diagram": {
+     "kind": "objects",
+     "picture": "berry",
+     "count": 5
+    },
+    "action": "count"
+   },
+   {
+    "title": "5と いくつ",
+    "text": "6は 5と 1。7は 5と 2。8は 5と 3。9は 5と 4。10は 5と 5だよ。",
+    "diagram": {
+     "kind": "table",
+     "cells": [
+      [
+       "6",
+       "5と 1"
+      ],
+      [
+       "7",
+       "5と 2"
+      ],
+      [
+       "8",
+       "5と 3"
+      ],
+      [
+       "9",
+       "5と 4"
+      ],
+      [
+       "10",
+       "5と 5"
+      ]
+     ]
+    }
+   },
+   {
+    "title": "10まで かぞえよう",
+    "text": "5まで かぞえたら、つづけて 6、7、8、9、10。",
+    "diagram": {
+     "kind": "path",
+     "first": 1,
+     "last": 10
+    }
+   }
+  ],
+  "workedExamples": [
+   {
+    "title": "れいだい",
+    "text": "ほしは なんこ あるかな？",
+    "diagram": {
+     "kind": "objects",
+     "picture": "star",
+     "count": 7
+    },
+    "reveal": [
+     "まず 5こを ひとまとまりに しよう。",
+     "5の つぎから 6、7。ぜんぶで 7こだよ。"
+    ]
+   }
+  ],
+  "checks": [
+   {
+    "id": "count",
+    "prompt": "すずは なんこ？",
+    "diagram": {
+     "kind": "objects",
+     "picture": "bell",
+     "count": 8
+    },
+    "choices": [
+     7,
+     8,
+     9
+    ],
+    "answer": 8,
+    "retryHint": "5こを まとまりに して、つづきを かぞえよう。",
+    "explanation": "5と 3で 8こだよ。"
+   },
+   {
+    "id": "count10",
+    "prompt": "きのみは なんこ？",
+    "diagram": {
+     "kind": "objects",
+     "picture": "berry",
+     "count": 10
+    },
+    "choices": [
+     9,
+     10,
+     8
+    ],
+    "answer": 10,
+    "retryHint": "5の まとまりが いくつ あるかな？",
+    "explanation": "5と 5で 10こだよ。"
+   }
+  ],
+  "linkedStageIds": [
+   "e1.n02"
+  ]
+ },
+ {
+  "id": "e1.stage-n03",
+  "grade": "e1",
+  "title": "いくつと いくつ",
+  "goals": [
+   "ひとつの かずを 2つの かずに わけて みる。",
+   "わけかたが いくつも ある ことを しる。"
+  ],
+  "prerequisiteIds": [
+   "e1.stage-n02"
+  ],
+  "readiness": "えを さわりながら いっしょに やって みよう。",
+  "summary": "かずは わけたり あわせたり できる",
+  "completionMessage": "よく できたね。つぎは もんだいに ちょうせんしよう！",
+  "steps": [
+   {
+    "title": "2つに わけて みよう",
+    "text": "5この きのみは、うえと したの 2つに わけられるよ。これは 2こと 3こ。",
+    "diagram": {
+     "kind": "pairs",
+     "left": 2,
+     "right": 3
+    }
+   },
+   {
+    "title": "5は いくつと いくつ",
+    "text": "5は 1と 4、2と 3、3と 2、4と 1に わけられるよ。",
+    "diagram": {
+     "kind": "table",
+     "cells": [
+      [
+       "1",
+       "4"
+      ],
+      [
+       "2",
+       "3"
+      ],
+      [
+       "3",
+       "2"
+      ],
+      [
+       "4",
+       "1"
+      ]
+     ]
+    }
+   },
+   {
+    "title": "ほかの わけかた",
+    "text": "おなじ 5でも、わけかたは ひとつでは ないね。",
+    "diagram": {
+     "kind": "pairs",
+     "left": 1,
+     "right": 4
+    }
+   }
+  ],
+  "workedExamples": [
+   {
+    "title": "れいだい",
+    "text": "6は 4と いくつかな？",
+    "diagram": {
+     "kind": "table",
+     "cells": [
+      [
+       "6",
+       ""
+      ],
+      [
+       "4",
+       "？"
+      ]
+     ]
+    },
+    "reveal": [
+     "4から 5、6と かぞえると、2つ ふえるね。",
+     "6は 4と 2だよ。"
+    ]
+   }
+  ],
+  "checks": [
+   {
+    "id": "parts5",
+    "prompt": "5は 3と いくつ？",
+    "diagram": {
+     "kind": "table",
+     "cells": [
+      [
+       "5",
+       ""
+      ],
+      [
+       "3",
+       "？"
+      ]
+     ]
+    },
+    "choices": [
+     1,
+     2,
+     3
+    ],
+    "answer": 2,
+    "retryHint": "3の つぎから 5まで かぞえて みよう。",
+    "explanation": "3と 2で 5だよ。"
+   },
+   {
+    "id": "parts7",
+    "prompt": "7は 5と いくつ？",
+    "diagram": {
+     "kind": "table",
+     "cells": [
+      [
+       "7",
+       ""
+      ],
+      [
+       "5",
+       "？"
+      ]
+     ]
+    },
+    "choices": [
+     3,
+     1,
+     2
+    ],
+    "answer": 2,
+    "retryHint": "5の つぎから 7まで かぞえて みよう。",
+    "explanation": "7は 5と 2だよ。"
+   }
+  ],
+  "linkedStageIds": [
+   "e1.n03"
+  ]
+ }
+]
