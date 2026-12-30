@@ -19,7 +19,7 @@ import { hasStageBank } from '../domain/questionBank';
 import { hasDevDraftRound } from '../domain/devDrafts';
 import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
-import { stageLessons } from '../domain/stageLessons';
+import { stageLessonFor, stageLessons } from '../domain/stageLessons';
 import { featureAccess } from '../domain/accessPlan';
 import { learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable } from '../domain/trialEntry';
 import {stageMapState,stageMapPalette,stageMapStates,checkpointMapState} from '../domain/stageMapState';
@@ -315,25 +315,10 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           <Text style={styles.hintText}>いまは ちずを みられるよ。ほかの しまも みてみよう。</Text>
         </>}
       </View>}
-      {stageLessons().some(lesson => lesson.grade === grade.id) && <View style={styles.studyCard} testID="stage-lesson-sample">
-        <Text accessibilityRole="header" style={styles.mapTitle}>ステージごとの がくしゅう（みほん）</Text>
-        {stageLessons().filter(lesson => lesson.grade === grade.id).map(lesson => {
-          const stage = grade.stages.find(item => lesson.linkedStageIds.includes(item.id));
-          if (!stage) return null;
-          return <View key={lesson.id} style={styles.studyEntry}>
-            <Text style={styles.mapTitle}>ステージ {stageText(stage)}　{lesson.title}</Text>
-            <View style={styles.studyButtons}>
-              <Pressable accessibilityRole="button" onPress={()=>onLearn(lesson)} style={styles.studyButton}>
-                <Text style={styles.studyButtonText}>がくしゅうする</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={()=>onStart(stage)} style={styles.studyStage}>
-                <Text style={styles.nextText}>もんだいを とく</Text>
-              </Pressable>
-            </View>
-          </View>;
-        })}
+      {stageLessons().some(lesson => lesson.grade === grade.id) && lessons.length > 0 && <View style={styles.studyCard} testID="stage-lesson-sample">
+        <Text accessibilityRole="header" style={styles.mapTitle}>くらべる：たんげんの がくしゅう</Text>
         {lessons.map(lesson => <View key={lesson.id} style={styles.studyEntry}>
-          <Text style={styles.hintText}>くらべる：いまの たんげんの がくしゅう「{lesson.title}」</Text>
+          <Text style={styles.hintText}>{lesson.title}</Text>
           <View style={styles.studyButtons}>
             <Pressable accessibilityRole="button" onPress={()=>onLearn(lesson)} style={styles.studyButton}>
               <Text style={styles.studyButtonText}>たんげんの がくしゅう</Text>
@@ -519,6 +504,21 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
             <Text numberOfLines={compactStageMap?3:2} {...(stage.kind==='extra'?{numberOfLines:4}:{})}
               style={[styles.preschoolStageTopicText,compactStageMap&&styles.preschoolStageTopicSmall,grade.id==='preschool'&&styles.fantasyTopic]}>
               {ruby(label(info.title))}
+            </Text>
+          </Pressable>;
+        })}
+        {/* Owner's decision (2026-12-31): a stage with a study page shows "study" right under its pin,
+            with no second step. The pin itself still opens the questions. */}
+        {standardPixelMap && grade.stages.map((stage,index)=>{
+          const lesson=stageLessonFor(stage.id);
+          if(!lesson) return null;
+          const labelLayout=preschoolStageLabelLayout(actual,geometry.positions[index],marker);
+          return <Pressable key={'stage-study-'+stage.id} testID={'stage-study-'+String(index+1)}
+            accessibilityRole="button" accessibilityLabel={'ステージ '+String(index+1)+' の がくしゅうする'}
+            onPress={()=>onLearn(lesson)}
+            style={[styles.stageStudy,{left:labelLayout.left,width:labelLayout.width,top:labelLayout.top+labelLayout.height+2}]}>
+            <Text style={[styles.stageStudyText,compactStageMap&&styles.stageStudySmall]}>
+              {compactStageMap?'がくしゅう\nする':'がくしゅうする'}
             </Text>
           </Pressable>;
         })}
@@ -765,6 +765,10 @@ const styles=StyleSheet.create({
   preschoolStageTopic:{position:'absolute',paddingHorizontal:0,paddingVertical:0,
     backgroundColor:'transparent',borderWidth:0,
     alignItems:'center',justifyContent:'flex-start'},
+  stageStudy:{position:'absolute',zIndex:5,minHeight:34,justifyContent:'center',alignItems:'center',
+    backgroundColor:'#3f548f',borderRadius:8,paddingHorizontal:2,paddingVertical:3},
+  stageStudyText:{color:'#fff',fontSize:12,lineHeight:16,fontWeight:'900',textAlign:'center'},
+  stageStudySmall:{fontSize:10,lineHeight:13},
   preschoolStageTopicText:{fontSize:12,lineHeight:16,color:'#283e55',
     fontWeight:'900',textAlign:'center',alignSelf:'center',maxWidth:'100%',
     backgroundColor:'rgba(247,241,219,0.95)',borderWidth:1,borderColor:'#8d9f86',
