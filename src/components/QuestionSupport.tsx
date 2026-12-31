@@ -382,7 +382,8 @@ function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gra
   // Icon size from the row with the most pictures, fitted to the card itself:
   // 28 is the card padding, 12 the gap after the label, 3 the gap between icons.
   const card=measured??Math.min(viewport,600)-110;
-  const fit=(room:number)=>Math.floor((room-(most-1)*3)/most/1.35);
+  // An emoji is a little wider than 1.35 of its size, which would push the last one to a new line.
+  const fit=(room:number)=>Math.floor((room-(most-1)*3)/most/1.4);
   const stacked=fit(card-28-12-labelWidth)<18;
   const size=Math.max(8,Math.min(30,fit(stacked?card-28:card-28-12-labelWidth)));
   return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}
