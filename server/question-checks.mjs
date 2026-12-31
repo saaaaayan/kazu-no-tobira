@@ -30,7 +30,7 @@ export function createQuestionChecks(pool, site = '') {
     },
     // What the records say about the current version of each question. The stage is worked out from these.
     async questionProgress() {
-      return (await pool.query(`select q.id, q.stage_id as "stageId", q.created_at as "createdAt",
+      return (await pool.query(`select q.id, q.stage_id as "stageId", q.created_at as "createdAt", q.meta ->> 'editedAt' as "editedAt",
           exists (select 1 from ${ns}.machine_checks m where m.fingerprint = q.fingerprint and m.passed) as machine,
           exists (select 1 from ${ns}.publications p where p.question_id = q.id and p.version_id = v.version_id) as published,
           exists (select 1 from ${ns}.approval_items a where a.question_id = q.id and a.version_id = v.version_id) as approved,

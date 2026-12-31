@@ -93,7 +93,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [contentFilter, setContentFilter] = useState<'' | ContentState>('');
   const [stageFilter, setStageFilter] = useState('');
   const [readAt, setReadAt] = useState('');
-  const [sort, setSort] = useState<'id' | 'play' | 'new'>('id');
+  const [sort, setSort] = useState<'id' | 'play' | 'new' | 'edited'>('id');
   const [query, setQuery] = useState('');
   const [duplicatesOnly, setDuplicatesOnly] = useState(false);
   const [checks, setChecks] = useState<Record<string, Check>>({});
@@ -213,10 +213,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     found(question) && (!duplicatesOnly || duplicates.has(question.id)) &&
     (!contentFilter || contentState(progress[question.id]) === contentFilter) && (!stageFilter || stageNameOf(question) === stageFilter);
   // Stages stay in their order; inside one stage, by question ID or in the order of play.
-  // "Newest first" goes across islands and stages.
+  // "Newest first" and "last edited first" go across islands and stages. Never edited comes last.
   const registered = (question: BankQuestion) => progress[question.id]?.createdAt ?? '';
-  const ordered = useMemo(() => sort === 'new'
-    ? [...items].sort((a, b) => registered(b.question).localeCompare(registered(a.question)) || a.question.id.localeCompare(b.question.id))
+  const edited = (question: BankQuestion) => progress[question.id]?.editedAt ?? '';
+  const dated = sort === 'edited' ? edited : registered;
+  const ordered = useMemo(() => sort === 'new' || sort === 'edited'
+    ? [...items].sort((a, b) => dated(b.question).localeCompare(dated(a.question)) || a.question.id.localeCompare(b.question.id))
     : range.flatMap(target => {
       const list = items.filter(item => item.stage.id === target.id).map(item => item.question);
       const sorted = sort === 'play' ? devDraftOrder(list) : [...list].sort((a, b) => a.id.localeCompare(b.id));
@@ -416,7 +418,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <label style={{ alignSelf: 'end' }}><input type="checkbox" checked={mineOnly}
           onChange={event => { setMineOnly(event.target.checked); setPage(0); }}/> 自分がまだ確認していない問題だけ</label>
         <label>並び順<br/><select value={sort} onChange={event => { setSort(event.target.value as typeof sort); setPage(0); }}>
-          <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option><option value="new">登録が新しい順</option></select></label>
+          <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option><option value="new">登録が新しい順</option><option value="edited">直した日が新しい順</option></select></label>
         <label>内容<br/><select value={contentFilter} onChange={event => { setContentFilter(event.target.value as typeof contentFilter); setPage(0); }}>
           <option value="">すべて</option>{(Object.keys(contentLabels) as ContentState[]).map(value => <option key={value} value={value}>{contentLabels[value]}</option>)}</select></label>
         <label>画面<br/><select value={filter} onChange={event => { setFilter(event.target.value as typeof filter); setPage(0); }}>
@@ -441,7 +443,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {stageCounts() ? <p>{stageCounts()}（本番に公開しているかは、ここでは分かりません。本番は別に確認します）</p> : null}
       {tiles && stage ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
         {shown.map(({ stage: target, question }) => <div key={question.id} style={{ border: '1px solid #cbd5e1', borderRadius: 10, padding: 8, minWidth: 0 }}>
-          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}{registered(question) ? <small style={{ display: 'block' }}>登録 {when(registered(question))}</small> : null}</button>
+          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}{registered(question) ? <small style={{ display: 'block' }}>登録 {when(registered(question))}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small> : null}</button>
           <p style={{ whiteSpace: 'pre-wrap' }}>{ruby(question.question)}</p>
           {question.diagram && <QuestionDiagram story={question.question} diagram={question.diagram} phase="question"/>}
           {question.choices && <p>{question.choices.map(choice => <span key={choice} style={{ ...chip(choice === question.answer ? '#c8ecd5' : '#e2e8f0'), marginRight: 6 }}>{ruby(choice)}</span>)}</p>}
@@ -451,7 +453,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         onClick={() => play(target, question, false)} style={{ ...button, display: 'flex', gap: 10, width: '100%', textAlign: 'left', marginBottom: 6, background: '#fff' }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4, alignSelf: 'flex-start' }}>{chips(question)}</span>
         <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{ruby(fullName(target))}</small>}{ruby(question.question)}
-          <small style={{ display: 'block', color: '#526382', userSelect: 'text' }}>{question.id}　{stageNameOf(question)}{registered(question) ? '　登録 ' + when(registered(question)) : ''}</small>
+          <small style={{ display: 'block', color: '#526382', userSelect: 'text' }}>{question.id}　{stageNameOf(question)}{registered(question) ? '　登録 ' + when(registered(question)) : ''}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small>
           {checks[question.id]?.comment ? <small style={{ display: 'block', color: '#8a3a2f' }}>{checks[question.id].comment}</small> : null}</span>
       </button>)}
       {!(tiles && stage) && pages > 1 && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

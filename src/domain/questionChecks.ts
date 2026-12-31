@@ -17,7 +17,9 @@ export const checkLabels: Record<CheckState, string> = { unchecked: '未確認',
 export type Progress = { id: string; machine: boolean; published: boolean; approved: boolean; contentCount: number;
   contentPassed: boolean; contentFail: boolean; screenPass: boolean; screenFail: boolean; stageId?: string;
   /** When the question was registered. A question renumbered without a change keeps its date. */
-  createdAt?: string };
+  createdAt?: string;
+  /** When what a child reads last changed. A new number or stage alone does not count. */
+  editedAt?: string };
 
 /** The stage of QUESTION_PRODUCTION_FLOW, from the records only. Stage 9 (production) is not seen from here. */
 export function stageOf(p: Progress): { number: 3 | 4 | 5 | 6 | 7 | 8; label: string } {

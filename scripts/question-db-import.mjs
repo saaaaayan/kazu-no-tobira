@@ -136,6 +136,17 @@ insert into question_catalog.versions (fingerprint, payload_text, question_id, n
       (select q.fingerprint from question_catalog.questions q where q.id = i.id), i.answer_format, i.difficulty,
       i.pattern, i.skill, i.role, i.review, i.screen, i.whole, 'yes' from incoming i
   on conflict (fingerprint) do update set whole_number = excluded.whole_number, exposed = excluded.exposed;
+-- The date of the last change to what a child reads. A number that gets a new question starts without one.
+update question_catalog.questions q set meta = case when q.active then q.meta || jsonb_build_object('editedAt', now())
+      else q.meta - 'editedAt' end
+  from incoming i, question_catalog.versions v
+  where q.id = i.id and v.fingerprint = q.fingerprint and q.fingerprint <> i.fp
+    and (not q.active or jsonb_build_array(v.payload_text::jsonb->'question', v.payload_text::jsonb->'answer',
+        v.payload_text::jsonb->'choices', v.payload_text::jsonb->'diagram', v.payload_text::jsonb->'hints',
+        v.payload_text::jsonb->'explanation', v.payload_text::jsonb->'steps', v.payload_text::jsonb->'mistakes')
+      is distinct from jsonb_build_array(i.payload::jsonb->'question', i.payload::jsonb->'answer', i.payload::jsonb->'choices',
+        i.payload::jsonb->'diagram', i.payload::jsonb->'hints', i.payload::jsonb->'explanation', i.payload::jsonb->'steps',
+        i.payload::jsonb->'mistakes'));
 insert into question_catalog.questions (id, stage_id, stem, format, difficulty, has_figure, search, exact, active, status,
     fingerprint, created_at, updated_at, source, exposed)
   select id, stage, stem, format, difficulty, figure, search, exact, true, 'unreviewed', fp, now(), now(), 'draft', 'yes'
