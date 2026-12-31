@@ -258,8 +258,10 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   const standardPixelMap=isStandardPixelIsland(grade.id);
   const standardTheme=standardPixelIslandConfig(grade.id);
   const islandColors=islandPixelPalette(grade.id);
+  // The study button under a title would reach the checkpoint sign below; give the rows more room.
+  const studyGap=grade.stages.some(stage=>stageLessonFor(stage.id))?(compactStageMap?44:72):0;
   const geometry=islandStageLayout(actual,grade.stages.length,
-    standardPixelMap?PRESCHOOL_MAP_TITLE_INSET:0,standardPixelMap,stageCounts(grade).normal);
+    standardPixelMap?PRESCHOOL_MAP_TITLE_INSET:0,standardPixelMap,stageCounts(grade).normal,studyGap);
   const label=(text:string)=>grade.id==='e1'?gradeOneKana(text):text;
   const detailStage=standardPixelMap ? grade.stages.find(stage=>stage.id===detailStageId) : undefined;
   const focusStage=focusStageId ? grade.stages.find(stage=>stage.id===focusStageId) : undefined;

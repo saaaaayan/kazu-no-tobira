@@ -82,7 +82,7 @@ export type IslandStagePoint = MapPoint & {
   column: number;
 };
 
-export function islandStageLayout(width: number, stageCount = 65, topInset = 0, detailedLabels = false, normalCount = 50): {
+export function islandStageLayout(width: number, stageCount = 65, topInset = 0, detailedLabels = false, normalCount = 50, extraRowGap = 0): {
   height: number;
   rowHeight: number;
   positions: readonly IslandStagePoint[];
@@ -93,7 +93,7 @@ export function islandStageLayout(width: number, stageCount = 65, topInset = 0, 
   // Five stage pins remain across each row, but compact screens need a
   // separate lane for the row title and the checkpoint after stage 05/10/etc.
   const compact = compactIslandStageMap(safeWidth);
-  const rowHeight = compact ? (detailedLabels ? 190 : 166) : (detailedLabels ? 160 : 119);
+  const rowHeight = (compact ? (detailedLabels ? 190 : 166) : (detailedLabels ? 160 : 119)) + extraRowGap;
   // Preschool alone: a wide clearing after each five-stage row accommodates
   // a large checkpoint sign and additional plush toys without overlaps.
   const groupGap = detailedLabels ? (compact ? 102 : 110) : 0;

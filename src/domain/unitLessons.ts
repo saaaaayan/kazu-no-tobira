@@ -7,8 +7,10 @@ export type LessonDiagram =
   | { kind: 'objects'; picture: PictureName; count: number }
   | { kind: 'pairs'; left: number; right: number }
   | { kind: 'path'; first: number; last: number; hidden?: number; start?: number; end?: number }
-  // Two named boxes of marbles; a hidden right box shows only "?".
-  | { kind: 'boxes'; left: number; right: number; hidden?: 'right' }
+  // Two named boxes of marbles. 'right' hides the right box behind "?"; 'total' asks how many there are in all.
+  | { kind: 'boxes'; left: number; right: number; hidden?: 'right' | 'total'; labels?: readonly [string, string] }
+  // Children standing in one line; `marked` counts from the left, starting at 1.
+  | { kind: 'row'; count: number; marked: readonly number[]; left: string; right: string }
   // The same ten-frame the questions draw.
   | { kind: 'frame'; count: number }
   | { kind: 'table'; cells: readonly (readonly string[])[] };
