@@ -250,14 +250,24 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const scaled = list.find(c => c.maxScale);
     if (scaled) {
       const max = scaled.maxScale, step = list.find(c => c.tickStep)?.tickStep ?? max / 10;
-      const body = list.map((c, i) => graduated(c, list.length === 1 ? 160 : 100 + i * 140, c.maxScale ?? max, step, unit,
-        c.value ?? 0) + (c.used ? text(list.length === 1 ? 250 : 0, 60, `${c.used}${unit} つかう`, 13) : '')).join('');
+      // Only a container given a scale is a marked measure; the others are drawn as small cups.
+      const body = list.map((c, i) => {
+        const cx = list.length === 1 ? 160 : 100 + i * 140;
+        if (!c.maxScale && unit === 'dL' && c.fullDeciliters) {
+          let cups = '';
+          for (let n = 0; n < c.fullDeciliters; n++) cups += rect(cx - 62 + (n % 5) * 26, 90 + Math.floor(n / 5) * 28, 22, 24, '#cfe8fb')
+            + text(cx - 51 + (n % 5) * 26, 90 + Math.floor(n / 5) * 28 + 16, '1dL', 7);
+          return cups + text(cx, 190, c.label, 12);
+        }
+        return graduated(c, cx, c.maxScale ?? max, step, unit, c.value ?? 0)
+          + (c.used ? text(list.length === 1 ? 250 : 0, 60, `${c.used}${unit} つかう`, 13) : '');
+      }).join('');
       return { height: 196, body };
     }
     // Millilitres without a scale: the amounts are written, and no size answers the question.
     if (unit === 'mL') return { height: 116, body: list.map((c, i) => {
       const x = 320 / list.length * (i + 0.5);
-      return rect(x - 26, 22, 52, 62, PAPER) + rect(x - 10, 10, 20, 12, BLUE) + text(x, 57, `${c.value}${unit}`, 12) + text(x, 104, c.label, 12);
+      return rect(x - 26, 22, 52, 62, PAPER) + rect(x - 10, 10, 20, 12, BLUE) + text(x, 57, c.value % 1000 ? `${c.value}${unit}` : `${c.value / 1000}L`, 12) + text(x, 104, c.label, 12);
     }).join('') };
     if (d.mode === 'estimateReference') return { height: 110, body: rect(60, 40, 40, 44, '#9fd0f5') + text(80, 102, list[0].label, 12) + text(80, 66, '1L', 11)
       + rect(180, 8, 66, 76, '#e7eef8') + text(213, 56, '？', 22) + text(213, 102, list[1].label, 12) };

@@ -236,13 +236,11 @@
           {
             "label": "1L の ボトル",
             "value": 1000,
-            "maxScale": 1000,
             "unit": "mL"
           },
           {
             "label": "800mL の ボトル",
             "value": 800,
-            "maxScale": 1000,
             "unit": "mL"
           }
         ]

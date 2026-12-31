@@ -406,7 +406,9 @@
         "containers": [
           {
             "label": "あかい びん",
-            "fullDeciliters": 9,
+            "value": 9,
+            "maxScale": 10,
+            "tickStep": 1,
             "unit": "dL"
           },
           {
@@ -512,8 +514,8 @@
         "containers": [
           {
             "label": "はじめ",
-            "fullDeciliters": 10,
-            "unit": "dL"
+            "fullLiters": 1,
+            "unit": "L"
           },
           {
             "label": "そそいだ",

@@ -261,7 +261,7 @@
           },
           {
             "label": "あおい びん",
-            "value": 8,
+            "fullDeciliters": 8,
             "unit": "dL"
           }
         ]

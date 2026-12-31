@@ -129,6 +129,7 @@ function CountingBoard({ diagram, phase, story }: {
             ? <View style={{ width:sizes.symbol, height:sizes.symbol, borderRadius:sizes.symbol/2,
                 backgroundColor:lit?'#28735b':'#253e70' }} />
             : tint && token==='candy' ? <CandyMark size={sizes.symbol} color={tint.color}/>
+            : tint && token==='star' ? <StarMark size={sizes.symbol} color={tint.color}/>
             : <Text style={{ fontSize:sizes.symbol, color:tint?.color ?? (token==='marked' ? '#3f765b' : '#253e70') }}>{tint?.glyph ?? shape[0]}</Text>;
           const ignored=Boolean(diagram.targetToken && token!==diagram.targetToken);
           return interactive ? <Pressable key={id} style={card} disabled={ignored}
@@ -363,8 +364,10 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
     if(next>0 && next!==measured) setMeasured(next);
   }}>
     {diagram.slots ? <FillableFigure diagram={diagram} width={Math.min(width-16,360)}/> :
-    <View accessible accessibilityLabel={diagram.label} style={{alignSelf:'center'}}>
-      <SvgXml xml={diagram.svg} width={width} height={width*diagram.height/diagram.width}/>
+    // The picture follows its box, so a column that narrows after answering never cuts it.
+    <View accessible accessibilityLabel={diagram.label}
+      style={{alignSelf:'center',width:'100%',maxWidth:400,aspectRatio:diagram.width/diagram.height}}>
+      <SvgXml xml={diagram.svg} width="100%" height="100%"/>
     </View>}
   </View>;
 }
@@ -392,7 +395,8 @@ function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gra
       <View style={[styles.gradeOneGraphPictures,stacked&&styles.graphPicturesStacked]}>
         {Array.from({length:row.count},(_,i)=>{
           const tint=tintedCountingMark(row.label,row.token);
-          if(tint && row.token==='candy') return <View key={i} style={{alignItems:'center'}}><CandyMark size={size} color={tint.color}/>
+          const Mark=row.token==='candy'?CandyMark:row.token==='star'?StarMark:undefined;
+          if(tint && Mark) return <View key={i} style={{alignItems:'center'}}><Mark size={size} color={tint.color}/>
             {numbered && <Text style={{fontSize:Math.max(10,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}</View>;
           const picture=<Text style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tint?.color}}>
             {tint?.glyph ?? tokenArt[row.token][0]}</Text>;
@@ -404,6 +408,12 @@ function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gra
       </View>
     </View>)}
   </View>;
+}
+
+// Drawn, not typed: some devices show a star character as the yellow emoji whatever its color.
+function StarMark({ size, color }: { size: number; color: string }) {
+  return <SvgXml width={size*1.25} height={size*1.25} xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="'+color+'">'
+    + '<path d="m16 2 4.1 9.2 10 1-7.5 6.7 2.2 9.8L16 23.6 7.2 28.7l2.2-9.8L1.9 12.2l10-1z"/></svg>'}/>;
 }
 
 // A candy named by a color keeps the shape of a candy (the emoji cannot be recolored).
