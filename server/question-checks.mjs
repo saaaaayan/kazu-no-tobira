@@ -1,5 +1,6 @@
 // Per-question check results typed by the administrator (C37). One current row per question,
 // and every record is also kept with the site where it was written.
+import { sharedRead } from './shared-read.mjs';
 const ns = 'question_catalog';
 const invalid = message => Object.assign(new Error(message), { status: 400 });
 const text = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
@@ -24,12 +25,12 @@ export function siteOf(webOrigin) {
 }
 
 export function createQuestionChecks(pool, site = '') {
-  return {
+  const checks = {
     async listChecks() {
       return (await pool.query(`select ${columns} from ${ns}.question_checks order by stage_id, question_id`)).rows;
     },
     // What the records say about the current version of each question. The stage is worked out from these.
-    async questionProgress() {
+    async readProgress() {
       return (await pool.query(`select q.id, q.stage_id as "stageId", q.created_at as "createdAt", q.meta ->> 'editedAt' as "editedAt",
           exists (select 1 from ${ns}.machine_checks m where m.fingerprint = q.fingerprint and m.passed) as machine,
           exists (select 1 from ${ns}.publications p where p.question_id = q.id and p.version_id = v.version_id) as published,
@@ -66,4 +67,5 @@ export function createQuestionChecks(pool, site = '') {
         [value.questionId, value.stageId, value.fingerprint, value.result, value.comment, actor, site])).rows[0];
     },
   };
+  return { ...checks, questionProgress: sharedRead(() => checks.readProgress()) };
 }

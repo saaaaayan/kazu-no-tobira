@@ -3,6 +3,7 @@
 // which are only added: "seen by the owner" is the sample, "approved by the representative" the rest.
 // A phone and a PC are judged apart: a kind is approved only when the same question is OK on both.
 import { randomUUID } from 'node:crypto';
+import { sharedRead } from './shared-read.mjs';
 
 const ns = 'question_catalog';
 export const PREFIX = '代表確認:';
@@ -99,7 +100,7 @@ export function planOwnerCheck(rows, records, device = 'phone') {
 }
 
 export function createOwnerCheck(pool) {
-  async function read() {
+  async function readNow() {
     const rows = (await pool.query(`select q.id, q.stage_id as "stageId", v.review_mark as review, v.screen_mark as screen,
         p.body ->> 'question' as question, p.body ->> 'choices' as choices, p.body ->> 'type' as type,
         p.body -> 'diagram' ->> 'kind' as figure, length(coalesce(p.body ->> 'diagram', '')) as "figureSize",
@@ -116,6 +117,8 @@ export function createOwnerCheck(pool) {
       where label like $1 order by approved_at, id`, [PREFIX + '%'])).rows;
     return { rows, records };
   }
+  // A save reads for itself: it must not be handed an answer begun before the last press.
+  const read = sharedRead(readNow);
   const view = (rows, plan) => {
     const row = plan.next && rows.find(item => item.id === plan.next.id);
     return { next: row ? { id: row.id, stageId: row.stageId, review: row.review, screen: row.screen,
@@ -154,7 +157,7 @@ export function createOwnerCheck(pool) {
       if (typeof id !== 'string' || !['ok', 'fix', 'none'].includes(result) || !DEVICES.includes(device) || !Number.isInteger(seconds) || seconds < 0) {
         throw invalid('確認の内容を確かめてください。');
       }
-      const { rows, records } = await read();
+      const { rows, records } = await readNow();
       const row = rows.find(item => item.id === id);
       // From the list the owner may judge a question the AI checks have not passed; it approves no other one.
       if (!row || (!row.passed && !list) || row.review !== review || row.screen !== screen) {

@@ -206,8 +206,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       setReadAt(`${new Date().toLocaleTimeString('ja-JP')}に読み込み。AI内容検証の記録がある問題 ${rows.filter(row => row.contentCount).length}／${rows.length}問`);
     }).catch((problem: Error) => { if (live) setReadAt('審査の記録を読み込めませんでした：' + problem.message); });
     return () => { live = false; };
-    // Read again when the range changes, so results imported meanwhile are shown.
-  }, [api, range]);
+    // Once for each opening of the list: this read is heavy for the database.
+  }, [api]);
 
   // A linked question that has moved is shown at the stage it is in now.
   useEffect(() => {
