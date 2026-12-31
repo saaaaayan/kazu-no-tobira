@@ -291,8 +291,9 @@ function profileProblem(form){
   const relation=form.elements.namedItem('relation').value;
   if(!relation)return 'だれが遊ぶかを えらんでね。';
   if(relation!=='child')return '';
-  const age=ageInJapan(String(form.elements.namedItem('birth_date').value));
-  if(age===null)return 'お子さまの生年月日を入れてください。';
+  const born=String(form.elements.namedItem('birth_date').value);
+  // The same lower end as the date field, which is hidden by the time of sending.
+  if(ageInJapan(born)===null||born<'1900-01-01')return 'お子さまの生年月日を入れてください。';
   return '';
 }
 function showChildFields(form){
