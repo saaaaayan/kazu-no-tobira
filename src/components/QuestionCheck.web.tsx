@@ -226,8 +226,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     }), [items, range, sort, progress]);
   const shown = ordered.filter(item => matches(item.question));
   function downloadCsv() {
-    const lines = [['問題ID', '地点', '内容', '画面', '自分の確認', '自分が確認した日時', '段階', '問題文', '答え', 'コメント'],
-      ...shown.map(({ stage: target, question }) => [question.id, rubyBase(fullName(target)), contentLabels[contentState(progress[question.id])],
+    const lines = [['問題ID', '難易度（6段階）', '地点', '内容', '画面', '自分の確認', '自分が確認した日時', '段階', '問題文', '答え', 'コメント'],
+      ...shown.map(({ stage: target, question }) => [question.id, question.difficulty, rubyBase(fullName(target)), contentLabels[contentState(progress[question.id])],
         checkLabels[screenOf(question)], checkLabels[stateOf(question)], checks[question.id] ? when(checks[question.id].updatedAt) : '', stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
     const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(csvLine).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
@@ -443,7 +443,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {stageCounts() ? <p>{stageCounts()}（本番に公開しているかは、ここでは分かりません。本番は別に確認します）</p> : null}
       {tiles && stage ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
         {shown.map(({ stage: target, question }) => <div key={question.id} style={{ border: '1px solid #cbd5e1', borderRadius: 10, padding: 8, minWidth: 0 }}>
-          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}{registered(question) ? <small style={{ display: 'block' }}>登録 {when(registered(question))}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small> : null}</button>
+          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}　難易度 {question.difficulty}／6{registered(question) ? <small style={{ display: 'block' }}>登録 {when(registered(question))}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small> : null}</button>
           <p style={{ whiteSpace: 'pre-wrap' }}>{ruby(question.question)}</p>
           {question.diagram && <QuestionDiagram story={question.question} diagram={question.diagram} phase="question"/>}
           {question.choices && <p>{question.choices.map(choice => <span key={choice} style={{ ...chip(choice === question.answer ? '#c8ecd5' : '#e2e8f0'), marginRight: 6 }}>{ruby(choice)}</span>)}</p>}
@@ -453,7 +453,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         onClick={() => play(target, question, false)} style={{ ...button, display: 'flex', gap: 10, width: '100%', textAlign: 'left', marginBottom: 6, background: '#fff' }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4, alignSelf: 'flex-start' }}>{chips(question)}</span>
         <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{ruby(fullName(target))}</small>}{ruby(question.question)}
-          <small style={{ display: 'block', color: '#526382', userSelect: 'text' }}>{question.id}　{stageNameOf(question)}{registered(question) ? '　登録 ' + when(registered(question)) : ''}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small>
+          <small style={{ display: 'block', color: '#526382', userSelect: 'text' }}>{question.id}　難易度 {question.difficulty}／6　{stageNameOf(question)}{registered(question) ? '　登録 ' + when(registered(question)) : ''}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small>
           {checks[question.id]?.comment ? <small style={{ display: 'block', color: '#8a3a2f' }}>{checks[question.id].comment}</small> : null}</span>
       </button>)}
       {!(tiles && stage) && pages > 1 && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
