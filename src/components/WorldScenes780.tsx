@@ -497,13 +497,13 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
             </Text>
           </Pressable>;
           if(!lesson) return topic;
-          // Owner's decision (2026-12-31): a stage with a study page shows "study" right under its title,
+          // Owner's decision (2026-12-31): a stage with a study page shows "study" (がくしゅう) right under its title,
           // with no second step. The pin itself still opens the questions.
           return <View key={'stage-stack-'+stage.id} pointerEvents="box-none"
             style={[styles.stageStack,{left:labelLayout.left,width:labelLayout.width,top:labelLayout.top}]}>
             {topic}
             <Pressable testID={'stage-study-'+String(index+1)} hitSlop={6}
-              accessibilityRole="button" accessibilityLabel={'ステージ '+String(index+1)+' の がくしゅうする'}
+              accessibilityRole="button" accessibilityLabel={'ステージ '+String(index+1)+' の がくしゅう'}
               onPress={()=>onLearn(lesson)}
               style={[styles.stageStudy,compactStageMap&&styles.stageStudyCompact]}>
               <Svg width={compactStageMap?14:16} height={compactStageMap?12:14} viewBox="0 0 16 14" aria-hidden>
@@ -511,7 +511,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
                   fill="none" stroke="#fff" strokeWidth={1.6} strokeLinejoin="round"/>
               </Svg>
               <Text style={[styles.stageStudyText,compactStageMap&&styles.stageStudySmall]}>
-                {compactStageMap?'がくしゅう\nする':'がくしゅうする'}
+                がくしゅう
               </Text>
             </Pressable>
           </View>;
