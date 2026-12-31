@@ -55,7 +55,7 @@ test('the proof is bound to this session, operation, target and content',async()
   assert.deepEqual(args.slice(1,5),[identity.id,identity.session,'delete-player',uuid]);
   const hashes=[];
   for(const previous_id of [1,2]){
-    const f=fake();await players.useProof(f,identity,'confirm-players','',{birth_date:'1980-01-0'+previous_id,proof_id:uuid,operation_id:uuid});hashes.push(f.calls[0].args[5]);
+    const f=fake();await players.useProof(f,identity,'confirm-players','',{adult:previous_id===1,proof_id:uuid,operation_id:uuid});hashes.push(f.calls[0].args[5]);
   }
   assert.notEqual(hashes[0],hashes[1]);
 });
@@ -76,8 +76,8 @@ test('the guardian cannot delete their own player',async()=>{
 });
 
 test('answers about older players need an adult guardian and both agreements',async()=>{
-  const good={birth_date:'1980-01-01',terms_version:'draft-2026-12-31',privacy_version:'draft-2026-12-31',agree_terms:true,confirm_privacy:true,players:[],proof_id:uuid,operation_id:uuid};
-  for(const [change,code] of [[{birth_date:'2015-01-01'},'under_age'],[{terms_version:'old'},'outdated_documents'],[{agree_terms:false},'agreement_required'],
+  const good={adult:true,terms_version:'draft-2026-12-31',privacy_version:'draft-2026-12-31',agree_terms:true,confirm_privacy:true,players:[],proof_id:uuid,operation_id:uuid};
+  for(const [change,code] of [[{adult:undefined},'adult_required'],[{terms_version:'old'},'outdated_documents'],[{agree_terms:false},'agreement_required'],
     [{players:[{id:uuid,relation:'friend'}]},'invalid_players'],[{players:[{id:uuid,relation:'self'},{id:uuid,relation:'self'}]},'invalid_players']]){
     const c=fake();
     await assert.rejects(players.confirmPlayers(c,identity,{...good,...change}),refused(code));
@@ -102,4 +102,27 @@ test('children give consent on the screen with the password, and self needs none
   assert.doesNotMatch(screen,/consent_password|'add-child'/);
   assert.equal((html.match(/name="relation" value="child"/g)||[]).length,2);
   assert.match(html,/<section id="confirm-players" hidden>/);
+});
+
+test('the re-answer asks for a declaration, not the guardian date of birth',async()=>{
+  const c=fake();
+  await assert.rejects(players.confirmPlayers(c,identity,{birth_date:'1980-01-01',players:[]}),refused('adult_required'));
+  assert.ok(!wrote(c));
+  const html=read('account/index.html'),section=html.slice(html.indexOf('<section id="confirm-players"'),html.indexOf('</form>',html.indexOf('<section id="confirm-players"')));
+  assert.match(section,/name="adult" required/);
+  assert.doesNotMatch(section,/name="birth_date"/);
+});
+
+test('the island of the school grade starts out chosen and a hand-made choice is kept',()=>{
+  const screen=read('account/screen.mjs');
+  const code=screen.slice(screen.indexOf('function preselectIsland('),screen.indexOf('// What still has to be answered about who is playing'));
+  const preselect=new Function(code+';return preselectIsland;')();
+  const radios=['preschool','e1','e2','e3'].map(value=>({value,checked:false}));
+  const form={dataset:{},querySelectorAll:()=>radios};
+  const chosen=()=>radios.filter(r=>r.checked).map(r=>r.value);
+  preselect(form,'e2');assert.deepEqual(chosen(),['e2']);
+  preselect(form,'e3');assert.deepEqual(chosen(),['e3']);
+  preselect(form,'adult');assert.deepEqual(chosen(),[]);
+  radios[1].checked=true;delete form.dataset.autoIsland;
+  preselect(form,'e3');assert.deepEqual(chosen(),['e1']);
 });

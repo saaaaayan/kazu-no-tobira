@@ -251,6 +251,7 @@ function enrollmentStep(form,step){
   if(step!=='profile'&&(!profile.value.trim()||!profile.checkValidity()||!grade.checkValidity()||profileProblem(form))){
     step='profile';
   }
+  if(step==='island')preselectIsland(form,grade.value);
   const selected=form.querySelector('input[name=start_grade]:checked');
   if(step==='confirm'&&!selected){
     form.querySelector('[data-enrollment-error]').textContent='はじめる島を ひとつ えらんでね。';
@@ -273,6 +274,17 @@ function enrollmentStep(form,step){
   }
   if(step==='profile')profile.focus();
   else form.querySelector('[data-step="'+step+'"] button')?.focus();
+}
+// The island of the player's school grade starts out chosen. A choice made by
+// hand is kept; adults and others have no grade, so nothing is chosen for them.
+function preselectIsland(form,grade){
+  const radios=[...form.querySelectorAll('input[name=start_grade]')];
+  const checked=radios.find(r=>r.checked);
+  if(checked&&checked.value!==form.dataset.autoIsland)return;
+  if(checked)checked.checked=false;
+  const own=radios.find(r=>r.value===grade);
+  if(own){own.checked=true;form.dataset.autoIsland=grade;}
+  else delete form.dataset.autoIsland;
 }
 // What still has to be answered about who is playing, or '' when complete.
 function profileProblem(form){
@@ -478,7 +490,7 @@ for(const form of enrollmentForms){
     const title=document.createElement('strong');title.textContent=label;
     const name=document.createElement('span');name.textContent=enrollmentIslandNames[index];
     caption.append(title,name);tile.append(radio,caption);list.append(tile);
-    radio.addEventListener('change',()=>{form.querySelector('[data-enrollment-error]').textContent='';});
+    radio.addEventListener('change',()=>{delete form.dataset.autoIsland;form.querySelector('[data-enrollment-error]').textContent='';});
   });
   for(const button of form.querySelectorAll('[data-enrollment-action]'))button.addEventListener('click',()=>{
     if(busy)return;
@@ -817,9 +829,7 @@ bind('birth-date-form',async fields=>{
 });
 bind('confirm-players-form',async fields=>{
   if(!currentAccount||!learnerSignedIn())return;
-  const birthDate=String(fields.get('birth_date')),age=ageInJapan(birthDate);
-  if(age===null)throw new Error('生年月日を確認してください。');
-  if(age<18)throw new Error('この確認は、18歳以上の保護者の方がしてください。');
+  if(!fields.has('adult'))throw new Error('この確認は、18歳以上の保護者の方がしてください。');
   if(!fields.has('agree_terms')||!fields.has('confirm_privacy'))throw new Error('利用規約への同意とプライバシーポリシーの確認が必要です。');
   const players=[];
   for(const player of currentAccount.players.filter(p=>p.relation===null)){
@@ -832,7 +842,7 @@ bind('confirm-players-form',async fields=>{
       players.push({id:player.id,relation,birth_date:born,consent_version:consentVersion});
     }
   }
-  await showAccount(await confirmLearnerPlayers({birthDate,players,password:String(fields.get('password')??'')}),false,true);
+  await showAccount(await confirmLearnerPlayers({adult:true,players,password:String(fields.get('password')??'')}),false,true);
 });
 byId('skip-confirm-players').addEventListener('click',()=>{if(!busy&&currentAccount)void run(()=>showAccount(currentAccount,false,true));});
 byId('open-confirm-players').addEventListener('click',()=>{if(!busy&&!progressPending&&currentAccount&&learnerSignedIn())openConfirmPlayers();});

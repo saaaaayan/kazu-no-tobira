@@ -21,7 +21,7 @@ const refuse = (status, code, message) => { throw new Refused(status, code, mess
 // What each re-check is for. The same fields are hashed when the password is
 // entered and when the operation runs, so nothing can be swapped in between.
 const contentFields = {
-  'confirm-players': ['birth_date', 'terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
+  'confirm-players': ['adult', 'terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
   'delete-player': [],
 };
 export const reauthOperations = Object.keys(contentFields);
@@ -153,12 +153,10 @@ export async function createPlayer(c, identity, data, occupied) {
   return id;
 }
 
-// For players created before relations existed: the guardian gives their own age,
+// For players created before relations existed: the guardian declares being an adult,
 // agrees to the documents and says who each player is. An unanswered player stays held.
 export async function confirmPlayers(c, identity, data) {
-  const age = ageInJapan(data.birth_date);
-  if (age === null) refuse(400, 'invalid_birth_date', '生年月日を確認してください。');
-  if (age < ADULT_AGE) refuse(403, 'under_age', '保護者の方にお願いしてください。');
+  if (data.adult !== true) refuse(400, 'adult_required', 'この確認は、18歳以上の保護者の方がしてください。');
   if (data.terms_version !== DOCUMENT_VERSIONS.terms || data.privacy_version !== DOCUMENT_VERSIONS.privacy) {
     refuse(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
   }

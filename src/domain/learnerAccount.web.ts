@@ -441,9 +441,9 @@ async function playerOperation(action:string,fields:object):Promise<LearnerAccou
   return (await request('/functions/v1/learner-account',{action,...fields},true)).json();
 }
 export type PlayerAnswer={id:string;relation:'self'|'child';birth_date?:string;consent_version?:string};
-export type PlayerConfirmation={birthDate:string;players:PlayerAnswer[];password:string};
-export async function confirmLearnerPlayers({birthDate,players,password}:PlayerConfirmation):Promise<LearnerAccount>{
-  const content={birth_date:birthDate,terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true,players};
+export type PlayerConfirmation={adult:boolean;players:PlayerAnswer[];password:string};
+export async function confirmLearnerPlayers({adult,players,password}:PlayerConfirmation):Promise<LearnerAccount>{
+  const content={adult,terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true,players};
   return playerOperation('confirm-players',{...content,...await reauthLearner(password,'confirm-players','',content)});
 }
 export async function correctLearnerBirthDate(id:string,birthDate:string,parentGrant:string):Promise<LearnerAccount>{
