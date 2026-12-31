@@ -154,7 +154,8 @@
         "multiple": 3,
         "targetLabel": "3ばい",
         "unitName": "こ",
-        "unknown": "target"
+        "unknown": "target",
+        "extra": 5
       }
     },
     {
@@ -254,7 +255,8 @@
         "multiple": 4,
         "targetLabel": "あお（4ばい）",
         "unitName": "cm",
-        "unknown": "target"
+        "unknown": "target",
+        "ask": "sum"
       }
     },
     {

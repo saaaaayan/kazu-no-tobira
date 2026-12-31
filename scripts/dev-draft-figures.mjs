@@ -404,7 +404,7 @@ function unitBars(d) {
   const step = Math.min(26, 228 / longest);
   return { height: d.items.length * 58 + 8, body: d.items.map((item, i) => {
     const y = 8 + i * 58, w = step * size(item.unitSize);
-    return text(38, y + 24, item.label, 12) + rect(76, y + 4, w * item.units, 14, /あお/.test(item.label) ? BLUE : /き/.test(item.label) ? YELLOW : RED)
+    return text(38, y + 24, item.label, 12) + rect(76, y + 4, w * item.units, 14, /あお/.test(item.label) ? BLUE : /き/.test(item.label) ? YELLOW : /みどり/.test(item.label) ? GREEN : RED)
       + Array.from({ length: item.units }, (_, n) => rect(76 + n * w, y + 24, w - 1.5, 16, PAPER)).join('')
       + text(76 + w * item.units / 2, y + 53, d.unitName, 11);
   }).join('') };

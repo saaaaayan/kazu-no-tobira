@@ -496,11 +496,11 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "multiplyVisual",
-        "description": "24個の丸を縦4個×横6個に並べたアレイ図。",
+        "description": "24個の丸を3個の段に8個ずつ並べた図（問題文の3×8）。",
         "mode": "array",
-        "rows": 4,
-        "cols": 6,
-        "grouping": "cols"
+        "rows": 3,
+        "cols": 8,
+        "grouping": "rows"
       }
     }
   ]

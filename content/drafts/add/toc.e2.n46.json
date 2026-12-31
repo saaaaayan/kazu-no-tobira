@@ -575,7 +575,8 @@
             ],
             "shadedIndices": [
               0
-            ]
+            ],
+            "cut": "horizontal"
           },
           {
             "id": "イ",

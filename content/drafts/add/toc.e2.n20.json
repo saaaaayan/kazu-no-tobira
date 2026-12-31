@@ -501,11 +501,11 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "multiplyVisual",
-        "description": "12個の丸を縦4個×横3個に並べたアレイ図。",
+        "description": "12個の丸を2個の段に6個ずつ並べた図（問題文の2×6）。",
         "mode": "array",
-        "rows": 4,
-        "cols": 3,
-        "grouping": "cols"
+        "rows": 2,
+        "cols": 6,
+        "grouping": "rows"
       }
     }
   ]
