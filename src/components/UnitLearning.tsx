@@ -3,6 +3,7 @@ import { createTapGuard } from '../domain/tapGuard';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { MathText } from './MathText';
+import { TenFrame } from './QuestionSupport';
 import { CompanionMoment } from './AdventureCompanion';
 import { SparkleBurst } from './AdventureJuice';
 import {
@@ -37,10 +38,29 @@ function Action({ label, onPress, disabled, secondary }: { label: string; onPres
 function Diagram({ diagram, action, revealed }: { diagram: LessonDiagram; action?: 'count' | 'pair'; revealed: number }) {
   const [counted, setCounted] = useState<number[]>([]);
   const [paired, setPaired] = useState(0);
-  if (diagram.kind === 'table') return <View style={styles.chart}>
-    {diagram.cells.map((row, index) => <View key={index} style={styles.route}>
-      {row.map((cell, i) => <View key={i} style={styles.tableCell}><MathText style={styles.small} value={cell}/></View>)}
-    </View>)}
+  if (diagram.kind === 'table') {
+    const headed = diagram.cells[0]?.join() === 'ひだり,みぎ';
+    return <View style={styles.chart}>
+      {diagram.cells.map((row, index) => <View key={index} style={styles.route}>
+        {row.map((cell, i) => <View key={i} style={[styles.tableCell, headed && index === 0 && styles.tableHead]}>
+          <MathText style={[styles.tableText, headed && index === 0 && styles.tableHeadText]} value={cell}/>
+        </View>)}
+      </View>)}
+    </View>;
+  }
+  if (diagram.kind === 'frame') return <View style={styles.chart}><TenFrame first={diagram.count} second={0}/></View>;
+  if (diagram.kind === 'boxes') return <View style={styles.chart}>
+    <Text style={styles.boxTotal}>ぜんぶで {diagram.left + diagram.right}こ</Text>
+    <View style={styles.boxes}>
+      {([['ひだりの はこ', diagram.left, false], ['みぎの はこ', diagram.right, diagram.hidden === 'right']] as const).map(([name, count, hidden]) =>
+        <View key={name} style={styles.boxColumn} accessible accessibilityLabel={name + (hidden ? ' ？' : ' ' + count + 'こ')}>
+          <Text style={styles.boxName}>{name}</Text>
+          <View style={styles.box}>
+            {hidden ? <Text style={styles.boxUnknown}>？</Text>
+              : Array.from({ length: count }, (_, i) => <View key={i} style={styles.marble}/>)}
+          </View>
+        </View>)}
+    </View>
   </View>;
   if (diagram.kind === 'path') {
     const numbers = Array.from({ length: diagram.last - diagram.first + 1 }, (_, i) => diagram.first + i);
@@ -213,7 +233,17 @@ const styles = StyleSheet.create({
   numberTile: { flex: 1, borderRadius: 6, minHeight: 40, backgroundColor: '#fffaf0', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#b8c7e3' },
   number: { color: '#243653', fontSize: 14, fontWeight: '900' },
   visited: { backgroundColor: '#ffe6a0', borderColor: '#ab7733' },
-  tableCell: { flex: 1, minWidth: 0, backgroundColor: '#fffaf0', borderRadius: 6, padding: 4, justifyContent: 'center' },
+  tableCell: { flex: 1, minWidth: 0, backgroundColor: '#fffaf0', borderRadius: 6, padding: 4, justifyContent: 'center', alignItems: 'center' },
+  tableText: { fontSize: 17, lineHeight: 24, color: '#283750', fontWeight: '700' },
+  tableHead: { backgroundColor: '#3e5597' },
+  tableHeadText: { color: '#fff', fontWeight: '900' },
+  boxTotal: { fontSize: 17, fontWeight: '900', color: '#283750', textAlign: 'center' },
+  boxes: { flexDirection: 'row', gap: 10 },
+  boxColumn: { flex: 1, minWidth: 0, alignItems: 'stretch', gap: 4 },
+  boxName: { fontSize: 15, fontWeight: '900', color: '#37486b', textAlign: 'center' },
+  box: { minHeight: 76, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', alignItems: 'center', gap: 6, padding: 8, borderWidth: 3, borderColor: '#a46d45', borderRadius: 10, backgroundColor: '#fffaf0' },
+  marble: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#3e6fc0' },
+  boxUnknown: { fontSize: 32, fontWeight: '900', color: '#283658' },
   pairColumn: { flex: 1, alignItems: 'center', borderRadius: 8, backgroundColor: '#fffaf0' },
   pairSlot: { height: 34, justifyContent: 'center' },
   pairLink: { width: 3, height: 15 },
