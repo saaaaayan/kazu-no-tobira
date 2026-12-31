@@ -8,8 +8,9 @@ import { stageLessonFor, stageLessons } from '../src/domain/stageLessons.ts';
 const lessons = JSON.parse(readFileSync(new URL('../src/content/stageLessons.e1.json', import.meta.url), 'utf8'));
 
 test('each sample stage lesson belongs to one stage and can be completed', () => {
-  assert.deepEqual(lessons.map(lesson => lesson.linkedStageIds), [['e1.n01'], ['e1.n02'], ['e1.n03']]);
-  const first = worldGrades.find(grade => grade.id === 'e1').stages.slice(0, 3);
+  assert.deepEqual(lessons.map(lesson => lesson.linkedStageIds),
+    Array.from({ length: 10 }, (_, i) => ['e1.n' + String(i + 1).padStart(2, '0')]));
+  const first = worldGrades.find(grade => grade.id === 'e1').stages.slice(0, 10);
   assert.equal(stageLessons().length, 0);
   process.env.EXPO_PUBLIC_KAZU_STAGE_LESSONS = '1';
   assert.deepEqual(stageLessons().map(lesson => lesson.linkedStageIds), first.map(stage => [stage.id]));

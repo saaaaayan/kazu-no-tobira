@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { createTapGuard } from '../domain/tapGuard';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { MathText } from './MathText';
 import { TenFrame } from './QuestionSupport';
@@ -27,6 +27,8 @@ function Picture({ name, faded = false }: { name: PictureName; faded?: boolean }
   </Svg>;
 }
 
+const tableHeadings = ['ひだり,みぎ', 'しるし,よみかた', 'しき,こたえ'];
+
 function Action({ label, onPress, disabled, secondary }: { label: string; onPress: () => void; disabled?: boolean; secondary?: boolean }) {
   return <Pressable accessibilityRole="button" disabled={disabled}
     style={({ pressed }) => [styles.button, secondary && styles.secondary, disabled && styles.disabled, pressed && styles.pressed]}
@@ -39,7 +41,7 @@ function Diagram({ diagram, action, revealed }: { diagram: LessonDiagram; action
   const [counted, setCounted] = useState<number[]>([]);
   const [paired, setPaired] = useState(0);
   if (diagram.kind === 'table') {
-    const headed = diagram.cells[0]?.join() === 'ひだり,みぎ';
+    const headed = tableHeadings.includes(diagram.cells[0]?.join() ?? '');
     return <View style={styles.chart}>
       {diagram.cells.map((row, index) => <View key={index} style={styles.route}>
         {row.map((cell, i) => <View key={i} style={[styles.tableCell, headed && index === 0 && styles.tableHead]}>
@@ -49,15 +51,27 @@ function Diagram({ diagram, action, revealed }: { diagram: LessonDiagram; action
     </View>;
   }
   if (diagram.kind === 'frame') return <View style={styles.chart}><TenFrame first={diagram.count} second={0}/></View>;
-  if (diagram.kind === 'boxes') return <View style={styles.chart}>
-    <Text style={styles.boxTotal}>ぜんぶで {diagram.left + diagram.right}こ</Text>
-    {/* Every marble in one row, to count before looking at the two boxes (owner's request, 2026-12-31). */}
-    <View style={styles.marbleRow} accessible={false}>
-      {Array.from({ length: diagram.left + diagram.right }, (_, i) => <View key={i} style={styles.marble}/>)}
+  if (diagram.kind === 'row') return <View style={styles.chart}>
+    <View style={styles.line} accessible accessibilityLabel={diagram.left + 'から ' + diagram.right + 'まで ' + diagram.count + 'にん。いろと わの ついた こ：' + diagram.left + 'から ' + diagram.marked.join('、') + 'ばんめ'}>
+      <Text style={styles.lineEnd}>{diagram.left}</Text>
+      {Array.from({ length: diagram.count }, (_, i) => {
+        const marked = diagram.marked.includes(i + 1);
+        return <View key={i} style={[styles.place, marked && styles.placeMarked]}>
+          <View style={[styles.child, marked && styles.childMarked]}/>
+        </View>;
+      })}
+      <Text style={styles.lineEnd}>{diagram.right}</Text>
     </View>
+  </View>;
+  if (diagram.kind === 'boxes') return <View style={styles.chart}>
+    <Text style={styles.boxTotal}>ぜんぶで {diagram.hidden === 'total' ? '？' : diagram.left + diagram.right}こ</Text>
+    {/* Every marble in one row, to count before looking at the two boxes (owner's request, 2026-12-31). */}
+    {diagram.hidden !== 'total' && <View style={styles.marbleRow} accessible={false}>
+      {Array.from({ length: diagram.left + diagram.right }, (_, i) => <View key={i} style={styles.marble}/>)}
+    </View>}
     <View style={styles.boxes}>
-      {([['ひだりの はこ', diagram.left, false], ['みぎの はこ', diagram.right, diagram.hidden === 'right']] as const).map(([name, count, hidden]) =>
-        <View key={name} style={styles.boxColumn} accessible accessibilityLabel={name + (hidden ? ' ？' : ' ' + count + 'こ')}>
+      {([[diagram.labels?.[0] ?? 'ひだりの はこ', diagram.left, false], [diagram.labels?.[1] ?? 'みぎの はこ', diagram.right, diagram.hidden === 'right']] as const).map(([name, count, hidden], side) =>
+        <View key={side} style={styles.boxColumn} accessible accessibilityLabel={name + (hidden ? ' ？' : ' ' + count + 'こ')}>
           <Text style={styles.boxName}>{name}</Text>
           <View style={styles.box}>
             {hidden ? <Text style={styles.boxUnknown}>？</Text>
@@ -219,7 +233,8 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   backText: { color: '#dbe5ff', fontWeight: '800', fontSize: 15 },
   eyebrow: { color: '#ffdc92', fontWeight: '900', fontSize: 14 },
-  title: { color: '#fff8e7', fontSize: 28, fontWeight: '900' },
+  // Break a long stage title at its spaces, never inside a word.
+  title: { color: '#fff8e7', fontSize: 28, fontWeight: '900', ...(Platform.OS === 'web' ? { wordBreak: 'keep-all' } as object : {}) },
   progressText: { color: '#e0e9ff', fontSize: 14 },
   meter: { height: 6, borderRadius: 6, backgroundColor: '#56638d', overflow: 'hidden' },
   meterFill: { height: 6, borderRadius: 6, backgroundColor: '#ffce77' },
@@ -242,6 +257,12 @@ const styles = StyleSheet.create({
   tableHead: { backgroundColor: '#3e5597' },
   tableHeadText: { color: '#fff', fontWeight: '900' },
   boxTotal: { fontSize: 17, fontWeight: '900', color: '#283750', textAlign: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  lineEnd: { fontSize: 15, fontWeight: '900', color: '#37486b', marginHorizontal: 2 },
+  place: { width: 28, height: 28, borderRadius: 14, borderWidth: 3, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  placeMarked: { borderColor: '#8a3d12' },
+  child: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8d9bbd' },
+  childMarked: { backgroundColor: '#f08a24' },
   marbleRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   boxes: { flexDirection: 'row', gap: 10 },
   boxColumn: { flex: 1, minWidth: 0, alignItems: 'stretch', gap: 4 },
