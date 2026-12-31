@@ -13,7 +13,7 @@
       "skillId": "e1.place",
       "type": "number",
       "format": "hundredBundle",
-      "difficulty": 3,
+      "difficulty": 5,
       "prompt": "こたえを すうじで いれてね",
       "question": "□＋□＋□＝□＋8　□は？（おなじ かず）",
       "answer": "4",

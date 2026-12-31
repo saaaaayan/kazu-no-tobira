@@ -98,8 +98,11 @@ export function csvLine(cells: readonly unknown[]): string {
 
 /** Changes whenever the question (text, answer, figure) changes. */
 export function fingerprint(question: unknown): string {
-  // The two approval marks are about the question, not part of it.
-  const value = JSON.stringify(question, (key, item) => key === 'reviewVersion' || key === 'screenVersion' ? undefined : item);
+  // The two approval marks are about the question, not part of it. A draft (it carries the marks)
+  // also keeps its check when only its level changes.
+  const draft = typeof question === 'object' && question !== null && 'reviewVersion' in question;
+  const value = JSON.stringify(question, (key, item) => key === 'reviewVersion' || key === 'screenVersion' ||
+    (draft && key === 'difficulty') ? undefined : item);
   let a = 0x811c9dc5, b = 0x01000193;
   for (let i = 0; i < value.length; i++) {
     a = Math.imul(a ^ value.charCodeAt(i), 0x01000193) >>> 0;

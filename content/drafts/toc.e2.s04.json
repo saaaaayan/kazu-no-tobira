@@ -13,7 +13,7 @@
       "skillId": "sk.data.chart.table_bar_line_pie",
       "type": "number",
       "format": "hiddenNumbers",
-      "difficulty": 3,
+      "difficulty": 6,
       "prompt": "こたえを ｜数字《すうじ》で いれてね",
       "question": "あ×い＝24、い×う＝18、う×あ＝12。あ＋い＋うは いくつ？",
       "answer": "13",

@@ -13,7 +13,7 @@
       "skillId": "e1.shapes",
       "type": "choice",
       "format": "counting",
-      "difficulty": 3,
+      "difficulty": 6,
       "prompt": "ただしい こたえを えらんでね",
       "question": "ながい いろいた 4まいで、つくれない かたちは どれ？",
       "answer": "い",

@@ -63,5 +63,8 @@ test('one in ten is picked across the stages, pictured and not', () => {
 test('version marks ignore the shape mark, and do not change the check fingerprint', () => {
   assert.equal(versionOf({ id: 'q', a: 1 }), versionOf({ a: 1, id: 'q', pattern: 'p' }));
   assert.notEqual(versionOf({ id: 'q', a: 1 }), versionOf({ id: 'q', a: 2 }));
+  assert.equal(versionOf({ id: 'q', difficulty: 1 }), versionOf({ id: 'q', difficulty: 6 }));
+  assert.equal(fingerprint({ difficulty: 1, reviewVersion: 'x' }), fingerprint({ difficulty: 6, reviewVersion: 'y' }));
+  assert.notEqual(fingerprint({ difficulty: 1 }), fingerprint({ difficulty: 2 }));
   assert.equal(fingerprint({ a: 1 }), fingerprint({ a: 1, reviewVersion: 'x', screenVersion: 'y' }));
 });

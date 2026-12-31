@@ -13,7 +13,7 @@
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "story",
-      "difficulty": 3,
+      "difficulty": 6,
       "prompt": "ぼうを タップして うごかしてね",
       "question": "ぼうを 1ぽん うごかして、ただしく！",
       "answer": "7-7=0",

@@ -13,7 +13,7 @@
       "skillId": "sk.num.mul.meaning_and_tables",
       "type": "number",
       "format": "tableSearch",
-      "difficulty": 3,
+      "difficulty": 5,
       "prompt": "こたえを ｜数字《すうじ》で いれてね",
       "question": "｜九九《くく》の ひょうに、1｜回《かい》だけ ｜出《で》る ｜答《こた》えは いくつ ある？",
       "answer": "5",

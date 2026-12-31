@@ -13,7 +13,7 @@
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "reverseTransfer",
-      "difficulty": 3,
+      "difficulty": 5,
       "prompt": "こたえを すうじで いれてね",
       "question": "1〜6を ○に 1つずつ。どの れつも たすと おなじ かず。いちばん おおきくて いくつ？",
       "answer": "12",

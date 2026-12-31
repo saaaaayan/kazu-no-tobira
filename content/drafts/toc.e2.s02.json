@@ -13,7 +13,7 @@
       "skillId": "sk.num.place.up_to_10000",
       "type": "number",
       "format": "coinSet",
-      "difficulty": 3,
+      "difficulty": 5,
       "prompt": "こたえを ｜数字《すうじ》で いれてね",
       "question": "1｜円《えん》から 99｜円《えん》まで、どれも ぴったり はらいたい。こうかは ｜少《すく》なくて ｜何《なん》まい？",
       "answer": "10",
