@@ -785,6 +785,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const roomForInput = phoneFit && !round?.feedback && question?.type==='number' && !bankQuestion?.preschoolTrace && shownMode!=='keyboard';
   // On a wide screen the question sits in the middle, in line with its picture and choices.
   const centerQuestion = !preschoolStage && viewport>=600;
+  // Sized by the height that is visible, not by the model: a low screen gets smaller room
+  // around the same things, a very low one leaves out Euler and the lights (owner, 2026-12-31).
+  const lowScreen = phoneFit && viewportHeight<640;
+  const tinyScreen = phoneFit && viewportHeight<560;
   const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
     : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>;
   return (
@@ -912,8 +916,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                           stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))))}</Text>
                     {phoneFit && difficultyMark}
                     </View>
-                    {!roomForInput&&!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
-                    {!roomForInput && <CompanionMoment compact onDark dense
+                    {!roomForInput&&!tinyScreen&&!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
+                    {!roomForInput && !tinyScreen && <CompanionMoment compact onDark dense tiny={lowScreen}
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>}
                     {!phoneFit && difficultyMark}
@@ -934,7 +938,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             : styles.preschoolSequenceInstruction}/>
                         ))}
                       </View>
-                    ) : <MathText style={[styles.questionText,phoneFit&&styles.phoneQuestionText,centerQuestion&&styles.centeredText,phoneFit&&questionLines(question.question).length<2&&rubyBase(question.question).length>26&&styles.phoneQuestionTextLong]} value={question.question} headline/>}
+                    ) : <MathText style={[styles.questionText,phoneFit&&styles.phoneQuestionText,tinyScreen&&styles.tinyQuestionText,centerQuestion&&styles.centeredText,phoneFit&&questionLines(question.question).length<2&&rubyBase(question.question).length>26&&styles.phoneQuestionTextLong]} value={question.question} headline/>}
                     {numeralGuide && bankQuestion?.preschoolNumeral!==undefined && !round.feedback && (
                       <View testID="preschool-numeral-target" style={styles.preschoolNumeralTarget}>
                         <Text style={styles.preschoolNumeralTargetText}>{bankQuestion.preschoolNumeral}</Text>
@@ -948,7 +952,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         question.question,question.prompt,
                         round.hintLevel ? hints[round.hintLevel-1] : ''
                       ].filter(Boolean).join('。')}/>}
-                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={roomForInput ? 0.55 : undefined} wholeWindow={Boolean(review && !review.asPlayed)} active={phoneFit && !round.feedback && !round.hintLevel}>
+                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={roomForInput || lowScreen ? 0.55 : undefined} wholeWindow={Boolean(review && !review.asPlayed)} active={phoneFit && !round.feedback && !round.hintLevel}>
                       {question.figure && <StudyFigureView figure={question.figure}/>}
                       {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                       {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
@@ -1076,9 +1080,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     )}
                     {inlineChoice && !round.feedback && (
                       <View testID="kazu-inline-choice-panel" style={[styles.preschoolAnswerSection,phoneFit&&styles.phoneAnswerSection]}>
-                        <Text style={styles.preschoolInstruction}>
+                        {!tinyScreen && <Text style={[styles.preschoolInstruction,lowScreen&&styles.lowInstruction]}>
                           {question.choices?.every(option=>/^\d+$/u.test(option)) ? 'すうじを さわってね' : 'こたえを さわってね'}
-                        </Text>
+                        </Text>}
                         <View style={[styles.preschoolNumberRow,styles.inlineChoiceRow,phoneFit&&styles.phoneChoiceRow]}>
                           {displayedChoices?.map(option=>(
                             <Pressable key={option} testID={'kazu-inline-choice-'+option}
@@ -1093,6 +1097,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                 phoneFit&&styles.phoneChoiceButton,
                                 phoneFit&&viewportHeight>=650&&styles.phoneChoiceTall,
                                 phoneFit&&question.choices?.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7))&&styles.phoneChoiceButtonLong,
+                                lowScreen&&styles.lowChoiceButton,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
                                 <View style={styles.verticalPictureChoice}>
@@ -1103,6 +1108,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                 </View>
                               ) : (
                                 <MathText value={option} style={[styles.preschoolNumberText,
+                                  lowScreen&&styles.lowChoiceText,
                                   longestChoice>2&&styles.inlineChoiceMedium,
                                   longestChoice>5&&styles.inlineChoiceLong,
                                   longestChoice>9&&styles.inlineChoiceVeryLong,
@@ -1419,6 +1425,10 @@ const styles = StyleSheet.create({
   phoneChoiceRow: {gap:6},
   // Taller phones: the room left over goes to the buttons.
   phoneChoiceTall: {minHeight:72},
+  tinyQuestionText: {fontSize:21,lineHeight:28},
+  lowInstruction: {fontSize:16},
+  lowChoiceButton: {minHeight:46,borderWidth:2},
+  lowChoiceText: {fontSize:30},
   phoneHintButton: {minHeight:44},
   phoneQuestionTextLong: {fontSize:20,lineHeight:28},
   phoneAnswerArea: {padding:4,gap:4,borderRadius:0},

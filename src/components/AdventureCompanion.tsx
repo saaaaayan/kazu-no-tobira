@@ -50,7 +50,8 @@ export function CompanionAvatar({ mood = 'ready', size = 88 }: {
   );
 }
 
-export function CompanionMoment({ mood, variation = 0, onDark = false, compact = false, dense = false, speech }: {
+export function CompanionMoment({ mood, variation = 0, onDark = false, compact = false, dense = false, tiny = false, speech }: {
+  tiny?: boolean;
   mood: CompanionMood;
   variation?: number;
   onDark?: boolean;
@@ -60,9 +61,9 @@ export function CompanionMoment({ mood, variation = 0, onDark = false, compact =
 }) {
   return (
     <View style={[styles.moment, !compact && styles.momentBig]}>
-      <CompanionAvatar mood={mood} size={dense ? 44 : compact ? 69 : 116} />
+      <CompanionAvatar mood={mood} size={tiny ? 28 : dense ? 44 : compact ? 69 : 116} />
       <View style={[styles.speech, onDark ? styles.speechDark : styles.speechLight, dense&&styles.speechDense]}>
-        <Text style={[styles.name, onDark && styles.nameDark, dense&&styles.nameDense]}>オイラー</Text>
+        {!tiny && <Text style={[styles.name, onDark && styles.nameDark, dense&&styles.nameDense]}>オイラー</Text>}
         <Text accessibilityLiveRegion="polite" style={[styles.message, onDark && styles.messageDark, dense&&styles.messageDense]}>
           {speech ?? companionSpeech(mood, variation)}
         </Text>
