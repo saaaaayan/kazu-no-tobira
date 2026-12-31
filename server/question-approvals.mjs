@@ -32,7 +32,7 @@ const columns = 'id, trial, grade_id as "gradeId", label, items, excluded, sampl
 export function createQuestionApprovals(pool) {
   return {
     async listApprovals() {
-      return (await pool.query(`select ${columns} from ${ns}.question_approvals order by approved_at desc limit 500`)).rows;
+      return (await pool.query(`select ${columns} from ${ns}.question_approvals order by approved_at desc limit 5000`)).rows;
     },
     async saveApproval(body, actor) {
       const value = validateApproval(body);

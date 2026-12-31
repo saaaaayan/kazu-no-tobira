@@ -10,6 +10,7 @@ import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, screenState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
+import OwnerCheck from './OwnerCheck.web';
 import QuestionAllAtOnce from './QuestionAllAtOnce.web';
 import { QuestionDiagram } from './QuestionSupport';
 import { onlineBankFetch } from '../domain/onlineReview.web';
@@ -109,8 +110,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [ownerChecking, setOwnerChecking] = useState(false);
   const cache = useRef(new Map<string, BankQuestion[]>());
-  useEffect(() => onPlaying(Boolean(playing)), [Boolean(playing)]);
+  useEffect(() => onPlaying(Boolean(playing) || ownerChecking), [Boolean(playing), ownerChecking]);
   // On a phone the record strip starts folded so the question gets the same room as in the app.
   const [open, setOpen] = useState(() => window.innerWidth >= 640);
   // A wide window keeps the record beside the question; a narrow one puts it below.
@@ -397,6 +399,13 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     </div>
   </section>;
 
+  if (ownerChecking) return <OwnerCheck api={api} record={recordCheck} onClose={() => setOwnerChecking(false)}
+    find={async (stageId, id) => {
+      const pin = pinOf(stageId);
+      const question = pin && (await load(pin.stage).catch(() => [] as BankQuestion[])).find(item => item.id === id);
+      return pin && question ? { stage: pin.stage, question } : undefined;
+    }}/>;
+
   if (approving && roads.length) return <BatchApproval api={api} gradeId={gradeId} roads={roads} load={load}
     stageName={target => rubyBase(stageName(target))} saveCheck={recordCheck} onPlaying={onPlaying}
     reviewsUrl={new URL('dev-drafts/question-reviews.json', gameRoot())} onClose={() => setApproving(false)}/>;
@@ -404,6 +413,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   return <section>
     <div style={panel}>
       <h2 style={{ marginTop: 0 }}>問題の確認</h2>
+      <p><button type="button" style={{ ...button, background: '#c8ecd5', fontWeight: 700, width: '100%', maxWidth: 420 }}
+        onClick={() => setOwnerChecking(true)}>本人の確認（1問ずつ OK・直し）</button></p>
       {shared === false && <p role="alert">この環境のデータベースは準備前です。記録はこの端末のブラウザーにだけ保存されます。</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <label>学年・島<br/><select value={gradeId} onChange={event => { setGradeId(event.target.value); setStageId(''); }}>
