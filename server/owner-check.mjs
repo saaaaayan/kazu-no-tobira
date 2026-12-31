@@ -1,11 +1,13 @@
 // The owner looks at one representative question per kind (C27_OWNER_CHECK_SCREEN, a trial on DEV).
 // A kind is stage + way of answering + kind of figure. Decisions are kept as approval records,
 // which are only added: "seen by the owner" is the sample, "approved by the representative" the rest.
+// A phone and a PC are judged apart: a kind is approved only when the same question is OK on both.
 import { randomUUID } from 'node:crypto';
 
 const ns = 'question_catalog';
 export const PREFIX = '代表確認:';
 export const REASONS = ['見にくい', 'おかしい', 'むずかしい', 'その他'];
+export const DEVICES = ['phone', 'pc'];
 const invalid = message => Object.assign(new Error(message), { status: 400 });
 
 export const kindOf = row => [row.stageId, row.type ?? '', row.figure ?? ''].join('|');
@@ -19,8 +21,21 @@ export function weight(row) {
 const heaviest = rows => [...rows].sort((a, b) => weight(b) - weight(a) || a.id.localeCompare(b.id))[0];
 const same = (row, mark) => row.review === mark.review && row.screen === mark.screen;
 
-/** rows: the questions shown now, with their AI results. records: this screen's decisions, oldest first. */
-export function planOwnerCheck(rows, records) {
+// The devices on which this very version of the question has been passed.
+const passedOn = (records, row) => Object.fromEntries(DEVICES.map(device => [device, records.some(record => {
+  const sent = record.sample[0];
+  return sent?.device === device && sent.result === 'ok' && sent.id === row.id && same(row, sent);
+})]));
+
+// The records of one kind since the last time it was sent back, and that decision.
+function sinceFix(records) {
+  const at = records.map(record => record.sample[0]?.result).lastIndexOf('fix');
+  return { sent: at < 0 ? undefined : records[at].sample[0], records: records.slice(at + 1) };
+}
+
+/** rows: the questions shown now, with their AI results. records: this screen's decisions, oldest first.
+    device: where the owner is looking, so that what is still open there comes first. */
+export function planOwnerCheck(rows, records, device = 'phone') {
   const kinds = new Map();
   for (const row of rows) {
     const key = kindOf(row);
@@ -31,35 +46,36 @@ export function planOwnerCheck(rows, records) {
   let held = 0, waiting = 0;
   for (const kind of [...kinds.values()].sort((a, b) => a.key.localeCompare(b.key))) {
     const eligible = kind.rows.filter(row => row.passed);
-    const last = kind.records.at(-1);
-    if (last?.sample[0]?.result === 'fix') {
-      // On hold until the question that was sent back has changed. Then another one is shown.
-      const sent = last.sample[0];
-      if (kind.rows.some(row => row.id === sent.id && same(row, sent))) { held++; continue; }
-      const others = eligible.filter(row => row.id !== sent.id);
-      const next = heaviest(others.length ? others : eligible);
-      if (next) queue.push({ kind: kind.key, id: next.id }); else waiting++;
-      continue;
-    }
-    if (!last) {
-      const next = heaviest(eligible);
-      if (next) queue.push({ kind: kind.key, id: next.id }); else waiting++;
-      continue;
-    }
-    // Approved. A question that was approved and has changed since is asked again.
+    const since = sinceFix(kind.records);
+    // On hold until the question that was sent back has changed, whichever device sent it back.
+    if (since.sent && kind.rows.some(row => row.id === since.sent.id && same(row, since.sent))) { held++; continue; }
     const listed = new Map();
-    const since = kind.records.map(record => record.sample[0]?.result).lastIndexOf('fix') + 1;
-    for (const record of kind.records.slice(since)) for (const item of record.items) listed.set(item.id, item);
-    const changed = eligible.filter(row => listed.has(row.id) && !same(row, listed.get(row.id)));
-    if (changed.length) queue.push({ kind: kind.key, id: heaviest(changed).id });
-    else for (const row of eligible) approved.push({ kind: kind.key, id: row.id });
+    for (const record of since.records) for (const item of record.items) listed.set(item.id, item);
+    let next;
+    if (listed.size) {
+      // Approved. A question that was approved and has changed since is asked again.
+      const changed = eligible.filter(row => listed.has(row.id) && !same(row, listed.get(row.id)));
+      if (!changed.length) { for (const row of eligible) approved.push({ kind: kind.key, id: row.id }); continue; }
+      next = heaviest(changed);
+    } else {
+      // The question already passed on one device is the one to look at on the other.
+      next = since.records.map(record => record.sample[0]).reverse()
+        .map(sent => sent && eligible.find(row => row.id === sent.id && same(row, sent))).find(Boolean);
+      // After a send-back another one is shown, if there is one.
+      const others = eligible.filter(row => row.id !== since.sent?.id);
+      next ??= heaviest(others.length ? others : eligible);
+    }
+    if (next) queue.push({ kind: kind.key, id: next.id, done: passedOn(since.records, next) }); else waiting++;
   }
   // Now and then one more from what was approved without being seen, to test the method.
   const seen = new Set(records.flatMap(record => record.sample.map(item => item.id)));
   const unseen = approved.filter(item => !seen.has(item.id));
-  const spot = records.length % 10 === 9 && unseen.length ? unseen[(records.length * 7919) % unseen.length] : undefined;
-  return { queue, next: spot ?? queue[0], spot: Boolean(spot), kinds: kinds.size, held, waiting,
-    approved: approved.length };
+  const spot = records.length % 20 === 19 && unseen.length
+    ? { ...unseen[(records.length * 7919) % unseen.length], done: { phone: false, pc: false } } : undefined;
+  const other = DEVICES.find(item => item !== device);
+  return { queue, next: spot ?? queue.find(item => !item.done[device]) ?? queue.find(item => !item.done[other]),
+    spot: Boolean(spot), kinds: kinds.size, held, waiting, approved: approved.length,
+    remaining: Object.fromEntries(DEVICES.map(item => [item, queue.filter(entry => !entry.done[item]).length])) };
 }
 
 export function createOwnerCheck(pool) {
@@ -83,17 +99,17 @@ export function createOwnerCheck(pool) {
   const view = (rows, plan) => {
     const row = plan.next && rows.find(item => item.id === plan.next.id);
     return { next: row ? { id: row.id, stageId: row.stageId, review: row.review, screen: row.screen,
-      sameKind: rows.filter(item => item.passed && kindOf(item) === plan.next.kind).length, spot: plan.spot } : null,
-    remaining: plan.queue.length, kinds: plan.kinds, held: plan.held, waiting: plan.waiting, approved: plan.approved };
+      sameKind: rows.filter(item => item.passed && kindOf(item) === plan.next.kind).length, spot: plan.spot, done: plan.next.done } : null,
+    remaining: plan.remaining, kinds: plan.kinds, held: plan.held, waiting: plan.waiting, approved: plan.approved };
   };
   return {
-    async ownerCheck() {
+    async ownerCheck(device) {
       const { rows, records } = await read();
-      return view(rows, planOwnerCheck(rows, records));
+      return view(rows, planOwnerCheck(rows, records, DEVICES.includes(device) ? device : 'phone'));
     },
     async saveOwnerCheck(body, actor) {
-      const { id, result, review, screen, seconds } = body ?? {};
-      if (typeof id !== 'string' || !['ok', 'fix'].includes(result) || !Number.isInteger(seconds) || seconds < 0) {
+      const { id, result, review, screen, seconds, device, on } = body ?? {};
+      if (typeof id !== 'string' || !['ok', 'fix'].includes(result) || !DEVICES.includes(device) || !Number.isInteger(seconds) || seconds < 0) {
         throw invalid('確認の内容を確かめてください。');
       }
       const { rows, records } = await read();
@@ -102,13 +118,16 @@ export function createOwnerCheck(pool) {
         throw Object.assign(new Error('この問題は変わりました。開き直してください。'), { status: 409 });
       }
       const key = kindOf(row), mark = item => ({ id: item.id, review: item.review, screen: item.screen });
-      const items = result === 'ok' ? rows.filter(item => item.passed && kindOf(item) === key).map(mark) : [];
-      const record = { label: PREFIX + key, items, sample: [{ ...mark(row), result }] };
+      const before = passedOn(sinceFix(records.filter(item => item.label === PREFIX + key)).records, row);
+      // Only the second OK approves the kind.
+      const completed = result === 'ok' && DEVICES.every(item => item === device || before[item]);
+      const items = completed ? rows.filter(item => item.passed && kindOf(item) === key).map(mark) : [];
+      const record = { label: PREFIX + key, items, sample: [{ ...mark(row), result, device }] };
       await pool.query(`insert into ${ns}.question_approvals
           (id, trial, grade_id, label, items, excluded, sample, seconds, approved_by) values ($1,false,$2,$3,$4,'[]',$5,$6,$7)`,
         [randomUUID(), row.stageId.split('.')[1], record.label, JSON.stringify(items), JSON.stringify(record.sample),
           Math.min(seconds, 86400), actor]);
-      return view(rows, planOwnerCheck(rows, [...records, record]));
+      return { ...view(rows, planOwnerCheck(rows, [...records, record], DEVICES.includes(on) ? on : device)), completed };
     },
   };
 }

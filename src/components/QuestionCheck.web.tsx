@@ -114,11 +114,11 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [approving, setApproving] = useState(false);
   const [ownerChecking, setOwnerChecking] = useState(false);
   // How many the owner's check screen still has to ask: read again each time it is closed.
-  const [ownerLeft, setOwnerLeft] = useState<number>();
+  const [ownerLeft, setOwnerLeft] = useState<{ phone: number; pc: number }>();
   useEffect(() => {
     if (ownerChecking) return;
     const stop = new AbortController();
-    api<{ remaining: number }>('owner-check', undefined, stop.signal).then(value => setOwnerLeft(value.remaining)).catch(() => {});
+    api<{ remaining: { phone: number; pc: number } }>('owner-check', undefined, stop.signal).then(value => setOwnerLeft(value.remaining)).catch(() => {});
     return () => stop.abort();
   }, [ownerChecking]);
   const cache = useRef(new Map<string, BankQuestion[]>());
