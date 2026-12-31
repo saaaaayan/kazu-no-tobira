@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planOwnerCheck, kindOf, PREFIX } from '../server/owner-check.mjs';
+import { planOwnerCheck, createOwnerCheck, kindOf, PREFIX } from '../server/owner-check.mjs';
 
 const row = (id, question, more) => ({ id, stageId: 'toc.e1.n01', type: 'number', figure: null, question, review: 'r' + id, screen: 's' + id, passed: true, ...more });
 const mark = item => ({ id: item.id, review: item.review, screen: item.screen });
@@ -38,4 +38,22 @@ test('a phone and a PC are judged apart, and the same question waits for the oth
   // Sent back on one device: the kind is held although the other had passed it.
   const held = planOwnerCheck(rows, [phone, decision(rows, 'b', 'fix', 'pc')]);
   assert.deepEqual([held.held, held.queue.length, held.approved], [1, 0, 0]);
+});
+
+test('a question judged from the list shows which devices passed it, and approves others only if it passed the AI checks', async () => {
+  const rows = [row('a', '1と2で？', { passed: false }), row('b', '123と456で いくつに なりますか？')];
+  const records = [];
+  const store = createOwnerCheck({ async query(sql, values) {
+    if (sql.startsWith('select q.id')) return { rows };
+    if (sql.startsWith('select label')) return { rows: records };
+    records.push({ label: values[2], items: JSON.parse(values[3]), sample: JSON.parse(values[4]) });
+    return { rows: [] };
+  } });
+  const send = (device, list) => store.saveOwnerCheck({ id: 'a', result: 'ok', review: 'ra', screen: 'sa', seconds: 1, device, on: device, list }, 'owner');
+  await assert.rejects(send('phone'), /変わりました/);
+  assert.equal((await send('phone', true)).completed, false);
+  assert.deepEqual((await store.ownerCheckQuestion('a')).question.done, { phone: true, pc: false });
+  assert.equal((await send('pc', true)).completed, true);
+  assert.deepEqual(records.at(-1).items, []);
+  assert.deepEqual(await store.ownerCheckQuestion('none'), { question: null });
 });

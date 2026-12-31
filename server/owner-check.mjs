@@ -103,25 +103,34 @@ export function createOwnerCheck(pool) {
     remaining: plan.remaining, kinds: plan.kinds, held: plan.held, waiting: plan.waiting, approved: plan.approved };
   };
   return {
+    // One question looked at from the list: which devices have passed this version of it.
+    async ownerCheckQuestion(id) {
+      const { rows, records } = await read();
+      const row = rows.find(item => item.id === id);
+      if (!row) return { question: null };
+      const since = sinceFix(records.filter(item => item.label === PREFIX + kindOf(row)));
+      return { question: { review: row.review, screen: row.screen, done: passedOn(since.records, row) } };
+    },
     async ownerCheck(device) {
       const { rows, records } = await read();
       return view(rows, planOwnerCheck(rows, records, DEVICES.includes(device) ? device : 'phone'));
     },
     async saveOwnerCheck(body, actor) {
-      const { id, result, review, screen, seconds, device, on } = body ?? {};
+      const { id, result, review, screen, seconds, device, on, list } = body ?? {};
       if (typeof id !== 'string' || !['ok', 'fix'].includes(result) || !DEVICES.includes(device) || !Number.isInteger(seconds) || seconds < 0) {
         throw invalid('確認の内容を確かめてください。');
       }
       const { rows, records } = await read();
       const row = rows.find(item => item.id === id);
-      if (!row || !row.passed || row.review !== review || row.screen !== screen) {
+      // From the list the owner may judge a question the AI checks have not passed; it approves no other one.
+      if (!row || (!row.passed && !list) || row.review !== review || row.screen !== screen) {
         throw Object.assign(new Error('この問題は変わりました。開き直してください。'), { status: 409 });
       }
       const key = kindOf(row), mark = item => ({ id: item.id, review: item.review, screen: item.screen });
       const before = passedOn(sinceFix(records.filter(item => item.label === PREFIX + key)).records, row);
       // Only the second OK approves the kind.
       const completed = result === 'ok' && DEVICES.every(item => item === device || before[item]);
-      const items = completed ? rows.filter(item => item.passed && kindOf(item) === key).map(mark) : [];
+      const items = completed && row.passed ? rows.filter(item => item.passed && kindOf(item) === key).map(mark) : [];
       const record = { label: PREFIX + key, items, sample: [{ ...mark(row), result, device }] };
       await pool.query(`insert into ${ns}.question_approvals
           (id, trial, grade_id, label, items, excluded, sample, seconds, approved_by) values ($1,false,$2,$3,$4,'[]',$5,$6,$7)`,

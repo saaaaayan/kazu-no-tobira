@@ -294,6 +294,50 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const at = Math.min(page, pages - 1);
 
+  // Which devices have passed the question on screen; no entry for one the database does not judge this way.
+  type Device = 'phone' | 'pc';
+  type Marks = { id: string; review: string; screen: string; done: Record<Device, boolean> };
+  const [marks, setMarks] = useState<Marks | null>();
+  useEffect(() => {
+    setMarks(undefined);
+    if (!playingId || !shared) return;
+    const stop = new AbortController();
+    api<{ question: Omit<Marks, 'id'> | null }>('owner-check?id=' + encodeURIComponent(playingId), undefined, stop.signal)
+      .then(value => setMarks(value.question && { id: playingId, ...value.question }))
+      .catch((problem: Error) => { if (!stop.signal.aborted) { setMarks(null); setNotice(problem.message); } });
+    return () => stop.abort();
+  }, [playingId, shared]);
+  const since = useRef(Date.now());
+  useEffect(() => { since.current = Date.now(); }, [playingId]);
+
+  async function judge(device: Device, value: 'ok' | 'fix') {
+    if (!playing || marks?.id !== playing.question.id) return;
+    const name = device === 'phone' ? 'スマホ' : 'PC';
+    if (value === 'fix' && !comment.trim()) { setNotice('直しのときは、直してほしいことを書いてください。'); return; }
+    setBusy(true);
+    try {
+      const saved = await api<{ completed: boolean }>('owner-check', { id: marks.id, device, on: device, result: value, list: true,
+        review: marks.review, screen: marks.screen, seconds: Math.round((Date.now() - since.current) / 1000) });
+      // Same as the owner's check: a fix is recorded at once, an OK when both devices have passed it.
+      if (value === 'fix') await recordCheck(playing.stage, playing.question, 'fix', '[本人検証・' + name + '] ' + comment.trim());
+      else if (saved.completed) await recordCheck(playing.stage, playing.question, 'ok', ('[本人検証・スマホとPC] ' + comment.trim()).trim());
+      const next = await api<{ question: Omit<Marks, 'id'> | null }>('owner-check?id=' + encodeURIComponent(marks.id));
+      setMarks(next.question && { id: marks.id, ...next.question });
+      setNotice(value === 'fix' ? name + 'の直しを保存しました。' : saved.completed ? 'スマホとPCの両方がOKになりました。' : name + 'のOKを保存しました。');
+    } catch (problem) {
+      setNotice((problem as Error).message);
+    } finally { setBusy(false); }
+  }
+  // Saving moves on by itself in the old form; here each device is pressed, then this.
+  async function goNext() {
+    if (!playing) return;
+    if (playing.random) { await playRandom(playing.question.id); return; }
+    const following = ordered.slice(ordered.findIndex(item => item.question.id === playing.question.id) + 1)
+      .find(item => matches(item.question));
+    if (following) play(following.stage, following.question, false);
+    else { setPlaying(undefined); setNotice('一覧の最後の問題です。'); }
+  }
+
   function play(target: WorldStage, question: BankQuestion, random: boolean) {
     const previous = checks[question.id];
     setResult(previous?.result ?? 'ok');
@@ -444,15 +488,23 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <span>難易度 {playing.question.difficulty}{registered(playing.question) ? '　登録日時 ' + when(registered(playing.question)) : ''}{edited(playing.question) ? '　更新日時 ' + when(edited(playing.question)) : ''}</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
-        <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 6 }}>
+        {marks ? <div style={{ display: 'grid', gap: 4, flex: '1 1 100%' }}>
+          {(['phone', 'pc'] as const).map(device => <div key={device} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <strong style={{ width: 56 }}>{device === 'phone' ? 'スマホ' : 'PC'}</strong>
+            <button type="button" disabled={busy || marks.done[device]} style={{ ...button, flex: 2, background: '#c8ecd5', fontWeight: 700 }}
+              onClick={() => void judge(device, 'ok')}>{marks.done[device] ? 'OK 済み ✓' : 'OK'}</button>
+            <button type="button" disabled={busy} style={{ ...button, flex: 1, background: '#ffd4cc' }} onClick={() => void judge(device, 'fix')}>直し</button>
+          </div>)}
+        </div> : <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 6 }}>
           {(['ok', 'fix'] as const).map(value => <button key={value} type="button" role="radio" aria-checked={result === value}
             onClick={() => setResult(value)} style={{ ...button, minWidth: 74, background: result === value ? stateColor[value] : '#fff',
               fontWeight: result === value ? 700 : 400, borderWidth: result === value ? 3 : 1 }}>{checkLabels[value]}</button>)}
-        </div>
+        </div>}
         <textarea aria-label="直してほしいこと・メモ" placeholder="直してほしいこと・メモ" value={comment} maxLength={2000} rows={wide ? 6 : 2}
           onChange={event => setComment(event.target.value)} style={{ flex: wide ? '1 1 100%' : '1 1 220px', font: 'inherit', boxSizing: 'border-box' }}/>
-        <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void save(true)}>保存して次へ</button>
-        <button type="button" style={button} disabled={busy} onClick={() => void save(false)}>保存だけ</button>
+        {marks ? <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void goNext()}>次の問題へ</button> : <>
+          <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy || (shared && marks === undefined)} onClick={() => void save(true)}>保存して次へ</button>
+          <button type="button" style={button} disabled={busy || (shared && marks === undefined)} onClick={() => void save(false)}>保存だけ</button></>}
         {playing.random && <button type="button" style={button} disabled={busy} onClick={() => void playRandom(playing.question.id)}>とばす</button>}
         <button type="button" style={button} onClick={() => play(playing.stage, playing.question, playing.random)}>最初から</button>
         <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
