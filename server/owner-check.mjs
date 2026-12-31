@@ -142,7 +142,8 @@ export function createOwnerCheck(pool) {
         const state = own && statesOf(own, row);
         if (state && DEVICES.some(device => state[device] !== 'none')) states[row.id] = state;
       }
-      return { states };
+      // The counts of the owner's check come from the same read, so the list asks only once.
+      return { states, remaining: planOwnerCheck(rows, records).remaining };
     },
     async ownerCheck(device) {
       const { rows, records } = await read();

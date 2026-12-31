@@ -52,6 +52,18 @@ export async function publishedBank(pool, stageId, { whole = false } = {}) {
   return [200, { stageId, questions: whole ? questions : questions.map(presentation) }];
 }
 
+// Many stages at once for the check screen, so a list is one request instead of one for each stage.
+export async function publishedBanks(pool, stageIds) {
+  if (!stageIds.length || stageIds.length > 80 || !stageIds.every(id => stagePattern.test(id))) return [400, { error: '地点の指定を確認してください。' }];
+  const rows = await read(pool, `select v.payload_text, p.stage_id from question_catalog.publications p
+    join question_catalog.versions v on v.version_id = p.version_id
+    join question_catalog.stages t on t.id = p.stage_id
+    where p.stage_id = any($1) and ${notSuspended} order by p.stage_id, p.question_id`, [stageIds], row => row);
+  const banks = {};
+  for (const row of rows) (banks[row.stage_id] ??= []).push(JSON.parse(row.payload_text));
+  return [200, { banks }];
+}
+
 // The published questions of a stage with the version each one is, for fixing a round.
 export async function publishedQuestions(pool, stageId) {
   const rows = await read(pool, `select v.payload_text, v.version_id from question_catalog.publications p

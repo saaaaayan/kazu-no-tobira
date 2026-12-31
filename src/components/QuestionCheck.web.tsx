@@ -42,13 +42,27 @@ async function draftBank(name: string): Promise<BankQuestion[]> {
   return (await response.json() as { questions: BankQuestion[] }).questions;
 }
 
+const draftName = (stage: WorldStage) => {
+  const [road, number] = stage.order < 50 ? ['n', stage.order + 1] : stage.order < 70 ? ['t', stage.order - 49] : ['s', stage.order - 69];
+  return stage.gradeId + '.' + road + String(number).padStart(2, '0');
+};
+// Kept while the page stays open, so going back to the list or to a range seen before asks nothing.
+const bankCache = new Map<string, { at: number; list: BankQuestion[] }>();
+const cached = (id: string) => { const hit = bankCache.get(id); return hit && Date.now() - hit.at < 10 * 60_000 ? hit.list : undefined; };
+const keep = (id: string, list: BankQuestion[]) => bankCache.set(id, { at: Date.now(), list });
+// The database banks of several stages in one request.
+async function fetchTogether(stages: WorldStage[]) {
+  const wanted = stages.filter(stage => !cached(stage.id) && hasDevDraftRound(stage.gradeId, stage.kind, stage.order));
+  if (!questionDatabaseEnabled || wanted.length < 2) return;
+  const response = await onlineBankFetch(wanted.map(draftName).join(',toc.'));
+  if (!response.ok) return;
+  const { banks } = await response.json() as { banks?: Record<string, BankQuestion[]> };
+  for (const stage of wanted) { const list = banks?.['toc.' + draftName(stage)]; if (list) keep(stage.id, list); }
+}
+
 /** The questions the game in this environment serves for a stage. */
 async function stageQuestions(stage: WorldStage): Promise<BankQuestion[]> {
-  if (hasDevDraftRound(stage.gradeId, stage.kind, stage.order)) {
-    const order = stage.order;
-    const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
-    return draftBank(stage.gradeId + '.' + road + String(number).padStart(2, '0'));
-  }
+  if (hasDevDraftRound(stage.gradeId, stage.kind, stage.order)) return draftBank(draftName(stage));
   if (stage.gradeId === 'e1' && stage.kind === 'normal') return uiPreviewRound(stage, () => 0);
   if (hasStageBank(stage.id)) return file('question-banks/' + stage.id + '.v1.json');
   return uiPreviewBank(stage);
@@ -119,13 +133,6 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [ownerChecking, setOwnerChecking] = useState(false);
   // How many the owner's check screen still has to ask: read again each time it is closed.
   const [ownerLeft, setOwnerLeft] = useState<{ phone: number; pc: number }>();
-  useEffect(() => {
-    if (ownerChecking) return;
-    const stop = new AbortController();
-    api<{ remaining: { phone: number; pc: number } }>('owner-check', undefined, stop.signal).then(value => setOwnerLeft(value.remaining)).catch(() => {});
-    return () => stop.abort();
-  }, [ownerChecking]);
-  const cache = useRef(new Map<string, BankQuestion[]>());
   useEffect(() => onPlaying(Boolean(playing) || ownerChecking), [Boolean(playing), ownerChecking]);
   // On a phone the record strip starts folded so the question gets the same room as in the app.
   const [open, setOpen] = useState(false);
@@ -167,8 +174,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const fullName = (target: WorldStage) => (gradeId ? '' : gradeTitle(target.gradeId) + ' ') + stageName(target);
 
   const load = async (target: WorldStage) => {
-    let list = cache.current.get(target.id);
-    if (!list) { list = await stageQuestions(target); cache.current.set(target.id, list); }
+    let list = cached(target.id);
+    if (!list) { list = await stageQuestions(target); keep(target.id, list); }
     return list;
   };
 
@@ -214,14 +221,16 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     void (async () => {
       const found: Item[] = [];
       let failed = 0;
-      // A few files at a time, showing what has arrived so far.
-      for (let start = 0; start < range.length && live; start += 8) {
-        const part = range.slice(start, start + 8);
+      // Some stages at a time, showing what has arrived so far.
+      for (let start = 0; start < range.length && live; start += 40) {
+        const part = range.slice(start, start + 40);
+        // A stage the joint request does not bring is asked for by itself below.
+        await fetchTogether(part).catch(() => {});
         const lists = await Promise.all(part.map(target => load(target).catch(() => { failed++; return [] as BankQuestion[]; })));
         if (!live) return;
         lists.forEach((list, i) => list.forEach(question => found.push({ stage: part[i], question })));
         setItems([...found]);
-        setLoading(start + 8 < range.length ? `読み込み中 ${start + 8} / ${range.length}地点` : '');
+        setLoading(start + 40 < range.length ? `読み込み中 ${start + 40} / ${range.length}地点` : '');
       }
       if (live && failed) setNotice(`${failed}地点の問題を読み込めませんでした。`);
     })();
@@ -243,9 +252,11 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const deviceText = (question: BankQuestion) => 'PC ' + deviceLabels[statesFor(question).pc] + '・スマホ ' + deviceLabels[statesFor(question).phone];
   const deviceColor = { ok: stateColor.ok, fix: stateColor.fix, none: stateColor.unchecked };
   useEffect(() => {
-    if (shared) void api<{ states: Record<string, DeviceStates> }>('owner-check?all=1').then(value => setStates(value.states))
+    // Read when the list opens and after the owner's check, not at every change of range.
+    if (shared && !ownerChecking) void api<{ states: Record<string, DeviceStates>; remaining: { phone: number; pc: number } }>('owner-check?all=1')
+      .then(value => { setStates(value.states); setOwnerLeft(value.remaining); })
       .catch((problem: Error) => setNotice('本人検証の記録を読み込めませんでした：' + problem.message));
-  }, [api, shared, range]);
+  }, [api, shared, ownerChecking]);
   const stageNameOf = (question: BankQuestion) => progress[question.id] ? stageText(progress[question.id]) : '';
   const duplicates = useMemo(() => duplicateIds(items.map(item => item.question)), [items]);
   const needle = query.normalize('NFKC').trim().toLowerCase();
@@ -322,8 +333,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
 
   // Same as the owner's check: a fix is recorded at once, an OK when both devices have passed it.
   async function recordDevice(target: WorldStage, question: BankQuestion, value: DeviceResult,
-    saved: { completed?: boolean; state: DeviceStates }, note: string) {
+    saved: { completed?: boolean; state: DeviceStates; remaining?: { phone: number; pc: number } }, note: string) {
     setStates(current => ({ ...current, [question.id]: saved.state }));
+    if (saved.remaining) setOwnerLeft(saved.remaining);
     if (value === 'fix') return recordCheck(target, question, 'fix', note);
     if (saved.completed) return recordCheck(target, question, 'ok', ('[本人検証・スマホとPC] ' + note).trim());
     // A record these buttons made goes back to 未確認 once it no longer holds.
@@ -340,7 +352,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     if (value === 'fix' && !comment.trim()) { setNotice('直しのときは、直してほしいことを書いてください。'); return; }
     setBusy(true);
     try {
-      const saved = await api<{ completed: boolean; state: DeviceStates }>('owner-check', { id: marks.id, device, on: device, result: value, list: true,
+      const saved = await api<{ completed: boolean; state: DeviceStates; remaining?: { phone: number; pc: number } }>('owner-check', { id: marks.id, device, on: device, result: value, list: true,
         review: marks.review, screen: marks.screen, seconds: Math.round((Date.now() - since.current) / 1000) });
       setMarks({ ...marks, state: saved.state });
       await recordDevice(playing.stage, playing.question, value, saved,

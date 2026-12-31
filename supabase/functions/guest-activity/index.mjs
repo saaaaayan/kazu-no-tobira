@@ -2,7 +2,7 @@ import { allowedOrigins, assertOwnProject } from '../../../server/environment.mj
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
 import { play } from '../../../server/play.mjs';
-import { publishedBank } from '../../../server/published-bank.mjs';
+import { publishedBank, publishedBanks } from '../../../server/published-bank.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend = Deno.env.get('SUPABASE_URL');
@@ -64,7 +64,7 @@ Deno.serve(async req => {
       // Only the administrator's check screen reads whole stages; players start a round.
       const token=req.headers.get('authorization');
       if (!token || !await questionAdmin(token)) return json(403,{error:'管理者権限が必要です。'});
-      const [status,body]=await publishedBank(pool,bank,{whole:true});
+      const [status,body]=bank.includes(',') ? await publishedBanks(pool,bank.split(',')) : await publishedBank(pool,bank,{whole:true});
       return json(status,body);
     }
     const action = new URL(req.url).searchParams.get('play');
