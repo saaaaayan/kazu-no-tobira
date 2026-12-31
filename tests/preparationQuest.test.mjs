@@ -70,7 +70,7 @@ test('preparation UI only enables server-approved decks, supports pass/stop, and
  assert.match(screen,/const correct=answer===null\?false:await gradePreparationAnswer\(card,answer\)/);
  assert.match(screen,/const next=preparationNext\(state.grade,answers\)/);
  assert.match(screen,/preparationRuns.set\(form,\{recommended:next.grade\}\)/);
- assert.match(screen,/radio.checked=true;preparationRuns.delete\(form\);enrollmentStep\(form,'confirm'\)/);
+ assert.match(screen,/radio.checked=true;delete form.dataset.autoIsland;preparationRuns.delete\(form\);enrollmentStep\(form,'confirm'\)/);
  assert.match(screen,/resumeFirstEnrollmentAfterParent=true;show\('parent-auth'/);
  assert.match(screen,/resumeEnrollmentAfterParent=true;show\('parent-auth'/);
  assert.match(build,/\['preparationQuest.ts','countingTokens.ts'\]/);
