@@ -338,50 +338,6 @@
       "pattern": "n29-g"
     },
     {
-      "id": "draft:toc.e1.n29:020",
-      "skillId": "e1.subtraction",
-      "type": "number",
-      "format": "position",
-      "difficulty": 4,
-      "role": "applied",
-      "prompt": "こたえを すうじで いれてね",
-      "question": "こどもが 16にん 1れつに ならんで います。れんさんは まえから 7ばんめです。れんさんの うしろに なんにん いますか？",
-      "answer": "9",
-      "hint": "ずの ぜんぶの にんずうと、まえからの ばしょを よく みよう。",
-      "hints": [
-        "ずの ぜんぶの にんずうと、まえからの ばしょを よく みよう。",
-        "ぜんぶの にんずうから、まえの まとまりの にんずうを のぞいて かんがえよう。",
-        "ぜんぶの 16にんから れんさんまでの 7にんを のぞくよ。10の まとまりを つかって かんがえよう。"
-      ],
-      "steps": [
-        {
-          "title": "ずで かんがえる",
-          "body": "ぜんぶ 16にんから まえの 7にんを ひくよ。16−7＝9にんだよ。"
-        }
-      ],
-      "explanation": "16−7＝9 で、れんさんの うしろに 9にん いるよ。",
-      "mistakes": [
-        {
-          "answer": "8",
-          "explanation": "れんさんまで 7にんだから 16−7＝9にんだよ。"
-        },
-        {
-          "answer": "10",
-          "explanation": "れんさんも まえの 7にんに はいって いるよ。9にんだよ。"
-        }
-      ],
-      "pattern": "n29-h",
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "ordinalLine",
-        "description": "左端に「まえ」の表示がある全体16人の1列の図。前から7番目の位置（れんさん）を強調し、全体を「ぜんぶで 16にん」、前までを「7にん」、後ろを「？にん」と括って示す図。",
-        "totalCount": 16,
-        "frontCount": 7,
-        "highlightIndex": 7,
-        "ask": "back"
-      }
-    },
-    {
       "id": "draft:toc.e1.n08:007",
       "skillId": "e1.addition",
       "type": "number",
