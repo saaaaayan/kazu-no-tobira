@@ -71,7 +71,7 @@ export default function AdminOverview({api,online,onOpen}:Props){
         <h3>段階ごとの問題数</h3>
         <p>{total.stageCounts.map(([label,count])=>label+' '+num(count)+'問').join('、')||'問題はありません。'}</p>
         <h3>学年・島ごと</h3>
-        <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',minWidth:720,fontSize:13}}>
+        <div className="kazu-sticky-table"><table style={{width:'100%',borderCollapse:'collapse',minWidth:720,fontSize:13}}>
           <thead>
             <tr>{([['学年・島',1,2],['問題がある地点',1,2],['問題数',1,2],['AI内容検証',4,1],['AI画面検証',2,1],['本人検証',2,1]] as const).map(([t,cols,rows],i)=>
               <th key={t} colSpan={cols} rowSpan={rows} style={{...head,textAlign:i===0?'left':cols>1?'center':'right'}}>{t}</th>)}</tr>

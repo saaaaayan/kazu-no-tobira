@@ -15,7 +15,7 @@ const otherGrades:Record<string,string>={preschool:'幼児',adult:'大人',other
 const gradeName=(id:string|null)=>id?gradeDefinitions.find(item=>item.id===id)?.title??otherGrades[id]??id:'—';
 const stageName=(id:string)=>{const stage=allWorldStages.find(item=>item.id===id);return stage?stageDisplayTitle(stage):id;};
 function Table({head,rows}:{head:string[];rows:{key:string;cells:React.ReactNode[]}[]}){
-  return <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}>
+  return <div className="kazu-sticky-table"><table style={{width:'100%',borderCollapse:'collapse'}}>
     <thead><tr>{head.map(label=><th key={label} style={{...cell,background:'#edf2fa',color:'#172846'}}>{label}</th>)}</tr></thead>
     <tbody>{rows.map(row=><tr key={row.key}>{row.cells.map((value,i)=><td key={i} style={cell}>{value}</td>)}</tr>)}</tbody>
   </table></div>;

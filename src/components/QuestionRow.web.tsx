@@ -1,5 +1,5 @@
 // One question per row in the check list (owner approved this shape). Wide: aligned columns. Phone: a card.
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export type Mark = { ok: boolean; text: string; color: string };
 export type RowData = { id: string; shortId: string; difficulty?: number; text: ReactNode; plain: string; stage?: ReactNode;
@@ -18,10 +18,26 @@ const badge = (mark: Mark, label?: string) => mark.ok
   ? <span title={(label ?? '') + mark.text} aria-label={(label ?? '') + mark.text} style={{ color: '#1d7a46', fontWeight: 700, whiteSpace: 'nowrap' }}>{label}✓</span>
   : <span style={{ background: mark.color, borderRadius: 6, padding: '1px 6px', fontWeight: 700, whiteSpace: 'nowrap' }}>{label}{mark.text}</span>;
 
+// The headings stay at the top while the list is scrolled. The page scrolls inside <main>, whose padding
+// would leave a gap above, and the environment strip may cover its top.
 export function QuestionRowHeader() {
-  return <div style={{ ...grid, border: '1px solid transparent', fontSize: 12, fontWeight: 700, color: '#172846', background: '#edf2fa', borderRadius: 8, marginBottom: 4 }}>
+  const bar = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(0);
+  useEffect(() => {
+    const place = () => {
+      const page = bar.current?.closest('main');
+      if (!page) return;
+      const strip = document.getElementById('kazu-staging-banner')?.offsetHeight ?? 0;
+      setTop(Math.max(0, strip - page.getBoundingClientRect().top) - (parseFloat(getComputedStyle(page).paddingTop) || 0));
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, []);
+  return <div ref={bar} style={{ position: 'sticky', top, zIndex: 2, background: '#fff', paddingBottom: 4 }}><div style={{ ...grid, border: '1px solid transparent', fontSize: 12, fontWeight: 700, color: '#172846', background: '#edf2fa', borderRadius: 8 }}>
     <span>ID</span><span>問題文</span><span style={end}>難易度</span><span style={center}>AI内容検証</span><span style={center}>AI画面検証</span><span style={center}>本人検証</span><span style={end}>登録日時</span><span style={end}>更新日時</span>
-  </div>;
+  </div></div>;
 }
 
 export function QuestionRow({ row, wide, onOpen }: { row: RowData; wide: boolean; onOpen: () => void }) {

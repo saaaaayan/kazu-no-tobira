@@ -158,7 +158,7 @@ function GuestActivityPanel(){
     {data&&<><div style={{...line,margin:'16px 0'}}>
       {Object.entries({'ゲスト数（90日）':data.summary.guests,'本日のゲスト数':data.summary.today_guests,'本日のアクセス':data.summary.today_accesses,'本日のプレイ開始':data.summary.today_starts}).map(([k,v])=><div key={k} className="kazu-admin-metric" style={{...panel,minWidth:120,margin:0}}><small>{k}</small><strong style={{display:'block'}}>{v.toLocaleString('ja-JP')}</strong></div>)}
     </div><h2>直近200件の履歴</h2>
-    <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['日時（日本時間）','ゲストID','セッションID','操作','ステージ'].map(t=><th key={t} style={{textAlign:'left',padding:8}}>{t}</th>)}</tr></thead>
+    <div className="kazu-sticky-table"><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['日時（日本時間）','ゲストID','セッションID','操作','ステージ'].map(t=><th key={t} style={{textAlign:'left',padding:8}}>{t}</th>)}</tr></thead>
     <tbody>{data.rows.map(row=><tr key={row.event_id}>{[new Date(row.recorded_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}),row.guest_id,row.session_id,labels[row.event_type]??row.event_type,row.stage_id??'—'].map((v,i)=><td key={i} style={{padding:8,borderTop:'1px solid #cbd5e1',fontSize:13}}>{v}</td>)}</tr>)}</tbody></table></div>
     {!data.rows.length&&<p>まだ記録はありません。</p>}</>}
   </section>;

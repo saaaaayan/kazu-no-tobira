@@ -58,6 +58,9 @@ export const adminAdventureTheme = String.raw`
 .kazu-admin-production-status {background:#173b61!important;border:1px solid #88784e!important;color:#e9e6d8!important;}
 .kazu-admin-production-status strong {color:#ffe29a!important;}
 .kazu-admin-dark-panels table {border-collapse:separate!important;border-spacing:0!important;border:1px solid #6c6249;border-radius:8px;overflow:hidden;}
+.kazu-sticky-table {overflow:auto;max-height:70vh;}
+.kazu-admin-shell .kazu-sticky-table table {overflow:visible!important;}
+.kazu-sticky-table thead {position:sticky;top:0;z-index:1;background:#edf2fa;}
 .kazu-admin-dark-panels th {background:#17395b!important;color:#f9dfa3!important;font-weight:700;padding:10px 8px!important;border-bottom:1px solid #b39a65;}
 .kazu-admin-dark-panels td {padding:8px!important;border-bottom:1px solid #274763!important;border-top:none!important;color:#edf1f5!important;vertical-align:middle;}
 .kazu-admin-dark-panels tbody tr {background:#0a213e!important;}
