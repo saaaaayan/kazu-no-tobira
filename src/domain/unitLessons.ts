@@ -7,6 +7,10 @@ export type LessonDiagram =
   | { kind: 'objects'; picture: PictureName; count: number }
   | { kind: 'pairs'; left: number; right: number }
   | { kind: 'path'; first: number; last: number; hidden?: number; start?: number; end?: number }
+  // Two named boxes of marbles; a hidden right box shows only "?".
+  | { kind: 'boxes'; left: number; right: number; hidden?: 'right' }
+  // The same ten-frame the questions draw.
+  | { kind: 'frame'; count: number }
   | { kind: 'table'; cells: readonly (readonly string[])[] };
 export type LessonCheck = { id: string; prompt: string; choices: readonly number[]; retryHint: string; explanation: string } &
   ({ diagram: LessonDiagram; answer?: never } | { diagram?: LessonDiagram; answer: number });

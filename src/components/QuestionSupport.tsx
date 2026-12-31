@@ -413,7 +413,7 @@ function CandyMark({ size, color }: { size: number; color: string }) {
     + '<path d="M11 14c2-4 7-4 9-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'}/>;
 }
 
-function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean }) {
+export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean }) {
   const count = first + second + third;
   const dot = useWindowDimensions().width >= 700 ? 28 : 21;
   const label = third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
