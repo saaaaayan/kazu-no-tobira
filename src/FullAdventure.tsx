@@ -25,6 +25,7 @@ import { hasStageBank,isBankQuestion } from './domain/questionBank';
 import { prepareStageRound } from './stageRounds';
 import { QuestionDiagram, WorkedSolution, WrittenSolution } from './components/QuestionSupport';
 import { gradeOneKana } from './domain/gradeOneKana';
+import { difficultyLabel } from './domain/difficultyLabel';
 import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
@@ -897,7 +898,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     <CompanionMoment compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>
-                    {!preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][bankQuestion.difficulty - 1]
+                    {!preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
                       : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>}
                     {preschoolStage && bankQuestion?.preschoolTwoRules && !round.feedback && (
                       <View testID="preschool-two-rule-conditions" style={styles.preschoolRulesPanel}>
