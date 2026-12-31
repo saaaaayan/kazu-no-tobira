@@ -69,7 +69,7 @@ export default function CalculationMemo({ onDrawingChange, collapsedByDefault=fa
   const drawing = preview ?? history.drawing;
 
   return (
-    <View style={[styles.card,collapsed&&styles.collapsedCard]}>
+    <View testID="question-optional-tool" style={[styles.card,collapsed&&styles.collapsedCard]}>
       <Pressable accessibilityRole="button" accessibilityState={{expanded:!collapsed,disabled:!!preview}} disabled={!!preview} onPress={()=>setCollapsed(v=>!v)} style={styles.memoToggle}>
         <Text style={styles.toolText}>{collapsed?'＋ けいさんメモを ひらく':'− けいさんメモを とじる'}</Text>
       </Pressable>

@@ -10,7 +10,7 @@ test('ordinary button-answer problems place large horizontal choices directly un
   assert.match(game,/const inlineChoice=Boolean\(question\?\.type==='choice' && !countingGuide && !numeralGuide &&/u);
   assert.match(game,/!pictureMatching && !sequenceFill && !bankQuestion\?\.preschoolTrace\)/u);
   assert.match(game,/testID="kazu-inline-choice-panel"/u);
-  assert.match(game,/style=\{\[styles.preschoolNumberRow,styles.inlineChoiceRow\]\}/u);
+  assert.match(game,/style=\{\[styles.preschoolNumberRow,styles.inlineChoiceRow,phoneFit&&styles.phoneChoiceRow\]\}/u);
   assert.match(game,/inlineChoiceRow:\{maxWidth:560,flexWrap:'wrap'\}/u);
   assert.match(game,/preschoolNumberRow: \{ flexDirection:'row'/u);
   assert.match(game,/preschoolNumberButton: \{ flex:1, minWidth:0, minHeight:78/u);

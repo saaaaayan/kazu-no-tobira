@@ -12,7 +12,7 @@ test('hint buttons and the hint handler do not exclude checkpoints',()=>{
   assert.ok(!source.includes('checkpointRound'));
   assert.ok(source.includes('const hints = preparation ? [] : liveCard'));
   assert.ok(source.includes('if (preparation || !round || !question || round.feedback || submitting.current) return;'));
-  assert.equal([...source.matchAll(/onPress=\{showHint\}/g)].length,6);
+  assert.equal([...source.matchAll(/onPress=\{showHint\}/g)].length,7);
 });
 
 const rows=Array.from({length:10},(_,i)=>({id:'e1.forest:'+i,stageId:'e1.forest',fingerprint:'v1',

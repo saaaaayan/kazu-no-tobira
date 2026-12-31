@@ -1,6 +1,7 @@
 import { ruby } from './components/Ruby';
 import { questionIdLabel } from './domain/questionIdLabel';
 import { rubyBase, rubyReading } from './domain/ruby';
+import FitBox from './components/FitBox';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { createTapGuard } from './domain/tapGuard';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -766,11 +767,15 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const standardIslandMapFirst = !round && screen === 'island' && isStandardPixelIsland(grade.id);
   const compactHome = isPortraitTitleLayout(viewport,viewportHeight) && screen === 'home' && !round;
   const compactQuestion = Boolean(round && question && !round.complete);
+  // One phone screen holds the whole question: back link, header, diagram, choices and hint button.
+  const phoneFit = compactQuestion && round?.stage.gradeId!=='preschool' && !preschoolStage && !preparation && viewport<600;
   // A study page fits its first screen the way a question does: the release notice and title bar are left out.
   const lessonFirst = !round && screen === 'lesson' && Boolean(learning);
   const standardIslandChildView = worldMapFirst || compactQuestion || preschoolChildView || standardIslandMapFirst || lessonFirst ||
     Boolean(!review && round?.stage.gradeId === 'e1');
 
+  const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][Math.min(bankQuestion.difficulty, 3) - 1]
+    : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>;
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView ref={scroll} style={[styles.scrollViewport,compactQuestion&&scrollGutterViewport]} keyboardShouldPersistTaps="handled" scrollEnabled={!round||!drawing}
@@ -850,8 +855,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
               practice={testing} busy={saving} error={lessonError} onChange={updateLesson} onBack={goToIsland}
               onChallenge={canChallenge ? () => start(lessonStage) : undefined}/>}
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
-            <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel]}>
-              <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack]}>
+            <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel,phoneFit&&styles.phonePlayPanel]}>
+              <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack]}>
                 <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review ? '‹ 審査に戻る' : trialRound && learnerStart ? label('‹ 島のマップへ') : label('‹ '+grade.island+'のマップへ')}</Text>
               </Pressable>
               {round.complete ? (
@@ -882,23 +887,25 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                 </View>
               ) : (
                 <View style={[styles.questionFlow,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
-                  <View style={[styles.questionPanel,styles.compactQuestionPanel,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
+                  <View style={[styles.questionPanel,styles.compactQuestionPanel,phoneFit&&styles.phoneQuestionPanel,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
                       <Text style={styles.stageTitle}>{ruby(label(preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
                       {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                       {questionIdLabel(question.id)&&<Text testID="question-id" selectable style={styles.questionId}>{questionIdLabel(question.id)}</Text>}
                     </View>
-                    <Text style={styles.stageCategory}>{ruby(label(preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
+                    <View style={phoneFit&&styles.phoneUnitRow}>
+                    <Text style={[styles.stageCategory,phoneFit&&styles.phoneCategory]}>{ruby(label(preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
                       ? (kana ? 'まえの 5ステージから でるよ' : '学習範囲：直前の冒険5ステージ')
                       : '単元・カテゴリ：'+(uiPreview && gradeOnePreviewStageInfo(round.stage)?.unit ||
                           stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))))}</Text>
+                    {phoneFit && difficultyMark}
+                    </View>
                     {!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
                     <CompanionMoment compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>
-                    {!preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][bankQuestion.difficulty - 1]
-                      : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>}
+                    {!phoneFit && difficultyMark}
                     {preschoolStage && bankQuestion?.preschoolTwoRules && !round.feedback && (
                       <View testID="preschool-two-rule-conditions" style={styles.preschoolRulesPanel}>
                         <Text style={styles.preschoolRuleText}>① いろは　{bankQuestion.preschoolTwoRules.color}</Text>
@@ -916,7 +923,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             : styles.preschoolSequenceInstruction}/>
                         ))}
                       </View>
-                    ) : <MathText style={styles.questionText} value={question.question}/>}
+                    ) : <MathText style={[styles.questionText,phoneFit&&styles.phoneQuestionText,phoneFit&&rubyBase(question.question).length>26&&styles.phoneQuestionTextLong]} value={question.question}/>}
                     {numeralGuide && bankQuestion?.preschoolNumeral!==undefined && !round.feedback && (
                       <View testID="preschool-numeral-target" style={styles.preschoolNumeralTarget}>
                         <Text style={styles.preschoolNumeralTargetText}>{bankQuestion.preschoolNumeral}</Text>
@@ -930,12 +937,15 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         question.question,question.prompt,
                         round.hintLevel ? hints[round.hintLevel-1] : ''
                       ].filter(Boolean).join('。')}/>}
-                    {question.figure && <StudyFigureView figure={question.figure}/>}
-                    {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
-                    {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
-                      <QuestionDiagram diagram={diagram} phase={round.hintLevel && !round.feedback ? 'hint' : round.feedback && !hideAnswer ? 'solution' : 'question'} key={question.id} story={question.question} />
-                    )}
-                    <MathText style={styles.prompt} value={question.prompt}/>
+                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} active={phoneFit && !round.feedback && !round.hintLevel}>
+                      {question.figure && <StudyFigureView figure={question.figure}/>}
+                      {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
+                      {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
+                        <QuestionDiagram diagram={diagram} phase={round.hintLevel && !round.feedback ? 'hint' : round.feedback && !hideAnswer ? 'solution' : 'question'} key={question.id} story={question.question} />
+                      )}
+                    </FitBox>}
+                    {/* On phones, a line that only says "answer" is dropped: the choices or the input say it. */}
+                    {!(phoneFit && !round.feedback && /こたえ|｜答《こた》え/u.test(question.prompt)) && <MathText style={styles.prompt} value={question.prompt}/>}
                     {traceActivity && bankQuestion?.preschoolTrace && <PreschoolTracePad key={question.id}
                       digit={bankQuestion.preschoolTrace} disabled={saving} autoGrade={autoTraceEnabled}
                       onChange={value=>{
@@ -1054,11 +1064,11 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       </View>
                     )}
                     {inlineChoice && !round.feedback && (
-                      <View testID="kazu-inline-choice-panel" style={styles.preschoolAnswerSection}>
+                      <View testID="kazu-inline-choice-panel" style={[styles.preschoolAnswerSection,phoneFit&&styles.phoneAnswerSection]}>
                         <Text style={styles.preschoolInstruction}>
                           {question.choices?.every(option=>/^\d+$/u.test(option)) ? 'すうじを さわってね' : 'こたえを さわってね'}
                         </Text>
-                        <View style={[styles.preschoolNumberRow,styles.inlineChoiceRow]}>
+                        <View style={[styles.preschoolNumberRow,styles.inlineChoiceRow,phoneFit&&styles.phoneChoiceRow]}>
                           {displayedChoices?.map(option=>(
                             <Pressable key={option} testID={'kazu-inline-choice-'+option}
                               accessibilityRole="button" accessibilityLabel={option+' と こたえる'}
@@ -1069,6 +1079,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                 question.choices && question.choices.length>3 && styles.inlineChoiceWrap,
                                 // Long choices get a row each, so words are not cut in the middle on phones.
                                 question.choices && question.choices.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7)) && styles.inlineChoiceRowEach,
+                                phoneFit&&styles.phoneChoiceButton,
+                                phoneFit&&question.choices?.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7))&&styles.phoneChoiceButtonLong,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
                                 <View style={styles.verticalPictureChoice}>
@@ -1096,7 +1108,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         ))}
                         {(round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
                           <Pressable accessibilityRole="button" disabled={saving}
-                            onPress={showHint} style={styles.preschoolHintButton}>
+                            onPress={showHint} style={[styles.preschoolHintButton,phoneFit&&styles.phoneHintButton]}>
                             <Text style={styles.preschoolHintButtonText}>{preschoolStage ? '💡 ヒントを みる'
                               : ['ヒント1を みる','もうすこし ヒントを みる','さいごの ヒントを みる'][round.hintLevel] ?? '💡 ヒントを みる'}</Text>
                           </Pressable>
@@ -1106,14 +1118,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     )}
                   </View>
                   {/* Right under the question, where a choice question shows it too: not beside the answer box. */}
-                  {!round.feedback && !countingGuide && !numeralGuide && !inlineChoice && !sequenceFill && hints.length>0 &&
+                  {!round.feedback && !countingGuide && !numeralGuide && !inlineChoice && !sequenceFill && hints.length>0 && (!phoneFit || round.hintLevel>0) &&
                     <View testID="question-hints" style={styles.hintArea}>
                       {hints.slice(0, round.hintLevel).map((hint, i) => (
                         <View key={i} style={styles.hintBox}>
                           <MathText style={styles.hintText} prefix={hints.length > 1 ? 'ヒント ' + (i + 1) + '　' : '💡 '} value={hint}/>
                         </View>
                       ))}
-                      {(round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
+                      {!phoneFit && (round.live ? !round.noMoreHints : round.hintLevel<hints.length) && (
                         <Pressable accessibilityRole="button"
                           disabled={saving} onPress={showHint} style={styles.hintButton}>
                           <Text style={styles.hintButtonText}>{hints.length > 1
@@ -1123,12 +1135,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       )}
                     </View>}
                   {((!countingGuide && !numeralGuide && !inlineChoice && !sequenceFill) || round.feedback) && <View testID={choiceFeedback?'choice-feedback-centered':undefined}
-                    style={[styles.workArea,wide&&!countingGuide&&!numeralGuide&&question.type!=='choice'&&styles.workWide,
+                    style={[styles.workArea,phoneFit&&!round.feedback&&styles.phoneWorkArea,wide&&!countingGuide&&!numeralGuide&&question.type!=='choice'&&styles.workWide,
                       choiceFeedback&&styles.choiceFeedbackWork,round.feedback&&styles.feedbackWork,wide&&Boolean(round.feedback)&&styles.feedbackColumn,
                       bankQuestion?.diagram?.kind==='matchstick'&&styles.feedbackColumn]}>
                     <View style={[styles.answerArea,
                       wide&&!countingGuide&&!numeralGuide&&question.type!=='choice'&&styles.answerWide,
-                      choiceFeedback&&styles.choiceFeedbackArea,round.feedback&&styles.feedbackAnswerFull,styles.compactAnswerArea,
+                      choiceFeedback&&styles.choiceFeedbackArea,round.feedback&&styles.feedbackAnswerFull,styles.compactAnswerArea,phoneFit&&!round.feedback&&styles.phoneAnswerArea,
                       bankQuestion?.diagram?.kind==='matchstick'&&styles.feedbackAnswerFull,
                       Boolean(round.feedback)&&styles.feedbackAnswerFlush,wide&&Boolean(round.feedback)&&styles.feedbackGrow]}>
                       {round.feedback ? (
@@ -1187,7 +1199,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         </>
                       ) : (
                         <>
-                          <Text style={styles.answerHeading}>こたえ</Text>
+                          {!phoneFit && <Text style={styles.answerHeading}>こたえ</Text>}
                           {traceActivity ? (
                             <Text style={styles.preschoolTraceNotice}>{autoTraceEnabled
                               ? 'すうじを かけたら、じどうで せいかいに なるよ。'
@@ -1280,10 +1292,16 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
               <View style={styles.dockButton}>
                 {review?.onDone?<GameButton gold label="つぎの もんだいへ" onPress={review.onDone}/>:<GameButton gold label={round.index+1===round.problems.length?'けっかを みる':'つぎの もんだいへ'} onPress={advance}/>}
               </View>
-            </> : <View style={styles.dockButton}>
+            </> : <>
+              {phoneFit && hints.length>0 && (round.live ? !round.noMoreHints : round.hintLevel<hints.length) &&
+                <Pressable accessibilityRole="button" disabled={saving} onPress={showHint} style={styles.dockHint}>
+                  <Text style={styles.hintButtonText}>{round.hintLevel ? '💡 つぎの ヒント' : '💡 ヒント'}</Text>
+                </Pressable>}
+              <View style={styles.dockButton}>
               {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton gold label={saving?(preparation?'かくにんしているよ…':'きろくしているよ…'):'こたえあわせ'} onPress={()=>void submit()}
                 disabled={saving||(traceActivity&&answer!=='できた')||(shownMode==='handwriting'&&(blocked||drawing))}/>}
-            </View>}
+              </View>
+            </>}
           </View>
         </View>
       )}
@@ -1373,6 +1391,22 @@ const styles = StyleSheet.create({
   // After grading, the result card must line up with the question card on every side.
   feedbackAnswerFlush: {padding:0,backgroundColor:'transparent'},
   feedbackGrow: {flexGrow:1},
+  phonePlayPanel: {padding:6,gap:2},
+  phoneBack: {minHeight:44,paddingVertical:0},
+  phoneQuestionPanel: {padding:8,gap:4},
+  phoneUnitRow: {flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
+  phoneCategory: {flex:1,minWidth:0},
+  phoneQuestionText: {fontSize:24,lineHeight:33},
+  phoneAnswerSection: {gap:6,paddingTop:0},
+  phoneChoiceButton: {minHeight:54,paddingVertical:0},
+  phoneChoiceButtonLong: {minHeight:46,borderWidth:2},
+  phoneChoiceRow: {gap:6},
+  phoneHintButton: {minHeight:44},
+  phoneQuestionTextLong: {fontSize:20,lineHeight:28},
+  phoneAnswerArea: {padding:4,gap:4},
+  phoneWorkArea: {gap:4},
+  dockHint: {flex:1,minWidth:0,minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:14,borderWidth:2,borderColor:'#8d84bd',backgroundColor:'white'},
+
   compactFeedbackMark: {fontSize:40,lineHeight:46},
   actionDock: {flexShrink:0,backgroundColor:'#fffdf7',borderTopWidth:1,borderColor:'#d5cce5',paddingHorizontal:14,paddingVertical:6},
   actionDockInner: {width:'100%',maxWidth:1074,alignSelf:'center',flexDirection:'row',alignItems:'center',gap:8},

@@ -98,7 +98,7 @@ test('every shared text path draws a full-sized centered native square, not a fo
   assert.match(view,/squareSide=Math.max\(19,Math.round\(fontSize\)\)/);
   assert.match(view,/alignSelf:'center',marginHorizontal:2,flexShrink:0/);
   assert.match(game,/<MathText key=\{index\} value=\{line\} style=\{index===0/);
-  assert.match(game,/<MathText style=\{styles.questionText\} value=\{question.question\}/);
+  assert.match(game,/<MathText style=\{\[styles.questionText,phoneFit&&[^}]*\]\} value=\{question.question\}/);
   assert.match(game,/<MathText style=\{styles.preschoolHintText\} value=\{hint\}/);
   assert.match(game,/<MathText style=\{styles.explanation\} value=\{question.explanation\}/);
   assert.match(stage20,/testID="sequence-empty-square"/);

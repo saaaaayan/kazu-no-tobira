@@ -1,0 +1,47 @@
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { Platform, View } from 'react-native';
+
+// Never smaller than this: the numbers inside a diagram must stay readable.
+const SMALLEST = 0.7;
+
+// Shrinks a question's picture just enough for the question to fit one phone screen.
+// Whatever is marked "question-optional-tool" may stay below the fold.
+export default function FitBox({ active, children }: { active: boolean; children: ReactNode }) {
+  const box = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (!active || Platform.OS !== 'web' || typeof ResizeObserver === 'undefined') return;
+    const element = box.current as unknown as HTMLElement | null;
+    let scroller = element?.parentElement ?? null;
+    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    if (!element || !scroller) return;
+    const view = scroller;
+    const fit = () => {
+      let scale = 1;
+      // A drawing that follows the width (SVG) only gets smaller when the width does.
+      const drawing = Boolean(element.querySelector('svg'));
+      element.style.zoom = '1';
+      element.style.width = '';
+      element.style.alignSelf = '';
+      // Two passes: a picture does not always shrink exactly in proportion.
+      for (let pass = 0; pass < 2; pass++) {
+        const optional = view.querySelector<HTMLElement>('[data-testid="question-optional-tool"]')?.offsetHeight ?? 0;
+        const excess = view.scrollHeight - optional - view.clientHeight;
+        const height = element.getBoundingClientRect().height;
+        if (excess <= 0 || !height) return;
+        scale = Math.max(SMALLEST, scale * (height - excess) / height);
+        element.style.zoom = String(scale);
+        if (drawing) {
+          element.style.width = scale * 100 + '%';
+          element.style.alignSelf = 'center';
+        }
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    observer.observe(view);
+    const later = setTimeout(fit, 250);
+    return () => { observer.disconnect(); clearTimeout(later); };
+  }, [active]);
+  return <View ref={box}>{children}</View>;
+}
