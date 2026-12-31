@@ -536,29 +536,7 @@
           "answer": "おなじ ながさ",
           "explanation": "2つの しるしが べつの ばしょに あるから、おなじでは ないよ。"
         }
-      ],
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "lengthCompare",
-        "description": "1本の紙テープの左端から、机のたて（目印位置4）と机のよこ（目印位置6）を写し取って印を付けた図。",
-        "mode": "indirect",
-        "orientation": "horizontal",
-        "referenceLabel": "かみの テープ",
-        "items": [
-          {
-            "label": "つくえの たて",
-            "color": "red",
-            "length": 4,
-            "offset": 0
-          },
-          {
-            "label": "つくえの よこ",
-            "color": "blue",
-            "length": 6,
-            "offset": 0
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "draft:toc.e1.n41:010",
@@ -604,30 +582,7 @@
           "answer": "おなじ ながさ",
           "explanation": "きの ぼうより ながい ものと みじかい ものだから、おなじでは ないよ。"
         }
-      ],
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "lengthCompare",
-        "description": "同じ木の棒（長さ4）を仲立ちにして、赤のリボン（長さ6、棒より長い）と青のリボン（長さ2、棒より短い）をそれぞれ比べた図。",
-        "mode": "indirect",
-        "orientation": "horizontal",
-        "referenceLabel": "きの ぼう",
-        "referenceLength": 4,
-        "items": [
-          {
-            "label": "あかの リボン",
-            "color": "red",
-            "length": 6,
-            "offset": 0
-          },
-          {
-            "label": "あおの リボン",
-            "color": "blue",
-            "length": 2,
-            "offset": 0
-          }
-        ]
-      }
+      ]
     }
   ]
 }
