@@ -11,6 +11,7 @@ import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicate
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
 import OwnerCheck from './OwnerCheck.web';
+import { useStripBottom } from './useStripBottom.web';
 import { QuestionRow, QuestionRowHeader, type RowData } from './QuestionRow.web';
 import { CheckToolbar, StageButtons, shortStage } from './QuestionCheckToolbar.web';
 import QuestionAllAtOnce from './QuestionAllAtOnce.web';
@@ -77,7 +78,6 @@ function linked() {
 }
 const when = (value: string) => new Date(value).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 // The environment strip of dev and test sits above everything.
-const stripHeight = () => document.getElementById('kazu-staging-banner')?.offsetHeight ?? 0;
 const PAGE = 100;
 const readLocal = (): Check[] => { try { return JSON.parse(window.localStorage.getItem(LOCAL_KEY) ?? '[]') as Check[]; } catch { return []; } };
 const writeLocal = (list: Check[]) => window.localStorage.setItem(LOCAL_KEY, JSON.stringify(list));
@@ -142,6 +142,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     strip.style.display = 'none';
     return () => { strip.style.display = ''; };
   }, [noStrip]);
+  // Measured after the line above has hidden or restored the strip.
+  const stripBottom = useStripBottom(noStrip, Boolean(playing));
 
   const scope = useMemo(() => worldGrades.filter(item => !gradeId || item.id === gradeId)
     .flatMap(item => item.stages).filter(item => !kind || item.kind === kind), [gradeId, kind]);
@@ -394,7 +396,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   };
 
   // The question fills the window so it is laid out as in the app; the record is a strip below it.
-  if (playing) return <section style={{ position: 'fixed', top: noStrip ? 0 : stripHeight(), right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
+  if (playing) return <section style={{ position: 'fixed', top: stripBottom, right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
     <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
       {wide && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: 6, alignItems: 'center', borderBottom: '1px solid #cbd5e1', color: '#172846' }}>
         <button type="button" style={button} disabled={here <= 0} onClick={() => move(-1)}>‹ 前の問題</button>
