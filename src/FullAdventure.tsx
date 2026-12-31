@@ -794,6 +794,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // On a low phone screen, three short answers under a picture share one row, so all can be seen.
   const wideRow = viewport>=600 && Boolean(question?.choices?.every(choice=>rubyBase(choice).length<=8));
   const shortRow = wideRow || (lowScreen && question?.choices?.length===3 && question.choices.every(choice=>rubyBase(choice).length<=4));
+  // A small phone leaves out Euler and the lights so the question fits (owner, 2027-01-01).
+  const smallPhone = phoneFit && viewportHeight<660;
   const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{ruby(label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
     : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう'))}</Text>;
   return (
@@ -921,8 +923,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                           stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))))}</Text>
                     {phoneFit && difficultyMark}
                     </View>
-                    {!roomForInput&&!tinyScreen&&!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
-                    {!roomForInput && !tinyScreen && <CompanionMoment compact onDark dense tiny={lowScreen}
+                    {!roomForInput&&!smallPhone&&!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
+                    {!roomForInput && !smallPhone && <CompanionMoment compact onDark dense tiny={lowScreen}
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>}
                     {!phoneFit && difficultyMark}
