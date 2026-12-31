@@ -249,8 +249,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     <span style={chip(contentColor[contentState(progress[question.id])])}>AI内容検証 {contentLabels[contentState(progress[question.id])]}</span>
     <span style={chip(stateColor[aiStateOf(question) === 'none' ? 'unchecked' : progress[question.id]?.screenFail ? 'fix' : 'ok'])}>AI画面検証 {aiLabels[aiStateOf(question)]}</span>
     <span style={chip(stateColor[stateOf(question)])}>本人検証 {checkLabels[stateOf(question)]}{checks[question.id] ? '（' + when(checks[question.id].updatedAt) + '）' : ''}</span></>;
-  // The list shows dates only; times and the stage label are shown when a row is opened.
-  const day = (value: string) => value ? new Date(value).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' }) : '';
+  // The stage label and the time of the owner's check are shown when a row is opened.
+  const day = (value: string) => value ? when(value) : '';
   function rowOf(target: WorldStage, question: BankQuestion): RowData {
     const content = contentState(progress[question.id]), mine = stateOf(question), row = progress[question.id];
     const ai = row?.screenFail ? 'fix' : row?.screenPass ? 'ok' : 'unchecked';
@@ -393,7 +393,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
         <span>正しい答え：{ruby(String(playing.question.answer))}</span>
         {chips(playing.question)}<span>{stageNameOf(playing.question)}</span>
-        <span>難易度 {playing.question.difficulty}{registered(playing.question) ? '　登録 ' + when(registered(playing.question)) : ''}{edited(playing.question) ? '　直し ' + when(edited(playing.question)) : ''}</span>
+        <span>難易度 {playing.question.difficulty}{registered(playing.question) ? '　登録日時 ' + when(registered(playing.question)) : ''}{edited(playing.question) ? '　更新日時 ' + when(edited(playing.question)) : ''}</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
         <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 6 }}>
@@ -446,7 +446,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <label style={{ alignSelf: 'end' }}><input type="checkbox" checked={mineOnly}
           onChange={event => { setMineOnly(event.target.checked); setPage(0); }}/> 本人検証がまだの問題だけ</label>
         <label>並び順<br/><select value={sort} onChange={event => { setSort(event.target.value as typeof sort); setPage(0); }}>
-          <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option><option value="new">登録が新しい順</option><option value="edited">直した日が新しい順</option></select></label>
+          <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option><option value="new">登録日時が新しい順</option><option value="edited">更新日時が新しい順</option></select></label>
         <label>AI内容検証<br/><select value={contentFilter} onChange={event => { setContentFilter(event.target.value as typeof contentFilter); setPage(0); }}>
           <option value="">すべて</option>{(Object.keys(contentLabels) as ContentState[]).map(value => <option key={value} value={value}>{contentLabels[value]}</option>)}</select></label>
         <label>AI画面検証<br/><select value={aiFilter} onChange={event => { setAiFilter(event.target.value as typeof aiFilter); setPage(0); }}>
@@ -473,7 +473,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {stageCounts() ? <p>{stageCounts()}（本番に公開しているかは、ここでは分かりません。本番は別に確認します）</p> : null}
       {tiles && stage ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
         {shown.map(({ stage: target, question }) => <div key={question.id} style={{ border: '1px solid #cbd5e1', borderRadius: 10, padding: 8, minWidth: 0 }}>
-          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}　難易度 {question.difficulty}{registered(question) ? <small style={{ display: 'block' }}>登録 {when(registered(question))}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small> : null}</button>
+          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}　難易度 {question.difficulty}{registered(question) ? <small style={{ display: 'block' }}>登録日時 {when(registered(question))}{edited(question) ? '　更新日時 ' + when(edited(question)) : ''}</small> : null}</button>
           <p style={{ whiteSpace: 'pre-wrap' }}>{ruby(question.question)}</p>
           {question.diagram && <QuestionDiagram story={question.question} diagram={question.diagram} phase="question"/>}
           {question.choices && <p>{question.choices.map(choice => <span key={choice} style={{ ...chip(choice === question.answer ? '#c8ecd5' : '#e2e8f0'), marginRight: 6 }}>{ruby(choice)}</span>)}</p>}

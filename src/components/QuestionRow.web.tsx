@@ -5,7 +5,7 @@ export type Mark = { ok: boolean; text: string; color: string };
 export type RowData = { id: string; shortId: string; difficulty?: number; text: ReactNode; plain: string; stage?: ReactNode;
   comment?: string; content: Mark; mine: Mark; ai: Mark; registered: string; edited: string };
 
-const COLUMNS = '86px minmax(0,1fr) 48px 84px 84px 64px 46px 46px';
+const COLUMNS = '86px minmax(0,1fr) 48px 84px 84px 64px 76px 76px';
 const muted = { color: '#526382' };
 const frame = { border: '1px solid #8495b3', borderRadius: 8, background: '#fff', color: '#172846', cursor: 'pointer', width: '100%', textAlign: 'left' as const, marginBottom: 4, font: 'inherit', fontSize: 13 };
 const grid = { display: 'grid', gridTemplateColumns: COLUMNS, columnGap: 8, alignItems: 'center', boxSizing: 'border-box' as const, padding: '6px 10px' };
@@ -20,7 +20,7 @@ const badge = (mark: Mark, label?: string) => mark.ok
 
 export function QuestionRowHeader() {
   return <div style={{ ...grid, border: '1px solid transparent', fontSize: 12, fontWeight: 700, color: '#172846', background: '#edf2fa', borderRadius: 8, marginBottom: 4 }}>
-    <span>ID</span><span>問題文</span><span style={end}>難易度</span><span style={center}>AI内容検証</span><span style={center}>AI画面検証</span><span style={center}>本人検証</span><span style={end}>登録</span><span style={end}>直し</span>
+    <span>ID</span><span>問題文</span><span style={end}>難易度</span><span style={center}>AI内容検証</span><span style={center}>AI画面検証</span><span style={center}>本人検証</span><span style={end}>登録日時</span><span style={end}>更新日時</span>
   </div>;
 }
 
@@ -31,14 +31,14 @@ export function QuestionRow({ row, wide, onOpen }: { row: RowData; wide: boolean
     <span style={{ minWidth: 0 }}><span style={{ display: 'block', ...oneLine }} title={row.plain}>{row.plain}</span>{comment}</span>
     <span style={end}>{row.difficulty}</span>
     <span style={center}>{badge(row.content)}</span><span style={center}>{badge(row.ai)}</span><span style={center}>{badge(row.mine)}</span>
-    <span style={{ ...end, ...muted }}>{row.registered}</span><span style={{ ...end, ...muted }}>{row.edited}</span>
+    <span style={{ ...end, ...muted, whiteSpace: 'nowrap' }}>{row.registered}</span><span style={{ ...end, ...muted, whiteSpace: 'nowrap' }}>{row.edited}</span>
   </button>;
   return <button type="button" onClick={onOpen} style={{ ...frame, display: 'block', padding: '8px 10px' }}>
     {row.stage ? <small style={{ display: 'block', ...muted }}>{row.stage}</small> : null}
     <span style={{ display: 'block', fontSize: 14 }}>{row.text}</span>
     <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4, fontSize: 11 }}>
       {badge(row.content, 'AI内容検証')}{badge(row.ai, 'AI画面検証')}{badge(row.mine, '本人検証')}</span>
-    <small style={{ display: 'block', ...muted, marginTop: 2 }}>{row.shortId}　難易度 {row.difficulty}{row.registered ? '　登録 ' + row.registered : ''}{row.edited ? '　直し ' + row.edited : ''}</small>
+    <small style={{ display: 'block', ...muted, marginTop: 2 }}>{row.shortId}　難易度 {row.difficulty}{row.registered ? '　登録日時 ' + row.registered : ''}{row.edited ? '　更新日時 ' + row.edited : ''}</small>
     {comment}
   </button>;
 }
