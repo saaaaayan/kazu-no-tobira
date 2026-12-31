@@ -14,13 +14,13 @@ test('both maps and questions hide bulky trial/version/navigation chrome, with c
   assert.match(app,/uiPreview && !standardIslandChildView && <View style=\{\[styles.playPanel,compactHome && styles.portraitPreview\]\} testID="kazu-sample-only-preview"/);
   assert.match(app,/__DEV__ && !review && !standardIslandChildView && <View style=\{styles.navigation\}/);
   assert.match(app,/\) : !standardIslandChildView \? \(\s*<View style=\{styles.navigation\}>/);
-  assert.match(app,/contentContainerStyle=\{\[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll,compactQuestion && styles.questionScroll\]\}/);
+  assert.match(app,/contentContainerStyle=\{\[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll,compactQuestion && styles.questionScroll,phoneFit && styles.phoneScroll\]\}/);
   assert.match(app,/worldMapScroll: \{ paddingTop: 0, paddingHorizontal: 0 \}/);
   assert.match(app,/shell: \{ width: '100%', maxWidth: 1030/);
   assert.match(app,/worldMapSlightlyWider: \{ maxWidth: 1120 \}/);
   assert.match(app,/screen==='world' && !round && styles.worldMapSlightlyWider/);
   assert.doesNotMatch(app,/worldMapShell: \{ alignSelf: 'flex-start' \}/);
-  assert.match(app,/style=\{\[styles.shell,standardIslandMapFirst&&styles.preschoolShell,round && !round.complete && styles.playShell,screen==='world' && !round && styles.worldMapSlightlyWider,compactHome && styles.portraitHomeShell\]\}/);
+  assert.match(app,/style=\{\[styles.shell,standardIslandMapFirst&&styles.preschoolShell,round && !round.complete && styles.playShell,screen==='world' && !round && styles.worldMapSlightlyWider,compactHome && styles.portraitHomeShell,phoneFit && styles.phoneShell\]\}/);
   assert.match(map,/atlas:\{[^\n]*borderWidth:0,marginTop:-13\}/);
   assert.match(app,/style=\{\[styles.shell,standardIslandMapFirst&&styles.preschoolShell/);
   assert.match(app,/試作版の回答記録は保存されません/);

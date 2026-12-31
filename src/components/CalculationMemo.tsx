@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { clearInk, commitInk, emptyInkHistory, eraseStrokes, normalizePoint, toPixels, undoInk,
   type Drawing, type Point, type Size } from '../domain/ink';
@@ -66,10 +66,12 @@ export default function CalculationMemo({ onDrawingChange, collapsedByDefault=fa
     if (!gesture.current) setHistory(update);
   }
 
+  const phone = useWindowDimensions().width < 600;
+
   const drawing = preview ?? history.drawing;
 
   return (
-    <View testID="question-optional-tool" style={[styles.card,collapsed&&styles.collapsedCard]}>
+    <View testID="question-optional-tool" style={[styles.card,collapsed&&styles.collapsedCard,collapsed&&phone&&styles.bareCard]}>
       <Pressable accessibilityRole="button" accessibilityState={{expanded:!collapsed,disabled:!!preview}} disabled={!!preview} onPress={()=>setCollapsed(v=>!v)} style={styles.memoToggle}>
         <Text style={styles.toolText}>{collapsed?'＋ けいさんメモを ひらく':'− けいさんメモを とじる'}</Text>
       </Pressable>
@@ -127,6 +129,8 @@ function Tool({ label, accessibleLabel, selected, disabled = false, onPress }: {
 const styles = StyleSheet.create({
   card: { flex: 1, minWidth: 0, gap: 7, backgroundColor: '#f4f3fb', padding: 8, borderRadius: 12 },
   collapsedCard: {flexGrow:0},
+  // On phones the closed memo is just its button, without a second frame behind it.
+  bareCard: {padding:0,backgroundColor:'transparent'},
   memoToggle: {minHeight:44,justifyContent:'center',paddingHorizontal:10,backgroundColor:'#e6e4f4',borderRadius:8},
   hidden: {display:'none'},
   memoBody: {flex:1,gap:8},

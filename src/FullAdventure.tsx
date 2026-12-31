@@ -791,9 +791,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     <SafeAreaView style={styles.safe}>
       <ScrollView ref={scroll} style={[styles.scrollViewport,compactQuestion&&scrollGutterViewport]} keyboardShouldPersistTaps="handled" scrollEnabled={!round||!drawing}
         onLayout={event=>setScrollViewportHeight(event.nativeEvent.layout.height)}
-        contentContainerStyle={[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll,compactQuestion && styles.questionScroll]}>
+        contentContainerStyle={[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll,compactQuestion && styles.questionScroll,phoneFit && styles.phoneScroll]}>
         <View pointerEvents={loadingRound ? 'none' : 'auto'} accessibilityState={{ busy: loadingRound }}
-          style={[styles.shell,standardIslandMapFirst&&styles.preschoolShell,round && !round.complete && styles.playShell,screen==='world' && !round && styles.worldMapSlightlyWider,compactHome && styles.portraitHomeShell]}>
+          style={[styles.shell,standardIslandMapFirst&&styles.preschoolShell,round && !round.complete && styles.playShell,screen==='world' && !round && styles.worldMapSlightlyWider,compactHome && styles.portraitHomeShell,phoneFit && styles.phoneShell]}>
           {!round && screen !== 'lesson' && screen !== 'study-plan' && screen!=='home' && !worldMapFirst && !standardIslandMapFirst && <VersionNotice/>}
           {screen!=='home' && uiPreview && !standardIslandChildView && <View style={[styles.playPanel,compactHome && styles.portraitPreview]} testID="kazu-sample-only-preview">
             {compactHome ? <Text accessibilityRole="header" style={styles.portraitPreviewText}>{accountProgress?'限定テスト・プレイヤー別記録':'試作版・幼児65／小1 50ステージ'}</Text> : <>
@@ -897,8 +897,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                   <GameButton label={review ? '審査に戻る' : trialRound && learnerStart ? label('島のマップへ') : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
                 </View>
               ) : (
-                <View style={[styles.questionFlow,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
-                  <View style={[styles.questionPanel,styles.compactQuestionPanel,phoneFit&&styles.phoneQuestionPanel,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
+                <View style={[styles.questionFlow,phoneFit&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
+                  <View style={[styles.questionPanel,styles.compactQuestionPanel,phoneFit&&styles.phoneQuestionPanel,phoneFit&&inlineChoice&&!round.feedback&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
                       <Text style={styles.stageTitle}>{ruby(label(preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
                       {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
@@ -1091,6 +1091,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                 // Long choices get a row each, so words are not cut in the middle on phones.
                                 question.choices && question.choices.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7)) && styles.inlineChoiceRowEach,
                                 phoneFit&&styles.phoneChoiceButton,
+                                phoneFit&&viewportHeight>=650&&styles.phoneChoiceTall,
                                 phoneFit&&question.choices?.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7))&&styles.phoneChoiceButtonLong,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
@@ -1254,7 +1255,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                 ))}
                               </View>
                               {shownMode==='keyboard' ? (
-                                <TextInput ref={keyboard} key={question.id} style={styles.input}
+                                <TextInput ref={keyboard} key={question.id} style={[styles.input,phoneFit&&styles.phoneInput]}
                                   accessible accessibilityLabel="こたえ" inputMode="decimal"
                                   placeholder="すうじを いれてね" placeholderTextColor="#697188" value={answer}
                                   onChangeText={value=>{setAnswer(value);setMessage('');}}
@@ -1294,7 +1295,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       </ScrollView>
       {round && question && !round.complete && (isolated || canAccessStage(access,round.stage)) &&
         (round.feedback || (!countingGuide && !numeralGuide && !inlineChoice && !sequenceFill && !autoTraceEnabled && !autoGradePreschoolChoice)) && (
-        <View testID="question-action-dock" style={[styles.actionDock,scrollGutter]}>
+        <View testID="question-action-dock" style={[styles.actionDock,scrollGutter,phoneFit&&styles.phoneDock]}>
           <View style={styles.actionDockInner}>
             {round.feedback ? <>
               <Text style={[styles.dockStatus,round.feedback==='incorrect'&&styles.dockWrong]}>
@@ -1402,22 +1403,29 @@ const styles = StyleSheet.create({
   // After grading, the result card must line up with the question card on every side.
   feedbackAnswerFlush: {padding:0,backgroundColor:'transparent'},
   feedbackGrow: {flexGrow:1},
-  phonePlayPanel: {padding:6,gap:2},
-  phoneBack: {minHeight:44,paddingVertical:0},
-  phoneQuestionPanel: {padding:8,gap:4},
+  phonePlayPanel: {padding:0,gap:0,borderRadius:0,flexGrow:1},
+  phoneScroll: {padding:0,paddingBottom:0,flexGrow:1},
+  phoneShell: {gap:0,flexGrow:1},
+  phoneFill: {flexGrow:1},
+  phoneDock: {paddingHorizontal:6,paddingVertical:4},
+  phoneBack: {minHeight:44,paddingVertical:0,paddingHorizontal:8},
+  phoneQuestionPanel: {padding:8,gap:4,borderRadius:0},
   phoneUnitRow: {flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
   phoneCategory: {flex:1,minWidth:0},
-  phoneQuestionText: {fontSize:24,lineHeight:33},
+  phoneQuestionText: {fontSize:26,lineHeight:35},
   phoneAnswerSection: {gap:6,paddingTop:0},
   phoneChoiceButton: {minHeight:54,paddingVertical:0},
   phoneChoiceButtonLong: {minHeight:46,borderWidth:2},
   phoneChoiceRow: {gap:6},
+  // Taller phones: the room left over goes to the buttons.
+  phoneChoiceTall: {minHeight:72},
   phoneHintButton: {minHeight:44},
   phoneQuestionTextLong: {fontSize:20,lineHeight:28},
-  phoneAnswerArea: {padding:4,gap:4},
+  phoneAnswerArea: {padding:4,gap:4,borderRadius:0},
   phoneWorkArea: {gap:4},
   centeredText: {textAlign:'center'},
   phoneReadout: {minHeight:44},
+  phoneInput: {minHeight:60,fontSize:28},
   dockHint: {flex:1,minWidth:0,minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:14,borderWidth:2,borderColor:'#8d84bd',backgroundColor:'white'},
 
   compactFeedbackMark: {fontSize:40,lineHeight:46},
