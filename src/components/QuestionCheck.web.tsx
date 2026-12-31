@@ -113,6 +113,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [busy, setBusy] = useState(false);
   const [approving, setApproving] = useState(false);
   const [ownerChecking, setOwnerChecking] = useState(false);
+  // Phone only: every control put away, so the question has the height a child's screen gives it.
+  const [bare, setBare] = useState(false);
   // How many the owner's check screen still has to ask: read again each time it is closed.
   const [ownerLeft, setOwnerLeft] = useState<number>();
   useEffect(() => {
@@ -124,7 +126,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const cache = useRef(new Map<string, BankQuestion[]>());
   useEffect(() => onPlaying(Boolean(playing) || ownerChecking), [Boolean(playing), ownerChecking]);
   // On a phone the record strip starts folded so the question gets the same room as in the app.
-  const [open, setOpen] = useState(() => window.innerWidth >= 640);
+  const [open, setOpen] = useState(false);
   // A wide window keeps the record beside the question; a narrow one puts it below.
   const [wide, setWide] = useState(() => window.innerWidth >= 900);
   useEffect(() => {
@@ -379,24 +381,31 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // The question fills the window so it is laid out as in the app; the record is a strip below it.
   if (playing) return <section style={{ position: 'fixed', top: stripHeight(), right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
     <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: 6, alignItems: 'center', borderBottom: '1px solid #cbd5e1', color: '#172846' }}>
+      {wide && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: 6, alignItems: 'center', borderBottom: '1px solid #cbd5e1', color: '#172846' }}>
         <button type="button" style={button} disabled={here <= 0} onClick={() => move(-1)}>‹ 前の問題</button>
         <button type="button" style={button} disabled={here < 0 || here >= listed.length - 1} onClick={() => move(1)}>次の問題 ›</button>
         <button type="button" style={{ ...button, background: allAtOnce ? '#cadbf9' : button.background }} aria-pressed={allAtOnce}
           onClick={() => setAllAtOnce(value => !value)}>{allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る'}</button>
         <small>{here + 1} / {listed.length}　移動では何も記録しません（← → キーも使えます）</small>
-      </div>
+      </div>}
       {allAtOnce ? <QuestionAllAtOnce key={playing.question.id} question={playing.question} gradeId={playing.stage.gradeId}/> :
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>}
     </div>
-    <div style={{ flex: wide ? '0 0 320px' : '0 0 auto', maxHeight: wide ? undefined : '45%', overflowY: 'auto', [wide ? 'borderLeft' : 'borderTop']: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13, boxSizing: 'border-box' }}>
-      {!wide && !open && <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" style={{ ...button, flex: 1 }} aria-expanded={false} onClick={() => setOpen(true)}>▲ 確認を記録する（{checkLabels[stateOf(playing.question)]}）<small style={{ display: 'block' }}>{playing.question.id}</small></button>
-        <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
-      </div>}
+    {!wide && bare && <button type="button" aria-label="確認の操作を出す" onClick={() => setBare(false)}
+      style={{ position: 'absolute', right: 0, top: '42%', zIndex: 5, border: '1px solid #8495b3', borderRight: 0, borderRadius: '8px 0 0 8px', background: 'rgba(241,245,249,0.85)', color: '#172846', padding: '10px 4px', fontSize: 11, writingMode: 'vertical-rl' }}>操作</button>}
+    {!wide && !bare && <div style={{ display: 'flex', gap: 4, padding: 3, alignItems: 'center', borderTop: '2px solid #8495b3', background: '#f1f5f9', color: '#172846' }}>
+      {([['‹', '前の問題', here <= 0, () => move(-1)], ['›', '次の問題', here < 0 || here >= listed.length - 1, () => move(1)],
+        [allAtOnce ? '出題' : '解説', allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る', false, () => setAllAtOnce(value => !value)],
+        [open ? '記録▼' : '記録▲', '確認を記録する（' + checkLabels[stateOf(playing.question)] + '）', false, () => setOpen(value => !value)],
+        ['本番の見え方', '操作を隠して、子どもが見るのと同じ高さにする', false, () => { setBare(true); setOpen(false); setAllAtOnce(false); }],
+        ['一覧', '一覧へ戻る', false, () => { setPlaying(undefined); setNotice(''); }]] as const).map(([text, name, disabled, press]) =>
+        <button key={name} type="button" aria-label={name} disabled={disabled} onClick={press}
+          style={{ ...button, flex: '1 1 auto', minHeight: 32, padding: '2px 4px', fontSize: text.length === 1 ? 18 : 12, whiteSpace: 'nowrap', opacity: disabled ? 0.4 : 1 }}>{text}</button>)}
+      <small style={{ whiteSpace: 'nowrap', fontSize: 11 }}>{here + 1}/{listed.length}</small>
+    </div>}
+    {(wide || (open && !bare)) && <div style={{ flex: wide ? '0 0 320px' : '0 0 auto', maxHeight: wide ? undefined : '45%', overflowY: 'auto', [wide ? 'borderLeft' : 'borderTop']: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13, boxSizing: 'border-box' }}>
       {(wide || open) && <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        {!wide && <button type="button" style={button} aria-expanded onClick={() => setOpen(false)}>▼ たたむ</button>}
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
         <span>正しい答え：{ruby(String(playing.question.answer))}</span>
         {chips(playing.question)}<span>{shortStage(stageNameOf(playing.question))}</span>
@@ -420,7 +429,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {history.length > 0 && <div><strong>これまでの記録</strong>
         <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{history.map((record, i) =>
           <li key={record.recordedAt + i} style={{ whiteSpace: 'pre-wrap' }}>{historyLine(record, fingerprint(playing.question))}</li>)}</ul></div>}</>}
-    </div>
+    </div>}
   </section>;
 
   if (ownerChecking) return <OwnerCheck api={api} record={recordCheck} onClose={() => setOwnerChecking(false)}
