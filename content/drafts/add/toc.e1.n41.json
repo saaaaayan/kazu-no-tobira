@@ -494,29 +494,7 @@
           "explanation": "しるしの ばしょが ちがうよ。"
         }
       ],
-      "pattern": "n41-e",
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "lengthCompare",
-        "description": "1本のひもの左端から、窓のたて（目印位置6）と窓のよこ（目印位置4）を写し取って印を付けた図。",
-        "mode": "indirect",
-        "orientation": "horizontal",
-        "referenceLabel": "ひも",
-        "items": [
-          {
-            "label": "まどの たて",
-            "color": "red",
-            "length": 6,
-            "offset": 0
-          },
-          {
-            "label": "まどの よこ",
-            "color": "blue",
-            "length": 4,
-            "offset": 0
-          }
-        ]
-      }
+      "pattern": "n41-e"
     },
     {
       "id": "draft:toc.e1.n41:020",
@@ -556,30 +534,7 @@
           "explanation": "えんぴつより ながい ものと みじかい ものだから ちがうよ。"
         }
       ],
-      "pattern": "n41-e",
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "lengthCompare",
-        "description": "同じ鉛筆（長さ4）を仲立ちにして、黄色のテープ（長さ2、鉛筆より短い）と緑のテープ（長さ6、鉛筆より長い）をそれぞれ比べた図。",
-        "mode": "indirect",
-        "orientation": "horizontal",
-        "referenceLabel": "えんぴつ",
-        "referenceLength": 4,
-        "items": [
-          {
-            "label": "きいろの テープ",
-            "color": "yellow",
-            "length": 2,
-            "offset": 0
-          },
-          {
-            "label": "みどりの テープ",
-            "color": "green",
-            "length": 6,
-            "offset": 0
-          }
-        ]
-      }
+      "pattern": "n41-e"
     }
   ]
 }
