@@ -5,19 +5,19 @@ import type { WorldStage } from '../domain/worldCatalog';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import QuestionAllAtOnce from './QuestionAllAtOnce.web';
 import { useStripBottom } from './useStripBottom.web';
+import DeviceChoices, { DEVICE_NAMES, type Device, type DeviceResult, type DeviceStates } from './DeviceChoices.web';
 
 type AdminApi = <T>(path: string, body?: unknown, signal?: AbortSignal) => Promise<T>;
-type Device = 'phone' | 'pc';
-type Next = { id: string; stageId: string; review: string; screen: string; sameKind: number; spot: boolean; done: Record<Device, boolean> };
-type State = { next: Next | null; remaining: Record<Device, number>; completed?: boolean; kinds: number; held: number; waiting: number; approved: number };
-const DEVICE_NAMES: Record<Device, string> = { phone: 'スマホ', pc: 'PC' };
+type Next = { id: string; stageId: string; review: string; screen: string; sameKind: number; spot: boolean; done: Record<Device, boolean>; state: DeviceStates };
+type State = { next: Next | null; remaining: Record<Device, number>; completed?: boolean; state?: DeviceStates; kinds: number; held: number; waiting: number; approved: number };
 const REASONS = ['見にくい', 'おかしい', 'むずかしい', 'その他'];
 const button = { border: '1px solid #8495b3', borderRadius: 10, background: '#f4f7fc', color: '#172846', minHeight: 48, padding: '8px 12px', cursor: 'pointer', fontSize: 16 };
 
 export default function OwnerCheck({ api, find, record, onClose }: {
   api: AdminApi;
   find: (stageId: string, id: string) => Promise<{ stage: WorldStage; question: BankQuestion } | undefined>;
-  record: (stage: WorldStage, question: BankQuestion, result: 'ok' | 'fix', note: string) => Promise<void>;
+  record: (stage: WorldStage, question: BankQuestion, result: DeviceResult,
+    saved: { completed?: boolean; state: DeviceStates }, note: string) => Promise<void>;
   onClose: () => void;
 }) {
   const [state, setState] = useState<State>();
@@ -42,16 +42,19 @@ export default function OwnerCheck({ api, find, record, onClose }: {
   const load = () => api<State>('owner-check?device=' + here).then(show).catch((problem: Error) => setNotice(problem.message));
   useEffect(() => { void load(); }, []);
 
-  async function decide(device: Device, result: 'ok' | 'fix', reason?: string) {
+  // The question stays until 次の問題へ, so a wrong press can be taken back.
+  async function decide(device: Device, result: DeviceResult, reason?: string) {
     if (!state?.next || !shown) return;
     setBusy(true); setNotice('');
     try {
       const value = await api<State>('owner-check', { id: state.next.id, device, on: here, result, review: state.next.review,
         screen: state.next.screen, seconds: Math.round((Date.now() - since.current) / 1000) });
-      // The question maker reads the ordinary check records. An OK goes there once both devices have passed it.
-      if (result === 'fix') await record(shown.stage, shown.question, result, '[本人検証・' + DEVICE_NAMES[device] + '：' + reason + '] ' + note.trim());
-      else if (value.completed) await record(shown.stage, shown.question, result, '[本人検証・スマホとPC]');
-      await show(value);
+      // The question maker reads the ordinary check records.
+      await record(shown.stage, shown.question, result, { completed: value.completed, state: value.state! },
+        result === 'fix' ? '[本人検証・' + DEVICE_NAMES[device] + '：' + reason + '] ' + note.trim() : '');
+      setState({ ...state, remaining: value.remaining, kinds: value.kinds, held: value.held, waiting: value.waiting, approved: value.approved,
+        next: { ...state.next, state: value.state! } });
+      setFixing(undefined); setNote('');
     } catch (problem) {
       setNotice((problem as Error).message);
     } finally { setBusy(false); }
@@ -75,12 +78,10 @@ export default function OwnerCheck({ api, find, record, onClose }: {
     </div>
     <div style={{ borderTop: '3px solid #8495b3', background: '#f1f5f9', padding: 8, paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
       {notice && <p role="status" style={{ margin: '0 0 6px' }}>{notice}{state && !state.next ? `（承認 ${state.approved}問・直し待ち ${state.held}種類・AI内容検証・AI画面検証の合格待ち ${state.waiting}種類）` : ''}</p>}
-      {shown && !fixing && <div style={{ display: 'grid', gap: 6 }}>
-        {(['phone', 'pc'] as const).map(device => <div key={device} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <strong style={{ width: 56 }}>{DEVICE_NAMES[device]}</strong>
-          <button type="button" disabled={busy || state?.next?.done[device]} style={{ ...button, minHeight: 40, flex: 2, background: '#c8ecd5', fontWeight: 700 }} onClick={() => void decide(device, 'ok')}>{state?.next?.done[device] ? 'OK 済み ✓' : 'OK'}</button>
-          <button type="button" disabled={busy} style={{ ...button, minHeight: 40, flex: 1, background: '#ffd4cc' }} onClick={() => setFixing(device)}>直し</button>
-        </div>)}
+      {shown && !fixing && state?.next && <div style={{ display: 'grid', gap: 6 }}>
+        <DeviceChoices state={state.next.state} busy={busy}
+          onPick={(device, result) => { if (result === 'fix') setFixing(device); else void decide(device, result); }}/>
+        <button type="button" disabled={busy} style={{ ...button, minHeight: 40, background: '#cadbf9', fontWeight: 700 }} onClick={() => void load()}>次の問題へ</button>
       </div>}
       {shown && fixing && <>
         <p style={{ margin: '0 0 6px', fontWeight: 700 }}>{DEVICE_NAMES[fixing]}の直し</p>

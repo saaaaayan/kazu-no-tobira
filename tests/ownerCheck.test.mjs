@@ -52,8 +52,17 @@ test('a question judged from the list shows which devices passed it, and approve
   const send = (device, list) => store.saveOwnerCheck({ id: 'a', result: 'ok', review: 'ra', screen: 'sa', seconds: 1, device, on: device, list }, 'owner');
   await assert.rejects(send('phone'), /変わりました/);
   assert.equal((await send('phone', true)).completed, false);
-  assert.deepEqual((await store.ownerCheckQuestion('a')).question.done, { phone: true, pc: false });
+  assert.deepEqual((await store.ownerCheckQuestion('a')).question.state, { phone: 'ok', pc: 'none' });
   assert.equal((await send('pc', true)).completed, true);
   assert.deepEqual(records.at(-1).items, []);
   assert.deepEqual(await store.ownerCheckQuestion('none'), { question: null });
+});
+
+test('a press is taken back with 未確認: the approval and a send-back go with it', () => {
+  const rows = [row('a', '1と2で？'), row('b', '123と456で いくつに なりますか？')];
+  const both = [decision(rows, 'b', 'ok', 'phone', false), decision(rows, 'b', 'ok', 'pc')];
+  const undone = planOwnerCheck(rows, [...both, decision(rows, 'b', 'none', 'phone')]);
+  assert.deepEqual([undone.approved, undone.next.id, undone.next.state], [0, 'b', { phone: 'none', pc: 'ok' }]);
+  const unsent = planOwnerCheck(rows, [decision(rows, 'b', 'ok', 'phone', false), decision(rows, 'b', 'fix', 'pc'), decision(rows, 'b', 'none', 'pc')]);
+  assert.deepEqual([unsent.held, unsent.next.state], [0, { phone: 'ok', pc: 'none' }]);
 });

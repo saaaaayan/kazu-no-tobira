@@ -8,8 +8,8 @@ const siteNames: Record<string, string> = { dev: '開発', test: 'テスト', pr
 /** One line of a question's history: where, when, the result and the comment. */
 export function historyLine(record: CheckRecord, current: string): string {
   const when = new Date(record.recordedAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  return [siteNames[record.environment] ?? '場所の記録なし', when, checkLabels[record.result],
-    record.fingerprint === current ? '' : '（直す前の問題）', record.comment].filter(Boolean).join('　');
+  return [siteNames[record.environment] ?? '場所の記録なし', when, record.fingerprint === WITHDRAWN ? '未確認に戻した' : checkLabels[record.result],
+    record.fingerprint === current || record.fingerprint === WITHDRAWN ? '' : '（直す前の問題）', record.comment].filter(Boolean).join('　');
 }
 export const checkLabels: Record<CheckState, string> = { unchecked: '未確認', ok: 'OK', fix: '要修正', changed: '再確認' };
 
@@ -124,8 +124,11 @@ export function forRandom(owner: CheckState, filter: '' | CheckState): boolean {
 }
 
 /** A question changed after its check needs another look. */
+// A record taken back with 未確認 stays as a row, marked by this in place of the version.
+export const WITHDRAWN = 'withdrawn';
+
 export function checkState(check: Check | undefined, current: string): CheckState {
-  if (!check) return 'unchecked';
+  if (!check || check.fingerprint === WITHDRAWN) return 'unchecked';
   return check.fingerprint === current ? check.result : 'changed';
 }
 

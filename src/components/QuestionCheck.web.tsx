@@ -7,9 +7,10 @@ import { worldGrades, type WorldStage } from '../domain/worldCatalog';
 import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
-import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
+import { checkLabels, checkState, WITHDRAWN, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
+import DeviceChoices, { DEVICE_NAMES, type Device, type DeviceResult, type DeviceStates } from './DeviceChoices.web';
 import OwnerCheck from './OwnerCheck.web';
 import { useStripBottom } from './useStripBottom.web';
 import { QuestionRow, QuestionRowHeader, type RowData } from './QuestionRow.web';
@@ -105,7 +106,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [loading, setLoading] = useState('');
   const [page, setPage] = useState(0);
   const [playing, setPlaying] = useState<{ stage: WorldStage; question: BankQuestion; random: boolean; run: number }>();
-  const [result, setResult] = useState<CheckResult>('ok');
+  const [result, setResult] = useState<CheckResult>();
   const [comment, setComment] = useState('');
   const [history, setHistory] = useState<CheckRecord[]>([]);
   const [progress, setProgress] = useState<Record<string, Progress>>({});
@@ -295,8 +296,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const at = Math.min(page, pages - 1);
 
   // Which devices have passed the question on screen; no entry for one the database does not judge this way.
-  type Device = 'phone' | 'pc';
-  type Marks = { id: string; review: string; screen: string; done: Record<Device, boolean> };
+  type Marks = { id: string; review: string; screen: string; state: DeviceStates };
   const [marks, setMarks] = useState<Marks | null>();
   useEffect(() => {
     setMarks(undefined);
@@ -310,20 +310,32 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const since = useRef(Date.now());
   useEffect(() => { since.current = Date.now(); }, [playingId]);
 
-  async function judge(device: Device, value: 'ok' | 'fix') {
+  // Same as the owner's check: a fix is recorded at once, an OK when both devices have passed it.
+  async function recordDevice(target: WorldStage, question: BankQuestion, value: DeviceResult,
+    saved: { completed?: boolean; state: DeviceStates }, note: string) {
+    if (value === 'fix') return recordCheck(target, question, 'fix', note);
+    if (saved.completed) return recordCheck(target, question, 'ok', ('[本人検証・スマホとPC] ' + note).trim());
+    // A record these buttons made goes back to 未確認 once it no longer holds.
+    const made = checks[question.id];
+    if (made?.fingerprint === fingerprint(question) && made.comment.startsWith('[本人検証') && !Object.values(saved.state).includes('fix')) {
+      const back = await api<Check>('checks', { ...made, result: 'ok', fingerprint: WITHDRAWN, comment: '', updatedAt: new Date().toISOString() });
+      setChecks(current => ({ ...current, [back.questionId]: back }));
+    }
+  }
+
+  async function judge(device: Device, value: DeviceResult) {
     if (!playing || marks?.id !== playing.question.id) return;
-    const name = device === 'phone' ? 'スマホ' : 'PC';
+    const name = DEVICE_NAMES[device];
     if (value === 'fix' && !comment.trim()) { setNotice('直しのときは、直してほしいことを書いてください。'); return; }
     setBusy(true);
     try {
-      const saved = await api<{ completed: boolean }>('owner-check', { id: marks.id, device, on: device, result: value, list: true,
+      const saved = await api<{ completed: boolean; state: DeviceStates }>('owner-check', { id: marks.id, device, on: device, result: value, list: true,
         review: marks.review, screen: marks.screen, seconds: Math.round((Date.now() - since.current) / 1000) });
-      // Same as the owner's check: a fix is recorded at once, an OK when both devices have passed it.
-      if (value === 'fix') await recordCheck(playing.stage, playing.question, 'fix', '[本人検証・' + name + '] ' + comment.trim());
-      else if (saved.completed) await recordCheck(playing.stage, playing.question, 'ok', ('[本人検証・スマホとPC] ' + comment.trim()).trim());
-      const next = await api<{ question: Omit<Marks, 'id'> | null }>('owner-check?id=' + encodeURIComponent(marks.id));
-      setMarks(next.question && { id: marks.id, ...next.question });
-      setNotice(value === 'fix' ? name + 'の直しを保存しました。' : saved.completed ? 'スマホとPCの両方がOKになりました。' : name + 'のOKを保存しました。');
+      setMarks({ ...marks, state: saved.state });
+      await recordDevice(playing.stage, playing.question, value, saved,
+        value === 'fix' ? '[本人検証・' + name + '] ' + comment.trim() : comment.trim());
+      setNotice(value === 'fix' ? name + 'の直しを保存しました。' : value === 'none' ? name + 'を未確認に戻しました。'
+        : saved.completed ? 'スマホとPCの両方がOKになりました。' : name + 'のOKを保存しました。');
     } catch (problem) {
       setNotice((problem as Error).message);
     } finally { setBusy(false); }
@@ -340,8 +352,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
 
   function play(target: WorldStage, question: BankQuestion, random: boolean) {
     const previous = checks[question.id];
-    setResult(previous?.result ?? 'ok');
-    setComment(previous?.comment ?? '');
+    const judged = previous && checkState(previous, fingerprint(question));
+    setResult(judged === 'ok' || judged === 'fix' ? judged : undefined);
+    setComment((previous?.comment ?? '').replace(/^\[本人検証[^\]]*\]\s*/, ''));
     setNotice('');
     setPlaying({ stage: target, question, random, run: Date.now() });
   }
@@ -387,7 +400,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   }
 
   async function save(next: boolean) {
-    if (!playing) return;
+    if (!playing || !result) return;
     if (result === 'fix' && !comment.trim()) { setNotice('要修正のときは、直してほしいことを書いてください。'); return; }
     const value: Check = { questionId: playing.question.id, stageId: playing.stage.id, fingerprint: fingerprint(playing.question),
       result, comment, updatedAt: new Date().toISOString() };
@@ -437,7 +450,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const clearFilters = () => { setGradeId(''); setKind(''); setStageId(''); setQuery(''); setContentFilter(''); setAiFilter(''); setFilter(''); setStageFilter(''); setDuplicatesOnly(false); setPage(0); };
   const fixes = Object.values(checks).filter(check => check.result === 'fix');
   const counts = (id: string) => {
-    const rows = Object.values(checks).filter(check => check.stageId === id);
+    const rows = Object.values(checks).filter(check => check.stageId === id && check.fingerprint !== WITHDRAWN);
     const fix = rows.filter(check => check.result === 'fix').length;
     return rows.length ? `［確認${rows.length}${fix ? '・要修正' + fix : ''}］` : '';
   };
@@ -488,14 +501,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <span>難易度 {playing.question.difficulty}{registered(playing.question) ? '　登録日時 ' + when(registered(playing.question)) : ''}{edited(playing.question) ? '　更新日時 ' + when(edited(playing.question)) : ''}</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
-        {marks ? <div style={{ display: 'grid', gap: 4, flex: '1 1 100%' }}>
-          {(['phone', 'pc'] as const).map(device => <div key={device} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <strong style={{ width: 56 }}>{device === 'phone' ? 'スマホ' : 'PC'}</strong>
-            <button type="button" disabled={busy || marks.done[device]} style={{ ...button, flex: 2, background: '#c8ecd5', fontWeight: 700 }}
-              onClick={() => void judge(device, 'ok')}>{marks.done[device] ? 'OK 済み ✓' : 'OK'}</button>
-            <button type="button" disabled={busy} style={{ ...button, flex: 1, background: '#ffd4cc' }} onClick={() => void judge(device, 'fix')}>直し</button>
-          </div>)}
-        </div> : <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 6 }}>
+        {marks ? <DeviceChoices state={marks.state} busy={busy} onPick={(device, value) => void judge(device, value)}/> : <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 6 }}>
           {(['ok', 'fix'] as const).map(value => <button key={value} type="button" role="radio" aria-checked={result === value}
             onClick={() => setResult(value)} style={{ ...button, minWidth: 74, background: result === value ? stateColor[value] : '#fff',
               fontWeight: result === value ? 700 : 400, borderWidth: result === value ? 3 : 1 }}>{checkLabels[value]}</button>)}
@@ -503,8 +509,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <textarea aria-label="直してほしいこと・メモ" placeholder="直してほしいこと・メモ" value={comment} maxLength={2000} rows={wide ? 6 : 2}
           onChange={event => setComment(event.target.value)} style={{ flex: wide ? '1 1 100%' : '1 1 220px', font: 'inherit', boxSizing: 'border-box' }}/>
         {marks ? <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void goNext()}>次の問題へ</button> : <>
-          <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy || (shared && marks === undefined)} onClick={() => void save(true)}>保存して次へ</button>
-          <button type="button" style={button} disabled={busy || (shared && marks === undefined)} onClick={() => void save(false)}>保存だけ</button></>}
+          <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy || !result || (shared && marks === undefined)} onClick={() => void save(true)}>保存して次へ</button>
+          <button type="button" style={button} disabled={busy || !result || (shared && marks === undefined)} onClick={() => void save(false)}>保存だけ</button></>}
         {playing.random && <button type="button" style={button} disabled={busy} onClick={() => void playRandom(playing.question.id)}>とばす</button>}
         <button type="button" style={button} onClick={() => play(playing.stage, playing.question, playing.random)}>最初から</button>
         <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
@@ -516,7 +522,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     </div>}
   </section>;
 
-  if (ownerChecking) return <OwnerCheck api={api} record={recordCheck} onClose={() => setOwnerChecking(false)}
+  if (ownerChecking) return <OwnerCheck api={api} record={recordDevice} onClose={() => setOwnerChecking(false)}
     find={async (stageId, id) => {
       const pin = pinOf(stageId);
       const question = pin && (await load(pin.stage).catch(() => [] as BankQuestion[])).find(item => item.id === id);
