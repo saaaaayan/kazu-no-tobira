@@ -791,6 +791,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // around the same things, a very low one leaves out Euler and the lights (owner, 2026-12-31).
   const lowScreen = phoneFit && viewportHeight<640;
   const tinyScreen = phoneFit && viewportHeight<560;
+  // On a low phone screen, three short answers under a picture share one row, so all can be seen.
+  const shortRow = lowScreen && Boolean(diagram) && question?.choices?.length===3 && question.choices.every(choice=>rubyBase(choice).length<=4);
   const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
     : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>;
   return (
@@ -1095,10 +1097,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               style={({pressed})=>[styles.preschoolNumberButton,styles.inlineChoiceButton,
                                 question.choices && question.choices.length>3 && styles.inlineChoiceWrap,
                                 // Long choices get a row each, so words are not cut in the middle on phones.
-                                question.choices && question.choices.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7)) && styles.inlineChoiceRowEach,
+                                question.choices && !shortRow && question.choices.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7)) && styles.inlineChoiceRowEach,
                                 phoneFit&&styles.phoneChoiceButton,
                                 phoneFit&&viewportHeight>=650&&styles.phoneChoiceTall,
-                                phoneFit&&question.choices?.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7))&&styles.phoneChoiceButtonLong,
+                                phoneFit&&!shortRow&&question.choices?.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7))&&styles.phoneChoiceButtonLong,
                                 lowScreen&&styles.lowChoiceButton,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
@@ -1115,7 +1117,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                   longestChoice>5&&styles.inlineChoiceLong,
                                   longestChoice>9&&styles.inlineChoiceVeryLong,
                                   directionalChoices&&styles.inlineDirectionalChoiceText,
-                                  directionalChoices&&viewport<400&&styles.inlineDirectionalChoiceTextNarrow]}/>
+                                  directionalChoices&&viewport<400&&styles.inlineDirectionalChoiceTextNarrow,
+                                  shortRow&&styles.shortRowText]}/>
                               )}
                             </Pressable>
                           ))}
@@ -1271,7 +1274,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               ) : shownMode==='panel' ? (
                                 <>
                                   <View style={[styles.readout,phoneFit&&styles.phoneReadout]}><Text style={styles.readoutText}>{answer||'すうじ'}</Text></View>
-                                  <NumberPad kana={kana} compact={phoneFit} disabled={saving} onChange={key=>{
+                                  <NumberPad kana={kana} secondGrade={secondGrade} compact={phoneFit} disabled={saving} onChange={key=>{
                                     setAnswer(value=>applyNumberPadKey(value,key));setMessage('');
                                   }}/>
                                   {!youngest && <View style={styles.specialRow}>
@@ -1292,7 +1295,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     </View>
                     {/* Beside the result card a memo would leave the two cards with different heights. */}
                     {!(wide&&round.feedback) && bankQuestion?.diagram?.kind!=='matchstick' && !countingGuide && !numeralGuide && !bankQuestion?.preschoolTrace && question.type!=='choice' &&
-                      <CalculationMemo kana={kana} key={question.id} onDrawingChange={setDrawing} collapsedByDefault={!wide||Boolean(round.feedback)}/>}
+                      <CalculationMemo kana={kana} secondGrade={secondGrade} key={question.id} onDrawingChange={setDrawing} collapsedByDefault={!wide||Boolean(round.feedback)}/>}
                   </View>}
                 </View>
               )}
@@ -1425,6 +1428,7 @@ const styles = StyleSheet.create({
   phoneChoiceButton: {minHeight:54,paddingVertical:0},
   phoneChoiceButtonLong: {minHeight:46,borderWidth:2},
   phoneChoiceRow: {gap:6},
+  shortRowText: {fontSize:20,lineHeight:30},
   // Taller phones: the room left over goes to the buttons.
   phoneChoiceTall: {minHeight:72},
   tinyQuestionText: {fontSize:21,lineHeight:28},

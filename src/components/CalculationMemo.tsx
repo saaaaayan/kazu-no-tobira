@@ -1,3 +1,4 @@
+import { ruby } from './Ruby';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
@@ -9,7 +10,7 @@ type Gesture =
   | { mode: 'pen'; points: Point[] }
   | { mode: 'eraser'; drawing: Drawing; last: Point };
 
-export default function CalculationMemo({ onDrawingChange, collapsedByDefault=false, kana=false }: { onDrawingChange: (active: boolean) => void; collapsedByDefault?:boolean; kana?:boolean }) {
+export default function CalculationMemo({ onDrawingChange, collapsedByDefault=false, kana=false, secondGrade=false }: { onDrawingChange: (active: boolean) => void; collapsedByDefault?:boolean; kana?:boolean; secondGrade?:boolean }) {
   const [collapsed,setCollapsed]=useState(collapsedByDefault);
   useEffect(()=>{setCollapsed(collapsedByDefault);},[collapsedByDefault]);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
@@ -82,9 +83,9 @@ export default function CalculationMemo({ onDrawingChange, collapsedByDefault=fa
           <Text style={styles.hint}>{erasing ? 'けしたい せんを なぞってね' : 'ゆびや ペンで かいてみよう'}</Text>
         </View>
         <View style={styles.tools}>
-          <Tool label={kana?'1つ もどす':'1つ戻す'} disabled={!history.previous.length || !!preview} onPress={() => updateHistory(undoInk)} />
-          <Tool label={kana?'けしゴム':'消しゴム'} selected={erasing} disabled={!!preview} onPress={() => setErasing(value => !value)} />
-          <Tool label={kana?'ぜんぶ けす':'全部消す'} accessibleLabel={kana?'メモを ぜんぶ けす':'メモを全部消す'} disabled={!history.drawing.length || !!preview}
+          <Tool label={kana?'1つ もどす':'1つ戻す'} shown={secondGrade?'1つ｜戻《もど》す':undefined} disabled={!history.previous.length || !!preview} onPress={() => updateHistory(undoInk)} />
+          <Tool label={kana?'けしゴム':'消しゴム'} shown={secondGrade?'｜消《け》しゴム':undefined} selected={erasing} disabled={!!preview} onPress={() => setErasing(value => !value)} />
+          <Tool label={kana?'ぜんぶ けす':'全部消す'} shown={secondGrade?'｜全部《ぜんぶ》｜消《け》す':undefined} accessibleLabel={kana?'メモを ぜんぶ けす':'メモを全部消す'} disabled={!history.drawing.length || !!preview}
             onPress={() => updateHistory(clearInk)} />
         </View>
       </View>
@@ -114,14 +115,14 @@ export default function CalculationMemo({ onDrawingChange, collapsedByDefault=fa
   );
 }
 
-function Tool({ label, accessibleLabel, selected, disabled = false, onPress }: {
-  label: string; accessibleLabel?: string; selected?: boolean; disabled?: boolean; onPress: () => void;
+function Tool({ label, shown, accessibleLabel, selected, disabled = false, onPress }: {
+  label: string; shown?: string; accessibleLabel?: string; selected?: boolean; disabled?: boolean; onPress: () => void;
 }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibleLabel ?? label}
       accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.tool, selected && styles.activeTool, (disabled || pressed) && styles.dim]}>
-      <Text style={[styles.toolText, selected && styles.activeText]}>{label}</Text>
+      <Text style={[styles.toolText, selected && styles.activeText]}>{shown ? ruby(shown) : label}</Text>
     </Pressable>
   );
 }

@@ -71,7 +71,7 @@ async function stageQuestions(stage: WorldStage): Promise<BankQuestion[]> {
 const stageName = (stage: WorldStage) => {
   const number = stage.kind === 'normal' ? String(stage.order + 1).padStart(2, '0')
     : stage.kind === 'extra' ? '試' + Number(stage.id.slice(stage.id.lastIndexOf('.') + 2)) : '伝' + Number(stage.id.slice(-2));
-  return number + ' ' + (devDraftTitle(stage.gradeId, stage.kind, stage.order) ?? stageDisplayTitle(stage));
+  return number + ' ' + rubyBase(devDraftTitle(stage.gradeId, stage.kind, stage.order) ?? stageDisplayTitle(stage));
 };
 
 type Item = { stage: WorldStage; question: BankQuestion };
