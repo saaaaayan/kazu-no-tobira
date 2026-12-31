@@ -766,7 +766,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const standardIslandMapFirst = !round && screen === 'island' && isStandardPixelIsland(grade.id);
   const compactHome = isPortraitTitleLayout(viewport,viewportHeight) && screen === 'home' && !round;
   const compactQuestion = Boolean(round && question && !round.complete);
-  const standardIslandChildView = worldMapFirst || compactQuestion || preschoolChildView || standardIslandMapFirst ||
+  // A study page fits its first screen the way a question does: the release notice and title bar are left out.
+  const lessonFirst = !round && screen === 'lesson' && Boolean(learning);
+  const standardIslandChildView = worldMapFirst || compactQuestion || preschoolChildView || standardIslandMapFirst || lessonFirst ||
     Boolean(!review && round?.stage.gradeId === 'e1');
 
   return (
