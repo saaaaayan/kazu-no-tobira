@@ -23,9 +23,9 @@ test('the screen and the server show and expect the same consent text version',(
   assert.equal(client.consentVersion,players.CONSENT_VERSION);
 });
 
-test('a child is created only under 18, with the current consent, without entering the password again',async()=>{
-  for(const [change,code] of [[{relation:undefined},'relation_required'],[{birth_date:'1990-01-01'},'child_age'],[{birth_date:'2999-01-01'},'invalid_birth_date'],
-    [{consent_version:'old'},'consent_outdated'],[{grade:'adult'},'child_grade']]){
+test('a family member needs a real birth date and the current consent, without entering the password again',async()=>{
+  for(const [change,code] of [[{relation:undefined},'relation_required'],[{birth_date:'2999-01-01'},'invalid_birth_date'],
+    [{consent_version:'old'},'consent_outdated']]){
     const c=fake();
     await assert.rejects(players.createPlayer(c,identity,{...child,...change},[]),refused(code));
     assert.ok(!wrote(c),code);
@@ -125,4 +125,15 @@ test('the island of the school grade starts out chosen and a hand-made choice is
   preselect(form,'adult');assert.deepEqual(chosen(),[]);
   radios[1].checked=true;delete form.dataset.autoIsland;
   preselect(form,'e3');assert.deepEqual(chosen(),['e1']);
+});
+
+test('family members are not limited by age; an adult one is added, may be 成人 and can be corrected',async()=>{
+  const adult={...child,birth_date:'1960-04-01',grade:'adult'};
+  const c=fake();
+  await players.createPlayer(c,identity,adult,[{slot:0}]);
+  assert.deepEqual(c.calls.find(x=>x.sql.startsWith('insert into learner_accounts.players')).args.slice(3,4),['adult']);
+  assert.ok(c.calls.some(x=>x.sql.startsWith('insert into learner_accounts.consent_events')));
+  const screen=read('account/screen.mjs'),html=read('account/index.html'),server=read('server/account-players.mjs'),api=read('supabase/functions/learner-account/index.mjs');
+  for(const source of [screen,server,api])assert.doesNotMatch(source,/child_age|child_grade|age>=18|ADULT_AGE/);
+  for(const source of [screen,html,server])assert.doesNotMatch(source,/お子さま/);
 });

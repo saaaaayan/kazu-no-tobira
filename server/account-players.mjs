@@ -2,10 +2,10 @@
 // password re-check for sensitive operations. Every function here runs inside the
 // caller's transaction, after the account lock and as kazu_learner_api.
 // Nothing here logs a date of birth or a password.
-import { ADULT_AGE, DOCUMENT_VERSIONS, ageInJapan } from './account-registration.mjs';
+import { DOCUMENT_VERSIONS, ageInJapan } from './account-registration.mjs';
 
 // The version of the consent text shown for a child. The screen sends the one it showed.
-export const CONSENT_VERSION = 'draft-2026-12-31-2';
+export const CONSENT_VERSION = 'draft-2026-12-31-3';
 export const MAX_CHILDREN = 3;
 export const REAUTH_SECONDS = 300;
 export const REAUTH_LIMIT = 20;
@@ -111,9 +111,7 @@ export function playRefusal(player) {
 }
 
 function checkChild(data) {
-  const age = ageInJapan(data.birth_date);
-  if (age === null) refuse(400, 'invalid_birth_date', '生年月日を確認してください。');
-  if (age >= ADULT_AGE) refuse(400, 'child_age', 'お子さまとして登録できるのは18歳未満の方です。');
+  if (ageInJapan(data.birth_date) === null) refuse(400, 'invalid_birth_date', '生年月日を確認してください。');
   if (data.consent_version !== CONSENT_VERSION) refuse(409, 'consent_outdated', '画面を読み込み直してから、もう一度お試しください。');
 }
 
@@ -136,9 +134,8 @@ export async function createPlayer(c, identity, data, occupied) {
     if (occupied.some(row => row.slot === 0)) refuse(409, 'limit', '自分のプレイヤーは登録済みです。');
   } else {
     checkChild(data);
-    if (data.grade === 'adult') refuse(400, 'child_grade', '今の学年を確認してください。');
     slot = [1, 2, 3].find(n => !occupied.some(row => row.slot === n));
-    if (slot === undefined) refuse(409, 'limit', 'お子さまは3人まで登録できます。');
+    if (slot === undefined) refuse(409, 'limit', '家族は3人まで登録できます。');
   }
   const child = data.relation === 'child';
   const inserted = await c.query(`insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade,relation,birth_date,state,learner_id)
@@ -178,7 +175,6 @@ export async function confirmPlayers(c, identity, data) {
     const child = answer.relation === 'child';
     if (child) {
       checkChild(answer);
-      if (player.grade === 'adult') refuse(400, 'child_grade', player.nickname + 'の今の学年を、先に直してください。');
     }
     else {
       if (self) refuse(409, 'limit', '「自分」にできるプレイヤーは1人だけです。');
@@ -204,10 +200,8 @@ async function ownPlayer(c, identity, playerId) {
 }
 
 export async function correctBirthDate(c, identity, data) {
-  const age = ageInJapan(data.birth_date);
-  if (age === null) refuse(400, 'invalid_birth_date', '生年月日を確認してください。');
-  if (age >= ADULT_AGE) refuse(400, 'child_age', 'お子さまとして登録できるのは18歳未満の方です。');
-  if ((await ownPlayer(c, identity, data.player_id)).relation !== 'child') refuse(400, 'not_child', 'お子さまのプレイヤーではありません。');
+  if (ageInJapan(data.birth_date) === null) refuse(400, 'invalid_birth_date', '生年月日を確認してください。');
+  if ((await ownPlayer(c, identity, data.player_id)).relation !== 'child') refuse(400, 'not_child', '家族のプレイヤーではありません。');
   await c.query('update learner_accounts.players set birth_date=$3 where user_id=$1 and id=$2', [identity.id, data.player_id, data.birth_date]);
 }
 

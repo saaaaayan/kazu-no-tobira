@@ -569,7 +569,6 @@ Deno.serve(async req=>{
         const player=own.rows[0];
         if(Object.hasOwn(data,'start_grade')&&data.start_grade!==player.start_grade)return {status:400,body:{error:'開始学年は変更できません。'}};
         const current=currentLearnerGrade(player.grade,player.grade_updated_at??player.created_at);
-        if(data.grade==='adult'&&player.relation==='child')return {status:400,body:{code:'child_grade',error:'今の学年を確認してください。'}};
         let updated;
         if(Object.hasOwn(data,'grade')&&data.grade!==current){
           if(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade)))return {status:400,body:{error:'現在の学年を確認してください。'}};
