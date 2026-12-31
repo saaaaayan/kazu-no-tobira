@@ -10,7 +10,7 @@ test('guardian password rejection is specific; network, rate-limit and other fai
  const client=runInNewContext(code+';({loginLearner,unlockLearnerParent})',{crypto:globalThis.crypto,TextEncoder,AbortSignal,URLSearchParams,fetch:async()=>{const next=queue.shift();if(next instanceof Error)throw next;return next;}});
  await client.loginLearner('test@example.test','password');
  const failures=[
-  [new Response(JSON.stringify({error:'保護者の認証ができませんでした。'}),{status:403}),/パスワードが正しくありません/],
+  [new Response(JSON.stringify({error:'パスワードの確認ができませんでした。'}),{status:403}),/パスワードが正しくありません/],
   [new Response(JSON.stringify({error:'再ログインしてください。'}),{status:403}),/手続きができませんでした/],
   [new Response('{}',{status:429}),/少し時間をおいて/],
   [new Response('{}',{status:503}),/サーバーで一時的なエラー/],

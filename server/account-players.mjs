@@ -5,7 +5,7 @@
 import { DOCUMENT_VERSIONS, ageInJapan } from './account-registration.mjs';
 
 // The version of the consent text shown for a child. The screen sends the one it showed.
-export const CONSENT_VERSION = 'draft-2026-12-31-3';
+export const CONSENT_VERSION = 'draft-2026-12-31-4';
 export const MAX_CHILDREN = 3;
 export const REAUTH_SECONDS = 300;
 export const REAUTH_LIMIT = 20;
@@ -105,7 +105,7 @@ export async function needsConfirmation(c, userId, players) {
 
 // A held or unanswered player can neither play nor show its record.
 export function playRefusal(player) {
-  if (player.relation === null) return { status: 403, body: { code: 'player_unconfirmed', error: '保護者の確認がまだです。おうちの方に確認してもらってね。' } };
+  if (player.relation === null) return { status: 403, body: { code: 'player_unconfirmed', error: '確認がまだです。おうちの方に確認してもらってね。' } };
   if (player.state === 'held') return { status: 403, body: { code: 'player_held', error: 'いまは あそべないよ。おうちの方に確認してもらってね。' } };
   return null;
 }
@@ -155,7 +155,7 @@ export async function createPlayer(c, identity, data, occupied) {
 export async function confirmPlayers(c, identity, data) {
   // An old screen still sends the date of birth: it must be read again.
   if (data.birth_date !== undefined) refuse(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
-  if (data.adult !== true) refuse(400, 'adult_required', 'この確認は、18歳以上の保護者の方がしてください。');
+  if (data.adult !== true) refuse(400, 'adult_required', 'この確認は、18歳以上の方がしてください。');
   if (data.terms_version !== DOCUMENT_VERSIONS.terms || data.privacy_version !== DOCUMENT_VERSIONS.privacy) {
     refuse(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
   }
