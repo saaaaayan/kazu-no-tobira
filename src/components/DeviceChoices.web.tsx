@@ -1,7 +1,6 @@
 // Phone and PC are judged apart: OK, 直し or 未確認, and only the chosen one is coloured.
-export type Device = 'phone' | 'pc';
-export type DeviceResult = 'ok' | 'fix' | 'none';
-export type DeviceStates = Record<Device, DeviceResult>;
+import type { Device, DeviceResult, DeviceStates } from '../domain/questionChecks';
+export type { Device, DeviceResult, DeviceStates };
 export const DEVICE_NAMES: Record<Device, string> = { phone: 'スマホ', pc: 'PC' };
 const CHOICES = [['ok', 'OK', '#1b7a43'], ['fix', '直し', '#b83224'], ['none', '未確認', '#4a5568']] as const;
 

@@ -2,6 +2,12 @@
 export type CheckResult = 'ok' | 'fix';
 export type Check = { questionId: string; stageId: string; fingerprint: string; result: CheckResult; comment: string; updatedAt: string };
 export type CheckState = 'unchecked' | 'ok' | 'fix' | 'changed';
+// The owner judges a phone and a PC apart.
+export type Device = 'phone' | 'pc';
+export type DeviceResult = 'ok' | 'fix' | 'none';
+export type DeviceStates = Record<Device, DeviceResult>;
+export const deviceLabels: Record<DeviceResult, string> = { ok: 'OK', fix: '直し', none: '未確認' };
+export const NO_STATES: DeviceStates = { phone: 'none', pc: 'none' };
 export type CheckRecord = { result: CheckResult; comment: string; fingerprint: string; environment: string; recordedAt: string };
 const siteNames: Record<string, string> = { dev: '開発', test: 'テスト', prod: '本番' };
 
@@ -51,15 +57,14 @@ export function screenState(p: Progress | undefined, owner: CheckState): CheckSt
 export const stageText = (p: Progress) => `段階${stageOf(p).number} ${stageOf(p).label}`;
 
 export type GradeSummary = { id: string; stages: number; filled: number; questions: number;
-  content: Record<ContentState, number>; aiScreen: { ok: number; fix: number }; owner: Record<CheckState, number>; stageCounts: [string, number][] };
+  content: Record<ContentState, number>; aiScreen: { ok: number; fix: number }; owner: Record<Device, Record<DeviceResult, number>>; stageCounts: [string, number][] };
 
 /** Totals by island from the records, by the stage a question is in now. A moved question keeps its id
  * (draft:toc.e1.n01:001), so the id alone would count it under the island it left. */
-export function overviewByGrade(rows: readonly Progress[], checks: readonly Check[],
+export function overviewByGrade(rows: readonly Progress[], states: Readonly<Record<string, DeviceStates>>,
   stages: readonly { id: string; island: string; registered: number }[]): { total: GradeSummary; grades: GradeSummary[] } {
-  const owner = new Map(checks.map(check => [check.questionId, check.result]));
   const empty = (id: string): GradeSummary => ({ id, stages: 0, filled: 0, questions: 0,
-    content: { none: 0, reviewing: 0, fail: 0, pass: 0 }, aiScreen: { ok: 0, fix: 0 }, owner: { unchecked: 0, ok: 0, fix: 0, changed: 0 }, stageCounts: [] });
+    content: { none: 0, reviewing: 0, fail: 0, pass: 0 }, aiScreen: { ok: 0, fix: 0 }, owner: { phone: { ok: 0, fix: 0, none: 0 }, pc: { ok: 0, fix: 0, none: 0 } }, stageCounts: [] });
   const total = empty(''), grades = new Map<string, GradeSummary>();
   const grade = (id: string) => grades.get(id) ?? grades.set(id, empty(id)).get(id)!;
   for (const stage of stages) for (const target of [total, grade(stage.island)]) {
@@ -75,7 +80,7 @@ export function overviewByGrade(rows: readonly Progress[], checks: readonly Chec
       // The AI's screen check and the owner's own are counted apart, each under its own name.
       if (row.screenFail) target.aiScreen.fix++;
       else if (row.screenPass) target.aiScreen.ok++;
-      target.owner[owner.get(row.id) ?? 'unchecked']++;
+      for (const device of ['pc', 'phone'] as const) target.owner[device][states[row.id]?.[device] ?? 'none']++;
     }
     const label = stageText(row);
     counted.set(label, (counted.get(label) ?? 0) + 1);
@@ -118,9 +123,10 @@ export function fingerprint(question: unknown): string {
   return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
 }
 
-/** Whether a random run offers a question: one not yet checked, or one in the state the filter asks for. */
-export function forRandom(owner: CheckState, filter: '' | CheckState): boolean {
-  return filter !== '' || owner === 'unchecked' || owner === 'changed';
+// A random question is one still open on a device and sent back on neither; a chosen filter decides instead.
+export function forRandom(states: DeviceStates, filtered: boolean): boolean {
+  const both = [states.pc, states.phone];
+  return filtered || (!both.includes('fix') && both.includes('none'));
 }
 
 /** A question changed after its check needs another look. */

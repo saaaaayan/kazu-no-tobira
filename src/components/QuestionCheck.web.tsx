@@ -7,7 +7,7 @@ import { worldGrades, type WorldStage } from '../domain/worldCatalog';
 import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
-import { checkLabels, checkState, WITHDRAWN, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
+import { checkLabels, checkState, WITHDRAWN, deviceLabels, NO_STATES, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
 import DeviceChoices, { DEVICE_NAMES, type Device, type DeviceResult, type DeviceStates } from './DeviceChoices.web';
@@ -92,7 +92,10 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [stageId, setStageId] = useState<string>(() => link?.stage.id ?? worldGrades.find(item => item.id === 'e1')!.stages[0].id);
   const [allAtOnce, setAllAtOnce] = useState(false);
   const [tiles, setTiles] = useState(false);
-  const [filter, setFilter] = useState<'' | CheckState>('');
+  const [pcFilter, setPcFilter] = useState<'' | DeviceResult>('');
+  const [phoneFilter, setPhoneFilter] = useState<'' | DeviceResult>('');
+  // What each device says about every question with a press.
+  const [states, setStates] = useState<Record<string, DeviceStates>>({});
   const [aiFilter, setAiFilter] = useState<'' | 'ok' | 'fix' | 'none'>('');
   const [contentFilter, setContentFilter] = useState<'' | ContentState>('');
   const [stageFilter, setStageFilter] = useState('');
@@ -236,7 +239,13 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     return () => { live = false; };
   }, [api, playingId, savedAt, shared]);
 
-  const stateOf = (question: BankQuestion) => checkState(checks[question.id], fingerprint(question));
+  const statesFor = (question: BankQuestion) => states[question.id] ?? NO_STATES;
+  const deviceText = (question: BankQuestion) => 'PC ' + deviceLabels[statesFor(question).pc] + '・スマホ ' + deviceLabels[statesFor(question).phone];
+  const deviceColor = { ok: stateColor.ok, fix: stateColor.fix, none: stateColor.unchecked };
+  useEffect(() => {
+    if (shared) void api<{ states: Record<string, DeviceStates> }>('owner-check?all=1').then(value => setStates(value.states))
+      .catch((problem: Error) => setNotice('本人検証の記録を読み込めませんでした：' + problem.message));
+  }, [api, shared, range]);
   const stageNameOf = (question: BankQuestion) => progress[question.id] ? stageText(progress[question.id]) : '';
   const duplicates = useMemo(() => duplicateIds(items.map(item => item.question)), [items]);
   const needle = query.normalize('NFKC').trim().toLowerCase();
@@ -244,7 +253,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     .join(' ').normalize('NFKC').toLowerCase().includes(needle);
   const aiStateOf = (question: BankQuestion) => progress[question.id]?.screenFail ? 'fix' : progress[question.id]?.screenPass ? 'ok' : 'none';
   const aiLabels = { ok: 'OK', fix: '要修正', none: 'なし' };
-  const matches = (question: BankQuestion) => (!filter || stateOf(question) === filter || (filter === 'unchecked' && stateOf(question) === 'changed')) && (!aiFilter || aiStateOf(question) === aiFilter) &&
+  const matches = (question: BankQuestion) => (!pcFilter || statesFor(question).pc === pcFilter) && (!phoneFilter || statesFor(question).phone === phoneFilter) && (!aiFilter || aiStateOf(question) === aiFilter) &&
     found(question) && (!duplicatesOnly || duplicates.has(question.id)) &&
     (!contentFilter || contentState(progress[question.id]) === contentFilter) && (!stageFilter || stageNameOf(question) === stageFilter);
   // Stages stay in their order; inside one stage, by question ID or in the order of play.
@@ -261,9 +270,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     }), [items, range, sort, progress]);
   const shown = ordered.filter(item => matches(item.question));
   function downloadCsv() {
-    const lines = [['問題ID', '難易度（6段階）', '地点', 'AI内容検証', 'AI画面検証', '本人検証', '本人が確認した日時', '段階', '問題文', '答え', 'コメント'],
+    const lines = [['問題ID', '難易度（6段階）', '地点', 'AI内容検証', 'AI画面検証', '本人検証PC', '本人検証スマホ', '本人が確認した日時', '段階', '問題文', '答え', 'コメント'],
       ...shown.map(({ stage: target, question }) => [question.id, question.difficulty, rubyBase(fullName(target)), contentLabels[contentState(progress[question.id])],
-        aiLabels[aiStateOf(question)], checkLabels[stateOf(question)], checks[question.id] ? when(checks[question.id].updatedAt) : '', stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
+        aiLabels[aiStateOf(question)], deviceLabels[statesFor(question).pc], deviceLabels[statesFor(question).phone], checks[question.id] && checks[question.id].fingerprint !== WITHDRAWN ? when(checks[question.id].updatedAt) : '', stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
     const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(csvLine).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -272,23 +281,24 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   // A random question is one I have not checked, unless the screen filter asks for another state.
-  const randomPick = (question: BankQuestion) => matches(question) && forRandom(stateOf(question), filter);
-  const randomLabel = [contentFilter && 'AI内容検証：' + contentLabels[contentFilter], aiFilter && 'AI画面検証：' + aiLabels[aiFilter], filter ? '本人検証：' + checkLabels[filter] : '本人検証が未確認', stageFilter]
+  const randomPick = (question: BankQuestion) => matches(question) && forRandom(statesFor(question), Boolean(pcFilter || phoneFilter));
+  const randomLabel = [contentFilter && 'AI内容検証：' + contentLabels[contentFilter], aiFilter && 'AI画面検証：' + aiLabels[aiFilter], pcFilter && '本人検証PC：' + deviceLabels[pcFilter], phoneFilter ? '本人検証スマホ：' + deviceLabels[phoneFilter] : !pcFilter && '本人検証が未確認', stageFilter]
     .filter(Boolean).join('・');
   const chips = (question: BankQuestion) => <>
     <span style={chip(contentColor[contentState(progress[question.id])])}>AI内容検証 {contentLabels[contentState(progress[question.id])]}</span>
     <span style={chip(stateColor[aiStateOf(question) === 'none' ? 'unchecked' : progress[question.id]?.screenFail ? 'fix' : 'ok'])}>AI画面検証 {aiLabels[aiStateOf(question)]}</span>
-    <span style={chip(stateColor[stateOf(question)])}>本人検証 {checkLabels[stateOf(question)]}{checks[question.id] ? '（' + when(checks[question.id].updatedAt) + '）' : ''}</span></>;
+    {(['pc', 'phone'] as const).map(device => <span key={device} style={chip(deviceColor[statesFor(question)[device]])}>本人検証{DEVICE_NAMES[device]} {deviceLabels[statesFor(question)[device]]}</span>)}</>;
   // The stage label and the time of the owner's check are shown when a row is opened.
   const day = (value: string) => value ? when(value) : '';
   function rowOf(target: WorldStage, question: BankQuestion): RowData {
-    const content = contentState(progress[question.id]), mine = stateOf(question), row = progress[question.id];
+    const content = contentState(progress[question.id]), mine = statesFor(question), row = progress[question.id];
     const ai = row?.screenFail ? 'fix' : row?.screenPass ? 'ok' : 'unchecked';
     return { id: question.id, shortId: question.id.replace(gradeId ? /^draft:toc\.\w+\./ : /^draft:toc\./, ''), difficulty: question.difficulty,
       text: ruby(question.question), plain: rubyBase(question.question), stage: stage ? undefined : ruby(fullName(target)),
       comment: checks[question.id]?.comment,
       content: { ok: content === 'pass', text: contentLabels[content], color: contentColor[content] },
-      mine: { ok: mine === 'ok', text: checkLabels[mine], color: stateColor[mine] },
+      pc: { ok: mine.pc === 'ok', text: deviceLabels[mine.pc], color: deviceColor[mine.pc] },
+      phone: { ok: mine.phone === 'ok', text: deviceLabels[mine.phone], color: deviceColor[mine.phone] },
       ai: { ok: ai === 'ok', text: ai === 'ok' ? 'OK' : ai === 'fix' ? '要修正' : 'なし', color: stateColor[ai] },
       registered: day(registered(question)), edited: day(edited(question)) };
   }
@@ -313,6 +323,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // Same as the owner's check: a fix is recorded at once, an OK when both devices have passed it.
   async function recordDevice(target: WorldStage, question: BankQuestion, value: DeviceResult,
     saved: { completed?: boolean; state: DeviceStates }, note: string) {
+    setStates(current => ({ ...current, [question.id]: saved.state }));
     if (value === 'fix') return recordCheck(target, question, 'fix', note);
     if (saved.completed) return recordCheck(target, question, 'ok', ('[本人検証・スマホとPC] ' + note).trim());
     // A record these buttons made goes back to 未確認 once it no longer holds.
@@ -447,11 +458,11 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     // Later stages first: 承認待ち, 直し中, 審査中, 反映済み.
     return [...found].sort().reverse();
   };
-  const clearFilters = () => { setGradeId(''); setKind(''); setStageId(''); setQuery(''); setContentFilter(''); setAiFilter(''); setFilter(''); setStageFilter(''); setDuplicatesOnly(false); setPage(0); };
+  const clearFilters = () => { setGradeId(''); setKind(''); setStageId(''); setQuery(''); setContentFilter(''); setAiFilter(''); setPcFilter(''); setPhoneFilter(''); setStageFilter(''); setDuplicatesOnly(false); setPage(0); };
   const fixes = Object.values(checks).filter(check => check.result === 'fix');
   const counts = (id: string) => {
-    const rows = Object.values(checks).filter(check => check.stageId === id && check.fingerprint !== WITHDRAWN);
-    const fix = rows.filter(check => check.result === 'fix').length;
+    const rows = Object.entries(states).filter(([question, state]) => question.startsWith('draft:' + id + ':') && (state.pc !== 'none' || state.phone !== 'none'));
+    const fix = rows.filter(([, state]) => state.pc === 'fix' || state.phone === 'fix').length;
     return rows.length ? `［確認${rows.length}${fix ? '・要修正' + fix : ''}］` : '';
   };
 
@@ -486,7 +497,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     {!wide && !bare && <div style={{ display: 'flex', gap: 4, padding: 3, alignItems: 'center', borderTop: '2px solid #8495b3', background: '#f1f5f9', color: '#172846' }}>
       {([['‹', '前の問題', here <= 0, () => move(-1)], ['›', '次の問題', here < 0 || here >= listed.length - 1, () => move(1)],
         [allAtOnce ? '出題' : '解説', allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る', false, () => setAllAtOnce(value => !value)],
-        [open ? '記録▼' : '記録▲', '確認を記録する（' + checkLabels[stateOf(playing.question)] + '）', false, () => setOpen(value => !value)],
+        [open ? '記録▼' : '記録▲', '確認を記録する（' + deviceText(playing.question) + '）', false, () => setOpen(value => !value)],
         ['本番の見え方', '操作を隠して、子どもが見るのと同じ高さにする', false, () => { setBare(true); setBareHint(true); setOpen(false); setAllAtOnce(false); }],
         ['一覧', '一覧へ戻る', false, () => { setPlaying(undefined); setNotice(''); }]] as const).map(([text, name, disabled, press]) =>
         <button key={name} type="button" aria-label={name} disabled={disabled} onClick={press}
@@ -553,8 +564,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
             <option value="">すべて</option>{(Object.keys(contentLabels) as ContentState[]).map(value => <option key={value} value={value}>{contentLabels[value]}</option>)}</select></label>
           <label>AI画面検証<br/><select value={aiFilter} onChange={event => { setAiFilter(event.target.value as typeof aiFilter); setPage(0); }}>
             <option value="">すべて</option>{(['ok', 'fix', 'none'] as const).map(value => <option key={value} value={value}>{aiLabels[value]}</option>)}</select></label>
-          <label>本人検証<br/><select value={filter} onChange={event => { setFilter(event.target.value as typeof filter); setPage(0); }}>
-            <option value="">すべて</option>{(Object.keys(checkLabels) as CheckState[]).map(value => <option key={value} value={value}>{checkLabels[value]}</option>)}</select></label>
+          {([['PC', pcFilter, setPcFilter], ['スマホ', phoneFilter, setPhoneFilter]] as const).map(([name, value, choose]) =>
+            <label key={name}>本人検証 {name}<br/><select value={value} onChange={event => { choose(event.target.value as typeof value); setPage(0); }}>
+              <option value="">すべて</option>{(Object.keys(deviceLabels) as DeviceResult[]).map(item => <option key={item} value={item}>{deviceLabels[item]}</option>)}</select></label>)}
           <label>段階<br/><select value={stageFilter} onChange={event => { setStageFilter(event.target.value); setPage(0); }}>
             <option value="">すべて</option>{[...new Set(Object.values(progress).map(stageText))].sort().reverse().map(value => <option key={value} value={value}>{shortStage(value)}</option>)}</select></label>
           <label style={{ alignSelf: 'end' }} title="今の範囲で、問題文・答え・図が同じもの"><input type="checkbox" checked={duplicatesOnly}

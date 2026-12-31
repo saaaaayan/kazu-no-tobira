@@ -44,6 +44,7 @@ test('figures do not draw the answer and do not fall back to plain dots',()=>{
 });
 
 test('a random run offers only what I have not checked, unless the screen filter asks otherwise',()=>{
-  assert.deepEqual(['unchecked','changed','ok','fix'].map(state=>forRandom(state,'')),[true,true,false,false]);
-  assert.equal(forRandom('ok','ok'),true);
+  const s=(pc,phone)=>({pc,phone});
+  assert.deepEqual([s('none','none'),s('ok','none'),s('ok','ok'),s('fix','none')].map(state=>forRandom(state,false)),[true,true,false,false]);
+  assert.equal(forRandom(s('ok','ok'),true),true);
 });
