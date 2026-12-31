@@ -8,7 +8,7 @@ const SMALLEST = 0.7;
 // Whatever is marked "question-optional-tool" may stay below the fold.
 // wholeWindow: the check screen puts its own buttons around the question, so the picture is
 // sized as if the question had the whole window, the way a child sees it.
-export default function FitBox({ active, wholeWindow = false, children }: { active: boolean; wholeWindow?: boolean; children: ReactNode }) {
+export default function FitBox({ active, wholeWindow = false, when, smallest = SMALLEST, children }: { smallest?: number; active: boolean; wholeWindow?: boolean; when?: string; children: ReactNode }) {
   const box = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (!active || Platform.OS !== 'web' || typeof ResizeObserver === 'undefined') return;
@@ -31,7 +31,7 @@ export default function FitBox({ active, wholeWindow = false, children }: { acti
         const excess = view.scrollHeight - optional - view.clientHeight - around;
         const height = element.getBoundingClientRect().height;
         if (excess <= 0 || !height) return;
-        scale = Math.max(SMALLEST, scale * (height - excess) / height);
+        scale = Math.max(smallest, scale * (height - excess) / height);
         element.style.zoom = String(scale);
         if (drawing) {
           element.style.width = scale * 100 + '%';
@@ -45,6 +45,6 @@ export default function FitBox({ active, wholeWindow = false, children }: { acti
     observer.observe(view);
     const later = setTimeout(fit, 250);
     return () => { observer.disconnect(); clearTimeout(later); };
-  }, [active, wholeWindow]);
+  }, [active, wholeWindow, when, smallest]);
   return <View ref={box}>{children}</View>;
 }

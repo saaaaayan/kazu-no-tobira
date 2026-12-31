@@ -15,7 +15,8 @@ const failures = {
   unavailable: 'この たんまつでは キーボードか すうじパネルを つかってね。',
 };
 
-export default function HandwritingAnswer({ value, disabled, onChange, onBlockedChange, onDrawingChange }: {
+export default function HandwritingAnswer({ value, disabled, onChange, onBlockedChange, onDrawingChange, compact = false }: {
+  compact?: boolean;
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
@@ -81,18 +82,20 @@ export default function HandwritingAnswer({ value, disabled, onChange, onBlocked
     : status.status === 'recognized' ? 'よみとった すうじを たしかめてね。'
     : status.status === 'idle' ? '' : failures[status.status];
 
-  return (
-    <View style={styles.section}>
-      <TextInput accessibilityLabel="こたえ" inputMode="numeric" value={value} editable={!disabled}
-        onChangeText={correct} placeholder="すうじ" placeholderTextColor="#535b73" style={styles.input} />
-      <WritingArea ink={ink} onBegin={begin} onEnd={end} />
-      <View style={styles.tools}>
-        <Button label="てがきを けす" disabled={disabled || drawing.current || !ink.length} onPress={() => {
+  const clearButton = <Button label="てがきを けす" disabled={disabled || drawing.current || !ink.length} onPress={() => {
           if (drawing.current) return;
           setInk([]);
           correct(value === automaticValue.current ? '' : value);
-        }} />
+        }} />;
+  return (
+    <View style={styles.section}>
+      <View style={compact && styles.compactTop}>
+        <TextInput accessibilityLabel="こたえ" inputMode="numeric" value={value} editable={!disabled}
+          onChangeText={correct} placeholder="すうじ" placeholderTextColor="#535b73" style={[styles.input, compact && styles.compactInput]} />
+        {compact && clearButton}
       </View>
+      <WritingArea ink={ink} onBegin={begin} onEnd={end} compact={compact} />
+      {!compact && <View style={styles.tools}>{clearButton}</View>}
       {!!message && <Text accessibilityLiveRegion="polite" style={styles.hint}>{message}</Text>}
       {status.status === 'ambiguous' && (
         <View style={styles.tools}>
@@ -105,7 +108,8 @@ export default function HandwritingAnswer({ value, disabled, onChange, onBlocked
   );
 }
 
-function WritingArea({ ink, onBegin, onEnd }: {
+function WritingArea({ ink, onBegin, onEnd, compact }: {
+  compact: boolean;
   ink: Drawing;
   onBegin: () => boolean;
   onEnd: (size: Size, ink?: Drawing) => void;
@@ -124,7 +128,7 @@ function WritingArea({ ink, onBegin, onEnd }: {
 
   const strokes = preview ? [...ink, preview] : ink;
   return (
-    <View style={styles.paper} onLayout={event => {
+    <View style={[styles.paper, compact && styles.compactPaper]} onLayout={event => {
       const { width, height } = event.nativeEvent.layout;
       setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
     }}>
@@ -176,6 +180,9 @@ function Button({ label, onPress, disabled = false }: {
 
 const styles = StyleSheet.create({
   section: { gap: 9 },
+  compactTop: { flexDirection: 'row', gap: 6 },
+  compactInput: { flex: 1, minWidth: 0 },
+  compactPaper: { minHeight: 120 },
   hint: { fontSize: 14, lineHeight: 21, color: '#454b6b' },
   paper: { width: '100%', minHeight: 150, borderWidth: 1, borderColor: '#858caf',
     backgroundColor: '#fff', borderRadius: 10, overflow: 'hidden' },

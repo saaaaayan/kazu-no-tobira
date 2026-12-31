@@ -2,14 +2,18 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 const rows = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['けす', '0', '全部消す']];
 
-export default function NumberPad({ disabled, onChange, kana = false }: {
+// Two rows on phones, so the question and the pad are on screen together.
+const lowRows = [['1', '2', '3', '4', '5', 'けす'], ['6', '7', '8', '9', '0', '全部消す']];
+
+export default function NumberPad({ disabled, onChange, kana = false, compact = false }: {
+  compact?: boolean;
   disabled: boolean;
   kana?: boolean;
   onChange: (key: string) => void;
 }) {
   return (
     <View style={styles.pad}>
-      {rows.map(row => (
+      {(compact ? lowRows : rows).map(row => (
         <View key={row[0]} style={styles.row}>
           {row.map(key => {
             const digit = key.length === 1;

@@ -775,6 +775,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const standardIslandChildView = worldMapFirst || compactQuestion || preschoolChildView || standardIslandMapFirst || lessonFirst ||
     Boolean(!review && round?.stage.gradeId === 'e1');
 
+  // The number pad and the writing paper need the room: Euler and the lights step aside on phones.
+  const roomForInput = phoneFit && !round?.feedback && question?.type==='number' && !bankQuestion?.preschoolTrace && shownMode!=='keyboard';
   const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
     : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>;
   return (
@@ -902,10 +904,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                           stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))))}</Text>
                     {phoneFit && difficultyMark}
                     </View>
-                    {!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
-                    <CompanionMoment compact onDark dense
+                    {!roomForInput&&!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
+                    {!roomForInput && <CompanionMoment compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
-                      variation={round.dialogueOffset + round.index}/>
+                      variation={round.dialogueOffset + round.index}/>}
                     {!phoneFit && difficultyMark}
                     {preschoolStage && bankQuestion?.preschoolTwoRules && !round.feedback && (
                       <View testID="preschool-two-rule-conditions" style={styles.preschoolRulesPanel}>
@@ -938,7 +940,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         question.question,question.prompt,
                         round.hintLevel ? hints[round.hintLevel-1] : ''
                       ].filter(Boolean).join('。')}/>}
-                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} wholeWindow={Boolean(review)} active={phoneFit && !round.feedback && !round.hintLevel}>
+                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={roomForInput ? 0.55 : undefined} wholeWindow={Boolean(review)} active={phoneFit && !round.feedback && !round.hintLevel}>
                       {question.figure && <StudyFigureView figure={question.figure}/>}
                       {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                       {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
@@ -1251,8 +1253,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                   editable={!saving} onSubmitEditing={()=>void submit()}/>
                               ) : shownMode==='panel' ? (
                                 <>
-                                  <View style={styles.readout}><Text style={styles.readoutText}>{answer||'すうじ'}</Text></View>
-                                  <NumberPad kana={kana} disabled={saving} onChange={key=>{
+                                  <View style={[styles.readout,phoneFit&&styles.phoneReadout]}><Text style={styles.readoutText}>{answer||'すうじ'}</Text></View>
+                                  <NumberPad kana={kana} compact={phoneFit} disabled={saving} onChange={key=>{
                                     setAnswer(value=>applyNumberPadKey(value,key));setMessage('');
                                   }}/>
                                   {!youngest && <View style={styles.specialRow}>
@@ -1261,7 +1263,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                   </View>}
                                 </>
                               ) : (
-                                <HandwritingAnswer key={question.id} value={answer} disabled={saving}
+                                <HandwritingAnswer key={question.id} compact={phoneFit} value={answer} disabled={saving}
                                   onBlockedChange={blockHandwriting} onDrawingChange={setDrawing}
                                   onChange={value=>{setAnswer(value);setMessage('');}}/>
                               )}
@@ -1406,6 +1408,7 @@ const styles = StyleSheet.create({
   phoneQuestionTextLong: {fontSize:20,lineHeight:28},
   phoneAnswerArea: {padding:4,gap:4},
   phoneWorkArea: {gap:4},
+  phoneReadout: {minHeight:44},
   dockHint: {flex:1,minWidth:0,minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:14,borderWidth:2,borderColor:'#8d84bd',backgroundColor:'white'},
 
   compactFeedbackMark: {fontSize:40,lineHeight:46},
