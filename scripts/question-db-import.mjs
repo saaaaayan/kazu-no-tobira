@@ -142,7 +142,9 @@ insert into question_catalog.questions (id, stage_id, stem, format, difficulty, 
     from incoming
   on conflict (id) do update set stage_id = excluded.stage_id, stem = excluded.stem, format = excluded.format,
     difficulty = excluded.difficulty, has_figure = excluded.has_figure, search = excluded.search, exact = excluded.exact,
-    fingerprint = excluded.fingerprint, status = 'unreviewed', reason = null,
+    fingerprint = excluded.fingerprint, status = 'unreviewed', reason = null, active = true,
+    -- A number that was out of use gets a new question: it is registered now.
+    created_at = case when question_catalog.questions.active then question_catalog.questions.created_at else now() end,
     version = question_catalog.questions.version + 1, updated_at = now()
     where question_catalog.questions.fingerprint <> excluded.fingerprint;
 -- A question moved to another stage without being changed.
