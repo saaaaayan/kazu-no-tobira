@@ -7,7 +7,7 @@ import { worldGrades, type WorldStage } from '../domain/worldCatalog';
 import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
-import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, screenState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
+import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
 import OwnerCheck from './OwnerCheck.web';
@@ -92,6 +92,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [allAtOnce, setAllAtOnce] = useState(false);
   const [tiles, setTiles] = useState(false);
   const [filter, setFilter] = useState<'' | CheckState>('');
+  const [aiFilter, setAiFilter] = useState<'' | 'ok' | 'fix' | 'none'>('');
   const [contentFilter, setContentFilter] = useState<'' | ContentState>('');
   const [stageFilter, setStageFilter] = useState('');
   const [readAt, setReadAt] = useState('');
@@ -161,7 +162,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     void api<Progress[]>('progress').then(rows => {
       if (!live) return;
       setProgress(Object.fromEntries(rows.map(row => [row.id, row])));
-      setReadAt(`${new Date().toLocaleTimeString('ja-JP')}に読み込み。内容の審査がある問題 ${rows.filter(row => row.contentCount).length}／${rows.length}問`);
+      setReadAt(`${new Date().toLocaleTimeString('ja-JP')}に読み込み。AI内容検証の記録がある問題 ${rows.filter(row => row.contentCount).length}／${rows.length}問`);
     }).catch((problem: Error) => { if (live) setReadAt('審査の記録を読み込めませんでした：' + problem.message); });
     return () => { live = false; };
     // Read again when the range changes, so results imported meanwhile are shown.
@@ -205,13 +206,14 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   }, [api, playingId, savedAt, shared]);
 
   const stateOf = (question: BankQuestion) => checkState(checks[question.id], fingerprint(question));
-  const screenOf = (question: BankQuestion) => screenState(progress[question.id], stateOf(question));
   const stageNameOf = (question: BankQuestion) => progress[question.id] ? stageText(progress[question.id]) : '';
   const duplicates = useMemo(() => duplicateIds(items.map(item => item.question)), [items]);
   const needle = query.normalize('NFKC').trim().toLowerCase();
   const found = (question: BankQuestion) => !needle || [question.id, question.question, question.answer]
     .join(' ').normalize('NFKC').toLowerCase().includes(needle);
-  const matches = (question: BankQuestion, screen: '' | CheckState = filter) => (!screen || screenOf(question) === screen) &&
+  const aiStateOf = (question: BankQuestion) => progress[question.id]?.screenFail ? 'fix' : progress[question.id]?.screenPass ? 'ok' : 'none';
+  const aiLabels = { ok: 'OK', fix: '要修正', none: 'なし' };
+  const matches = (question: BankQuestion) => (!filter || stateOf(question) === filter) && (!aiFilter || aiStateOf(question) === aiFilter) &&
     (!mineOnly || stateOf(question) === 'unchecked' || stateOf(question) === 'changed') &&
     found(question) && (!duplicatesOnly || duplicates.has(question.id)) &&
     (!contentFilter || contentState(progress[question.id]) === contentFilter) && (!stageFilter || stageNameOf(question) === stageFilter);
@@ -229,9 +231,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     }), [items, range, sort, progress]);
   const shown = ordered.filter(item => matches(item.question));
   function downloadCsv() {
-    const lines = [['問題ID', '難易度（6段階）', '地点', '内容', '画面', '自分の確認', '自分が確認した日時', '段階', '問題文', '答え', 'コメント'],
+    const lines = [['問題ID', '難易度（6段階）', '地点', 'AI内容検証', 'AI画面検証', '本人検証', '本人が確認した日時', '段階', '問題文', '答え', 'コメント'],
       ...shown.map(({ stage: target, question }) => [question.id, question.difficulty, rubyBase(fullName(target)), contentLabels[contentState(progress[question.id])],
-        checkLabels[screenOf(question)], checkLabels[stateOf(question)], checks[question.id] ? when(checks[question.id].updatedAt) : '', stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
+        aiLabels[aiStateOf(question)], checkLabels[stateOf(question)], checks[question.id] ? when(checks[question.id].updatedAt) : '', stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
     const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(csvLine).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -241,12 +243,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   }
   // A random question is one I have not checked, unless the screen filter asks for another state.
   const randomPick = (question: BankQuestion) => matches(question) && forRandom(stateOf(question), filter);
-  const randomLabel = [contentFilter && '内容：' + contentLabels[contentFilter], filter ? '画面：' + checkLabels[filter] : '自分が未確認', stageFilter]
+  const randomLabel = [contentFilter && 'AI内容検証：' + contentLabels[contentFilter], aiFilter && 'AI画面検証：' + aiLabels[aiFilter], filter ? '本人検証：' + checkLabels[filter] : '本人検証が未確認', stageFilter]
     .filter(Boolean).join('・');
   const chips = (question: BankQuestion) => <>
-    <span style={chip(contentColor[contentState(progress[question.id])])}>内容 {contentLabels[contentState(progress[question.id])]}</span>
-    <span style={chip(stateColor[stateOf(question)])}>自分の確認 {checkLabels[stateOf(question)]}{checks[question.id] ? '（' + when(checks[question.id].updatedAt) + '）' : ''}</span>
-    <span style={chip(stateColor[progress[question.id]?.screenFail ? 'fix' : progress[question.id]?.screenPass ? 'ok' : 'unchecked'])}>AIの画面確認 {progress[question.id]?.screenFail ? '要修正' : progress[question.id]?.screenPass ? 'OK' : 'なし'}</span></>;
+    <span style={chip(contentColor[contentState(progress[question.id])])}>AI内容検証 {contentLabels[contentState(progress[question.id])]}</span>
+    <span style={chip(stateColor[aiStateOf(question) === 'none' ? 'unchecked' : progress[question.id]?.screenFail ? 'fix' : 'ok'])}>AI画面検証 {aiLabels[aiStateOf(question)]}</span>
+    <span style={chip(stateColor[stateOf(question)])}>本人検証 {checkLabels[stateOf(question)]}{checks[question.id] ? '（' + when(checks[question.id].updatedAt) + '）' : ''}</span></>;
   // The list shows dates only; times and the stage label are shown when a row is opened.
   const day = (value: string) => value ? new Date(value).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' }) : '';
   function rowOf(target: WorldStage, question: BankQuestion): RowData {
@@ -389,7 +391,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {(wide || open) && <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {!wide && <button type="button" style={button} aria-expanded onClick={() => setOpen(false)}>▼ たたむ</button>}
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
-        <span>正しい答え：{ruby(String(playing.question.answer))}</span><span>いまの記録：{checkLabels[stateOf(playing.question)]}</span>
+        <span>正しい答え：{ruby(String(playing.question.answer))}</span>
         {chips(playing.question)}<span>{stageNameOf(playing.question)}</span>
         <span>難易度 {playing.question.difficulty}{registered(playing.question) ? '　登録 ' + when(registered(playing.question)) : ''}{edited(playing.question) ? '　直し ' + when(edited(playing.question)) : ''}</span>
       </div>
@@ -429,7 +431,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     <div style={panel}>
       <h2 style={{ marginTop: 0 }}>問題の確認</h2>
       <p><button type="button" style={{ ...button, background: '#c8ecd5', fontWeight: 700, width: '100%', maxWidth: 420 }}
-        onClick={() => setOwnerChecking(true)}>本人の確認（1問ずつ OK・直し）</button></p>
+        onClick={() => setOwnerChecking(true)}>本人検証（代表の問題を1問ずつ OK・直し）</button></p>
       {shared === false && <p role="alert">この環境のデータベースは準備前です。記録はこの端末のブラウザーにだけ保存されます。</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <label>学年・島<br/><select value={gradeId} onChange={event => { setGradeId(event.target.value); setStageId(''); }}>
@@ -442,12 +444,14 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <label style={{ alignSelf: 'end' }}><input type="checkbox" checked={duplicatesOnly}
           onChange={event => { setDuplicatesOnly(event.target.checked); setPage(0); }}/> 重複候補だけ（今の範囲で、問題文・答え・図が同じもの）</label>
         <label style={{ alignSelf: 'end' }}><input type="checkbox" checked={mineOnly}
-          onChange={event => { setMineOnly(event.target.checked); setPage(0); }}/> 自分がまだ確認していない問題だけ</label>
+          onChange={event => { setMineOnly(event.target.checked); setPage(0); }}/> 本人検証がまだの問題だけ</label>
         <label>並び順<br/><select value={sort} onChange={event => { setSort(event.target.value as typeof sort); setPage(0); }}>
           <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option><option value="new">登録が新しい順</option><option value="edited">直した日が新しい順</option></select></label>
-        <label>内容<br/><select value={contentFilter} onChange={event => { setContentFilter(event.target.value as typeof contentFilter); setPage(0); }}>
+        <label>AI内容検証<br/><select value={contentFilter} onChange={event => { setContentFilter(event.target.value as typeof contentFilter); setPage(0); }}>
           <option value="">すべて</option>{(Object.keys(contentLabels) as ContentState[]).map(value => <option key={value} value={value}>{contentLabels[value]}</option>)}</select></label>
-        <label>画面<br/><select value={filter} onChange={event => { setFilter(event.target.value as typeof filter); setPage(0); }}>
+        <label>AI画面検証<br/><select value={aiFilter} onChange={event => { setAiFilter(event.target.value as typeof aiFilter); setPage(0); }}>
+          <option value="">すべて</option>{(['ok', 'fix', 'none'] as const).map(value => <option key={value} value={value}>{aiLabels[value]}</option>)}</select></label>
+        <label>本人検証<br/><select value={filter} onChange={event => { setFilter(event.target.value as typeof filter); setPage(0); }}>
           <option value="">すべて</option>{(Object.keys(checkLabels) as CheckState[]).map(value => <option key={value} value={value}>{checkLabels[value]}</option>)}</select></label>
         <label>段階<br/><select value={stageFilter} onChange={event => { setStageFilter(event.target.value); setPage(0); }}>
           <option value="">すべて</option>{[...new Set(Object.values(progress).map(stageText))].sort().map(value => <option key={value} value={value}>{value}</option>)}</select></label>
@@ -456,7 +460,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void playRandom()}>
           ランダムで出題（{stage ? 'この地点' : (gradeId ? 'この学年' : '全学年') + (kind ? '・' + stageLabels[kind] : '')}の{randomLabel}）</button>
         <button type="button" style={button} disabled={!fixes.length}
-          onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>要修正の一覧をコピー（{fixes.length}件）</button>
+          onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>本人検証の要修正をコピー（{fixes.length}件）</button>
         <button type="button" style={button} disabled={!shown.length} onClick={downloadCsv}>表示中の一覧をCSVで保存（{shown.length}件）</button>
         <button type="button" style={button} disabled={!roads.length} onClick={() => { setNotice(''); setApproving(true); }}>まとめて承認{roads.length ? '' : '（学年を選んで）'}</button>
         <button type="button" style={button} disabled={!stage} aria-pressed={tiles} onClick={() => setTiles(value => !value)}>{tiles && stage ? '一覧表示に戻す' : '図と問題文を並べて見る' + (stage ? '' : '（地点を選んで）')}</button>

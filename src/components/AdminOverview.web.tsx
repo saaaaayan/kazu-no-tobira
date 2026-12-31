@@ -19,9 +19,10 @@ function Metric({label,value,sub}:{label:string;value:string;sub?:string}){
     {sub&&<small style={{color:'#526382'}}>{sub}</small>}
   </div>;
 }
+const head={padding:'6px 8px',whiteSpace:'nowrap' as const,background:'#edf2fa',color:'#172846'};
 const columns:[string,(g:GradeSummary)=>number][]=[
-  ['問題数',g=>g.questions],['内容 未審査',g=>g.content.none],['内容 審査中',g=>g.content.reviewing],['内容 不合格',g=>g.content.fail],
-  ['内容 合格',g=>g.content.pass],['画面 OK',g=>g.screen.ok],['画面 要修正',g=>g.screen.fix],
+  ['問題数',g=>g.questions],['未審査',g=>g.content.none],['審査中',g=>g.content.reviewing],['不合格',g=>g.content.fail],
+  ['合格',g=>g.content.pass],['OK',g=>g.aiScreen.ok],['要修正',g=>g.aiScreen.fix],['OK',g=>g.owner.ok],['要修正',g=>g.owner.fix],
 ];
 export default function AdminOverview({api,online,onOpen}:Props){
   const [rows,setRows]=useState<Progress[]>();
@@ -63,17 +64,22 @@ export default function AdminOverview({api,online,onOpen}:Props){
         <div style={grid}>
           <Metric label="問題数" value={num(total.questions)+'問'}/>
           <Metric label="問題がある地点" value={num(total.filled)+' / '+num(total.stages)}/>
-          <Metric label="内容の審査に合格" value={num(total.content.pass)+'問'} sub={'不合格 '+num(total.content.fail)+'問、審査中 '+num(total.content.reviewing)+'問'}/>
-          <Metric label="画面の確認 OK" value={num(total.screen.ok)+'問'} sub={'要修正 '+num(total.screen.fix)+'問'}/>
+          <Metric label="AI内容検証 合格" value={num(total.content.pass)+'問'} sub={'不合格 '+num(total.content.fail)+'問、審査中 '+num(total.content.reviewing)+'問'}/>
+          <Metric label="AI画面検証 OK" value={num(total.aiScreen.ok)+'問'} sub={'要修正 '+num(total.aiScreen.fix)+'問'}/>
+          <Metric label="本人検証 OK" value={num(total.owner.ok)+'問'} sub={'要修正 '+num(total.owner.fix)+'問、再確認 '+num(total.owner.changed)+'問'}/>
         </div>
         <h3>段階ごとの問題数</h3>
         <p>{total.stageCounts.map(([label,count])=>label+' '+num(count)+'問').join('、')||'問題はありません。'}</p>
         <h3>学年・島ごと</h3>
         <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',minWidth:720,fontSize:13}}>
-          <thead><tr>{['学年・島','問題がある地点',...columns.map(([label])=>label)].map((t,i)=><th key={t} style={{padding:8,textAlign:i?'right':'left',background:'#edf2fa',color:'#172846'}}>{t}</th>)}</tr></thead>
+          <thead>
+            <tr>{([['学年・島',1,2],['問題がある地点',1,2],['問題数',1,2],['AI内容検証',4,1],['AI画面検証',2,1],['本人検証',2,1]] as const).map(([t,cols,rows],i)=>
+              <th key={t} colSpan={cols} rowSpan={rows} style={{...head,textAlign:i===0?'left':cols>1?'center':'right'}}>{t}</th>)}</tr>
+            <tr>{columns.slice(1).map(([label],i)=><th key={i} style={{...head,textAlign:'right'}}>{label}</th>)}</tr>
+          </thead>
           <tbody>{summary.grades.map(g=><tr key={g.id} style={{borderBottom:'1px solid #e2e8f0'}}>
             <td style={{padding:8}}><strong>{islandName(g.id)}</strong></td><td style={cell}>{num(g.filled)} / {num(g.stages)}</td>
-            {columns.map(([label,value])=><td key={label} style={cell}>{num(value(g))}</td>)}</tr>)}</tbody>
+            {columns.map(([,value],i)=><td key={i} style={cell}>{num(value(g))}</td>)}</tr>)}</tbody>
         </table></div>
         <p style={{fontSize:12,color:'#526382'}}>直した問題の「再確認」は、「問題制作・確認」で分かります。本番に公開しているかは、ここでは分かりません。</p>
       </>}

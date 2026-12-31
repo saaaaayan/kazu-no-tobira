@@ -17,7 +17,7 @@ test('totals by island come from the records',()=>{
   const {total,grades}=overviewByGrade([row('draft:toc.e1.n01:001'),{...row('draft:toc.e2.n01:001'),contentCount:1,contentFail:true}],
     [{questionId:'draft:toc.e1.n01:001',result:'ok'}],
     [{id:'toc.e1.n01',island:'e1',registered:1},{id:'toc.e1.n02',island:'e1',registered:0},{id:'toc.e2.n01',island:'e2',registered:1}]);
-  assert.deepEqual([total.questions,total.filled,total.stages,total.content.fail,total.screen.ok],[2,2,3,1,1]);
+  assert.deepEqual([total.questions,total.filled,total.stages,total.content.fail,total.owner.ok,total.aiScreen.ok],[2,2,3,1,1,0]);
   assert.deepEqual(grades.map(g=>[g.id,g.questions,g.filled]),[['e1',1,1],['e2',1,1]]);
 });
 test('likely duplicates and CSV cells',()=>{

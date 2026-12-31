@@ -51,7 +51,7 @@ export function screenState(p: Progress | undefined, owner: CheckState): CheckSt
 export const stageText = (p: Progress) => `段階${stageOf(p).number} ${stageOf(p).label}`;
 
 export type GradeSummary = { id: string; stages: number; filled: number; questions: number;
-  content: Record<ContentState, number>; screen: Record<CheckState, number>; stageCounts: [string, number][] };
+  content: Record<ContentState, number>; aiScreen: { ok: number; fix: number }; owner: Record<CheckState, number>; stageCounts: [string, number][] };
 
 /** Totals by island from the records, by the stage a question is in now. A moved question keeps its id
  * (draft:toc.e1.n01:001), so the id alone would count it under the island it left. */
@@ -59,7 +59,7 @@ export function overviewByGrade(rows: readonly Progress[], checks: readonly Chec
   stages: readonly { id: string; island: string; registered: number }[]): { total: GradeSummary; grades: GradeSummary[] } {
   const owner = new Map(checks.map(check => [check.questionId, check.result]));
   const empty = (id: string): GradeSummary => ({ id, stages: 0, filled: 0, questions: 0,
-    content: { none: 0, reviewing: 0, fail: 0, pass: 0 }, screen: { unchecked: 0, ok: 0, fix: 0, changed: 0 }, stageCounts: [] });
+    content: { none: 0, reviewing: 0, fail: 0, pass: 0 }, aiScreen: { ok: 0, fix: 0 }, owner: { unchecked: 0, ok: 0, fix: 0, changed: 0 }, stageCounts: [] });
   const total = empty(''), grades = new Map<string, GradeSummary>();
   const grade = (id: string) => grades.get(id) ?? grades.set(id, empty(id)).get(id)!;
   for (const stage of stages) for (const target of [total, grade(stage.island)]) {
@@ -72,7 +72,10 @@ export function overviewByGrade(rows: readonly Progress[], checks: readonly Chec
     for (const target of [total, grade(island)]) {
       target.questions++;
       target.content[contentState(row)]++;
-      target.screen[screenState(row, owner.get(row.id) ?? 'unchecked')]++;
+      // The AI's screen check and the owner's own are counted apart, each under its own name.
+      if (row.screenFail) target.aiScreen.fix++;
+      else if (row.screenPass) target.aiScreen.ok++;
+      target.owner[owner.get(row.id) ?? 'unchecked']++;
     }
     const label = stageText(row);
     counted.set(label, (counted.get(label) ?? 0) + 1);

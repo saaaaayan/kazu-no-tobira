@@ -44,7 +44,7 @@ export default function OwnerCheck({ api, find, record, onClose }: {
         screen: state.next.screen, seconds: Math.round((Date.now() - since.current) / 1000) });
       // The question maker reads the ordinary check records.
       await record(shown.stage, shown.question, result,
-        result === 'fix' ? '[本人の確認：' + reason + '] ' + note.trim() : '[本人の確認]');
+        result === 'fix' ? '[本人検証：' + reason + '] ' + note.trim() : '[本人検証]');
       await show(value);
     } catch (problem) {
       setNotice((problem as Error).message);
@@ -64,7 +64,7 @@ export default function OwnerCheck({ api, find, record, onClose }: {
           phone={window.innerWidth < 640} detailed onClose={onClose}/>)}
     </div>
     <div style={{ borderTop: '3px solid #8495b3', background: '#f1f5f9', padding: 8, paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
-      {notice && <p role="status" style={{ margin: '0 0 6px' }}>{notice}{state && !state.next ? `（承認 ${state.approved}問・直し待ち ${state.held}種類・AIの確認待ち ${state.waiting}種類）` : ''}</p>}
+      {notice && <p role="status" style={{ margin: '0 0 6px' }}>{notice}{state && !state.next ? `（承認 ${state.approved}問・直し待ち ${state.held}種類・AI内容検証・AI画面検証の合格待ち ${state.waiting}種類）` : ''}</p>}
       {shown && !fixing && <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" disabled={busy} style={{ ...button, flex: 2, background: '#c8ecd5', fontWeight: 700 }} onClick={() => void decide('ok')}>OK</button>
         <button type="button" disabled={busy} style={{ ...button, flex: 1, background: '#ffd4cc' }} onClick={() => setFixing(true)}>直し</button>
