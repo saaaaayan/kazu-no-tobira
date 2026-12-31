@@ -70,7 +70,7 @@ export default function AdminOverview({api,online,onOpen}:Props){
         <p>{total.stageCounts.map(([label,count])=>label+' '+num(count)+'問').join('、')||'問題はありません。'}</p>
         <h3>学年・島ごと</h3>
         <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',minWidth:720,fontSize:13}}>
-          <thead><tr>{['学年・島','問題がある地点',...columns.map(([label])=>label)].map(t=><th key={t} style={{padding:8,textAlign:'left',background:'#edf2fa',color:'#172846'}}>{t}</th>)}</tr></thead>
+          <thead><tr>{['学年・島','問題がある地点',...columns.map(([label])=>label)].map((t,i)=><th key={t} style={{padding:8,textAlign:i?'right':'left',background:'#edf2fa',color:'#172846'}}>{t}</th>)}</tr></thead>
           <tbody>{summary.grades.map(g=><tr key={g.id} style={{borderBottom:'1px solid #e2e8f0'}}>
             <td style={{padding:8}}><strong>{islandName(g.id)}</strong></td><td style={cell}>{num(g.filled)} / {num(g.stages)}</td>
             {columns.map(([label,value])=><td key={label} style={cell}>{num(value(g))}</td>)}</tr>)}</tbody>
