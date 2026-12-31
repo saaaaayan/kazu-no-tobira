@@ -777,6 +777,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
 
   // The number pad and the writing paper need the room: Euler and the lights step aside on phones.
   const roomForInput = phoneFit && !round?.feedback && question?.type==='number' && !bankQuestion?.preschoolTrace && shownMode!=='keyboard';
+  // On a wide screen the question sits in the middle, in line with its picture and choices.
+  const centerQuestion = !preschoolStage && viewport>=600;
   const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
     : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>;
   return (
@@ -926,7 +928,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             : styles.preschoolSequenceInstruction}/>
                         ))}
                       </View>
-                    ) : <MathText style={[styles.questionText,phoneFit&&styles.phoneQuestionText,phoneFit&&rubyBase(question.question).length>26&&styles.phoneQuestionTextLong]} value={question.question}/>}
+                    ) : <MathText style={[styles.questionText,phoneFit&&styles.phoneQuestionText,centerQuestion&&styles.centeredText,phoneFit&&rubyBase(question.question).length>26&&styles.phoneQuestionTextLong]} value={question.question}/>}
                     {numeralGuide && bankQuestion?.preschoolNumeral!==undefined && !round.feedback && (
                       <View testID="preschool-numeral-target" style={styles.preschoolNumeralTarget}>
                         <Text style={styles.preschoolNumeralTargetText}>{bankQuestion.preschoolNumeral}</Text>
@@ -948,7 +950,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       )}
                     </FitBox>}
                     {/* On phones, a line that only says "answer" is dropped: the choices or the input say it. */}
-                    {!(phoneFit && !round.feedback && /こたえ|｜答《こた》え/u.test(question.prompt)) && <MathText style={styles.prompt} value={question.prompt}/>}
+                    {!(phoneFit && !round.feedback && /こたえ|｜答《こた》え/u.test(question.prompt)) && <MathText style={[styles.prompt,centerQuestion&&styles.centeredText]} value={question.prompt}/>}
                     {traceActivity && bankQuestion?.preschoolTrace && <PreschoolTracePad key={question.id}
                       digit={bankQuestion.preschoolTrace} disabled={saving} autoGrade={autoTraceEnabled}
                       onChange={value=>{
@@ -1408,6 +1410,7 @@ const styles = StyleSheet.create({
   phoneQuestionTextLong: {fontSize:20,lineHeight:28},
   phoneAnswerArea: {padding:4,gap:4},
   phoneWorkArea: {gap:4},
+  centeredText: {textAlign:'center'},
   phoneReadout: {minHeight:44},
   dockHint: {flex:1,minWidth:0,minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:14,borderWidth:2,borderColor:'#8d84bd',backgroundColor:'white'},
 
