@@ -2,6 +2,7 @@ import { ruby } from './components/Ruby';
 import { questionIdLabel } from './domain/questionIdLabel';
 import { rubyBase, rubyReading } from './domain/ruby';
 import FitBox from './components/FitBox';
+import { questionLines } from './domain/questionLines';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { createTapGuard } from './domain/tapGuard';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -928,7 +929,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             : styles.preschoolSequenceInstruction}/>
                         ))}
                       </View>
-                    ) : <MathText style={[styles.questionText,phoneFit&&styles.phoneQuestionText,centerQuestion&&styles.centeredText,phoneFit&&rubyBase(question.question).length>26&&styles.phoneQuestionTextLong]} value={question.question}/>}
+                    ) : <MathText style={[styles.questionText,phoneFit&&styles.phoneQuestionText,centerQuestion&&styles.centeredText,phoneFit&&questionLines(question.question).length<2&&rubyBase(question.question).length>26&&styles.phoneQuestionTextLong]} value={question.question} headline/>}
                     {numeralGuide && bankQuestion?.preschoolNumeral!==undefined && !round.feedback && (
                       <View testID="preschool-numeral-target" style={styles.preschoolNumeralTarget}>
                         <Text style={styles.preschoolNumeralTargetText}>{bankQuestion.preschoolNumeral}</Text>

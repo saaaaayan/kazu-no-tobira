@@ -38,13 +38,19 @@ export function MathDisplay({ latex }: { latex: string }) {
   </View>;
 }
 
-type MathTextProps = { value: string; style?: StyleProp<TextStyle>; prefix?: string; format?: boolean };
+// headline: a question's text. When it is a formula and then a sentence, the formula is the big one.
+type MathTextProps = { value: string; style?: StyleProp<TextStyle>; prefix?: string; format?: boolean; headline?: boolean };
 
-export function MathText({ value, style, prefix = '', format = true }: MathTextProps) {
+export function MathText({ value, style, prefix = '', format = true, headline = false }: MathTextProps) {
   const lines = questionLines(value);
   if (lines.length < 2) return <MathLine value={value} style={style} prefix={prefix} format={format}/>;
-  return <View style={styles.lines}>
-    {lines.map((line, index) => <MathLine key={index} value={line} style={style} prefix={index ? '' : prefix} format={format}/>)}
+  const lead = headline && isFormulaLine(lines[0]);
+  const size = StyleSheet.flatten(style)?.fontSize ?? 16;
+  const smaller = Math.max(18, Math.round(size * 0.72));
+  return <View style={[styles.lines, lead && styles.aboveFigure]}>
+    {lines.map((line, index) => <MathLine key={index} value={line} prefix={index ? '' : prefix} format={format}
+      style={!lead ? style : [style, index ? { fontSize: smaller, lineHeight: Math.round(smaller * 1.5) }
+        : { fontSize: Math.round(size * 1.15), lineHeight: Math.round(size * 1.6) }]}/>)}
   </View>;
 }
 
@@ -118,6 +124,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 4, alignSelf: 'stretch', minWidth: 0 },
   centered: { justifyContent: 'center' },
   lines: { alignSelf: 'stretch', minWidth: 0, gap: 4 },
+  aboveFigure: { marginBottom: 10 },
   formula: { flexWrap: 'nowrap' },
   group: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, maxWidth: '100%' },
   groupWraps: { flexWrap: 'wrap', flexShrink: 1 },
