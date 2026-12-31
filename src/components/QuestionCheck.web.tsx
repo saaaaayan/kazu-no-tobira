@@ -11,6 +11,7 @@ import { checkLabels, checkState, fingerprint, fixReport, historyLine, duplicate
 import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
 import OwnerCheck from './OwnerCheck.web';
+import { QuestionRow, QuestionRowHeader, type RowData } from './QuestionRow.web';
 import QuestionAllAtOnce from './QuestionAllAtOnce.web';
 import { QuestionDiagram } from './QuestionSupport';
 import { onlineBankFetch } from '../domain/onlineReview.web';
@@ -246,6 +247,19 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     <span style={chip(contentColor[contentState(progress[question.id])])}>内容 {contentLabels[contentState(progress[question.id])]}</span>
     <span style={chip(stateColor[stateOf(question)])}>自分の確認 {checkLabels[stateOf(question)]}{checks[question.id] ? '（' + when(checks[question.id].updatedAt) + '）' : ''}</span>
     <span style={chip(stateColor[progress[question.id]?.screenFail ? 'fix' : progress[question.id]?.screenPass ? 'ok' : 'unchecked'])}>AIの画面確認 {progress[question.id]?.screenFail ? '要修正' : progress[question.id]?.screenPass ? 'OK' : 'なし'}</span></>;
+  // The list shows dates only; times and the stage label are shown when a row is opened.
+  const day = (value: string) => value ? new Date(value).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' }) : '';
+  function rowOf(target: WorldStage, question: BankQuestion): RowData {
+    const content = contentState(progress[question.id]), mine = stateOf(question), row = progress[question.id];
+    const ai = row?.screenFail ? 'fix' : row?.screenPass ? 'ok' : 'unchecked';
+    return { id: question.id, shortId: question.id.replace(gradeId ? /^draft:toc\.\w+\./ : /^draft:toc\./, ''), difficulty: question.difficulty,
+      text: ruby(question.question), plain: rubyBase(question.question), stage: stage ? undefined : ruby(fullName(target)),
+      comment: checks[question.id]?.comment,
+      content: { ok: content === 'pass', text: contentLabels[content], color: contentColor[content] },
+      mine: { ok: mine === 'ok', text: checkLabels[mine], color: stateColor[mine] },
+      ai: { ok: ai === 'ok', text: ai === 'ok' ? 'OK' : ai === 'fix' ? '要修正' : 'なし', color: stateColor[ai] },
+      registered: day(registered(question)), edited: day(edited(question)) };
+  }
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const at = Math.min(page, pages - 1);
 
@@ -377,6 +391,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
         <span>正しい答え：{ruby(String(playing.question.answer))}</span><span>いまの記録：{checkLabels[stateOf(playing.question)]}</span>
         {chips(playing.question)}<span>{stageNameOf(playing.question)}</span>
+        <span>難易度 {playing.question.difficulty}{registered(playing.question) ? '　登録 ' + when(registered(playing.question)) : ''}{edited(playing.question) ? '　直し ' + when(edited(playing.question)) : ''}</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
         <div role="radiogroup" aria-label="確認結果" style={{ display: 'flex', gap: 6 }}>
@@ -454,19 +469,15 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {stageCounts() ? <p>{stageCounts()}（本番に公開しているかは、ここでは分かりません。本番は別に確認します）</p> : null}
       {tiles && stage ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
         {shown.map(({ stage: target, question }) => <div key={question.id} style={{ border: '1px solid #cbd5e1', borderRadius: 10, padding: 8, minWidth: 0 }}>
-          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}　難易度 {question.difficulty}／6{registered(question) ? <small style={{ display: 'block' }}>登録 {when(registered(question))}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small> : null}</button>
+          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}　難易度 {question.difficulty}{registered(question) ? <small style={{ display: 'block' }}>登録 {when(registered(question))}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small> : null}</button>
           <p style={{ whiteSpace: 'pre-wrap' }}>{ruby(question.question)}</p>
           {question.diagram && <QuestionDiagram story={question.question} diagram={question.diagram} phase="question"/>}
           {question.choices && <p>{question.choices.map(choice => <span key={choice} style={{ ...chip(choice === question.answer ? '#c8ecd5' : '#e2e8f0'), marginRight: 6 }}>{ruby(choice)}</span>)}</p>}
         </div>)}
       </div> :
-      shown.slice(at * PAGE, (at + 1) * PAGE).map(({ stage: target, question }) => <button key={target.id + question.id} type="button"
-        onClick={() => play(target, question, false)} style={{ ...button, display: 'flex', gap: 10, width: '100%', textAlign: 'left', marginBottom: 6, background: '#fff' }}>
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 4, alignSelf: 'flex-start' }}>{chips(question)}</span>
-        <span>{!stage && <small style={{ display: 'block', color: '#526382' }}>{ruby(fullName(target))}</small>}{ruby(question.question)}
-          <small style={{ display: 'block', color: '#526382', userSelect: 'text' }}>{question.id}　難易度 {question.difficulty}／6　{stageNameOf(question)}{registered(question) ? '　登録 ' + when(registered(question)) : ''}{edited(question) ? '　直し ' + when(edited(question)) : ''}</small>
-          {checks[question.id]?.comment ? <small style={{ display: 'block', color: '#8a3a2f' }}>{checks[question.id].comment}</small> : null}</span>
-      </button>)}
+      <>{wide && shown.length > 0 && <QuestionRowHeader/>}
+      {shown.slice(at * PAGE, (at + 1) * PAGE).map(({ stage: target, question }) => <QuestionRow key={target.id + question.id} wide={wide}
+        row={rowOf(target, question)} onOpen={() => play(target, question, false)}/>)}</>}
       {!(tiles && stage) && pages > 1 && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <button type="button" style={button} disabled={at === 0} onClick={() => setPage(at - 1)}>‹ 前へ</button>
         <span>{at + 1} / {pages}ページ</span>
