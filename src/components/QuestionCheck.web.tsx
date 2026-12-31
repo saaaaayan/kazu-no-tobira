@@ -12,6 +12,7 @@ import { ReviewQuestionPreview } from '../FullAdventure';
 import BatchApproval from './BatchApproval.web';
 import OwnerCheck from './OwnerCheck.web';
 import { QuestionRow, QuestionRowHeader, type RowData } from './QuestionRow.web';
+import { CheckToolbar, StageButtons, shortStage } from './QuestionCheckToolbar.web';
 import QuestionAllAtOnce from './QuestionAllAtOnce.web';
 import { QuestionDiagram } from './QuestionSupport';
 import { onlineBankFetch } from '../domain/onlineReview.web';
@@ -88,7 +89,6 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [kind, setKind] = useState<'' | WorldStage['kind']>('');
   // '' means every grade, or every stage of the chosen range.
   const [stageId, setStageId] = useState<string>(() => link?.stage.id ?? worldGrades.find(item => item.id === 'e1')!.stages[0].id);
-  const [mineOnly, setMineOnly] = useState(false);
   const [allAtOnce, setAllAtOnce] = useState(false);
   const [tiles, setTiles] = useState(false);
   const [filter, setFilter] = useState<'' | CheckState>('');
@@ -113,6 +113,14 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [busy, setBusy] = useState(false);
   const [approving, setApproving] = useState(false);
   const [ownerChecking, setOwnerChecking] = useState(false);
+  // How many the owner's check screen still has to ask: read again each time it is closed.
+  const [ownerLeft, setOwnerLeft] = useState<number>();
+  useEffect(() => {
+    if (ownerChecking) return;
+    const stop = new AbortController();
+    api<{ remaining: number }>('owner-check', undefined, stop.signal).then(value => setOwnerLeft(value.remaining)).catch(() => {});
+    return () => stop.abort();
+  }, [ownerChecking]);
   const cache = useRef(new Map<string, BankQuestion[]>());
   useEffect(() => onPlaying(Boolean(playing) || ownerChecking), [Boolean(playing), ownerChecking]);
   // On a phone the record strip starts folded so the question gets the same room as in the app.
@@ -213,8 +221,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     .join(' ').normalize('NFKC').toLowerCase().includes(needle);
   const aiStateOf = (question: BankQuestion) => progress[question.id]?.screenFail ? 'fix' : progress[question.id]?.screenPass ? 'ok' : 'none';
   const aiLabels = { ok: 'OK', fix: '要修正', none: 'なし' };
-  const matches = (question: BankQuestion) => (!filter || stateOf(question) === filter) && (!aiFilter || aiStateOf(question) === aiFilter) &&
-    (!mineOnly || stateOf(question) === 'unchecked' || stateOf(question) === 'changed') &&
+  const matches = (question: BankQuestion) => (!filter || stateOf(question) === filter || (filter === 'unchecked' && stateOf(question) === 'changed')) && (!aiFilter || aiStateOf(question) === aiFilter) &&
     found(question) && (!duplicatesOnly || duplicates.has(question.id)) &&
     (!contentFilter || contentState(progress[question.id]) === contentFilter) && (!stageFilter || stageNameOf(question) === stageFilter);
   // Stages stay in their order; inside one stage, by question ID or in the order of play.
@@ -356,12 +363,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     const found = new Map<string, number>();
     for (const item of items) {
       const row = progress[item.question.id];
-      if (!row) continue;
-      const label = stageText(row);
-      found.set(label, (found.get(label) ?? 0) + 1);
+      if (row) found.set(stageText(row), (found.get(stageText(row)) ?? 0) + 1);
     }
-    return [...found].sort().map(([label, count]) => `${label} ${count}問`).join('、');
+    // Later stages first: 承認待ち, 直し中, 審査中, 反映済み.
+    return [...found].sort().reverse();
   };
+  const clearFilters = () => { setGradeId(''); setKind(''); setStageId(''); setQuery(''); setContentFilter(''); setAiFilter(''); setFilter(''); setStageFilter(''); setDuplicatesOnly(false); setPage(0); };
   const fixes = Object.values(checks).filter(check => check.result === 'fix');
   const counts = (id: string) => {
     const rows = Object.values(checks).filter(check => check.stageId === id);
@@ -392,7 +399,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         {!wide && <button type="button" style={button} aria-expanded onClick={() => setOpen(false)}>▼ たたむ</button>}
         <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
         <span>正しい答え：{ruby(String(playing.question.answer))}</span>
-        {chips(playing.question)}<span>{stageNameOf(playing.question)}</span>
+        {chips(playing.question)}<span>{shortStage(stageNameOf(playing.question))}</span>
         <span>難易度 {playing.question.difficulty}{registered(playing.question) ? '　登録日時 ' + when(registered(playing.question)) : ''}{edited(playing.question) ? '　更新日時 ' + when(edited(playing.question)) : ''}</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
@@ -429,48 +436,52 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
 
   return <section>
     <div style={panel}>
-      <h2 style={{ marginTop: 0 }}>問題の確認</h2>
-      <p><button type="button" style={{ ...button, background: '#c8ecd5', fontWeight: 700, width: '100%', maxWidth: 420 }}
-        onClick={() => setOwnerChecking(true)}>本人検証（代表の問題を1問ずつ OK・直し）</button></p>
+      <CheckToolbar ownerLeft={ownerLeft} onOwner={() => setOwnerChecking(true)} busy={busy} onRandom={() => void playRandom()}
+        randomRange={(stage ? 'この地点' : (gradeId ? 'この学年' : '全学年') + (kind ? '・' + stageLabels[kind] : '')) + 'の' + randomLabel}
+        onClear={clearFilters}
+        first={<>
+          <label>学年・島<br/><select value={gradeId} onChange={event => { setGradeId(event.target.value); setStageId(''); setPage(0); }}>
+            <option value="">すべての学年</option>{worldGrades.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+          <label>道<br/><select value={kind} onChange={event => { setKind(event.target.value as typeof kind); setStageId(''); setPage(0); }}>
+            <option value="">すべて</option>{(['normal', 'extra', 'secret'] as const).map(value => <option key={value} value={value}>{stageLabels[value]}</option>)}</select></label>
+          <label>地点<br/><select value={stage?.id ?? ''} onChange={event => { setStageId(event.target.value); setPage(0); }}>
+            <option value="">すべての地点</option>{gradeId && scope.map(item => <option key={item.id} value={item.id}>{rubyBase(stageName(item))}{counts(item.id)}</option>)}</select></label>
+          <label style={{ flex: '1 1 260px' }}>検索<br/><input value={query} placeholder="問題ID・問題文・答え" style={{ width: '100%', boxSizing: 'border-box' }}
+            onChange={event => { setQuery(event.target.value); setPage(0); }}/></label>
+        </>}
+        second={<>
+          <label>AI内容検証<br/><select value={contentFilter} onChange={event => { setContentFilter(event.target.value as typeof contentFilter); setPage(0); }}>
+            <option value="">すべて</option>{(Object.keys(contentLabels) as ContentState[]).map(value => <option key={value} value={value}>{contentLabels[value]}</option>)}</select></label>
+          <label>AI画面検証<br/><select value={aiFilter} onChange={event => { setAiFilter(event.target.value as typeof aiFilter); setPage(0); }}>
+            <option value="">すべて</option>{(['ok', 'fix', 'none'] as const).map(value => <option key={value} value={value}>{aiLabels[value]}</option>)}</select></label>
+          <label>本人検証<br/><select value={filter} onChange={event => { setFilter(event.target.value as typeof filter); setPage(0); }}>
+            <option value="">すべて</option>{(Object.keys(checkLabels) as CheckState[]).map(value => <option key={value} value={value}>{checkLabels[value]}</option>)}</select></label>
+          <label>段階<br/><select value={stageFilter} onChange={event => { setStageFilter(event.target.value); setPage(0); }}>
+            <option value="">すべて</option>{[...new Set(Object.values(progress).map(stageText))].sort().reverse().map(value => <option key={value} value={value}>{shortStage(value)}</option>)}</select></label>
+          <label style={{ alignSelf: 'end' }} title="今の範囲で、問題文・答え・図が同じもの"><input type="checkbox" checked={duplicatesOnly}
+            onChange={event => { setDuplicatesOnly(event.target.checked); setPage(0); }}/> 重複候補だけ</label>
+        </>}/>
       {shared === false && <p role="alert">この環境のデータベースは準備前です。記録はこの端末のブラウザーにだけ保存されます。</p>}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <label>学年・島<br/><select value={gradeId} onChange={event => { setGradeId(event.target.value); setStageId(''); }}>
-          <option value="">すべての学年</option>{worldGrades.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-        <label>道<br/><select value={kind} onChange={event => { setKind(event.target.value as typeof kind); setStageId(''); }}>
-          <option value="">すべて</option>{(['normal', 'extra', 'secret'] as const).map(value => <option key={value} value={value}>{stageLabels[value]}</option>)}</select></label>
-        <label>地点<br/><select value={stage?.id ?? ''} onChange={event => setStageId(event.target.value)}>
-          <option value="">すべての地点</option>{gradeId && scope.map(item => <option key={item.id} value={item.id}>{rubyBase(stageName(item))}{counts(item.id)}</option>)}</select></label>
-        <label>問題ID・問題文・答え<br/><input value={query} placeholder="検索" onChange={event => { setQuery(event.target.value); setPage(0); }}/></label>
-        <label style={{ alignSelf: 'end' }}><input type="checkbox" checked={duplicatesOnly}
-          onChange={event => { setDuplicatesOnly(event.target.checked); setPage(0); }}/> 重複候補だけ（今の範囲で、問題文・答え・図が同じもの）</label>
-        <label style={{ alignSelf: 'end' }}><input type="checkbox" checked={mineOnly}
-          onChange={event => { setMineOnly(event.target.checked); setPage(0); }}/> 本人検証がまだの問題だけ</label>
-        <label>並び順<br/><select value={sort} onChange={event => { setSort(event.target.value as typeof sort); setPage(0); }}>
-          <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option><option value="new">登録日時が新しい順</option><option value="edited">更新日時が新しい順</option></select></label>
-        <label>AI内容検証<br/><select value={contentFilter} onChange={event => { setContentFilter(event.target.value as typeof contentFilter); setPage(0); }}>
-          <option value="">すべて</option>{(Object.keys(contentLabels) as ContentState[]).map(value => <option key={value} value={value}>{contentLabels[value]}</option>)}</select></label>
-        <label>AI画面検証<br/><select value={aiFilter} onChange={event => { setAiFilter(event.target.value as typeof aiFilter); setPage(0); }}>
-          <option value="">すべて</option>{(['ok', 'fix', 'none'] as const).map(value => <option key={value} value={value}>{aiLabels[value]}</option>)}</select></label>
-        <label>本人検証<br/><select value={filter} onChange={event => { setFilter(event.target.value as typeof filter); setPage(0); }}>
-          <option value="">すべて</option>{(Object.keys(checkLabels) as CheckState[]).map(value => <option key={value} value={value}>{checkLabels[value]}</option>)}</select></label>
-        <label>段階<br/><select value={stageFilter} onChange={event => { setStageFilter(event.target.value); setPage(0); }}>
-          <option value="">すべて</option>{[...new Set(Object.values(progress).map(stageText))].sort().map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-        <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void playRandom()}>
-          ランダムで出題（{stage ? 'この地点' : (gradeId ? 'この学年' : '全学年') + (kind ? '・' + stageLabels[kind] : '')}の{randomLabel}）</button>
-        <button type="button" style={button} disabled={!fixes.length}
-          onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>本人検証の要修正をコピー（{fixes.length}件）</button>
-        <button type="button" style={button} disabled={!shown.length} onClick={downloadCsv}>表示中の一覧をCSVで保存（{shown.length}件）</button>
-        <button type="button" style={button} disabled={!roads.length} onClick={() => { setNotice(''); setApproving(true); }}>まとめて承認{roads.length ? '' : '（学年を選んで）'}</button>
-        <button type="button" style={button} disabled={!stage} aria-pressed={tiles} onClick={() => setTiles(value => !value)}>{tiles && stage ? '一覧表示に戻す' : '図と問題文を並べて見る' + (stage ? '' : '（地点を選んで）')}</button>
-      </div>
       <p role="status">{notice}</p>
     </div>
     <div className="kazu-plain" style={panel}>
       <p style={{ marginTop: 0 }}>{stage ? fullName(stage) : (gradeId ? gradeTitle(gradeId) : 'すべての学年') + 'のすべての地点'}　{shown.length} / {items.length}問。問題を押すと、実際の出題画面が開きます。{loading}</p>
-      {readAt ? <p style={{ color: '#526382', fontSize: 12 }}>{readAt}</p> : null}
-      {stageCounts() ? <p>{stageCounts()}（本番に公開しているかは、ここでは分かりません。本番は別に確認します）</p> : null}
+      <StageButtons counts={stageCounts()} selected={stageFilter} onSelect={value => { setStageFilter(value); setPage(0); }}/>
+      <p style={{ color: '#526382', fontSize: 12 }}>{readAt}{readAt ? '。' : ''}本番の公開状況はここでは分かりません。</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'end', marginBottom: 8 }}>
+        <label>並び順<br/><select value={sort} onChange={event => { setSort(event.target.value as typeof sort); setPage(0); }}>
+          <option value="id">問題ID順</option><option value="play">出題の順（やさしい順）</option><option value="new">登録日時が新しい順</option><option value="edited">更新日時が新しい順</option></select></label>
+        <details style={{ marginLeft: 'auto', textAlign: 'right' }}>
+          <summary style={{ ...button, boxSizing: 'border-box', display: 'inline-block', cursor: 'pointer', listStyle: 'none' }}>その他の操作 ▼</summary>
+          <div style={{ display: 'grid', gap: 6, marginTop: 6 }} onClick={event => event.currentTarget.parentElement?.removeAttribute('open')}>
+            <button type="button" style={button} disabled={!fixes.length}
+              onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>本人検証の要修正をコピー（{fixes.length}件）</button>
+            <button type="button" style={button} disabled={!shown.length} onClick={downloadCsv}>表示中の一覧をCSVで保存（{shown.length}件）</button>
+            <button type="button" style={button} disabled={!roads.length} onClick={() => { setNotice(''); setApproving(true); }}>まとめて承認{roads.length ? '' : '（先に学年を選ぶ）'}</button>
+            <button type="button" style={button} disabled={!stage} aria-pressed={tiles} onClick={() => setTiles(value => !value)}>{tiles && stage ? '一覧表示に戻す' : '図と問題文を並べて見る' + (stage ? '' : '（先に地点を選ぶ）')}</button>
+          </div>
+        </details>
+      </div>
       {tiles && stage ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
         {shown.map(({ stage: target, question }) => <div key={question.id} style={{ border: '1px solid #cbd5e1', borderRadius: 10, padding: 8, minWidth: 0 }}>
           <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}　難易度 {question.difficulty}{registered(question) ? <small style={{ display: 'block' }}>登録日時 {when(registered(question))}{edited(question) ? '　更新日時 ' + when(edited(question)) : ''}</small> : null}</button>

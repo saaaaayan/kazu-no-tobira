@@ -26,6 +26,7 @@ import { hasStageBank,isBankQuestion } from './domain/questionBank';
 import { prepareStageRound } from './stageRounds';
 import { QuestionDiagram, WorkedSolution, WrittenSolution } from './components/QuestionSupport';
 import { gradeOneKana } from './domain/gradeOneKana';
+import { difficultyLabel } from './domain/difficultyLabel';
 import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
@@ -774,7 +775,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const standardIslandChildView = worldMapFirst || compactQuestion || preschoolChildView || standardIslandMapFirst || lessonFirst ||
     Boolean(!review && round?.stage.gradeId === 'e1');
 
-  const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? ['● きほん', '● ひょうじゅん', '★ おうよう'][Math.min(bankQuestion.difficulty, 3) - 1]
+  const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
     : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>;
   return (
     <SafeAreaView style={styles.safe}>
@@ -937,7 +938,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         question.question,question.prompt,
                         round.hintLevel ? hints[round.hintLevel-1] : ''
                       ].filter(Boolean).join('。')}/>}
-                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} active={phoneFit && !round.feedback && !round.hintLevel}>
+                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} wholeWindow={Boolean(review)} active={phoneFit && !round.feedback && !round.hintLevel}>
                       {question.figure && <StudyFigureView figure={question.figure}/>}
                       {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                       {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
