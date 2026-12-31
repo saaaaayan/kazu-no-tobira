@@ -291,10 +291,10 @@ function profileProblem(form){
   const relation=form.elements.namedItem('relation').value;
   if(!relation)return 'だれが遊ぶかを えらんでね。';
   if(relation!=='child')return '';
-  const age=ageInJapan(String(form.elements.namedItem('birth_date').value));
-  if(age===null)return 'お子さまの生年月日を入れてください。';
-  if(age>=18)return 'お子さまとして登録できるのは18歳未満の方です。';
-  return form.elements.namedItem('grade').value==='adult'?'今の学年を確認してください。':'';
+  const born=String(form.elements.namedItem('birth_date').value);
+  // The same lower end as the date field, which is hidden by the time of sending.
+  if(ageInJapan(born)===null||born<'1900-01-01')return 'お子さまの生年月日を入れてください。';
+  return '';
 }
 function showChildFields(form){
   const child=form.elements.namedItem('relation').value==='child';
@@ -820,7 +820,7 @@ bind('birth-date-form',async fields=>{
   if(progressPending||!currentAccount||!learnerSignedIn())return;
   if(!hasParentGrant()){show('parent-auth');return;}
   const value=String(fields.get('birth_date')),age=ageInJapan(value);
-  if(age===null||age>=18)throw new Error('18歳未満の生年月日を入れてください。');
+  if(age===null)throw new Error('生年月日を確認してください。');
   try{finishChildChange(await correctLearnerBirthDate(editedChild().id,value,parentGrant),'生年月日を訂正しました。');}
   catch(error){
     if(!learnerSignedIn())show('login');
@@ -838,7 +838,7 @@ bind('confirm-players-form',async fields=>{
     if(relation==='self')players.push({id:player.id,relation});
     else if(relation==='child'){
       const born=String(fields.get('birth-'+player.id)),childAge=ageInJapan(born);
-      if(childAge===null||childAge>=18)throw new Error(player.nickname+'の生年月日を確認してください。');
+      if(childAge===null)throw new Error(player.nickname+'の生年月日を確認してください。');
       if(!fields.has('consent-'+player.id))throw new Error(player.nickname+'の同意の欄を確認してください。');
       players.push({id:player.id,relation,birth_date:born,consent_version:consentVersion});
     }

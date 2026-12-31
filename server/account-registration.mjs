@@ -7,7 +7,6 @@
 // The versions of the documents shown on the registration screen. The screen sends
 // the versions it showed; anything else is refused so a changed text is read again.
 export const DOCUMENT_VERSIONS = Object.freeze({ terms: 'draft-2026-12-31', privacy: 'draft-2026-12-31' });
-export const ADULT_AGE = 18;
 // Attempts per hour. The overall limit holds even if a caller forges its address.
 export const SIGNUP_LIMITS = Object.freeze({ mail: 3, address: 10, all: 60, burst: 15 });
 // Auth limits sign-ups and reset mails from one source to 30 in five minutes, and

@@ -246,7 +246,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
   }
   return checkResponse(response);
 }
-const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','child_age','child_grade','consent_outdated','relation_required',
+const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','consent_outdated','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
   'player_held','player_unconfirmed','invalid_password','password_refused','password_unknown','link_expired',
   'already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused'];
