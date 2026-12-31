@@ -793,7 +793,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const tinyScreen = phoneFit && viewportHeight<560;
   // On a low phone screen, three short answers under a picture share one row, so all can be seen.
   const wideRow = viewport>=600 && Boolean(question?.choices?.every(choice=>rubyBase(choice).length<=8));
-  const shortRow = wideRow || (lowScreen && question?.choices?.length===3 && question.choices.every(choice=>rubyBase(choice).length<=4));
+  const shortRow = wideRow || (lowScreen && question?.choices?.length===3 && question.choices.every(choice=>rubyBase(choice).length<=4))
+    || Boolean(lowScreen && question?.choices?.length===4 && question.choices.every(choice=>rubyBase(choice).length<=12));
   const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{ruby(label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
     : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう'))}</Text>;
   return (
@@ -922,7 +923,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     {phoneFit && difficultyMark}
                     </View>
                     {!roomForInput&&!tinyScreen&&!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
-                    {!roomForInput && !tinyScreen && <CompanionMoment compact onDark dense tiny={lowScreen}
+                    {!roomForInput && !lowScreen && <CompanionMoment compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>}
                     {!phoneFit && difficultyMark}
