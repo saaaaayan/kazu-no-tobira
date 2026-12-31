@@ -13,7 +13,7 @@
       "skillId": "sk.meas.clock.time_and_duration",
       "type": "number",
       "format": "clockCycle",
-      "difficulty": 3,
+      "difficulty": 5,
       "prompt": "こたえを ｜数字《すうじ》で いれてね",
       "question": "｜今《いま》は 1｜時《じ》。100｜時間《じかん》 たつと ｜何時《なんじ》？",
       "answer": "5",

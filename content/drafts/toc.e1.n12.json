@@ -456,7 +456,7 @@
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "comparison",
-      "difficulty": 3,
+      "difficulty": 2,
       "prompt": "こたえを すうじで いれてね",
       "question": "あかい えんぴつが 10ぽん あります。あおい えんぴつは、あかい えんぴつより 2ほん すくないです。あおい えんぴつは なんぼんですか？",
       "answer": "8",

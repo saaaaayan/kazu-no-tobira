@@ -5,11 +5,12 @@ import { createHash } from 'node:crypto';
 import { drawProposed, solutionFor } from './dev-draft-figures.mjs';
 
 // Version marks for the bundled approval (C47): SHA-256 of the question with sorted keys.
-// The shape mark `pattern` is not part of the content.
+// The shape mark `pattern` and the level `difficulty` are not part of the content:
+// changing only them keeps the reviews and approvals (owner's decision 2026-12-31).
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
   ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
 export function versionOf(question) {
-  const { pattern, ...content } = question;
+  const { pattern, difficulty, ...content } = question;
   return createHash('sha256').update(JSON.stringify(canonical(content))).digest('hex');
 }
 
@@ -23,7 +24,7 @@ export function convertDraft(draft, number, road = 'n', grade = 'e1') {
     const question = solutionFigure ? { ...source, solutionFigure } : source;
     const ok = question.id && question.question && question.answer !== undefined && question.explanation &&
       question.hints?.length === 3 && Array.isArray(question.steps) && Array.isArray(question.mistakes) &&
-      [1, 2, 3].includes(question.difficulty) &&
+      [1, 2, 3, 4, 5, 6].includes(question.difficulty) &&
       (question.type === 'number' || (question.type === 'choice' && question.choices?.includes(question.answer)));
     if (!ok) throw new Error('Draft question cannot be shown: ' + question.id);
     if (question.diagram?.kind === 'matchstick') return { ...question, prompt: 'ぼうを タップして うごかしてね' };

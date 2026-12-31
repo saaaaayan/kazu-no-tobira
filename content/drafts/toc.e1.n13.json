@@ -342,7 +342,7 @@
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "missingPart",
-      "difficulty": 3,
+      "difficulty": 4,
       "prompt": "こたえを すうじで いれてね",
       "question": "9から いくつ ひくと 6に なりますか？",
       "answer": "3",

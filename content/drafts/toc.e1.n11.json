@@ -305,7 +305,7 @@
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "takeAway",
-      "difficulty": 2,
+      "difficulty": 3,
       "prompt": "こたえを すうじで いれてね",
       "question": "バスに こどもが 8にん のって います。バスていで 3にん おりました。のこりは なんにんですか？",
       "answer": "5",

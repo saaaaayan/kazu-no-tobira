@@ -13,7 +13,7 @@
       "skillId": "sk.logic.pattern.repeat_rule",
       "type": "number",
       "format": "repeatingSequence",
-      "difficulty": 3,
+      "difficulty": 6,
       "prompt": "こたえを ｜数字《すうじ》で いれてね",
       "question": "1、2、3、4、3、2、1、2……と ならぶ。100｜番目《ばんめ》の ｜数《かず》は？",
       "answer": "4",

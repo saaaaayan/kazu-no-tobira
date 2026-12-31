@@ -342,7 +342,7 @@
       "skillId": "e1.addition",
       "type": "number",
       "format": "comparison",
-      "difficulty": 3,
+      "difficulty": 2,
       "prompt": "こたえを すうじで いれてね",
       "question": "あかい えんぴつが 5ほん あります。あおい えんぴつは、あかい えんぴつより 8ほん おおいです。あおい えんぴつは なんぼんですか？",
       "answer": "13",

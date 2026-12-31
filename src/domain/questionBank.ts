@@ -44,7 +44,7 @@ export type BankQuestion = MathQuestion & {
   serverGraded?: boolean;
   wholeAnswer?: boolean;
   screenVersion?: string;
-  difficulty: 1 | 2 | 3;
+  difficulty: 1 | 2 | 3 | 4 | 5 | 6;
   hints: readonly [string, string, string];
   steps: readonly SolutionStep[];
   mistakes: readonly { answer?: string; explanation: string }[];
