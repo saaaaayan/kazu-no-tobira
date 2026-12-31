@@ -19,7 +19,10 @@ if (typeof document !== 'undefined') {
 const pathname = typeof window === 'undefined' ? '' : window.location.pathname.replace(/\/$/, '');
 const hostedAdmin = process.env.EXPO_PUBLIC_KAZU_ONLINE_REVIEW === '1' && (pathname === '/kazu-no-tobira/admin' || pathname === '/admin');
 const localAdmin = (__DEV__ || process.env.EXPO_PUBLIC_KAZU_REVIEW_BUILD === '1') && pathname === '/admin';
-const Root = hostedAdmin || localAdmin ? require('./src/components/ServerQuestionReview').default : App;
+// The check screen's small-screen view is this same page in a frame.
+const smallFrame = (hostedAdmin || localAdmin) && window.location.search.includes('kazuFrame=1') && window.parent !== window;
+const Root = smallFrame ? require('./src/components/QuestionFrame').default
+  : hostedAdmin || localAdmin ? require('./src/components/ServerQuestionReview').default : App;
 // Dashboard invitations can use the root Site URL. Forward only Auth callback
 // fragments, on the exact HTTPS game origin, to the dedicated account handler.
 const accountCallback = process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH === '1' &&

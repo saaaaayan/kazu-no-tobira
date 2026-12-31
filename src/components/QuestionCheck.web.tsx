@@ -9,6 +9,7 @@ import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { checkLabels, checkState, WITHDRAWN, deviceLabels, NO_STATES, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
+import SmallScreenPreview from './SmallScreenPreview';
 import BatchApproval from './BatchApproval.web';
 import DeviceChoices, { DEVICE_NAMES, type Device, type DeviceResult, type DeviceStates } from './DeviceChoices.web';
 import OwnerCheck from './OwnerCheck.web';
@@ -146,6 +147,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // Phone only: every control put away, so the question has the height a child's screen gives it.
   const [bare, setBareState] = useState(() => { try { return localStorage.getItem('kazu.checkBare') === '1'; } catch { return false; } });
   const setBare = (value: boolean) => { setBareState(value); try { localStorage.setItem('kazu.checkBare', value ? '1' : '0'); } catch {} };
+  // The question inside a small phone's screen; kept for the next questions.
+  const [small, setSmallState] = useState(() => { try { return localStorage.getItem('kazu.checkSmall') === '1'; } catch { return false; } });
+  const setSmall = (value: boolean) => { setSmallState(value); try { localStorage.setItem('kazu.checkSmall', value ? '1' : '0'); } catch {} };
   // Nothing is drawn to leave that view, so the way out is said once when it is entered: hold the screen.
   const [bareHint, setBareHint] = useState(false);
   useEffect(() => {
@@ -498,9 +502,13 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <button type="button" style={button} disabled={here < 0 || here >= listed.length - 1} onClick={() => move(1)}>次の問題 ›</button>
         <button type="button" style={{ ...button, background: allAtOnce ? '#cadbf9' : button.background }} aria-pressed={allAtOnce}
           onClick={() => setAllAtOnce(value => !value)}>{allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る'}</button>
+        <button type="button" style={{ ...button, background: small ? '#cadbf9' : button.background }} aria-pressed={small}
+          onClick={() => setSmall(!small)}>{small ? '普通の大きさに戻す' : '小さい画面で見る'}</button>
         <small>{here + 1} / {listed.length}　移動では何も記録しません（← → キーも使えます）</small>
       </div>}
-      {allAtOnce ? <QuestionAllAtOnce key={playing.question.id} question={playing.question} gradeId={playing.stage.gradeId}/> :
+      {small && !noStrip ? <SmallScreenPreview data={{ stage: playing.stage, question: playing.question, run: playing.run, allAtOnce, asPlayed: asPlayed() }}
+        onDone={() => { if (here >= 0 && here < listed.length - 1) move(1); else setPlaying(undefined); }}/> :
+      allAtOnce ? <QuestionAllAtOnce key={playing.question.id} question={playing.question} gradeId={playing.stage.gradeId}/> :
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}
         {...(window.innerWidth < 640 ? { asPlayed: asPlayed(), onDone: () => { if (here >= 0 && here < listed.length - 1) move(1); else setPlaying(undefined); } } : {})}/>}
@@ -510,6 +518,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       {([['‹', '前の問題', here <= 0, () => move(-1)], ['›', '次の問題', here < 0 || here >= listed.length - 1, () => move(1)],
         [allAtOnce ? '出題' : '解説', allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る', false, () => setAllAtOnce(value => !value)],
         [open ? '記録▼' : '記録▲', '確認を記録する（' + deviceText(playing.question) + '）', false, () => setOpen(value => !value)],
+        [small ? '普通' : '小画面', small ? '普通の大きさに戻す' : '小さい画面で見る', false, () => setSmall(!small)],
         ['本番の見え方', '操作を隠して、子どもが見るのと同じ高さにする', false, () => { setBare(true); setBareHint(true); setOpen(false); setAllAtOnce(false); }],
         ['一覧', '一覧へ戻る', false, () => { setPlaying(undefined); setNotice(''); }]] as const).map(([text, name, disabled, press]) =>
         <button key={name} type="button" aria-label={name} disabled={disabled} onClick={press}
