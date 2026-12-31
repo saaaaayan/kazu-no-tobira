@@ -51,6 +51,10 @@ function Diagram({ diagram, action, revealed }: { diagram: LessonDiagram; action
   if (diagram.kind === 'frame') return <View style={styles.chart}><TenFrame first={diagram.count} second={0}/></View>;
   if (diagram.kind === 'boxes') return <View style={styles.chart}>
     <Text style={styles.boxTotal}>ぜんぶで {diagram.left + diagram.right}こ</Text>
+    {/* Every marble in one row, to count before looking at the two boxes (owner's request, 2026-12-31). */}
+    <View style={styles.marbleRow} accessible={false}>
+      {Array.from({ length: diagram.left + diagram.right }, (_, i) => <View key={i} style={styles.marble}/>)}
+    </View>
     <View style={styles.boxes}>
       {([['ひだりの はこ', diagram.left, false], ['みぎの はこ', diagram.right, diagram.hidden === 'right']] as const).map(([name, count, hidden]) =>
         <View key={name} style={styles.boxColumn} accessible accessibilityLabel={name + (hidden ? ' ？' : ' ' + count + 'こ')}>
@@ -238,6 +242,7 @@ const styles = StyleSheet.create({
   tableHead: { backgroundColor: '#3e5597' },
   tableHeadText: { color: '#fff', fontWeight: '900' },
   boxTotal: { fontSize: 17, fontWeight: '900', color: '#283750', textAlign: 'center' },
+  marbleRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   boxes: { flexDirection: 'row', gap: 10 },
   boxColumn: { flex: 1, minWidth: 0, alignItems: 'stretch', gap: 4 },
   boxName: { fontSize: 15, fontWeight: '900', color: '#37486b', textAlign: 'center' },
