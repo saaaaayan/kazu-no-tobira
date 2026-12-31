@@ -133,7 +133,17 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     return () => window.removeEventListener('resize', resize);
   }, []);
   // Phone only: every control put away, so the question has the height a child's screen gives it.
-  const [bare, setBare] = useState(false);
+  const [bare, setBareState] = useState(() => { try { return localStorage.getItem('kazu.checkBare') === '1'; } catch { return false; } });
+  const setBare = (value: boolean) => { setBareState(value); try { localStorage.setItem('kazu.checkBare', value ? '1' : '0'); } catch {} };
+  // Nothing is drawn to leave that view, so the way out is said once when it is entered: hold the screen.
+  const [bareHint, setBareHint] = useState(false);
+  useEffect(() => {
+    if (!bareHint) return;
+    const timer = setTimeout(() => setBareHint(false), 2500);
+    return () => clearTimeout(timer);
+  }, [bareHint]);
+  const hold = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number }>(undefined);
+  const release = () => { if (hold.current) clearTimeout(hold.current.timer); hold.current = undefined; };
   // In that view the environment strip goes too; its words move onto the button that brings the controls back.
   const noStrip = Boolean(playing) && bare && !wide;
   useEffect(() => {
@@ -396,8 +406,13 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   };
 
   // The question fills the window so it is laid out as in the app; the record is a strip below it.
-  if (playing) return <section style={{ position: 'fixed', top: stripBottom, right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
-    <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
+  if (playing) return <section style={{ position: 'fixed', top: stripBottom, right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}
+    onContextMenu={event => { if (noStrip) event.preventDefault(); }}
+    onPointerDownCapture={event => { release(); if (noStrip) hold.current = { x: event.clientX, y: event.clientY, timer: setTimeout(() => { setBare(false); setBareHint(false); }, 1000) }; }}
+    onPointerMoveCapture={event => { if (hold.current && Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > 12) release(); }}
+    onPointerUpCapture={release} onPointerCancelCapture={release}>
+    {/* kazu-plain keeps the admin page's colours and wrapping off the question, as in the game. */}
+    <div className="kazu-plain" style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', overflowWrap: 'normal', textAlign: 'left', ...(noStrip ? { userSelect: 'none', WebkitTouchCallout: 'none' } : {}) }}>
       {wide && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: 6, alignItems: 'center', borderBottom: '1px solid #cbd5e1', color: '#172846' }}>
         <button type="button" style={button} disabled={here <= 0} onClick={() => move(-1)}>‹ 前の問題</button>
         <button type="button" style={button} disabled={here < 0 || here >= listed.length - 1} onClick={() => move(1)}>次の問題 ›</button>
@@ -410,13 +425,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}
         {...(window.innerWidth < 640 ? { asPlayed: asPlayed(), onDone: () => { if (here >= 0 && here < listed.length - 1) move(1); else setPlaying(undefined); } } : {})}/>}
     </div>
-    {!wide && bare && <button type="button" aria-label="確認の操作を出す" onClick={() => setBare(false)}
-      style={{ position: 'absolute', right: 0, top: '42%', zIndex: 5, border: '1px solid #8495b3', borderRight: 0, borderRadius: '8px 0 0 8px', background: 'rgba(241,245,249,0.85)', color: '#172846', padding: '10px 4px', fontSize: 10, writingMode: 'vertical-rl' }}>操作　{document.getElementById('kazu-staging-banner')?.textContent}</button>}
+    {noStrip && bareHint && <div role="status" style={{ position: 'absolute', left: 16, right: 16, top: '40%', zIndex: 5, pointerEvents: 'none', textAlign: 'center', padding: 12, borderRadius: 10, background: 'rgba(16,37,63,0.92)', color: '#fff', fontSize: 14 }}>操作に戻るには、画面を1秒長押し</div>}
     {!wide && !bare && <div style={{ display: 'flex', gap: 4, padding: 3, alignItems: 'center', borderTop: '2px solid #8495b3', background: '#f1f5f9', color: '#172846' }}>
       {([['‹', '前の問題', here <= 0, () => move(-1)], ['›', '次の問題', here < 0 || here >= listed.length - 1, () => move(1)],
         [allAtOnce ? '出題' : '解説', allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る', false, () => setAllAtOnce(value => !value)],
         [open ? '記録▼' : '記録▲', '確認を記録する（' + checkLabels[stateOf(playing.question)] + '）', false, () => setOpen(value => !value)],
-        ['本番の見え方', '操作を隠して、子どもが見るのと同じ高さにする', false, () => { setBare(true); setOpen(false); setAllAtOnce(false); }],
+        ['本番の見え方', '操作を隠して、子どもが見るのと同じ高さにする', false, () => { setBare(true); setBareHint(true); setOpen(false); setAllAtOnce(false); }],
         ['一覧', '一覧へ戻る', false, () => { setPlaying(undefined); setNotice(''); }]] as const).map(([text, name, disabled, press]) =>
         <button key={name} type="button" aria-label={name} disabled={disabled} onClick={press}
           style={{ ...button, flex: '1 1 auto', minHeight: 32, padding: '2px 4px', fontSize: text.length === 1 ? 18 : 12, whiteSpace: 'nowrap', opacity: disabled ? 0.4 : 1 }}>{text}</button>)}
