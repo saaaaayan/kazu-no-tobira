@@ -44,7 +44,7 @@ test('a question judged from the list shows which devices passed it, and approve
   const rows = [row('a', '1と2で？', { passed: false }), row('b', '123と456で いくつに なりますか？')];
   const records = [];
   const store = createOwnerCheck({ async query(sql, values) {
-    if (sql.startsWith('select q.id')) return { rows };
+    if (sql.includes('select q.id, q.stage_id')) return { rows };
     if (sql.startsWith('select label')) return { rows: records };
     records.push({ label: values[2], items: JSON.parse(values[3]), sample: JSON.parse(values[4]) });
     return { rows: [] };

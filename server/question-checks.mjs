@@ -1,6 +1,7 @@
 // Per-question check results typed by the administrator (C37). One current row per question,
 // and every record is also kept with the site where it was written.
 import { sharedRead } from './shared-read.mjs';
+import { reviewState } from './review-state.mjs';
 const ns = 'question_catalog';
 const invalid = message => Object.assign(new Error(message), { status: 400 });
 const text = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
@@ -31,22 +32,16 @@ export function createQuestionChecks(pool, site = '') {
     },
     // What the records say about the current version of each question. The stage is worked out from these.
     async readProgress() {
-      return (await pool.query(`select q.id, q.stage_id as "stageId", q.created_at as "createdAt", q.meta ->> 'editedAt' as "editedAt",
+      return (await pool.query(`${reviewState()}
+        select q.id, q.stage_id as "stageId", q.created_at as "createdAt", q.meta ->> 'editedAt' as "editedAt",
           exists (select 1 from ${ns}.machine_checks m where m.fingerprint = q.fingerprint and m.passed) as machine,
           exists (select 1 from ${ns}.publications p where p.question_id = q.id and p.version_id = v.version_id) as published,
           exists (select 1 from ${ns}.approval_items a where a.question_id = q.id and a.version_id = v.version_id) as approved,
-          ${ns}.content_passed(q.id, v.review_mark) as "contentPassed",
-          r.*
+          st.content_passed as "contentPassed", st.content_count as "contentCount", st.content_fail as "contentFail",
+          st.screen_pass as "screenPass", st.screen_fail as "screenFail"
         from ${ns}.questions q
         join ${ns}.versions v on v.fingerprint = q.fingerprint
-        cross join lateral (select
-            count(*) filter (where kind = 'content')::int as "contentCount",
-            coalesce(bool_or(kind = 'content' and result = 'fail'), false) as "contentFail",
-            coalesce(bool_or(kind = 'screen' and result = 'pass'), false) as "screenPass",
-            coalesce(bool_or(kind = 'screen' and result = 'fail'), false) as "screenFail"
-          from (select distinct on (kind, ai) kind, ai, company, role, result from ${ns}.judged_reviews
-                 where question_id = q.id and review_mark = v.review_mark
-                 order by kind, ai, round desc, reviewed_at desc, id desc) latest) r
+        join state st on st.question_id = q.id
         where q.active`)).rows;
     },
     async checkHistory(questionId) {

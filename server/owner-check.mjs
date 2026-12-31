@@ -4,6 +4,7 @@
 // A phone and a PC are judged apart: a kind is approved only when the same question is OK on both.
 import { randomUUID } from 'node:crypto';
 import { sharedRead } from './shared-read.mjs';
+import { reviewState } from './review-state.mjs';
 
 const ns = 'question_catalog';
 export const PREFIX = '代表確認:';
@@ -101,18 +102,15 @@ export function planOwnerCheck(rows, records, device = 'phone') {
 
 export function createOwnerCheck(pool) {
   async function readNow() {
-    const rows = (await pool.query(`select q.id, q.stage_id as "stageId", v.review_mark as review, v.screen_mark as screen,
+    const rows = (await pool.query(`${reviewState("q.active and q.id like 'draft:%'")}
+      select q.id, q.stage_id as "stageId", v.review_mark as review, v.screen_mark as screen,
         p.body ->> 'question' as question, p.body ->> 'choices' as choices, p.body ->> 'type' as type,
         p.body -> 'diagram' ->> 'kind' as figure, length(coalesce(p.body ->> 'diagram', '')) as "figureSize",
-        ${ns}.content_passed(q.id, v.review_mark) and s.screen as passed
+        st.content_passed and st.screen_pass and not st.screen_fail as passed
       from ${ns}.questions q
       join ${ns}.versions v on v.fingerprint = q.fingerprint
-      cross join lateral (select v.payload_text::jsonb as body) p
-      cross join lateral (select coalesce(bool_or(result = 'pass') and not bool_or(result = 'fail'), false) as screen
-        from (select distinct on (ai) ai, result from ${ns}.judged_reviews
-               where question_id = q.id and review_mark = v.review_mark and kind = 'screen'
-               order by ai, round desc, reviewed_at desc, id desc) latest) s
-      where q.active and q.id like 'draft:%'`)).rows;
+      join state st on st.question_id = q.id
+      cross join lateral (select v.payload_text::jsonb as body) p`)).rows;
     const records = (await pool.query(`select label, items, sample from ${ns}.question_approvals
       where label like $1 order by approved_at, id`, [PREFIX + '%'])).rows;
     return { rows, records };
