@@ -1249,7 +1249,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                   <Pressable key={id} accessibilityRole="button"
                                     disabled={saving||drawing} accessibilityState={{selected:shownMode===id}}
                                     onPress={()=>{if (shownMode !== id) { setMode(id);setMessage('');blockHandwriting(false); }}}
-                                    style={[styles.mode,shownMode===id&&styles.modeActive]}>
+                                    style={[styles.mode,shownMode===id&&styles.modeActive,phoneFit&&styles.phoneMode]}>
                                     <Text style={[styles.modeLabel,shownMode===id&&styles.modeLabelActive]}>{label}</Text>
                                   </Pressable>
                                 ))}
@@ -1425,6 +1425,7 @@ const styles = StyleSheet.create({
   phoneWorkArea: {gap:4},
   centeredText: {textAlign:'center'},
   phoneReadout: {minHeight:44},
+  phoneMode: {minHeight:44},
   phoneInput: {minHeight:60,fontSize:28},
   dockHint: {flex:1,minWidth:0,minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:14,borderWidth:2,borderColor:'#8d84bd',backgroundColor:'white'},
 
