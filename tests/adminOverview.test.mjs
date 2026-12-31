@@ -15,9 +15,9 @@ test('the admin page has three sections and the overview reads the records',()=>
 test('totals by island come from the records',()=>{
   const row=id=>({id,machine:false,published:true,approved:false,contentCount:0,contentPassed:false,contentFail:false,screenPass:false,screenFail:false});
   const {total,grades}=overviewByGrade([row('draft:toc.e1.n01:001'),{...row('draft:toc.e2.n01:001'),contentCount:1,contentFail:true}],
-    [{questionId:'draft:toc.e1.n01:001',result:'ok'}],
+    {'draft:toc.e1.n01:001':{pc:'ok',phone:'none'}},
     [{id:'toc.e1.n01',island:'e1',registered:1},{id:'toc.e1.n02',island:'e1',registered:0},{id:'toc.e2.n01',island:'e2',registered:1}]);
-  assert.deepEqual([total.questions,total.filled,total.stages,total.content.fail,total.owner.ok,total.aiScreen.ok],[2,2,3,1,1,0]);
+  assert.deepEqual([total.questions,total.filled,total.stages,total.content.fail,total.owner.pc.ok,total.owner.phone.none,total.aiScreen.ok],[2,2,3,1,1,2,0]);
   assert.deepEqual(grades.map(g=>[g.id,g.questions,g.filled]),[['e1',1,1],['e2',1,1]]);
 });
 test('likely duplicates and CSV cells',()=>{

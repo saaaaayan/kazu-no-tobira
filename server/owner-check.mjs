@@ -131,6 +131,19 @@ export function createOwnerCheck(pool) {
       return { question: { review: row.review, screen: row.screen,
         state: statesOf(records.filter(item => item.label === PREFIX + kindOf(row)), row) } };
     },
+    // For the list: every question with a press, as each device says about the version shown now.
+    async ownerCheckAll() {
+      const { rows, records } = await read();
+      const byKind = new Map();
+      for (const record of records) (byKind.get(record.label) ?? byKind.set(record.label, []).get(record.label)).push(record);
+      const states = {};
+      for (const row of rows) {
+        const own = byKind.get(PREFIX + kindOf(row));
+        const state = own && statesOf(own, row);
+        if (state && DEVICES.some(device => state[device] !== 'none')) states[row.id] = state;
+      }
+      return { states };
+    },
     async ownerCheck(device) {
       const { rows, records } = await read();
       return view(rows, planOwnerCheck(rows, records, DEVICES.includes(device) ? device : 'phone'));
