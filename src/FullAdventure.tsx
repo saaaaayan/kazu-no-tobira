@@ -540,7 +540,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const kana=round?.stage.gradeId==='e1';
   // Grade 2 reads kanji with their reading above, on the headings around a question too.
   const secondGrade=round?.stage.gradeId==='e2';
-  const label=(text:string)=>kana?gradeOneKana(text):secondGrade?text.replace('単元・カテゴリ','｜単元《たんげん》・カテゴリ'):text;
+  const label=(text:string)=>kana?gradeOneKana(text):secondGrade?text.replace('単元・カテゴリ','｜単元《たんげん》・カテゴリ').replace('試練の道','｜試練《しれん》の ｜道《みち》'):text;
   // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
   const hideAnswer=Boolean(round?.stage.kind==='secret' && round.feedback==='incorrect');
   const numeralGuide=Boolean(preschoolStage && bankQuestion?.preschoolNumberActivity);
@@ -792,9 +792,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const lowScreen = phoneFit && viewportHeight<640;
   const tinyScreen = phoneFit && viewportHeight<560;
   // On a low phone screen, three short answers under a picture share one row, so all can be seen.
-  const shortRow = lowScreen && Boolean(diagram) && question?.choices?.length===3 && question.choices.every(choice=>rubyBase(choice).length<=4);
-  const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
-    : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう')}</Text>;
+  const wideRow = viewport>=600 && Boolean(question?.choices?.every(choice=>rubyBase(choice).length<=8));
+  const shortRow = wideRow || (lowScreen && question?.choices?.length===3 && question.choices.every(choice=>rubyBase(choice).length<=4));
+  const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{ruby(label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
+    : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう'))}</Text>;
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView ref={scroll} style={[styles.scrollViewport,compactQuestion&&scrollGutterViewport]} keyboardShouldPersistTaps="handled" scrollEnabled={!round||!drawing}
@@ -942,7 +943,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             : styles.preschoolSequenceInstruction}/>
                         ))}
                       </View>
-                    ) : <MathText style={[styles.questionText,phoneFit&&styles.phoneQuestionText,tinyScreen&&styles.tinyQuestionText,centerQuestion&&styles.centeredText,phoneFit&&questionLines(question.question).length<2&&rubyBase(question.question).length>26&&styles.phoneQuestionTextLong]} value={question.question} headline/>}
+                    ) : <MathText style={[styles.questionText,phoneFit&&styles.phoneQuestionText,tinyScreen&&styles.tinyQuestionText,centerQuestion&&styles.centeredText,phoneFit&&questionLines(question.question).length<2&&rubyBase(question.question).length>26&&styles.phoneQuestionTextLong,
+                      lowScreen&&Boolean(diagram)&&rubyBase(question.question).length>20&&styles.lowQuestionTextPicture,
+                      lowScreen&&rubyBase(question.question).length>48&&styles.lowQuestionTextLong]} value={question.question} headline/>}
                     {numeralGuide && bankQuestion?.preschoolNumeral!==undefined && !round.feedback && (
                       <View testID="preschool-numeral-target" style={styles.preschoolNumeralTarget}>
                         <Text style={styles.preschoolNumeralTargetText}>{bankQuestion.preschoolNumeral}</Text>
@@ -956,7 +959,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         question.question,question.prompt,
                         round.hintLevel ? hints[round.hintLevel-1] : ''
                       ].filter(Boolean).join('。')}/>}
-                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={roomForInput || lowScreen ? 0.55 : undefined} wholeWindow={Boolean(review && !review.asPlayed)} active={phoneFit && !round.feedback && !round.hintLevel}>
+                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={roomForInput || lowScreen || !phoneFit ? 0.45 : 0.55} wholeWindow={Boolean(review && !review.asPlayed)} active={(phoneFit || viewport>=600) && !round.feedback && !round.hintLevel}>
                       {question.figure && <StudyFigureView figure={question.figure}/>}
                       {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                       {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
@@ -1102,6 +1105,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                 phoneFit&&viewportHeight>=650&&styles.phoneChoiceTall,
                                 phoneFit&&!shortRow&&question.choices?.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7))&&styles.phoneChoiceButtonLong,
                                 lowScreen&&styles.lowChoiceButton,
+                                lowScreen&&!shortRow&&longestChoice>4&&styles.lowLongChoiceButton,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
                                 <View style={styles.verticalPictureChoice}>
@@ -1435,6 +1439,9 @@ const styles = StyleSheet.create({
   lowInstruction: {fontSize:16},
   lowChoiceButton: {minHeight:46,borderWidth:2},
   lowChoiceText: {fontSize:30},
+  lowLongChoiceButton: {minHeight:36},
+  lowQuestionTextPicture: {fontSize:20,lineHeight:28},
+  lowQuestionTextLong: {fontSize:17,lineHeight:24},
   phoneHintButton: {minHeight:44},
   phoneQuestionTextLong: {fontSize:20,lineHeight:28},
   phoneAnswerArea: {padding:4,gap:4,borderRadius:0},
@@ -1478,8 +1485,8 @@ const styles = StyleSheet.create({
   questionPanel: { backgroundColor: '#27335c', borderRadius: 19, padding: 17, gap: 9, overflow: 'hidden' },
   questionId: { color: '#aab6dd', fontSize: 11 },
   questionHeader: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 7, alignItems: 'center' },
-  stageTitle: { color: '#f9e3b7', fontWeight: '900', fontSize: 17 },
-  stageCategory: { color:'#f2e2ad',fontSize:14,fontWeight:'800',lineHeight:20 },
+  stageTitle: { color: '#f9e3b7', fontWeight: '900', fontSize: 17, ...({wordBreak:'keep-all',overflowWrap:'anywhere'} as object) },
+  stageCategory: { color:'#f2e2ad',fontSize:14,fontWeight:'800',lineHeight:20,...({wordBreak:'keep-all',overflowWrap:'anywhere'} as object) },
   questionIndex: { color: '#e1e7ff', fontWeight: '800', fontSize: 13 },
   difficulty: { color: '#ffe09f', fontSize: 12, fontWeight: '800', paddingTop: 4 },
   questionText: { color: 'white', fontWeight: '900', fontSize: 29, lineHeight: 40 },

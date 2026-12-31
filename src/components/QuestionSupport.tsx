@@ -16,7 +16,7 @@ import { countingNumbers, countsEachRow, firstMarkIsRed, rowOnPlate, takenMustSh
 function CountingBoard({ diagram, phase, story }: {
   diagram: Extract<BankDiagram,{ kind:'countingBoard' }>; phase: 'question' | 'hint' | 'solution'; story: string;
 }) {
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   // 解説は画面そのものより狭いカード内に表示される。ウィンドウ幅ではなく
   // 図の実際の表示幅でサイズを決め、横並びのオブジェクトをはみ出させない。
   const [boardWidth,setBoardWidth] = useState<number>();
@@ -38,9 +38,13 @@ function CountingBoard({ diagram, phase, story }: {
   // Among boxed places the empty one is drawn like the others: a plate with nothing on it.
   const plated=diagram.rows.map((row,i)=>filled[i] || (boxedPlaces && filled.includes(true) && row.tokens.every(token=>token==='empty')));
   // A plate's rim takes room beside the things on it.
-  const sizes=fitCountingBoardSizes(plated.includes(true)?groupWidth-36:groupWidth,Boolean(diagram.guide)||verticalPosition,
+  // On a low phone screen, a board of many rows or things is set small, each label beside its row.
+  const compact=viewportWidth<600 && viewportHeight<640 && phase==='question' && !diagram.guide && !sideBySide
+    && !verticalPosition && !positionRow && (diagram.rows.length>2 || diagram.rows.reduce((sum,row)=>sum+row.tokens.length,0)>=12);
+  const fitted=fitCountingBoardSizes(plated.includes(true)?groupWidth-36:groupWidth,Boolean(diagram.guide)||verticalPosition,
     sideBySide?2:perRow??maxColumns);
-  const looseGap=diagram.spacing==='wide'?20:8;
+  const sizes=compact?{...fitted,tile:Math.min(fitted.tile,26),symbol:Math.min(fitted.symbol,18),gap:2}:fitted;
+  const looseGap=compact?2:diagram.spacing==='wide'?20:8;
   // Counting by touch stays available while a hint is open.
   const interactive=!positionRow && !verticalPosition && phase!=='solution';
   // Every explanation picture is counted out, except where the place matters, not the number.
@@ -60,7 +64,7 @@ function CountingBoard({ diagram, phase, story }: {
       const measured=Math.round(event.nativeEvent.layout.width);
       if(measured>0 && measured!==boardWidth) setBoardWidth(measured);
     }}
-    style={{ width:'100%', maxWidth:'100%', minWidth:0, padding:10, backgroundColor:'#edf4ff', borderRadius:12, gap:8 }}>
+    style={{ width:'100%', maxWidth:'100%', minWidth:0, padding:compact?4:10, backgroundColor:'#edf4ff', borderRadius:12, gap:compact?2:8 }}>
     {comparison && <View style={{gap:7,marginBottom:7}}>
       <Text style={{color:'#263f6a',fontWeight:'900',fontSize:20}}>① さいしょ</Text>
       <View accessibilityLabel="ばしょを かえる まえの え。ここは さわらなくて いいよ"
@@ -91,10 +95,12 @@ function CountingBoard({ diagram, phase, story }: {
     {diagram.rows.map(({label,tokens},row) => <View key={row}
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
-        verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox]}>
-      {label && <Text style={{ color:'#293f61', fontSize:18, fontWeight:'700' }}>{ruby(label)}</Text>}
-      <View testID={plated[row]?'counting-plate':undefined} style={plated[row] ? [styles.countingPlate,
-        {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : styles.countingNoPlate}>
+        verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox,
+          compact && styles.compactRow]}>
+      {label && <Text style={{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700', ...(compact?{width:76}:null) }}>{ruby(label)}</Text>}
+      <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
+        {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : styles.countingNoPlate,
+        compact && plated[row] && styles.compactPlate, compact && styles.compactCell]}>
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
         width:'100%', minWidth:0, alignSelf:'center',
         maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : '100%',
@@ -493,6 +499,9 @@ export function WorkedSolution({ question, wrongAnswer, kana }: { question: Bank
 
 const styles = StyleSheet.create({
   countingNoPlate:{width:'100%'},
+  compactRow:{flexDirection:'row',alignItems:'center',gap:4,paddingVertical:1,minHeight:0},
+  compactCell:{flex:1,width:'auto'},
+  compactPlate:{paddingVertical:0,borderBottomWidth:4},
   countingPlate:{width:'100%',alignSelf:'center',alignItems:'center',paddingHorizontal:14,paddingVertical:6,
     backgroundColor:'#ffffff',borderColor:'#a9bbd8',borderWidth:3,borderBottomWidth:8,borderRadius:999},
   countingNumber:{fontSize:20,color:'#162d48',fontWeight:'800'},
@@ -506,7 +515,8 @@ const styles = StyleSheet.create({
   numberLineWrapped:{flexWrap:'wrap',rowGap:10},
   numberCellWrapped:{flexGrow:0,flexBasis:'22%'},
   numberTextWrapped:{fontSize:18},
-  gradeOneNumberText:{fontWeight:'900',fontSize:21,color:'#253b66'},
+  // One line height for every cell, so the larger ？ does not push its underline down.
+  gradeOneNumberText:{fontWeight:'900',fontSize:21,lineHeight:34,color:'#253b66'},
   gradeOneUnknown:{color:'#a34d1e',fontSize:28},
   gradeOneShapesRow:{flexDirection:'row',justifyContent:'center',alignItems:'center',gap:8,flexWrap:'wrap'},
   gradeOneShapesTower:{flexDirection:'column'},
