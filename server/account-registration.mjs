@@ -9,9 +9,10 @@
 export const DOCUMENT_VERSIONS = Object.freeze({ terms: 'draft-2026-12-31', privacy: 'draft-2026-12-31' });
 export const ADULT_AGE = 18;
 // Attempts per hour. The overall limit holds even if a caller forges its address.
-export const SIGNUP_LIMITS = Object.freeze({ mail: 3, address: 10, all: 60, burst: 20 });
-// Auth limits sign-ups and reset mails from one source in five minutes, and every
-// call from this server comes from one source.
+export const SIGNUP_LIMITS = Object.freeze({ mail: 3, address: 10, all: 60, burst: 15 });
+// Auth limits sign-ups and reset mails from one source to 30 in five minutes, and
+// every call from this server comes from one source. A confirmed address takes two
+// calls, so half of that is allowed here.
 export const BURST_SECONDS = 300;
 // Per signed-in link user, per hour.
 export const LINK_LIMIT = 30;

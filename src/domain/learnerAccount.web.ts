@@ -185,7 +185,8 @@ function checkPassword(password:string){
 // Our server ended this sign-in (a password change). Auth may still refresh it, so drop it here.
 async function dropRevokedLogin(response:Response){
   if(response.status!==401||(await response.clone?.().json().catch(()=>null))?.code!=='session_revoked')return;
-  forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();throw new LearnerSessionEnded();
+  if(kind==='login')forgetLogin(loginSession?.generation??savedLogin()?.generation);
+  clear();throw new LearnerSessionEnded();
 }
 async function request(path:string,body?:unknown,authenticated=false,method?:string){
   if(authenticated&&kind==='login'&&loginSession)await refreshLogin();
@@ -222,7 +223,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
         // The server ended every sign-in without knowing whether the password changed.
         const signedOut=detail.code==='password_unknown';
         if(signedOut){forgetLogin(loginSession?.generation??savedLogin()?.generation);clear();}
-        throw Object.assign(new LearnerRefusal(detail.error),{signedOut});
+        throw Object.assign(new LearnerRefusal(detail.error),{signedOut,code:detail.code});
       }
     }
     if(body.action==='initialize'&&await incompleteRegistration(response)){
@@ -329,14 +330,29 @@ export async function acceptLearnerCallback(callback:Callback):Promise<'confirme
 }
 // The address the mail link was sent to, shown before anything is agreed to.
 export function learnerLinkAddress(){return kind==='register'?mailAddress:'';}
+// Leaving the page without registering ends the link's sign-in.
+export function discardLearnerLink(){
+  if(kind!=='register')return;
+  const linkToken=token;
+  clear();
+  if(linkToken)void transport('/auth/v1/logout?scope=local',{},linkToken).catch(()=>{});
+}
+// Refusals after which this link can do nothing more.
+const linkSpent=['already_registered','registration_retry','email_change_pending','link_expired','outdated_documents'];
 // Sets the password and records the agreements in one request. The link's own
 // sign-in ends; the screen then signs in with the password just typed.
 export async function completeLearnerRegistration(password:string):Promise<{email:string}>{
   if(kind!=='register')throw new Error('メールのリンクを開き直してください。');
   checkPassword(password);
   const email=mailAddress;
-  const result=await(await onLink(()=>request('/functions/v1/learner-account',{action:'complete-registration',password,adult:true,
-    terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true},true))).json();
+  let result:{registered?:boolean};
+  try{
+    result=await(await onLink(()=>request('/functions/v1/learner-account',{action:'complete-registration',password,adult:true,
+      terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true},true))).json();
+  }catch(error){
+    if(linkSpent.includes((error as {code?:string}).code??''))clear();
+    throw error;
+  }
   if(result.registered!==true)throw new Error('登録できませんでした。メールをもう一度送ってください。');
   clear();
   return {email};

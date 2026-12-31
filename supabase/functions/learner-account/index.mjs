@@ -317,7 +317,7 @@ const validNewPassword=p=>typeof p==='string'&&[...p].length>=8&&new TextEncoder
 const authCall=(path,method,authorization,payload)=>fetch(backend+path,{method,headers:{apikey:key,'Content-Type':'application/json',Authorization:authorization},...(payload?{body:JSON.stringify(payload)}:{}),signal:AbortSignal.timeout(5000)});
 const lockOwn=(c,identity)=>c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
 const linkExpired={status:403,body:{code:'link_expired',error:'リンクの期限が切れています。メールをもう一度送ってください。'}};
-const tryAgain={status:409,body:{code:'registration_retry',error:'登録できませんでした。「パスワードを忘れた方」からメールを送り直して、もう一度お試しください。'}};
+const tryAgain={status:409,body:{code:'registration_retry',error:'登録できませんでした。メールをもう一度送って、リンクから開き直してください。'}};
 // The same check as the question administration: that screen's people need no learner account.
 const isAdministrator=async identity=>(await pool.query('select question_catalog.active_owner_session($1,$2) as allowed',[identity.id,identity.session])).rows[0]?.allowed===true;
 const hasAccount=async(c,identity)=>Boolean((await c.query('select 1 from learner_accounts.accounts where user_id=$1',[identity.id])).rows.length);
@@ -340,7 +340,8 @@ async function completeRegistration(req,identity,data){
   const address=value=>typeof value==='string'?value.toLowerCase():'';
   if(!address(identity.email)||address(identity.claimedEmail)!==address(identity.email))return linkExpired;
   const problem=completionProblem(data);
-  if(problem)return problem;
+  // Reading the page again would lose the link, so ask for a new mail instead.
+  if(problem)return problem.body.code==='outdated_documents'?{status:409,body:{code:'outdated_documents',error:'規約が新しくなりました。メールをもう一度送って、リンクから開き直してください。'}}:problem;
   if(await overLimit(pool,[['complete:'+await rateHash('complete:'+identity.id),COMPLETE_LIMIT]]))return {status:429,body:tooManyAttempts};
   const authorization=req.headers.get('authorization');
   const endAll=async()=>{try{return (await authCall('/auth/v1/logout?scope=global','POST',authorization)).ok;}catch{return false;}};
@@ -348,7 +349,10 @@ async function completeRegistration(req,identity,data){
   const changed=await authCall('/auth/v1/user','PUT',authorization,{password:data.password}).catch(()=>null);
   if(!changed){await endAll();return tryAgain;}
   if(!changed.ok){
-    if(changed.status>=500){await endAll();return tryAgain;}
+    // Only a refusal of the password itself may ask for another one.
+    if(changed.status===429)return {status:429,body:tooManyAttempts};
+    if(changed.status===401||changed.status===403){await endAll();return linkExpired;}
+    if(changed.status!==400&&changed.status!==422){await endAll();return tryAgain;}
     return {status:400,body:{code:'password_refused',error:'このパスワードは使えません。別のパスワードにしてください。'}};
   }
   if(!await endAll())return tryAgain;
@@ -391,7 +395,7 @@ async function changePassword(req,identity,data){
     if(typeof verified?.access_token!=='string'||verified.user?.id!==identity.id)return {status:response.status===429?429:response.status>=500?503:403,body:{code:'reauth_failed',error:'現在のパスワードを確認できませんでした。'}};
     authorization='Bearer '+verified.access_token;temporary=true;
   }else{
-    if(!identity.mailed)return {status:403,body:{code:'link_expired',error:'メールのリンクを開き直してください。'}};
+    if(!identity.mailed)return linkExpired;
     // A link session that was already cut off cannot set the password again.
     const live=await transaction(identity,async c=>({status:200,body:{account:await hasAccount(c,identity)}}));
     if(live.status!==200)return live;

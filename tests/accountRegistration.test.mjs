@@ -141,7 +141,7 @@ test('nothing changes without a mail link, the agreements, the same address or a
 });
 
 test('a refused password, a sign-in that cannot be ended or a pending address change leaves no account',async()=>{
-  for(const [setup,code] of [[{put:422},'password_refused'],[{put:500},'registration_retry'],[{logout:500},'registration_retry'],[{changing:true},'email_change_pending']]){
+  for(const [setup,code] of [[{put:422},'password_refused'],[{put:500},'registration_retry'],[{put:429},'rate_limited'],[{put:401},'link_expired'],[{put:403},'link_expired'],[{logout:500},'registration_retry'],[{changing:true},'email_change_pending']]){
     const s=server(setup);
     assert.equal((await s.send(complete)).code,code,code);
     assert.ok(!s.made(),code);
