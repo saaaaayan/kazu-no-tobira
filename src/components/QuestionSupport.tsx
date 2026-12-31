@@ -34,7 +34,9 @@ function CountingBoard({ diagram, phase, story }: {
   // Large groups wrap in tens (fives on a phone) so none is left alone on a line.
   const perRow=!diagram.guide && !sideBySide && !positionRow && !verticalPosition && maxColumns>10
     ? (availableWidth>=600?10:5) : undefined;
-  const plated=diagram.rows.map(row=>!positionRow && !verticalPosition && rowOnPlate(story,row.label,row.tokens));
+  const filled=diagram.rows.map(row=>!positionRow && !verticalPosition && rowOnPlate(story,row.label,row.tokens));
+  // Among boxed places the empty one is drawn like the others: a plate with nothing on it.
+  const plated=diagram.rows.map((row,i)=>filled[i] || (boxedPlaces && filled.includes(true) && row.tokens.every(token=>token==='empty')));
   // A plate's rim takes room beside the things on it.
   const sizes=fitCountingBoardSizes(plated.includes(true)?groupWidth-36:groupWidth,Boolean(diagram.guide)||verticalPosition,
     sideBySide?2:perRow??maxColumns);
@@ -495,7 +497,7 @@ const styles = StyleSheet.create({
   countingNumber:{fontSize:20,color:'#162d48',fontWeight:'800'},
   cellNumber:{color:'#ffffff',fontWeight:'900'},
   cellNumberOnGold:{color:'#3d3320'},
-  gradeOneVisual:{width:'100%',backgroundColor:'#edf4ff',padding:14,borderRadius:14,gap:12},
+  gradeOneVisual:{width:'100%',minWidth:0,backgroundColor:'#edf4ff',padding:14,borderRadius:14,gap:12},
   gradeOneVisualTitle:{fontSize:18,fontWeight:'900',color:'#233f68',textAlign:'center'},
   gradeOneNumberLine:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},
   gradeOneNumberCell:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',
@@ -514,11 +516,11 @@ const styles = StyleSheet.create({
   gradeOneCup:{width:76,height:116,borderColor:'#526d8c',borderWidth:4,
     borderTopWidth:0,borderBottomLeftRadius:13,borderBottomRightRadius:13,
     backgroundColor:'#fffefa',justifyContent:'flex-end',overflow:'hidden'},
-  gradeOneGraphRow:{flexDirection:'row',alignItems:'center',gap:12},
+  gradeOneGraphRow:{flexDirection:'row',alignItems:'center',gap:12,minWidth:0},
   gradeOneGraphLabel:{width:60,fontSize:18,fontWeight:'900',color:'#233f68'},
-  gradeOneGraphPictures:{flexDirection:'row',flexWrap:'nowrap',gap:3,flex:1},
+  gradeOneGraphPictures:{flexDirection:'row',flexWrap:'wrap',gap:3,flex:1,minWidth:0},
   graphRowStacked:{flexDirection:'column',alignItems:'flex-start',gap:2},
-  graphPicturesStacked:{flex:0},
+  graphPicturesStacked:{flex:0,alignSelf:'stretch'},
   gradeOneGraphIcon:{fontSize:30,lineHeight:39},
   splitScene:{width:'100%',padding:12,borderRadius:14,backgroundColor:'#edf4ff',gap:8},
   splitWhole:{gap:6,alignItems:'center',padding:10,borderRadius:11,backgroundColor:'#fff9e9'},

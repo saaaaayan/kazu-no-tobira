@@ -538,7 +538,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const countingGuide=Boolean(preschoolStage && diagram?.kind==='countingBoard' && diagram.guide);
   // Grade one reads these labels in kana.
   const kana=round?.stage.gradeId==='e1';
-  const label=(text:string)=>kana?gradeOneKana(text):text;
+  // Grade 2 reads kanji with their reading above, on the headings around a question too.
+  const secondGrade=round?.stage.gradeId==='e2';
+  const label=(text:string)=>kana?gradeOneKana(text):secondGrade?text.replace('単元・カテゴリ','｜単元《たんげん》・カテゴリ'):text;
   // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
   const hideAnswer=Boolean(round?.stage.kind==='secret' && round.feedback==='incorrect');
   const numeralGuide=Boolean(preschoolStage && bankQuestion?.preschoolNumberActivity);
@@ -905,7 +907,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                   <View style={[styles.questionPanel,styles.compactQuestionPanel,phoneFit&&styles.phoneQuestionPanel,phoneFit&&inlineChoice&&!round.feedback&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
                       <Text style={styles.stageTitle}>{ruby(label(preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
-                      {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
+                      {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : secondGrade ? ruby('｜第《だい》'+(round.index+1)+'｜問《もん》') : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                       {questionIdLabel(question.id)&&<Text testID="question-id" selectable style={styles.questionId}>{questionIdLabel(question.id)}</Text>}
                     </View>
@@ -1193,7 +1195,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                               <ClockFace time={question.clock.start} caption={question.clock.read ? 'よみとった じこく' : 'はじめ'}/>
                               {!question.clock.read && <ClockFace time={question.clock.end} caption="はりを うごかした あと"/>}
                             </View>}
-                            <Text style={styles.answerHeading}>{countingGuide ? 'こたえの わけ' : kana ? 'きほんの かいせつ' : '基本の かいせつ'}</Text>
+                            <Text style={styles.answerHeading}>{countingGuide ? 'こたえの わけ' : kana ? 'きほんの かいせつ' : secondGrade ? ruby('｜基本《きほん》の かいせつ') : '基本の かいせつ'}</Text>
                             {(countingGuide || diagram?.kind==='preschoolSplit') && diagram &&
                               <QuestionDiagram diagram={diagram} phase="solution" story={question.question}/>}
                             <MathText style={styles.explanation} value={question.explanation}/>

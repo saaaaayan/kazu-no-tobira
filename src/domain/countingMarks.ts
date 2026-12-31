@@ -18,6 +18,8 @@ export function firstMarkIsRed(question: string): boolean {
 export function countsEachRow(question: string, arrangement?: string): boolean {
   const text = plain(question);
   if (/どちら|どっち|ちがい|おおい|すくない|多い|少ない|ひとりぶん|1\/\d|わけると/.test(text)) return true;
+  // "Which plate has ...?" looks into each one by itself.
+  if (/どの ?(おさら|お皿|かご|はこ|ふくろ)|(おさら|お皿|かご|はこ|ふくろ)は どこ/.test(text)) return true;
   return arrangement === 'side-by-side' && !/あわせ|ぜんぶ|全部/.test(text);
 }
 

@@ -598,34 +598,7 @@
           "answer": "せの ｜高《たか》さ",
           "explanation": "せの ｜高《たか》さでは、にんきの どうぶつが わからないよ。"
         }
-      ],
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "dataTableGraph",
-        "mode": "table",
-        "title": "すきな のりもの",
-        "unit": "にん",
-        "showTotal": true,
-        "description": "すきなのりもの4種類の1次元表の見本図。",
-        "categories": [
-          {
-            "label": "でんしゃ",
-            "count": 9
-          },
-          {
-            "label": "くるま",
-            "count": 7
-          },
-          {
-            "label": "ひこうき",
-            "count": 6
-          },
-          {
-            "label": "ふね",
-            "count": 4
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "draft:toc.e2.n48:007",
