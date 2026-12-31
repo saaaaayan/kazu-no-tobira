@@ -113,8 +113,6 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [busy, setBusy] = useState(false);
   const [approving, setApproving] = useState(false);
   const [ownerChecking, setOwnerChecking] = useState(false);
-  // Phone only: every control put away, so the question has the height a child's screen gives it.
-  const [bare, setBare] = useState(false);
   // How many the owner's check screen still has to ask: read again each time it is closed.
   const [ownerLeft, setOwnerLeft] = useState<number>();
   useEffect(() => {
@@ -134,6 +132,16 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, []);
+  // Phone only: every control put away, so the question has the height a child's screen gives it.
+  const [bare, setBare] = useState(false);
+  // In that view the environment strip goes too; its words move onto the button that brings the controls back.
+  const noStrip = Boolean(playing) && bare && !wide;
+  useEffect(() => {
+    const strip = noStrip && document.getElementById('kazu-staging-banner');
+    if (!strip) return;
+    strip.style.display = 'none';
+    return () => { strip.style.display = ''; };
+  }, [noStrip]);
 
   const scope = useMemo(() => worldGrades.filter(item => !gradeId || item.id === gradeId)
     .flatMap(item => item.stages).filter(item => !kind || item.kind === kind), [gradeId, kind]);
@@ -378,8 +386,15 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     return rows.length ? `［確認${rows.length}${fix ? '・要修正' + fix : ''}］` : '';
   };
 
+  // Where this question would fall in a round of its stage.
+  const asPlayed = () => {
+    const total = playing!.stage.questions;
+    const place = listed.filter(item => item.stage.id === playing!.stage.id).findIndex(item => item.question.id === playing!.question.id);
+    return { index: Math.max(place, 0) % total, total };
+  };
+
   // The question fills the window so it is laid out as in the app; the record is a strip below it.
-  if (playing) return <section style={{ position: 'fixed', top: stripHeight(), right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
+  if (playing) return <section style={{ position: 'fixed', top: noStrip ? 0 : stripHeight(), right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: wide ? 'row' : 'column', background: '#fff' }}>
     <div style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
       {wide && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: 6, alignItems: 'center', borderBottom: '1px solid #cbd5e1', color: '#172846' }}>
         <button type="button" style={button} disabled={here <= 0} onClick={() => move(-1)}>‹ 前の問題</button>
@@ -390,10 +405,11 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       </div>}
       {allAtOnce ? <QuestionAllAtOnce key={playing.question.id} question={playing.question} gradeId={playing.stage.gradeId}/> :
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
-        phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}/>}
+        phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}
+        {...(window.innerWidth < 640 ? { asPlayed: asPlayed(), onDone: () => { if (here >= 0 && here < listed.length - 1) move(1); else setPlaying(undefined); } } : {})}/>}
     </div>
     {!wide && bare && <button type="button" aria-label="確認の操作を出す" onClick={() => setBare(false)}
-      style={{ position: 'absolute', right: 0, top: '42%', zIndex: 5, border: '1px solid #8495b3', borderRight: 0, borderRadius: '8px 0 0 8px', background: 'rgba(241,245,249,0.85)', color: '#172846', padding: '10px 4px', fontSize: 11, writingMode: 'vertical-rl' }}>操作</button>}
+      style={{ position: 'absolute', right: 0, top: '42%', zIndex: 5, border: '1px solid #8495b3', borderRight: 0, borderRadius: '8px 0 0 8px', background: 'rgba(241,245,249,0.85)', color: '#172846', padding: '10px 4px', fontSize: 10, writingMode: 'vertical-rl' }}>操作　{document.getElementById('kazu-staging-banner')?.textContent}</button>}
     {!wide && !bare && <div style={{ display: 'flex', gap: 4, padding: 3, alignItems: 'center', borderTop: '2px solid #8495b3', background: '#f1f5f9', color: '#172846' }}>
       {([['‹', '前の問題', here <= 0, () => move(-1)], ['›', '次の問題', here < 0 || here >= listed.length - 1, () => move(1)],
         [allAtOnce ? '出題' : '解説', allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る', false, () => setAllAtOnce(value => !value)],

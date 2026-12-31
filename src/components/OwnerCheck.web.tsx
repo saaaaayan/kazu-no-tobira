@@ -61,7 +61,8 @@ export default function OwnerCheck({ api, find, record, onClose }: {
     <div style={{ flex: '1 1 0', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
       {shown && (whole ? <QuestionAllAtOnce key={shown.question.id} question={shown.question} gradeId={shown.stage.gradeId}/>
         : <ReviewQuestionPreview key={shown.question.id} stage={shown.stage} questions={[shown.question]}
-          phone={window.innerWidth < 640} detailed onClose={onClose}/>)}
+          phone={window.innerWidth < 640} detailed onClose={onClose}
+          {...(window.innerWidth < 640 ? { asPlayed: { index: 0, total: shown.stage.questions } } : {})}/>)}
     </div>
     <div style={{ borderTop: '3px solid #8495b3', background: '#f1f5f9', padding: 8, paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
       {notice && <p role="status" style={{ margin: '0 0 6px' }}>{notice}{state && !state.next ? `（承認 ${state.approved}問・直し待ち ${state.held}種類・AI内容検証・AI画面検証の合格待ち ${state.waiting}種類）` : ''}</p>}

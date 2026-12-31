@@ -108,7 +108,10 @@ type Round = {
 };
 
 // onDone, when given, takes the place of the result screen: the reviewer goes straight on.
-type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: boolean; detailed: boolean; onClose: () => void; onDone?: () => void };
+type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: boolean; detailed: boolean; onClose: () => void; onDone?: () => void;
+  // Lay the screen out exactly as a child playing the stage sees it, at this place in the round.
+  // Nothing is recorded: it is still a review. Only the one question is shown; onDone moves on.
+  asPlayed?: { index: number; total: number } };
 
 type PreparationPlay = PreparationPresentation & {
   round:Round;pending:boolean;error:string;onAnswer:(answer:string|null)=>void;onStop:()=>void;
@@ -147,8 +150,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const gameOrigin=isolated ? undefined : liveOrigin();
   const [grade, setGrade] = useState<WorldGrade>(learnerStart?.grade??worldGrades[0]);
   const [normalRound, setRound] = useState<Round | undefined>(() => review ? {
-    stage:review.stage, problems:review.questions, index:0, correct:0,
-    results:[], dialogueOffset:0, usedHint:false, hintLevel:0,
+    stage:review.stage,
+    problems:review.asPlayed ? Array.from({length:review.asPlayed.total},()=>review.questions[0]) : review.questions,
+    index:review.asPlayed?.index ?? 0, correct:review.asPlayed?.index ?? 0,
+    results:Array.from({length:review.asPlayed?.index ?? 0},()=>'correct' as const), dialogueOffset:0, usedHint:false, hintLevel:0,
   } : undefined);
   const round=preparation?.round??normalRound;
   const [learning, setLearning] = useState<Learning>();
@@ -765,7 +770,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // The release notice remains on the title and in a small world-map footer.
   const worldMapFirst = !round && screen === 'world';
   const preschoolMapFirst = !round && screen === 'island' && grade.id === 'preschool';
-  const preschoolChildView = preschoolMapFirst || Boolean(!review && round?.stage.gradeId === 'preschool');
+  const preschoolChildView = preschoolMapFirst || Boolean((!review || review.asPlayed) && round?.stage.gradeId === 'preschool');
   const standardIslandMapFirst = !round && screen === 'island' && isStandardPixelIsland(grade.id);
   const compactHome = isPortraitTitleLayout(viewport,viewportHeight) && screen === 'home' && !round;
   const compactQuestion = Boolean(round && question && !round.complete);
@@ -774,7 +779,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // A study page fits its first screen the way a question does: the release notice and title bar are left out.
   const lessonFirst = !round && screen === 'lesson' && Boolean(learning);
   const standardIslandChildView = worldMapFirst || compactQuestion || preschoolChildView || standardIslandMapFirst || lessonFirst ||
-    Boolean(!review && round?.stage.gradeId === 'e1');
+    Boolean((!review || review.asPlayed) && round?.stage.gradeId === 'e1');
 
   // The number pad and the writing paper need the room: Euler and the lights step aside on phones.
   const roomForInput = phoneFit && !round?.feedback && question?.type==='number' && !bankQuestion?.preschoolTrace && shownMode!=='keyboard';
@@ -863,7 +868,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel,phoneFit&&styles.phonePlayPanel]}>
               <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack]}>
-                <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review ? '‹ 審査に戻る' : trialRound && learnerStart ? label('‹ 島のマップへ') : label('‹ '+grade.island+'のマップへ')}</Text>
+                <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : trialRound && learnerStart ? label('‹ 島のマップへ') : label('‹ '+grade.island+'のマップへ')}</Text>
               </Pressable>
               {round.complete ? (
                 <View style={styles.finish}>
@@ -943,7 +948,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         question.question,question.prompt,
                         round.hintLevel ? hints[round.hintLevel-1] : ''
                       ].filter(Boolean).join('。')}/>}
-                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={roomForInput ? 0.55 : undefined} wholeWindow={Boolean(review)} active={phoneFit && !round.feedback && !round.hintLevel}>
+                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={roomForInput ? 0.55 : undefined} wholeWindow={Boolean(review && !review.asPlayed)} active={phoneFit && !round.feedback && !round.hintLevel}>
                       {question.figure && <StudyFigureView figure={question.figure}/>}
                       {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                       {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (

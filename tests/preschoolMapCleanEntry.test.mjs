@@ -7,7 +7,7 @@ const map=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.met
 
 test('both maps and questions hide bulky trial/version/navigation chrome, with compact release disclosure retained',()=>{
   assert.match(app,/const preschoolMapFirst = !round && screen === 'island' && grade.id === 'preschool'/);
-  assert.match(app,/const preschoolChildView = preschoolMapFirst \|\| Boolean\(!review && round\?\.stage\.gradeId === 'preschool'\)/);
+  assert.match(app,/const preschoolChildView = preschoolMapFirst \|\| Boolean\(\(!review \|\| review\.asPlayed\) && round\?\.stage\.gradeId === 'preschool'\)/);
   assert.match(app,/!worldMapFirst && !standardIslandMapFirst && <VersionNotice\/>/);
   assert.match(app,/const worldMapFirst = !round && screen === 'world'/);
   assert.match(app,/const standardIslandChildView = worldMapFirst \|\|/);
