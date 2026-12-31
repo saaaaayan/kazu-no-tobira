@@ -4,6 +4,7 @@ import type { BankQuestion } from '../domain/questionBank';
 import type { WorldStage } from '../domain/worldCatalog';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import QuestionAllAtOnce from './QuestionAllAtOnce.web';
+import { useStripBottom } from './useStripBottom.web';
 
 type AdminApi = <T>(path: string, body?: unknown, signal?: AbortSignal) => Promise<T>;
 type Device = 'phone' | 'pc';
@@ -29,6 +30,7 @@ export default function OwnerCheck({ api, find, record, onClose }: {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('読み込んでいます…');
   const since = useRef(Date.now());
+  const stripBottom = useStripBottom();
 
   async function show(value: State) {
     setState(value); setShown(undefined); setFixing(undefined); setNote(''); setWhole(false);
@@ -55,7 +57,7 @@ export default function OwnerCheck({ api, find, record, onClose }: {
     } finally { setBusy(false); }
   }
 
-  return <section style={{ position: 'fixed', top: document.getElementById('kazu-staging-banner')?.offsetHeight ?? 0, right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: 'column', background: '#fff', color: '#172846' }}>
+  return <section style={{ position: 'fixed', top: stripBottom, right: 0, bottom: 0, left: 0, zIndex: 1000, display: 'flex', flexDirection: 'column', background: '#fff', color: '#172846' }}>
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 6, borderBottom: '1px solid #cbd5e1' }}>
       <button type="button" style={{ ...button, minHeight: 40, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={onClose}>閉じる</button>
       <button type="button" style={{ ...button, minHeight: 40, fontSize: 13, whiteSpace: 'nowrap' }} aria-pressed={whole} onClick={() => setWhole(value => !value)}>{whole ? '出題画面' : 'ヒント・解説'}</button>
