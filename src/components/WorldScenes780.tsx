@@ -502,10 +502,11 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           return <View key={'stage-stack-'+stage.id} pointerEvents="box-none"
             style={[styles.stageStack,{left:labelLayout.left,width:labelLayout.width,top:labelLayout.top}]}>
             {topic}
-            <Pressable testID={'stage-study-'+String(index+1)} hitSlop={6}
+            <Pressable testID={'stage-study-'+String(index+1)}
               accessibilityRole="button" accessibilityLabel={'ステージ '+String(index+1)+' の がくしゅう'}
               onPress={()=>onLearn(lesson)}
-              style={[styles.stageStudy,compactStageMap&&styles.stageStudyCompact]}>
+              style={styles.stageStudyTarget}>
+              <View style={[styles.stageStudy,compactStageMap&&styles.stageStudyCompact]}>
               <Svg width={compactStageMap?14:16} height={compactStageMap?12:14} viewBox="0 0 16 14" aria-hidden>
                 <Path d="M8 2.5C6.5 1 3.5 .8 1 1.5V12c2.500-.7 5.500-.5 7 1 1.500-1.500 4.500-1.700 7-1V1.500C12.500 .8 9.500 1 8 2.500ZM8 2.500V13"
                   fill="none" stroke="#fff" strokeWidth={1.6} strokeLinejoin="round"/>
@@ -513,6 +514,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
               <Text style={[styles.stageStudyText,compactStageMap&&styles.stageStudySmall]}>
                 がくしゅう
               </Text>
+              </View>
             </Pressable>
           </View>;
         })}
@@ -761,7 +763,9 @@ const styles=StyleSheet.create({
     alignItems:'center',justifyContent:'flex-start'},
   stageStack:{position:'absolute',zIndex:5,alignItems:'center'},
   stageTopicStacked:{alignSelf:'stretch',alignItems:'center'},
-  stageStudy:{marginTop:3,minHeight:32,flexDirection:'row',gap:4,justifyContent:'center',alignItems:'center',
+  // The blue button stays small; the tappable area around it is at least 44px (C27 item 32).
+  stageStudyTarget:{marginTop:3,minHeight:44,minWidth:52,alignItems:'center'},
+  stageStudy:{minHeight:32,flexDirection:'row',gap:4,justifyContent:'center',alignItems:'center',
     backgroundColor:'#3f548f',borderRadius:8,paddingHorizontal:8,paddingVertical:3},
   stageStudyCompact:{flexDirection:'column',gap:1,minWidth:52,minHeight:44,paddingHorizontal:3},
   stageStudyText:{color:'#fff',fontSize:11,lineHeight:15,fontWeight:'900',textAlign:'center'},
