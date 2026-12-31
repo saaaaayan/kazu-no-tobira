@@ -286,7 +286,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               <Text style={styles.noteTitle}>プレイヤー</Text>
               {accountEnabled && !signedIn ?
                 <Pressable accessibilityRole="button" onPress={()=>openAccount()} style={styles.panelButton}>
-                  <Text style={styles.panelButtonText}>ログイン・無料登録</Text>
+                  <Text style={styles.panelButtonText}>ログイン・無料登録（保護者の方へ）</Text>
                 </Pressable> : signedIn ? <Pressable accessibilityRole="button" onPress={selectPlayers} style={styles.panelButton}><Text style={styles.panelButtonText}>プレイヤーを きりかえる</Text></Pressable> : <Text style={styles.noteText}>とうろく・きりかえは、じゅんびちゅう だよ。</Text>}
             </>}
             {activePanel === 'settings' && <>

@@ -109,7 +109,7 @@ async function validParentGrant(identity,grant){
 // screen, with a hashed server record. It is never a general guardian grant.
 const enrollmentModes=['first-player','add-player'];
 const enrollmentTokenPattern=/^[0-9a-f]{64}$/;
-const enrollmentDenied=()=>({status:403,body:{code:'enrollment_parent_required',error:'登録するにはパスワードの確認が必要です。'}});
+const enrollmentDenied=()=>({status:403,body:{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'}});
 const enrollmentHash=async token=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)));
 async function enrollmentRequest(c,identity,account,data){
   if(data.action==='enrollment-begin'){
@@ -118,7 +118,7 @@ async function enrollmentRequest(c,identity,account,data){
     const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
     if(data.mode==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
     if(occupied.filter(row=>row.slot>0).length>=3&&occupied.some(row=>row.slot===0))return {status:409,body:{error:'登録できるプレイヤーの枠を確認してください。'}};
-    if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先にプレイヤーの確認をしてください。'}};
+    if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先に保護者の確認をしてください。'}};
     const token=hex(crypto.getRandomValues(new Uint8Array(32)));
     await c.query(`insert into learner_accounts.enrollment_permits(user_id,session_id,token_hash,mode,expires_at,consumed_player_id)
       values($1,$2,$3,$4,now()+interval '24 hours',null)
@@ -137,7 +137,7 @@ async function enrollmentRequest(c,identity,account,data){
   let created=permit.consumed_player_id;
   if(!created){
     // A permit outlives a change of rules: check again before creating.
-    if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先にプレイヤーの確認をしてください。'}};
+    if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先に保護者の確認をしてください。'}};
     const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
     if(data.action==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
     created=await createPlayer(c,identity,data,occupied);
@@ -474,12 +474,12 @@ Deno.serve(async req=>{
       const eligible=await eligibleAccount(identity);
       if(eligible.status!==200)return json(eligible.status,eligible.body);
       const status=await verifyParentPassword(identity,data.password);
-      if(status!==200)return json(status,{error:'パスワードの確認ができませんでした。'});
+      if(status!==200)return json(status,{error:'保護者の認証ができませんでした。'});
       const grant=await transaction(identity,async()=>({status:200,body:{grant:await issueParentGrant(identity)}}));
       return json(grant.status,grant.body);
     }
     if(data?.action==='revoke-sessions'){
-      if(!await validParentGrant(identity,data.parent_grant))return json(403,{error:'パスワードの確認が必要です。'});
+      if(!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
       const allowed=await transaction(identity,async c=>{
         const account=await c.query('select membership from learner_accounts.accounts where user_id=$1',[identity.id]);
         return {status:['test','free'].includes(account.rows[0]?.membership)?200:403,body:{}};
@@ -493,8 +493,8 @@ Deno.serve(async req=>{
     }
     // A player is created only through an enrollment permit.
     const enrollmentWrite=enrollmentModes.includes(data?.action);
-    if(enrollmentWrite&&!Object.hasOwn(data,'enrollment_grant'))return json(403,{code:'enrollment_parent_required',error:'登録するにはパスワードの確認が必要です。'});
-    if(['update-player','delete-player','set-player-pin','correct-birth-date'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'パスワードの確認が必要です。'});
+    if(enrollmentWrite&&!Object.hasOwn(data,'enrollment_grant'))return json(403,{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'});
+    if(['update-player','delete-player','set-player-pin','correct-birth-date'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
     if(['first-player','add-player','update-player'].includes(data?.action)){
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
@@ -557,13 +557,13 @@ Deno.serve(async req=>{
       if(data?.action==='confirm-players')await confirmPlayers(c,identity,data);
       if(data?.action==='correct-birth-date'){
         // Recheck the grant after acquiring the account lock.
-        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'パスワードの確認が必要です。'}};
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
         await correctBirthDate(c,identity,data);
       }
       if(data?.action==='update-player'){
         // Recheck the grant after acquiring the account lock. Never replace the
         // player or touch stage_progress; the existing UUID and slot stay fixed.
-        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'パスワードの確認が必要です。'}};
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
         const own=await c.query('select start_grade,grade,created_at,grade_updated_at,relation from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         const player=own.rows[0];
@@ -581,7 +581,7 @@ Deno.serve(async req=>{
         if(!updated.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
       }
       if(data?.action==='set-player-pin'){
-        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'パスワードの確認が必要です。'}};
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
         const version=data.pin===null?null:crypto.randomUUID();
         const hash=version?hex(await crypto.subtle.sign('HMAC',await parentKey('player-pin-verifier-v1'),pinMessage(data.player_id,version,data.pin))):null;
         const updated=await c.query('update learner_accounts.players set pin_hash=$3,pin_version=$4,pin_failures=0,pin_locked_until=null where user_id=$1 and id=$2 returning id',[identity.id,data.player_id,hash,version]);
@@ -590,7 +590,7 @@ Deno.serve(async req=>{
       if(data?.action==='delete-player'){
         // The account lock serializes this with all progress writes and enrollment.
         // The password re-check is required on every device.
-        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'パスワードの確認が必要です。'}};
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
         await deletePlayer(c,identity,data);
       }
       return accountBody(c,identity,account);

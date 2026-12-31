@@ -267,7 +267,7 @@ function enrollmentStep(form,step){
     if(index<0)return;
     const child=form.elements.namedItem('relation').value==='child';
     showChildFields(form);
-    form.querySelector('[data-summary=relation]').textContent=child?'家族':'自分';
+    form.querySelector('[data-summary=relation]').textContent=child?'お子さま':'自分（保護者）';
     form.querySelector('[data-summary=nickname]').textContent=profile.value.trim();
     form.querySelector('[data-summary=grade]').textContent=currentGradeLabel(grade.value);
     form.querySelector('[data-summary=island]').textContent=enrollmentIslandNames[index]+'（'+grades[index][1]+'）';
@@ -292,7 +292,7 @@ function profileProblem(form){
   if(!relation)return 'だれが遊ぶかを えらんでね。';
   if(relation!=='child')return '';
   const age=ageInJapan(String(form.elements.namedItem('birth_date').value));
-  if(age===null)return '家族の生年月日を入れてください。';
+  if(age===null)return 'お子さまの生年月日を入れてください。';
   return '';
 }
 function showChildFields(form){
@@ -420,7 +420,7 @@ function receivePreparationGame(event){
   const game=preparationGame,data=event.data;
   if(!game||event.origin!==location.origin||event.source!==game.frame.contentWindow||data?.channel!==preparationGameChannel||data.launch!==game.launch)return false;
   if(!learnerSignedIn()||learnerSessionWasReplaced()){
-    discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。ログインしてください。');return true;
+    discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。保護者の方がログインしてください。');return true;
   }
   if(data.action==='ready'){
     game.ready=true;
@@ -582,14 +582,14 @@ function openConfirmPlayers(){
     const set=document.createElement('fieldset');set.className='relation-choice';set.dataset.playerId=player.id;
     const legend=document.createElement('legend');legend.textContent=player.nickname+' は だれですか';set.append(legend);
     const extra=document.createElement('div');extra.hidden=true;
-    for(const [value,text] of [['self','自分'],['child','家族'],['later','あとで答える']]){
+    for(const [value,text] of [['self','自分（保護者）'],['child','お子さま'],['later','あとで答える']]){
       if(value==='self'&&hasSelf)continue;
       const label=document.createElement('label');label.className='consent-label';
       const radio=document.createElement('input');radio.type='radio';radio.name='relation-'+player.id;radio.value=value;radio.checked=value==='later';
       radio.addEventListener('change',()=>{extra.hidden=value!=='child';for(const input of extra.querySelectorAll('input'))input.required=value==='child';});
       label.append(radio,document.createTextNode(text));set.append(label);
     }
-    const birth=document.createElement('label');birth.textContent='家族の生年月日';
+    const birth=document.createElement('label');birth.textContent='お子さまの生年月日';
     const date=document.createElement('input');date.type='date';date.name='birth-'+player.id;date.min='1900-01-01';birth.append(date);
     const agree=document.createElement('label');agree.className='consent-label';
     const check=document.createElement('input');check.type='checkbox';check.name='consent-'+player.id;
@@ -617,11 +617,11 @@ async function showAccount(result,autoLaunch=true,answered=false){
     const li=document.createElement('li');
     const button=document.createElement('button');
     button.type='button';
-    const waiting=player.relation===null?'（確認待ち）':player.state==='held'?'（停止中）':'';
+    const waiting=player.relation===null?'（保護者の確認待ち）':player.state==='held'?'（停止中）':'';
     button.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から）'+waiting+(player.pin_required?' 🔒':'')+' ▶';
     button.addEventListener('click',()=>{
       if(player.relation===null){if(!busy)openConfirmPlayers();return;}
-      if(player.state==='held'){notice.textContent='このプレイヤーは停止中です。アカウントを登録した方が、削除して登録し直してください。';notice.focus();return;}
+      if(player.state==='held'){notice.textContent='このプレイヤーは停止中です。保護者の方が、削除して登録し直してください。';notice.focus();return;}
       void run(()=>launchPlayer(player));
     });
     li.append(button);list.append(li);
@@ -631,7 +631,7 @@ async function showAccount(result,autoLaunch=true,answered=false){
     if(player){
       try{await launchPlayer(player);return;}
       catch{
-        if(!learnerSignedIn()){show('login','ログインを確認できませんでした。ログインしてください。');return;}
+        if(!learnerSignedIn()){show('login','ログインを確認できませんでした。保護者の方がログインしてください。');return;}
         show('players','ゲームを読み込めませんでした。もう一度プレイヤーを選んでください。');return;
       }
     }
@@ -700,7 +700,7 @@ function renderParent(result){
     const button=document.createElement('button');
     button.type='button';button.className='secondary parent-player-edit';
     const label=document.createElement('span');
-    const who=player.relation===null?'確認待ち':player.relation==='self'?'自分':player.state==='held'?'停止中':'家族';
+    const who=player.relation===null?'確認待ち':player.relation==='self'?'自分':player.state==='held'?'停止中':'お子さま';
     label.textContent=player.nickname+'（'+who+'・'+currentGradeLabel(player.grade)+'）'+(player.pin_required?' 🔒':'');
     const action=document.createElement('span');action.textContent='変更 ›';action.className='parent-player-edit-action';
     button.append(label,action);
@@ -715,7 +715,7 @@ function renderParent(result){
     list.append(li);
   }
   const children=result.players.filter(p=>p.slot>0).length,hasSelf=result.players.some(p=>p.relation==='self');
-  byId('player-count').textContent='家族：'+children+' / 3人'+(hasSelf?'（ほかに自分）':'');
+  byId('player-count').textContent='お子さま：'+children+' / 3人'+(hasSelf?'（ほかに自分）':'');
   byId('open-add-player').hidden=children>=3&&hasSelf;
   byId('player-limit').hidden=children<3;
   byId('open-confirm-players').hidden=!result.account.needs_confirmation;
@@ -770,7 +770,7 @@ bind('parent-auth-form',async fields=>{
 byId('parent-change-password').addEventListener('click',()=>{if(!busy&&!progressPending)show('change-password');});
 byId('open-add-player').addEventListener('click',()=>{
   if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
-  if(currentAccount.players.filter(p=>p.slot>0).length>=3&&currentAccount.players.some(p=>p.relation==='self')){notice.textContent='家族は3人まで登録できます。';return;}
+  if(currentAccount.players.filter(p=>p.slot>0).length>=3&&currentAccount.players.some(p=>p.relation==='self')){notice.textContent='お子さまは3人まで登録できます。';return;}
   resetEnrollment(byId('add-player-form'));
   if(!hasParentGrant()){resumeEnrollmentAfterParent=true;show('parent-auth');return;}
   void run(async()=>{
@@ -829,7 +829,7 @@ bind('birth-date-form',async fields=>{
 });
 bind('confirm-players-form',async fields=>{
   if(!currentAccount||!learnerSignedIn())return;
-  if(!fields.has('adult'))throw new Error('この確認は、18歳以上の方がしてください。');
+  if(!fields.has('adult'))throw new Error('この確認は、18歳以上の保護者の方がしてください。');
   if(!fields.has('agree_terms')||!fields.has('confirm_privacy'))throw new Error('利用規約への同意とプライバシーポリシーの確認が必要です。');
   const players=[];
   for(const player of currentAccount.players.filter(p=>p.relation===null)){
@@ -1072,7 +1072,7 @@ async function restoreAccount(){
   try{
     const restored=await restoreLearner();
     if(restored)await showAccount(restored);
-    else show('login','ログインが必要です。ログインしてください。');
+    else show('login','ログインが必要です。保護者の方がログインしてください。');
   }catch(error){
     // A user that cannot be used was signed out: there is nothing to reconnect to.
     show(learnerSignedIn()||hasSavedLearnerLogin()?'restore-login':'login');
@@ -1181,7 +1181,7 @@ window.addEventListener('message',async event=>{
       activeGrant=undefined;adventureReady=false;
       const p=currentAccount.players.find(row=>row.id===player);
       if(p){pendingPinPlayer=p.id;byId('pin-entry-name').textContent=p.nickname+' の ひみつのパスワード';show('pin-entry','ひみつのパスワードを いれなおしてね。');}
-    }else if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。ログインしてください。');}}
+    }else if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。保護者の方がログインしてください。');}}
   finally{
     progressPending=false;
     byId('back-to-players').disabled=false;
@@ -1198,7 +1198,7 @@ async function maintainLogin(){
   renewing=true;
   try{await keepLearnerLoginAlive();if(activePlayer)await sendPending(activePlayer,activeGrant);}
   catch{
-    if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインの有効期限が切れました。ログインしてください。');}
+    if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインの有効期限が切れました。保護者の方がログインしてください。');}
     // A network failure leaves the current screen and saved session intact.
   }finally{renewing=false;}
 }

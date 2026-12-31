@@ -57,7 +57,7 @@ export function StudyPlanner({ access, progress, busy, error, onUpdate, onBack,o
     <Button label="まなびの広場へ もどる" onPress={onBack} disabled={busy}/>
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>個別学習・復習・成長レポート</Text>
-      {(!canDaily && !canReview && !canReport) ? <Text style={styles.body}>個別学習、復習日程、成長レポートはプレミアムで利用できます。</Text>
+      {(!canDaily && !canReview && !canReport) ? <Text style={styles.body}>個別学習、復習日程、保護者向けの成長レポートはプレミアムで利用できます。</Text>
         : view==='report' && canReport ? <Report progress={progress} now={now}/>
         : view && plan ? <>
           <Text accessibilityRole="header" style={styles.title}>{view==='daily'?'毎日の学習（15分目安）':'定期復習'}</Text>
@@ -84,7 +84,7 @@ export function StudyPlanner({ access, progress, busy, error, onUpdate, onBack,o
             {reviews.map(entry=><Text key={entry.skill} style={styles.body}>{entry.title}　{entry.due?'復習できる日になりました':'次回 '+studyDate(new Date(entry.dueAt))}{entry.completedAt?'　前回 '+studyDate(new Date(entry.completedAt)):''}</Text>)}
             {(hasDue || !!review && !review.completedAt) && <Button label={review && !review.completedAt?'復習を再開':'期限の来た復習を始める'} onPress={()=>start('review')} disabled={busy}/>}
           </>}
-          {canReport && <Button label="成長レポート" onPress={()=>setView('report')}/>}
+          {canReport && <Button label="保護者向け成長レポート" onPress={()=>setView('report')}/>}
         </>}
       {view && <Button label="学習計画にもどる" onPress={()=>{setView(undefined);setLast(undefined);}} disabled={busy}/>}
       {!!error && <Text accessibilityLiveRegion="polite" style={styles.body}>{error}</Text>}
@@ -102,7 +102,7 @@ function Report({progress,now}:{progress:Progress; now:Date}) {
     {row.totalStages>0 && <Text style={styles.body}>冒険の道 {row.cleared} / {row.totalStages}地点 クリア</Text>}
   </View>;
   return <>
-    <Text accessibilityRole="header" style={styles.heading}>成長レポート</Text>
+    <Text accessibilityRole="header" style={styles.heading}>保護者向け成長レポート</Text>
     {line(report.total)}
     <Text style={styles.body}>直近14日の学習日数 {report.activeDays}日、毎日の学習を完了 {report.dailyDays}日。教材完了は累計{report.lessons}件。</Text>
     <Text style={styles.body}>直近14日で練習 {report.practiceAnswers}問、定期復習 {report.reviewSessions}回。</Text>

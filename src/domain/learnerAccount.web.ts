@@ -17,7 +17,7 @@ export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;
 export type LearnerProof = {proof_id:string;operation_id:string};
 export type ReauthOperation = 'confirm-players'|'delete-player';
 // The consent text a child's guardian is shown. The server holds the same value.
-export const consentVersion='draft-2026-12-31-4';
+export const consentVersion='draft-2026-12-31-2';
 // A player the guardian has not answered about, or one left stopped, cannot play.
 export function playableLearnerPlayer(p:LearnerPlayer){return p.relation!==null&&p.state!=='held';}
 type SessionKind = 'login'|'recovery'|'invite'|'register';
@@ -32,7 +32,7 @@ const lastPlayerKey='kazu.learner.last-player.v1';
 let loginSession:LiveLogin|undefined;
 let refreshPending:Promise<void>|undefined;
 function clear(){token=undefined;kind=undefined;loginSession=undefined;mailAddress='';}
-export class LearnerEnrollmentReauth extends Error{constructor(){super('登録するにはパスワードの確認が必要です。');}}
+export class LearnerEnrollmentReauth extends Error{constructor(){super('登録するには保護者の確認が必要です。');}}
 export class PreparationUnavailable extends Error{constructor(){super('じゅんびクエストの もんだいを じゅんびちゅうだよ。');}}
 export class LearnerRegistrationIncomplete extends Error{
   constructor(){super('登録が終わっていません。「パスワードを忘れた方」からメールを送ると、登録の続きができます。');}
@@ -43,7 +43,7 @@ export class LearnerPinRequired extends Error{
 // A refusal whose message was written for the person at the screen.
 export class LearnerRefusal extends Error{}
 export class LearnerSessionEnded extends Error{
-  constructor(){super('ログインの有効期限が切れました。ログインしてください。');}
+  constructor(){super('ログインの有効期限が切れました。保護者の方がログインしてください。');}
 }
 // Store the rotating refresh credential separately from the last-player preference.
 // Never store passwords, emails, access tokens, player names or learning records.
@@ -207,7 +207,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
   // forbidden requests. Only that exact response receives a password message.
   if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body&&body.action==='parent-unlock'&&response.status===403){
     const detail=await response.json().catch(()=>null);
-    if(detail?.error==='パスワードの確認ができませんでした。')throw new Error('パスワードが正しくありません。');
+    if(detail?.error==='保護者の認証ができませんでした。')throw new Error('パスワードが正しくありません。');
   }
   if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body&&['select-player','load-progress','save-progress'].includes(String(body.action))&&[403,429].includes(response.status)){
     const detail=await response.json().catch(()=>null);
@@ -433,7 +433,7 @@ export async function reauthLearner(password:string,operation:ReauthOperation,ta
   if(!password)throw new Error('パスワードを入力してください。');
   const operation_id=globalThis.crypto.randomUUID();
   const result=await(await request('/functions/v1/learner-account',{action:'reauth',password,operation,target,content,operation_id},true)).json();
-  if(typeof result.proof_id!=='string')throw new Error('パスワードの確認ができませんでした。');
+  if(typeof result.proof_id!=='string')throw new Error('保護者の認証ができませんでした。');
   return {proof_id:result.proof_id,operation_id};
 }
 async function playerOperation(action:string,fields:object):Promise<LearnerAccount>{
@@ -471,7 +471,7 @@ export async function gradePreparationAnswer(card:PreparationCard,answer:string)
 export async function unlockLearnerParent(password:string):Promise<string>{
   requireLogin();
   const result:{grant?:string}=await(await request('/functions/v1/learner-account',{action:'parent-unlock',password},true)).json();
-  if(typeof result.grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(result.grant))throw new Error('パスワードの確認ができませんでした。');
+  if(typeof result.grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(result.grant))throw new Error('保護者の認証ができませんでした。');
   return result.grant;
 }
 export async function updateLearnerPlayer(id:string,player:Pick<NewLearnerPlayer,'nickname'>&Partial<Pick<NewLearnerPlayer,'grade'>>,parentGrant:string):Promise<LearnerAccount>{

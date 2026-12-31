@@ -5,7 +5,7 @@
 import { DOCUMENT_VERSIONS, ageInJapan } from './account-registration.mjs';
 
 // The version of the consent text shown for a child. The screen sends the one it showed.
-export const CONSENT_VERSION = 'draft-2026-12-31-4';
+export const CONSENT_VERSION = 'draft-2026-12-31-2';
 export const MAX_CHILDREN = 3;
 export const REAUTH_SECONDS = 300;
 export const REAUTH_LIMIT = 20;
@@ -105,7 +105,7 @@ export async function needsConfirmation(c, userId, players) {
 
 // A held or unanswered player can neither play nor show its record.
 export function playRefusal(player) {
-  if (player.relation === null) return { status: 403, body: { code: 'player_unconfirmed', error: '確認がまだです。おうちの方に確認してもらってね。' } };
+  if (player.relation === null) return { status: 403, body: { code: 'player_unconfirmed', error: '保護者の確認がまだです。おうちの方に確認してもらってね。' } };
   if (player.state === 'held') return { status: 403, body: { code: 'player_held', error: 'いまは あそべないよ。おうちの方に確認してもらってね。' } };
   return null;
 }
@@ -135,7 +135,7 @@ export async function createPlayer(c, identity, data, occupied) {
   } else {
     checkChild(data);
     slot = [1, 2, 3].find(n => !occupied.some(row => row.slot === n));
-    if (slot === undefined) refuse(409, 'limit', '家族は3人まで登録できます。');
+    if (slot === undefined) refuse(409, 'limit', 'お子さまは3人まで登録できます。');
   }
   const child = data.relation === 'child';
   const inserted = await c.query(`insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade,relation,birth_date,state,learner_id)
@@ -155,7 +155,7 @@ export async function createPlayer(c, identity, data, occupied) {
 export async function confirmPlayers(c, identity, data) {
   // An old screen still sends the date of birth: it must be read again.
   if (data.birth_date !== undefined) refuse(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
-  if (data.adult !== true) refuse(400, 'adult_required', 'この確認は、18歳以上の方がしてください。');
+  if (data.adult !== true) refuse(400, 'adult_required', 'この確認は、18歳以上の保護者の方がしてください。');
   if (data.terms_version !== DOCUMENT_VERSIONS.terms || data.privacy_version !== DOCUMENT_VERSIONS.privacy) {
     refuse(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
   }
@@ -201,7 +201,7 @@ async function ownPlayer(c, identity, playerId) {
 
 export async function correctBirthDate(c, identity, data) {
   if (ageInJapan(data.birth_date) === null) refuse(400, 'invalid_birth_date', '生年月日を確認してください。');
-  if ((await ownPlayer(c, identity, data.player_id)).relation !== 'child') refuse(400, 'not_child', '家族のプレイヤーではありません。');
+  if ((await ownPlayer(c, identity, data.player_id)).relation !== 'child') refuse(400, 'not_child', 'お子さまのプレイヤーではありません。');
   await c.query('update learner_accounts.players set birth_date=$3 where user_id=$1 and id=$2', [identity.id, data.player_id, data.birth_date]);
 }
 
