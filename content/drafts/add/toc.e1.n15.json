@@ -377,6 +377,182 @@
         }
       ],
       "pattern": "n15-f"
+    },
+    {
+      "id": "draft:toc.e1.n15:010",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n15-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おさらに クッキーが 8まい あります。3まい たべました。のこりは なんまいですか？",
+      "answer": "5",
+      "hint": "クッキー 8まいから 3まい たべた のこりを きかれているよ。",
+      "hints": [
+        "クッキー 8まいから 3まい たべた のこりを きかれているよ。",
+        "へる おはなしは ひきざんで もとめよう。",
+        "8から 3を ひくよ。えで 3まい とった のこりを かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "のこりを もとめるから 8−3だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "8−3＝5で 5まいだよ。"
+        }
+      ],
+      "explanation": "こたえは 5まいだよ。8−3＝5に なるね。のこりは ひきざんで もとめるよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "3と 5で 8だから、8−3＝5だよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "8から 3を ひくと 5だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "takeAway",
+        "total": 8,
+        "used": 3
+      }
+    },
+    {
+      "id": "draft:toc.e1.n15:018",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n15-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はなが 9ほん、ちょうちょが 5ひき あります。はなは ちょうちょより いくつ おおいですか？",
+      "answer": "4",
+      "hint": "はな 9ほんと ちょうちょ 5ひきの かずの ちがいを きかれているよ。",
+      "hints": [
+        "はな 9ほんと ちょうちょ 5ひきの かずの ちがいを きかれているよ。",
+        "いくつ おおいかは、おおきい かずから ちいさい かずを ひいて もとめよう。",
+        "9から 5を ひくよ。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "ちがいを もとめるから 9−5だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "9−5＝4で 4つ おおいよ。"
+        }
+      ],
+      "explanation": "こたえは 4つだよ。9−5＝4に なるね。どちらが いくつ おおいかも ひきざんだよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5は ちょうちょの かずだよ。9−5＝4が ちがいだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "5と 4で 9だから、9−5＝4だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "はな",
+            "token": "flower",
+            "count": 9
+          },
+          {
+            "label": "ちょうちょ",
+            "token": "butterfly",
+            "count": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n15:019",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n15-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "いけに かえるが 10ぴき います。6ぴき どこかへ いきました。のこりは なんびきですか？",
+      "answer": "4",
+      "hint": "10ぴきから 6ぴき いなくなった のこりを きかれているよ。",
+      "hints": [
+        "10ぴきから 6ぴき いなくなった のこりを きかれているよ。",
+        "へる おはなし だから ひきざんで もとめよう。",
+        "10から 6を ひくよ。10は 6と いくつに わかれるかな。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "のこりを もとめるから 10−6だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "10−6＝4で 4ひきだよ。"
+        }
+      ],
+      "explanation": "こたえは 4ひきだよ。10−6＝4に なるね。10は 6と 4に わかれるよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "6と 4で 10だから、10−6＝4だよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "10から 6を ひくと 4だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n15:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n15-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "あか 8ぽん、あお 2ほんの リボンが あります。あおは あかより なんぼん すくないですか？",
+      "answer": "6",
+      "hint": "あお 2ほんが、あか 8ぽんより なんぼん すくないか きかれているよ。",
+      "hints": [
+        "あお 2ほんが、あか 8ぽんより なんぼん すくないか きかれているよ。",
+        "なんぼん すくないかは、2つの かずの ちがいだから ひきざんだよ。",
+        "おおきい 8から ちいさい 2を ひこう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "ちがいを もとめるから 8−2だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "8−2＝6で 6ぽん すくないよ。"
+        }
+      ],
+      "explanation": "こたえは 6ぽんだよ。8−2＝6に なるね。「なんぼん すくないか」も おおきい かずから ちいさい かずを ひくよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "2と 6で 8だから、8−2＝6だよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "8−1＝7だよ。8−2＝6だよ。"
+        }
+      ]
     }
   ]
 }

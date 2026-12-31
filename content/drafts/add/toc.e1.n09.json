@@ -345,6 +345,258 @@
           "explanation": "0を たしても かずは ふえないよ。8より 1ふやさないで、0＋8＝8 だよ。"
         }
       ]
+    },
+    {
+      "id": "draft:toc.e1.n09:008",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n09-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "5 ＋ 0 ＝ ？",
+      "answer": "5",
+      "hint": "5に 0を たした こたえを もとめるよ。",
+      "hints": [
+        "5に 0を たした こたえを もとめるよ。",
+        "0を たしても かずは かわらないよ。",
+        "5に 1つも ふえない ときは いくつに なるかな。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "0を たしても ふえないから 5の ままだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "5＋0＝5だよ。"
+        }
+      ],
+      "explanation": "こたえは 5だよ。0を たしても かずは かわらないね。5＋0＝5だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0を たしても 0には ならないよ。もとの 5の ままだよ。"
+        },
+        {
+          "answer": "6",
+          "explanation": "0は 1つも ふえないから 5の ままだよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:009",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n09-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "0 ＋ 3 ＝ ？",
+      "answer": "3",
+      "hint": "0に 3を たした こたえを もとめるよ。",
+      "hints": [
+        "0に 3を たした こたえを もとめるよ。",
+        "はじめが 0でも、たした かずが そのまま こたえに なるよ。",
+        "なにも ない 0に 3を あわせると いくつに なるかな。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "0に 3を たすと 3に なるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "0＋3＝3だよ。"
+        }
+      ],
+      "explanation": "こたえは 3だよ。0に 3を たすと 3に なるね。0に たす ときは たす かずが こたえだよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "3が ふえるから 0ではなく 3だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "0に 3を たすから 3だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:010",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n09-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "6 ＋ 0 ＝ ？",
+      "answer": "6",
+      "hint": "6に 0を たした こたえを もとめるよ。",
+      "hints": [
+        "6に 0を たした こたえを もとめるよ。",
+        "0を たす ときの きまりを おもいだそう。",
+        "6に 1つも ふえない ときは どう なるかな。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "6に 0を たしても かわらないよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "6＋0＝6だよ。"
+        }
+      ],
+      "explanation": "こたえは 6だよ。0を たしても かずは かわらないね。6＋0＝6だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0を たしても もとの 6の ままだよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "6＋1＝7だよ。6＋0は 6だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:018",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n09-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "0 ＋ 9 ＝ ？",
+      "answer": "9",
+      "hint": "0に 9を たした こたえを もとめるよ。",
+      "hints": [
+        "0に 9を たした こたえを もとめるよ。",
+        "0は なにも ない かずだよ。",
+        "0に 9を あわせると いくつに なるかな。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "0に 9を たすと 9だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "0＋9＝9だよ。"
+        }
+      ],
+      "explanation": "こたえは 9だよ。0＋9＝9に なるね。0が さきに きても かずは 9の ままだよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "9を たすから 0ではなく 9だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "0＋9は 9だよ。1を たすのと まちがえないように しよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n09-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 ＋ 0 ＝ ？",
+      "answer": "10",
+      "hint": "10に 0を たした こたえを もとめるよ。",
+      "hints": [
+        "10に 0を たした こたえを もとめるよ。",
+        "おおきい かずでも、0を たす きまりは おなじだよ。",
+        "10に なにも ふえない ときは いくつかな。"
+      ],
+      "steps": [
+        {
+          "title": "0の たしざん",
+          "body": "10に 0を たしても 10の ままだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "10＋0＝10だよ。"
+        }
+      ],
+      "explanation": "こたえは 10だよ。10に 0を たしても かわらないね。どの かずでも 0を たすと もとの かずだよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "10に 0を たしても 0には ならないよ。"
+        },
+        {
+          "answer": "1",
+          "explanation": "10の ままだよ。0を とらないように しよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n09:020",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 4,
+      "role": "applied",
+      "pattern": "n09-r3",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "ひだりの はこは 0こ、みぎの はこも 0こです。2つの はこに あめは あわせて なんこですか？",
+      "answer": "0",
+      "hint": "どちらの はこも 0この とき、あわせて なんこか きかれているよ。",
+      "hints": [
+        "どちらの はこも 0この とき、あわせて なんこか きかれているよ。",
+        "0と 0を たしざんで あわせて みよう。",
+        "どちらにも 1こも はいって いない とき、あわせると なんこかな。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "0こと 0こを あわせるから 0＋0だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "0＋0＝0で 0こだよ。"
+        }
+      ],
+      "explanation": "こたえは 0こだよ。0＋0＝0に なるね。どちらも からっぽなら あわせても 0こだよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "2は はこの かずだよ。あめの かずは 0＋0＝0こだよ。"
+        },
+        {
+          "answer": "1",
+          "explanation": "どちらの はこにも 1こも はいって いないよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "ひだり",
+            "tokens": [
+              "empty"
+            ]
+          },
+          {
+            "label": "みぎ",
+            "tokens": [
+              "empty"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

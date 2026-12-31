@@ -606,6 +606,94 @@
         "unitName": "ブロック",
         "unknown": "multiple"
       }
+    },
+    {
+      "id": "draft:toc.e2.n17:010",
+      "skillId": "sk.num.mul.meaning_and_tables",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n17-r1",
+      "prompt": "｜答《こた》えを ｜数字《すうじ》で いれてね",
+      "question": "｜絵《え》を ｜見《み》て、6×4 の ｜答《こた》えを たし｜算《ざん》で もとめましょう。",
+      "answer": "24",
+      "hint": "｜絵《え》を ｜見《み》て、6×4の ｜答《こた》えを たし｜算《ざん》で だすよ。",
+      "hints": [
+        "｜絵《え》を ｜見《み》て、6×4の ｜答《こた》えを たし｜算《ざん》で だすよ。",
+        "1さら 6こずつ 4さら｜分《ぶん》 だから、6を 4かい たしてみよう。",
+        "6＋6＝12、12＋6＝18だよ。そこに もう 1さら｜分《ぶん》の 6を たしてね。"
+      ],
+      "steps": [
+        {
+          "title": "たし｜算《ざん》に なおす",
+          "body": "6こが 4さら｜分《ぶん》なので 6＋6＋6＋6だよ。"
+        },
+        {
+          "title": "じゅんに たす",
+          "body": "6＋6＝12、12＋6＝18、18＋6＝24だよ。"
+        }
+      ],
+      "explanation": "｜答《こた》えは 24だよ。6×4は 6を 4かい たした 6＋6＋6＋6＝24に なるね。かけ｜算《ざん》は おなじ ｜数《かず》の たし｜算《ざん》で もとめられるよ。",
+      "mistakes": [
+        {
+          "answer": "18",
+          "explanation": "18は 6を 3かい たした ｜数《かず》だよ。もう 1さら｜分《ぶん》の 6を たそう。"
+        },
+        {
+          "answer": "10",
+          "explanation": "6＋4＝10ではなく、6を 4かい たすよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "1さらめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "label": "2さらめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "label": "3さらめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          },
+          {
+            "label": "4さらめ",
+            "tokens": [
+              "star",
+              "star",
+              "star",
+              "star",
+              "star",
+              "star"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

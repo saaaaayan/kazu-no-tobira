@@ -403,6 +403,190 @@
           "explanation": "5の つぎから 4つ かぞえると 6、7、8、9 だよ。"
         }
       ]
+    },
+    {
+      "id": "draft:toc.e1.n07:008",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n07-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "いけに さかなが 3びき います。そこへ 4ひき いれました。ぜんぶで なんびきですか？",
+      "answer": "7",
+      "hint": "はじめの 3びきに 4ひき ふえた あとの かずを きかれているよ。",
+      "hints": [
+        "はじめの 3びきに 4ひき ふえた あとの かずを きかれているよ。",
+        "ふえた ときは たしざんで もとめよう。",
+        "3に 4を たすよ。3の つぎから 4つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "ふえた おはなし だから 3＋4だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "3＋4＝7で 7ひきだよ。"
+        }
+      ],
+      "explanation": "こたえは 7ひきだよ。3＋4＝7に なるね。あとから ふえる おはなしは たしざんだよ。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "3の つぎから 4、5、6、7と 4つ かぞえよう。"
+        },
+        {
+          "answer": "8",
+          "explanation": "3と 4を たすと 7だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "はじめ",
+            "tokens": [
+              "fish",
+              "fish",
+              "fish"
+            ]
+          },
+          {
+            "label": "あとから",
+            "tokens": [
+              "fish",
+              "fish",
+              "fish",
+              "fish"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n07:009",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n07-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おさらに いちごが 5こ あります。そこへ 3こ のせました。ぜんぶで なんこですか？",
+      "answer": "8",
+      "hint": "5こに 3こ ふえた あとの ぜんぶの かずを きかれているよ。",
+      "hints": [
+        "5こに 3こ ふえた あとの ぜんぶの かずを きかれているよ。",
+        "はじめの かずと ふえた かずを たしざんで あわせよう。",
+        "5に 3を たすよ。5の つぎから 3こ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "5こに 3こ ふえるから 5＋3だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "5＋3＝8で 8こだよ。"
+        }
+      ],
+      "explanation": "こたえは 8こだよ。5＋3＝8に なるね。はじめの かずに ふえた ぶんを たそう。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "5の つぎから 6、7、8と 3こ かぞえよう。"
+        },
+        {
+          "answer": "9",
+          "explanation": "5と 3を たすと 8だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 5,
+        "second": 3
+      }
+    },
+    {
+      "id": "draft:toc.e1.n07:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n07-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "6 ＋ 3 ＝ ？",
+      "answer": "9",
+      "hint": "6に 3を たした こたえを もとめるよ。",
+      "hints": [
+        "6に 3を たした こたえを もとめるよ。",
+        "6から 3つ ふやして かぞえてみよう。",
+        "6の つぎから 7、8と 3つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "たしざん",
+          "body": "6に 3を たすと 9だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "6＋3＝9だよ。"
+        }
+      ],
+      "explanation": "こたえは 9だよ。6から 3つ ふやすと 9に なるね。7、8、9と じゅんに かぞえよう。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "6＋2＝8だよ。6＋3は 9だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "6＋4＝10だよ。6＋3は 9だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n07:020",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n07-r3",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "かごに みかんが 2こ あります。そこへ 7こ いれました。ぜんぶで なんこですか？",
+      "answer": "9",
+      "hint": "2こに 7こ ふえた あとの かずを きかれているよ。",
+      "hints": [
+        "2こに 7こ ふえた あとの かずを きかれているよ。",
+        "2に 7を たすよ。おおきい かずから かぞえても おなじだね。",
+        "7の つぎから 2こ かぞえてみよう。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "2こに 7こ ふえるから 2＋7だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "2＋7＝9で 9こだよ。"
+        }
+      ],
+      "explanation": "こたえは 9こだよ。2＋7＝9に なるね。7から 2こ かぞえると はやく けいさん できるよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "7の つぎから 8、9と 2こ かぞえよう。"
+        },
+        {
+          "answer": "10",
+          "explanation": "2＋8＝10だよ。2＋7は 9だよ。"
+        }
+      ]
     }
   ]
 }

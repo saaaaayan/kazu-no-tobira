@@ -476,7 +476,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n01:016",
+      "id": "draft:toc.e1.n06:022",
       "skillId": "e1.count",
       "type": "number",
       "format": "counting",
@@ -534,7 +534,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n02:011",
+      "id": "draft:toc.e1.n06:023",
       "skillId": "e1.count",
       "type": "number",
       "format": "counting",
@@ -601,7 +601,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n02:013",
+      "id": "draft:toc.e1.n06:024",
       "skillId": "e1.count",
       "type": "number",
       "format": "counting",
@@ -659,7 +659,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n03:002",
+      "id": "draft:toc.e1.n06:025",
       "skillId": "e1.compose",
       "type": "number",
       "format": "decomposition",
@@ -728,7 +728,7 @@
       "pattern": "n03-b"
     },
     {
-      "id": "draft:toc.e1.n03:006",
+      "id": "draft:toc.e1.n06:026",
       "skillId": "e1.compose",
       "type": "number",
       "format": "decomposition",
@@ -795,7 +795,7 @@
       "pattern": "n03-b"
     },
     {
-      "id": "draft:toc.e1.n03:012",
+      "id": "draft:toc.e1.n06:027",
       "skillId": "e1.compose",
       "type": "number",
       "format": "decomposition",
@@ -853,7 +853,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n03:015",
+      "id": "draft:toc.e1.n06:028",
       "skillId": "e1.compose",
       "type": "number",
       "format": "decomposition",
@@ -917,7 +917,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n01:011",
+      "id": "draft:toc.e1.n06:021",
       "skillId": "e1.count",
       "type": "number",
       "format": "counting",

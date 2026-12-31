@@ -345,6 +345,279 @@
         "first": 2,
         "second": 8
       }
+    },
+    {
+      "id": "draft:toc.e1.n08:007",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n08-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "2 ＋ 4 ＝ ？",
+      "answer": "6",
+      "hint": "2と 4を たした こたえを もとめるよ。",
+      "hints": [
+        "2と 4を たした こたえを もとめるよ。",
+        "2に 4を あわせて かぞえてみよう。",
+        "おおきい 4の つぎから 2つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "たしざん",
+          "body": "2と 4を あわせると 6だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "2＋4＝6だよ。"
+        }
+      ],
+      "explanation": "こたえは 6だよ。2＋4＝6に なるね。おおきい かずから かぞえると はやいよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "もう 1つ かぞえよう。2＋4＝6だよ。"
+        },
+        {
+          "answer": "7",
+          "explanation": "2と 4を ゆっくり あわせて たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:008",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n08-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "3 ＋ 5 ＝ ？",
+      "answer": "8",
+      "hint": "3と 5を たした こたえを もとめるよ。",
+      "hints": [
+        "3と 5を たした こたえを もとめるよ。",
+        "3に 5を あわせて かぞえてみよう。",
+        "おおきい 5の つぎから 3つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "たしざん",
+          "body": "3と 5を あわせると 8だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "3＋5＝8だよ。"
+        }
+      ],
+      "explanation": "こたえは 8だよ。3＋5＝8に なるね。おおきい かずから かぞえると はやいよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "もう 1つ かぞえよう。3＋5＝8だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "3と 5を ゆっくり あわせて たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:009",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n08-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "4 ＋ 6 ＝ ？",
+      "answer": "10",
+      "hint": "4と 6を たした こたえを もとめるよ。",
+      "hints": [
+        "4と 6を たした こたえを もとめるよ。",
+        "4に 6を あわせて かぞえてみよう。",
+        "おおきい 6の つぎから 4つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "たしざん",
+          "body": "4と 6を あわせると 10だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "4＋6＝10だよ。"
+        }
+      ],
+      "explanation": "こたえは 10だよ。4＋6＝10に なるね。おおきい かずから かぞえると はやいよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "もう 1つ かぞえよう。4＋6＝10だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "4と 6を ゆっくり あわせて たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:010",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n08-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "2 ＋ 6 ＝ ？",
+      "answer": "8",
+      "hint": "2と 6を たした こたえを もとめるよ。",
+      "hints": [
+        "2と 6を たした こたえを もとめるよ。",
+        "2に 6を あわせて かぞえてみよう。",
+        "おおきい 6の つぎから 2つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "たしざん",
+          "body": "2と 6を あわせると 8だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "2＋6＝8だよ。"
+        }
+      ],
+      "explanation": "こたえは 8だよ。2＋6＝8に なるね。おおきい かずから かぞえると はやいよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "もう 1つ かぞえよう。2＋6＝8だよ。"
+        },
+        {
+          "answer": "9",
+          "explanation": "2と 6を ゆっくり あわせて たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:018",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n08-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "7 ＋ 3 ＝ ？",
+      "answer": "10",
+      "hint": "7と 3を たした こたえを もとめるよ。",
+      "hints": [
+        "7と 3を たした こたえを もとめるよ。",
+        "7に 3を あわせて かぞえてみよう。",
+        "おおきい 7の つぎから 3つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "たしざん",
+          "body": "7と 3を あわせると 10だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "7＋3＝10だよ。"
+        }
+      ],
+      "explanation": "こたえは 10だよ。7＋3＝10に なるね。おおきい かずから かぞえると はやいよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "もう 1つ かぞえよう。7＋3＝10だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "7と 3を ゆっくり あわせて たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n08-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "1 ＋ 8 ＝ ？",
+      "answer": "9",
+      "hint": "1と 8を たした こたえを もとめるよ。",
+      "hints": [
+        "1と 8を たした こたえを もとめるよ。",
+        "1に 8を あわせて かぞえてみよう。",
+        "おおきい 8の つぎから 1つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "たしざん",
+          "body": "1と 8を あわせると 9だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "1＋8＝9だよ。"
+        }
+      ],
+      "explanation": "こたえは 9だよ。1＋8＝9に なるね。おおきい かずから かぞえると はやいよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "もう 1つ かぞえよう。1＋8＝9だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "1と 8を ゆっくり あわせて たしかめよう。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n08:020",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 4,
+      "role": "applied",
+      "pattern": "n08-r3",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はこに あか 8こ、あお 2こ、しろ 3この たまが あります。あかと あおは あわせて なんこですか？",
+      "answer": "10",
+      "hint": "あかと あおの たまを あわせた かずを きかれているよ。",
+      "hints": [
+        "あかと あおの たまを あわせた かずを きかれているよ。",
+        "しろの たまは いれずに、あかの かずと あおの かずを たそう。",
+        "あかの 8こと あおの 2こを たすよ。8の つぎから 2こ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "いる かずを えらぶ",
+          "body": "あかは 8こ、あおは 2こだよ。しろは つかわないよ。"
+        },
+        {
+          "title": "たしざん",
+          "body": "8＋2＝10で 10こだよ。"
+        }
+      ],
+      "explanation": "こたえは 10こだよ。あか 8こと あお 2こで 8＋2＝10に なるね。きかれた いろだけ えらんで たそう。",
+      "mistakes": [
+        {
+          "answer": "11",
+          "explanation": "あか 8こと しろ 3こを たして いるよ。あかと あおを たそう。"
+        },
+        {
+          "answer": "5",
+          "explanation": "あお 2こと しろ 3こを たして いるよ。あかと あおを たそう。"
+        }
+      ]
     }
   ]
 }

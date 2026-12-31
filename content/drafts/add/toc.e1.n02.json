@@ -307,6 +307,537 @@
           }
         ]
       }
+    },
+    {
+      "id": "draft:toc.e1.n02:002",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n02-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "りんごは なんこ ありますか？",
+      "answer": "9",
+      "hint": "えの なかの りんごが なんこ あるか きかれているよ。",
+      "hints": [
+        "えの なかの りんごが なんこ あるか きかれているよ。",
+        "1つずつ じゅんに ゆびで さしながら かぞえよう。",
+        "1から じゅんに 8まで かぞえたら、さいごの 1こまで かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "ひとつずつ かぞえる",
+          "body": "1、2、3、4、5、6、7、8、9と かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "りんごは 9こだよ。"
+        }
+      ],
+      "explanation": "こたえは 9こだよ。1から じゅんに 1つずつ かぞえると 9こ あるね。とばさずに じゅんに かぞえるのが こつだよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "さいごの 1こまで わすれずに かぞえよう。"
+        },
+        {
+          "answer": "10",
+          "explanation": "1つずつ もう 1かい ゆっくり かぞえてみよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "guide": true,
+        "rows": [
+          {
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "tokens": [
+              "apple",
+              "apple",
+              "apple",
+              "apple"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n02:006",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n02-r2",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "ふうせんの かずと おなじ すうじは どれですか？",
+      "answer": "7",
+      "choices": [
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "hint": "えの ふうせんを みて、おなじ かずの すうじを えらぶよ。",
+      "hints": [
+        "えの ふうせんを みて、おなじ かずの すうじを えらぶよ。",
+        "ふうせんを 1つずつ じゅんに かぞえてみよう。",
+        "1、2、3、4、5、6と かぞえて、つぎの 1こまで かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "ふうせんを かぞえる",
+          "body": "1つずつ かぞえると 7こ あるよ。"
+        },
+        {
+          "title": "すうじを えらぶ",
+          "body": "7を えらぼう。"
+        }
+      ],
+      "explanation": "こたえは 7だよ。ふうせんを 1つずつ かぞえると 7こ あるね。かぞえた かずと すうじを たしかめよう。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "さいごの 1こまで かぞえると 7こだよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "もう 1かい 1から じゅんに かぞえてみよう。"
+        },
+        {
+          "answer": "9",
+          "explanation": "ふうせんは 9こより すくないよ。1つずつ かぞえよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "guide": true,
+        "rows": [
+          {
+            "tokens": [
+              "balloon",
+              "balloon",
+              "balloon",
+              "balloon",
+              "balloon"
+            ]
+          },
+          {
+            "tokens": [
+              "balloon",
+              "balloon"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n02:008",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "comparison",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n02-r3",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。ぶどうと バナナ、かずが すくないのは どちらですか？",
+      "answer": "バナナ",
+      "choices": [
+        "ぶどう",
+        "バナナ",
+        "おなじ"
+      ],
+      "hint": "えの ぶどうと バナナを みて、すくない ほうを きかれているよ。",
+      "hints": [
+        "えの ぶどうと バナナを みて、すくない ほうを きかれているよ。",
+        "ぶどうと バナナを それぞれ 1つずつ かぞえて くらべよう。",
+        "ぶどうは 9こ、バナナは 7ほんだよ。すくない ほうを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "それぞれ かぞえる",
+          "body": "ぶどうは 9こ、バナナは 7ほんだよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "7の ほうが すくないから、バナナだよ。"
+        }
+      ],
+      "explanation": "こたえは バナナだよ。ぶどうは 9こ、バナナは 7ほんで、バナナの ほうが すくないね。「すくない ほう」か よく よもう。",
+      "mistakes": [
+        {
+          "answer": "ぶどう",
+          "explanation": "ぶどうは 9こで おおい ほうだよ。すくない ほうを えらぼう。"
+        },
+        {
+          "answer": "おなじ",
+          "explanation": "ぶどうは 9こ、バナナは 7ほんで かずが ちがうよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "ぶどう",
+            "token": "grape",
+            "count": 9
+          },
+          {
+            "label": "バナナ",
+            "token": "banana",
+            "count": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n02:009",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "numeral",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n02-r4",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。9こ ある ものは どれですか？",
+      "answer": "はな",
+      "choices": [
+        "ほし",
+        "ハート",
+        "はな"
+      ],
+      "hint": "えの 3つの なかから、ちょうど 9こ ある ものを さがすよ。",
+      "hints": [
+        "えの 3つの なかから、ちょうど 9こ ある ものを さがすよ。",
+        "うえから 1しゅるいずつ 1つずつ かぞえてみよう。",
+        "うえの れつは 7こだよ。2だんめと 3だんめも 1つずつ かぞえて 9この ものを えらぼう。"
+      ],
+      "steps": [
+        {
+          "title": "それぞれ かぞえる",
+          "body": "ほしは 7こ、はなは 9こ、ハートは 8こだよ。"
+        },
+        {
+          "title": "9こを えらぶ",
+          "body": "ちょうど 9こ あるのは はなだよ。"
+        }
+      ],
+      "explanation": "こたえは はなだよ。ほし 7こ、はな 9こ、ハート 8こで、9こ あるのは はなだね。ぜんぶ かぞえて たしかめよう。",
+      "mistakes": [
+        {
+          "answer": "ほし",
+          "explanation": "ほしは 7こだよ。9こ ある ものを さがそう。"
+        },
+        {
+          "answer": "ハート",
+          "explanation": "ハートは 8こだよ。9こ ある ものを さがそう。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "ほし",
+            "token": "star",
+            "count": 7
+          },
+          {
+            "label": "はな",
+            "token": "flower",
+            "count": 9
+          },
+          {
+            "label": "ハート",
+            "token": "heart",
+            "count": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n02:011",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "twoCollections",
+      "difficulty": 4,
+      "role": "applied",
+      "pattern": "n02-r5",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "いぬが ならんで います。いぬ 1ぴきに キャンディを 1こずつ あげます。なんこ いりますか？",
+      "answer": "10",
+      "hint": "いぬ 1ぴきに キャンディを 1こずつ あげる とき、なんこ いるか きかれているよ。",
+      "hints": [
+        "いぬ 1ぴきに キャンディを 1こずつ あげる とき、なんこ いるか きかれているよ。",
+        "いぬと おなじ かずだけ キャンディが いるから、いぬを 1ぴきずつ かぞえよう。",
+        "1から じゅんに 9まで かぞえて、さいごの 1ぴきまで かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "いぬを かぞえる",
+          "body": "1つずつ かぞえると いぬは 10ぴき いるよ。"
+        },
+        {
+          "title": "キャンディの かず",
+          "body": "1ぴきに 1こずつ だから、10こ いるよ。"
+        }
+      ],
+      "explanation": "こたえは 10こだよ。いぬが 10ぴき いるから、1ぴきに 1こずつ あげるには 10こ いるね。1ぴきずつ じゅんに かぞえるのが こつだよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "さいごの 1ぴきまで わすれずに かぞえると 10ぴきだよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "いぬを 1から じゅんに 1ぴきずつ かぞえてみよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "guide": true,
+        "rows": [
+          {
+            "tokens": [
+              "dog",
+              "dog",
+              "dog",
+              "dog",
+              "dog"
+            ]
+          },
+          {
+            "tokens": [
+              "dog",
+              "dog",
+              "dog",
+              "dog",
+              "dog"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n02:013",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "まるは ぜんぶで なんこ ありますか？",
+      "answer": "10",
+      "hint": "わくの なかの まるを かぞえよう。",
+      "hints": [
+        "わくの なかの まるを かぞえよう。",
+        "うえの れつの ひだりから、まるを 1つずつ さして かぞえよう。",
+        "うえの れつを かぞえおわったら、したの れつも つづけて 1つずつ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "1つずつ かぞえる",
+          "body": "まるを ゆびで さしながら、1、2、3、4、5、6、7、8、9、10と かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぜんぶで 10こだよ。"
+        }
+      ],
+      "explanation": "まるを 1つずつ かぞえると、1、2、3、4、5、6、7、8、9、10。ぜんぶで 10こだよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "さいごの 1こまで かぞえよう。"
+        },
+        {
+          "answer": "5",
+          "explanation": "したの れつの まるも かぞえよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 10
+      },
+      "pattern": "n02-f"
+    },
+    {
+      "id": "draft:toc.e1.n02:016",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "prompt": "こたえを すうじで いれてね",
+      "question": "さかなは なんびき いますか？",
+      "answer": "8",
+      "hint": "えの さかなを よく みよう。",
+      "hints": [
+        "えの さかなを よく みよう。",
+        "うえの れつの ひだりから、さかなを 1ぴきずつ ゆびで さして かぞえよう。",
+        "うえの れつを かぞえおわったら、したの れつも つづけて 1ぴきずつ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "1ぴきずつ かぞえる",
+          "body": "さかなを ゆびで さしながら、1、2、3、4、5、6、7、8と かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぜんぶで 8ひきだよ。"
+        }
+      ],
+      "explanation": "さかなを 1ぴきずつ かぞえると、1、2、3、4、5、6、7、8。ぜんぶで 8ひきだよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "1ぴき たりないよ。かぞえて いない さかなが ないか、1ぴきずつ さして みよう。"
+        },
+        {
+          "answer": "9",
+          "explanation": "1ぴき おおく かぞえて いるよ。おなじ さかなを 2かい かぞえて いないかな。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "guide": true,
+        "rows": [
+          {
+            "tokens": [
+              "fish",
+              "fish",
+              "fish",
+              "fish",
+              "fish"
+            ]
+          },
+          {
+            "tokens": [
+              "fish",
+              "fish",
+              "fish"
+            ]
+          }
+        ]
+      },
+      "pattern": "n02-a"
+    },
+    {
+      "id": "draft:toc.e1.n02:018",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "まるは ぜんぶで なんこ ありますか？",
+      "answer": "8",
+      "hint": "わくの なかの まるを かぞえよう。",
+      "hints": [
+        "わくの なかの まるを かぞえよう。",
+        "うえの れつの ひだりから、まるを 1つずつ さして かぞえよう。",
+        "うえの れつを かぞえおわったら、したの れつも つづけて 1つずつ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "1つずつ かぞえる",
+          "body": "まるを ゆびで さしながら、1、2、3、4、5、6、7、8と かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "ぜんぶで 8こだよ。"
+        }
+      ],
+      "explanation": "まるを 1つずつ かぞえると、1、2、3、4、5、6、7、8。ぜんぶで 8こだよ。",
+      "mistakes": [
+        {
+          "answer": "7",
+          "explanation": "さいごの 1こまで かぞえよう。"
+        },
+        {
+          "answer": "10",
+          "explanation": "あいて いる ますは かぞえないよ。まるだけ かぞえよう。"
+        }
+      ],
+      "pattern": "n02-f",
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 8
+      }
+    },
+    {
+      "id": "draft:toc.e1.n02:019",
+      "skillId": "e1.count",
+      "type": "choice",
+      "format": "counting",
+      "difficulty": 3,
+      "role": "applied",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。かずが いちばん おおい ものは どれですか？",
+      "answer": "かえる",
+      "hint": "3つの えの かずを みくらべよう。",
+      "hints": [
+        "3つの えの かずを みくらべよう。",
+        "さかな、かえる、うさぎを、それぞれ 1ぴきずつ かぞえよう。",
+        "かぞえた 3つの かずの なかで、いちばん あとに かぞえる かずは どれかな。"
+      ],
+      "steps": [
+        {
+          "title": "それぞれ かぞえる",
+          "body": "さかなは 8ひき、かえるは 10ぴき、うさぎは 9ひきだよ。"
+        },
+        {
+          "title": "くらべる",
+          "body": "10は 8や 9より あとに かぞえる かずだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "いちばん おおいのは かえるだよ。"
+        }
+      ],
+      "explanation": "さかなは 8ひき、かえるは 10ぴき、うさぎは 9ひき。いちばん おおいのは かえるだよ。",
+      "mistakes": [
+        {
+          "answer": "さかな",
+          "explanation": "さかなは 8ひきだよ。3つの なかで いちばん すくないよ。"
+        },
+        {
+          "answer": "うさぎ",
+          "explanation": "うさぎは 9ひきだよ。かえるは 10ぴきで、もっと おおいよ。"
+        }
+      ],
+      "pattern": "n02-b",
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "さかな",
+            "token": "fish",
+            "count": 8
+          },
+          {
+            "label": "かえる",
+            "token": "frog",
+            "count": 10
+          },
+          {
+            "label": "うさぎ",
+            "token": "rabbit",
+            "count": 9
+          }
+        ]
+      },
+      "choices": [
+        "さかな",
+        "かえる",
+        "うさぎ"
+      ]
     }
   ]
 }

@@ -371,7 +371,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n02:008",
+      "id": "draft:toc.e1.n11:021",
       "skillId": "e1.count",
       "type": "number",
       "format": "decomposition",
@@ -421,7 +421,7 @@
       "pattern": "n02-f"
     },
     {
-      "id": "draft:toc.e1.n02:009",
+      "id": "draft:toc.e1.n11:022",
       "skillId": "e1.count",
       "type": "number",
       "format": "decomposition",
@@ -469,6 +469,94 @@
         "first": 9
       },
       "pattern": "n02-f"
+    },
+    {
+      "id": "draft:toc.e1.n11:009",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n11-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "バナナが 7ほん あります。3ぼん たべました。のこりは なんぼんですか？",
+      "answer": "4",
+      "hint": "7ほんから 3ぼん たべた のこりを きかれているよ。",
+      "hints": [
+        "7ほんから 3ぼん たべた のこりを きかれているよ。",
+        "へる おはなしは ひきざんで もとめよう。",
+        "7から 3を ひくよ。えで 3ぼん とった のこりを かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "のこりを もとめるから 7−3だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "7−3＝4で 4ほんだよ。"
+        }
+      ],
+      "explanation": "こたえは 4ほんだよ。7−3＝4に なるね。たべて へるときは ひきざんで もとめるよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "3ぼんは たべた かずだよ。のこりは 7−3＝4ほんだよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "7から 3を ひくと 4だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "takeAway",
+        "total": 7,
+        "used": 3
+      }
+    },
+    {
+      "id": "draft:toc.e1.n11:010",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n11-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "シールが 9まい あります。6まい はりました。のこりは なんまいですか？",
+      "answer": "3",
+      "hint": "9まいから 6まい はった のこりを きかれているよ。",
+      "hints": [
+        "9まいから 6まい はった のこりを きかれているよ。",
+        "つかった ぶんを ひきざんで ひこう。",
+        "9から 6を ひくよ。えの のこりを たしかめてね。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "9まいから 6まい つかうから 9−6だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "9−6＝3で 3まいだよ。"
+        }
+      ],
+      "explanation": "こたえは 3まいだよ。9−6＝3に なるね。9は 6と 3に わかれるから のこりは 3まいだよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "6と 3で 9だから、9−6＝3だよ。"
+        },
+        {
+          "answer": "2",
+          "explanation": "えの のこりの まるを 1つずつ かぞえてみよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "takeAway",
+        "total": 9,
+        "used": 6
+      }
     }
   ]
 }

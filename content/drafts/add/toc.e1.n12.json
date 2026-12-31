@@ -446,7 +446,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n02:019",
+      "id": "draft:toc.e1.n12:021",
       "skillId": "e1.count",
       "type": "number",
       "format": "decomposition",
@@ -493,7 +493,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n03:018",
+      "id": "draft:toc.e1.n12:022",
       "skillId": "e1.compose",
       "type": "choice",
       "format": "decomposition",
@@ -558,6 +558,60 @@
               "cookie",
               "cookie"
             ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n12:009",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "comparison",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n12-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "えを みてね。いちごと バナナの かずの ちがいは いくつですか？",
+      "answer": "4",
+      "hint": "いちごと バナナの かずの ちがいを きかれているよ。",
+      "hints": [
+        "いちごと バナナの かずの ちがいを きかれているよ。",
+        "それぞれの かずを かぞえて、おおきい かずから ちいさい かずを ひこう。",
+        "いちごは 9こ、バナナは 5ほんだよ。9から 5を ひこう。"
+      ],
+      "steps": [
+        {
+          "title": "かずを かぞえる",
+          "body": "いちごは 9こ、バナナは 5ほんだよ。"
+        },
+        {
+          "title": "ひきざん",
+          "body": "9−5＝4で ちがいは 4つだよ。"
+        }
+      ],
+      "explanation": "こたえは 4つだよ。9−5＝4に なるね。ちがいは おおきい かずから ちいさい かずを ひいて もとめるよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5は バナナの かずだよ。9−5＝4が ちがいだよ。"
+        },
+        {
+          "answer": "3",
+          "explanation": "9から 5を ひくと 4だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "gradeOnePictureGraph",
+        "rows": [
+          {
+            "label": "いちご",
+            "token": "strawberry",
+            "count": 9
+          },
+          {
+            "label": "バナナ",
+            "token": "banana",
+            "count": 5
           }
         ]
       }

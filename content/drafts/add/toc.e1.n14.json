@@ -348,7 +348,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n04:013",
+      "id": "draft:toc.e1.n14:021",
       "skillId": "e1.order",
       "type": "choice",
       "format": "counting",
@@ -404,6 +404,123 @@
         "token": "apple",
         "count": 0
       }
+    },
+    {
+      "id": "draft:toc.e1.n14:010",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n14-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "2 − 0 ＝ ？",
+      "answer": "2",
+      "hint": "2から 0を ひいた こたえを もとめるよ。",
+      "hints": [
+        "2から 0を ひいた こたえを もとめるよ。",
+        "0を ひく ときは 1つも へらないよ。",
+        "2から 1つも へらない ときは いくつに なるかな。"
+      ],
+      "steps": [
+        {
+          "title": "0を ひく",
+          "body": "0を ひいても へらないから 2の ままだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "2−0＝2だよ。"
+        }
+      ],
+      "explanation": "こたえは 2だよ。0を ひいても かずは かわらないね。2−0＝2だよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "0を ひいても 0には ならないよ。もとの 2の ままだよ。"
+        },
+        {
+          "answer": "1",
+          "explanation": "2−1＝1だよ。2−0は 2だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n14:018",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n14-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "9 − 0 ＝ ？",
+      "answer": "9",
+      "hint": "9から 0を ひいた こたえを もとめるよ。",
+      "hints": [
+        "9から 0を ひいた こたえを もとめるよ。",
+        "0を ひく ときの きまりを つかおう。",
+        "9から 1つも へらない ときは いくつかな。"
+      ],
+      "steps": [
+        {
+          "title": "0を ひく",
+          "body": "9から 0を ひいても 9の ままだよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "9−0＝9だよ。"
+        }
+      ],
+      "explanation": "こたえは 9だよ。9−0＝9に なるね。どんな かずから 0を ひいても かわらないよ。",
+      "mistakes": [
+        {
+          "answer": "0",
+          "explanation": "9−9＝0だよ。9−0は 9だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "9−1＝8だよ。9−0は 9だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n14:019",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n14-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "8 − 8 ＝ ？",
+      "answer": "0",
+      "hint": "8から 8を ひいた こたえを もとめるよ。",
+      "hints": [
+        "8から 8を ひいた こたえを もとめるよ。",
+        "おなじ かず どうしの ひきざんだよ。",
+        "8こ ぜんぶ つかうと、のこりは いくつに なるかな。"
+      ],
+      "steps": [
+        {
+          "title": "おなじ かずを ひく",
+          "body": "8から 8を ひくと のこりは 0だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "8−8＝0だよ。"
+        }
+      ],
+      "explanation": "こたえは 0だよ。8−8＝0に なるね。おなじ かずを ひくと 0に なるよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "8−0＝8だよ。8−8は 0だよ。"
+        },
+        {
+          "answer": "1",
+          "explanation": "8から 8を ぜんぶ ひくと 0に なるよ。"
+        }
+      ]
     }
   ]
 }

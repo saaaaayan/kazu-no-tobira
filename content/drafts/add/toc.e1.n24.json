@@ -468,7 +468,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n10:008",
+      "id": "draft:toc.e1.n24:021",
       "skillId": "e1.addition",
       "type": "number",
       "format": "position",
@@ -521,7 +521,7 @@
       "pattern": "n10-e"
     },
     {
-      "id": "draft:toc.e1.n10:018",
+      "id": "draft:toc.e1.n24:022",
       "skillId": "e1.addition",
       "type": "number",
       "format": "position",
@@ -571,7 +571,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n29:007",
+      "id": "draft:toc.e1.n24:027",
       "skillId": "e1.addition",
       "type": "number",
       "format": "position",
@@ -618,7 +618,7 @@
       "pattern": "n29-f"
     },
     {
-      "id": "draft:toc.e1.n29:008",
+      "id": "draft:toc.e1.n24:028",
       "skillId": "e1.addition",
       "type": "number",
       "format": "position",
@@ -665,7 +665,7 @@
       "pattern": "n29-f"
     },
     {
-      "id": "draft:toc.e1.n29:017",
+      "id": "draft:toc.e1.n24:029",
       "skillId": "e1.addition",
       "type": "number",
       "format": "position",
@@ -709,7 +709,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n29:018",
+      "id": "draft:toc.e1.n24:030",
       "skillId": "e1.addition",
       "type": "number",
       "format": "position",
@@ -753,7 +753,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n12:009",
+      "id": "draft:toc.e1.n24:023",
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "comparison",
@@ -794,7 +794,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n12:019",
+      "id": "draft:toc.e1.n24:024",
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "comparison",
@@ -836,7 +836,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n23:009",
+      "id": "draft:toc.e1.n24:025",
       "skillId": "e1.addition",
       "type": "number",
       "format": "comparison",
@@ -877,7 +877,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n23:018",
+      "id": "draft:toc.e1.n24:026",
       "skillId": "e1.addition",
       "type": "number",
       "format": "comparison",

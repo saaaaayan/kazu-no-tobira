@@ -338,7 +338,7 @@
       "pattern": "n29-g"
     },
     {
-      "id": "draft:toc.e1.n08:007",
+      "id": "draft:toc.e1.n29:021",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -379,7 +379,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n08:008",
+      "id": "draft:toc.e1.n29:022",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -420,7 +420,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n08:009",
+      "id": "draft:toc.e1.n29:023",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -462,7 +462,7 @@
       "pattern": "n08-b"
     },
     {
-      "id": "draft:toc.e1.n08:010",
+      "id": "draft:toc.e1.n29:024",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -504,7 +504,7 @@
       "pattern": "n08-b"
     },
     {
-      "id": "draft:toc.e1.n08:018",
+      "id": "draft:toc.e1.n29:025",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -546,7 +546,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n08:019",
+      "id": "draft:toc.e1.n29:026",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -589,7 +589,7 @@
       "pattern": "n08-b"
     },
     {
-      "id": "draft:toc.e1.n08:020",
+      "id": "draft:toc.e1.n29:027",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -632,7 +632,7 @@
       "pattern": "n08-b"
     },
     {
-      "id": "draft:toc.e1.n09:008",
+      "id": "draft:toc.e1.n29:028",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -673,7 +673,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n09:009",
+      "id": "draft:toc.e1.n29:029",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -715,7 +715,7 @@
       "pattern": "n09-d"
     },
     {
-      "id": "draft:toc.e1.n09:010",
+      "id": "draft:toc.e1.n29:030",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -757,7 +757,7 @@
       "pattern": "n09-d"
     },
     {
-      "id": "draft:toc.e1.n09:019",
+      "id": "draft:toc.e1.n29:031",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -796,7 +796,7 @@
       "pattern": "n09-d"
     },
     {
-      "id": "draft:toc.e1.n09:020",
+      "id": "draft:toc.e1.n29:032",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",
@@ -835,7 +835,7 @@
       "pattern": "n09-d"
     },
     {
-      "id": "draft:toc.e1.n28:009",
+      "id": "draft:toc.e1.n29:033",
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "comparison",
@@ -876,7 +876,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n28:019",
+      "id": "draft:toc.e1.n29:034",
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "comparison",

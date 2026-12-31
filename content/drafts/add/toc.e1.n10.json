@@ -443,6 +443,189 @@
         }
       ],
       "pattern": "n10-d"
+    },
+    {
+      "id": "draft:toc.e1.n10:008",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n10-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "おさらに りんごが 2こ、みかんが 4こ あります。あわせて なんこですか？",
+      "answer": "6",
+      "hint": "りんご 2こと みかん 4こを あわせた かずを きかれているよ。",
+      "hints": [
+        "りんご 2こと みかん 4こを あわせた かずを きかれているよ。",
+        "あわせるときは たしざんで もとめよう。",
+        "2に 4を たすよ。4の つぎから 2こ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "あわせて いくつ だから 2＋4だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "2＋4＝6で 6こだよ。"
+        }
+      ],
+      "explanation": "こたえは 6こだよ。2＋4＝6に なるね。あわせて いくつは たしざんで もとめるよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "4の つぎから 5、6と 2こ かぞえよう。"
+        },
+        {
+          "answer": "7",
+          "explanation": "2と 4を たすと 6だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "arrangement": "side-by-side",
+        "rows": [
+          {
+            "label": "りんご",
+            "tokens": [
+              "apple",
+              "apple"
+            ]
+          },
+          {
+            "label": "みかん",
+            "tokens": [
+              "orange",
+              "orange",
+              "orange",
+              "orange"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n10:009",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n10-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "バスに こどもが 4にん のって います。つぎで 5にん のりました。ぜんぶで なんにんですか？",
+      "answer": "9",
+      "hint": "4にんに 5にん ふえた あとの かずを きかれているよ。",
+      "hints": [
+        "4にんに 5にん ふえた あとの かずを きかれているよ。",
+        "のって きた ぶんを たしざんで あわせよう。",
+        "4に 5を たすよ。5の つぎから 4つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "ふえる おはなし だから 4＋5だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "4＋5＝9で 9にんだよ。"
+        }
+      ],
+      "explanation": "こたえは 9にんだよ。4＋5＝9に なるね。ふえる おはなしは たしざんで もとめるよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "4＋4＝8だよ。4＋5は 9だよ。"
+        },
+        {
+          "answer": "10",
+          "explanation": "5＋5＝10だよ。4＋5は 9だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n10:018",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n10-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "あかい ペンが 1ぽん、あおい ペンが 8ぽん あります。あわせて なんぼんですか？",
+      "answer": "9",
+      "hint": "あかい ペン 1ぽんと あおい ペン 8ぽんを あわせた かずを きかれているよ。",
+      "hints": [
+        "あかい ペン 1ぽんと あおい ペン 8ぽんを あわせた かずを きかれているよ。",
+        "あわせるときは たしざんで もとめよう。",
+        "8の つぎに 1ぽん ふやすと なんぼんかな。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "あわせて なんぼん だから 1＋8だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "1＋8＝9で 9ほんだよ。"
+        }
+      ],
+      "explanation": "こたえは 9ほんだよ。1＋8＝9に なるね。8に 1を たすと すぐ つぎの かず 9に なるよ。",
+      "mistakes": [
+        {
+          "answer": "8",
+          "explanation": "あかい ペン 1ぽんも わすれずに たそう。"
+        },
+        {
+          "answer": "10",
+          "explanation": "8の つぎは 9だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n10:019",
+      "skillId": "e1.addition",
+      "type": "number",
+      "format": "story",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n10-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "はらっぱに くまが 6ぴき います。そこへ 4ひき きました。みんなで なんびきですか？",
+      "answer": "10",
+      "hint": "6ぴきに 4ひき やってきた あとの かずを きかれているよ。",
+      "hints": [
+        "6ぴきに 4ひき やってきた あとの かずを きかれているよ。",
+        "ふえる おはなし だから たしざんで もとめよう。",
+        "6の つぎから 4つ かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "しきを たてる",
+          "body": "6ぴきに 4ひき ふえるから 6＋4だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "6＋4＝10で 10ぴきだよ。"
+        }
+      ],
+      "explanation": "こたえは 10ぴきだよ。6＋4＝10に なるね。6と 4で ちょうど 10に なるよ。",
+      "mistakes": [
+        {
+          "answer": "9",
+          "explanation": "6の つぎから 7、8、9、10と 4つ かぞえよう。"
+        },
+        {
+          "answer": "8",
+          "explanation": "6と 4を あわせると 10だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 6,
+        "second": 4
+      }
     }
   ]
 }

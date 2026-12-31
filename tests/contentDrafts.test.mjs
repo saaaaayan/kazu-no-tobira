@@ -8,7 +8,7 @@ import { writeDevDrafts } from '../scripts/dev-draft-banks.mjs';
 test('the questions in content/drafts convert and every web build uses them', () => {
   const target = mkdtempSync(join(tmpdir(), 'kazu-drafts-'));
   try {
-    assert.equal(writeDevDrafts(resolve('content/drafts'), target), 2400);
+    assert.equal(writeDevDrafts(resolve('content/drafts'), target), 2482);
   } finally { rmSync(target, { recursive: true, force: true }); }
   assert.match(readFileSync('scripts/export-ui-preview.mjs', 'utf8'), /const draftsDir=pages \? resolve\('content\/drafts'\) : undefined;/);
 });

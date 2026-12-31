@@ -441,7 +441,7 @@
       ]
     },
     {
-      "id": "draft:toc.e1.n15:010",
+      "id": "draft:toc.e1.n20:021",
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "comparison",
@@ -483,7 +483,7 @@
       "pattern": "n15-g"
     },
     {
-      "id": "draft:toc.e1.n15:018",
+      "id": "draft:toc.e1.n20:022",
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "comparison",
@@ -526,7 +526,7 @@
       "pattern": "n15-b"
     },
     {
-      "id": "draft:toc.e1.n15:019",
+      "id": "draft:toc.e1.n20:023",
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "comparison",
@@ -569,7 +569,7 @@
       "pattern": "n15-a"
     },
     {
-      "id": "draft:toc.e1.n15:020",
+      "id": "draft:toc.e1.n20:024",
       "skillId": "e1.subtraction",
       "type": "number",
       "format": "comparison",

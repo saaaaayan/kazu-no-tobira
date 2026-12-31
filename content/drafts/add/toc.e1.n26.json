@@ -275,6 +275,167 @@
           "explanation": "10から 8を ひくと 2だよ。"
         }
       ]
+    },
+    {
+      "id": "draft:toc.e1.n26:007",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "takeAway",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n26-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "まるが 10こ あります。9こ とると、のこりは なんこですか？",
+      "answer": "1",
+      "hint": "10こから 9こ とった のこりを きかれているよ。",
+      "hints": [
+        "10こから 9こ とった のこりを きかれているよ。",
+        "10は 9と いくつに わかれるか かんがえよう。",
+        "えで 9こ とった あとに のこって いる まるを かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "10の わけかた",
+          "body": "10は 9と 1に わかれるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "10−9＝1で 1こだよ。"
+        }
+      ],
+      "explanation": "こたえは 1こだよ。10−9＝1に なるね。10は 9と 1に わかれるから すぐ わかるよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "10−8＝2だよ。10−9は 1だよ。"
+        },
+        {
+          "answer": "0",
+          "explanation": "10−10＝0だよ。10−9は 1だよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "takeAway",
+        "total": 10,
+        "used": 9
+      }
+    },
+    {
+      "id": "draft:toc.e1.n26:018",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n26-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 3 ＝ ？",
+      "answer": "7",
+      "hint": "10から 3を ひいた こたえを もとめるよ。",
+      "hints": [
+        "10から 3を ひいた こたえを もとめるよ。",
+        "10は 3と いくつに わかれるか おもいだそう。",
+        "3の つぎから 10まで かぞえても わかるよ。"
+      ],
+      "steps": [
+        {
+          "title": "10の わけかた",
+          "body": "10は 3と 7に わかれるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "10−3＝7だよ。"
+        }
+      ],
+      "explanation": "こたえは 7だよ。10−3＝7に なるね。3と 7で 10に なるか たしかめよう。",
+      "mistakes": [
+        {
+          "answer": "6",
+          "explanation": "3と 6では 9だよ。10−3＝7だよ。"
+        },
+        {
+          "answer": "8",
+          "explanation": "3と 8では 10を こえるよ。10−3＝7だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:019",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n26-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 6 ＝ ？",
+      "answer": "4",
+      "hint": "10から 6を ひいた こたえを もとめるよ。",
+      "hints": [
+        "10から 6を ひいた こたえを もとめるよ。",
+        "10は 6と いくつに わかれるか かんがえよう。",
+        "6の つぎから 7、8、9、10と かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "10の わけかた",
+          "body": "10は 6と 4に わかれるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "10−6＝4だよ。"
+        }
+      ],
+      "explanation": "こたえは 4だよ。10−6＝4に なるね。6と 4で 10に なるよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "6と 3では 9だよ。10−6＝4だよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "10−5＝5だよ。10−6＝4だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n26:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n26-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 8 ＝ ？",
+      "answer": "2",
+      "hint": "10から 8を ひいた こたえを もとめるよ。",
+      "hints": [
+        "10から 8を ひいた こたえを もとめるよ。",
+        "10は 8と いくつに わかれるか かんがえよう。",
+        "8の つぎから 9、10と かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "10の わけかた",
+          "body": "10は 8と 2に わかれるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "10−8＝2だよ。"
+        }
+      ],
+      "explanation": "こたえは 2だよ。10−8＝2に なるね。8と 2で 10に なるよ。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "8と 3では 10を こえるよ。10−8＝2だよ。"
+        },
+        {
+          "answer": "1",
+          "explanation": "10−9＝1だよ。10−8＝2だよ。"
+        }
+      ]
     }
   ]
 }

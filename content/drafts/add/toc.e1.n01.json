@@ -489,6 +489,115 @@
           }
         ]
       }
+    },
+    {
+      "id": "draft:toc.e1.n01:011",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n01-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "あめは なんこ ありますか？",
+      "answer": "5",
+      "hint": "えの なかの あめを みて、なんこ あるか きかれているよ。",
+      "hints": [
+        "えの なかの あめを みて、なんこ あるか きかれているよ。",
+        "ひだりから じゅんに 1つずつ さしながら かぞえよう。",
+        "1、2、3、4と かぞえた あとの つぎまで かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "ひとつずつ かぞえる",
+          "body": "ひだりから 1、2、3、4、5と かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "あめは 5こだよ。"
+        }
+      ],
+      "explanation": "こたえは 5こだよ。ひだりから 1つずつ かぞえると 5こ あるね。1つずつ ゆびで さすと まちがえないよ。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "さいごの 1こまで わすれずに かぞえよう。"
+        },
+        {
+          "answer": "3",
+          "explanation": "ひだりから 1、2、3、4、5と ゆっくり かぞえてみよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "guide": true,
+        "rows": [
+          {
+            "tokens": [
+              "candy",
+              "candy",
+              "candy",
+              "candy",
+              "candy"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n01:016",
+      "skillId": "e1.count",
+      "type": "number",
+      "format": "counting",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n01-r2",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "クッキーだけ かぞえると、なんまい ありますか？",
+      "answer": "3",
+      "hint": "えの なかから クッキーだけ さがして、なんまいか きかれているよ。",
+      "hints": [
+        "えの なかから クッキーだけ さがして、なんまいか きかれているよ。",
+        "ほかの ものは かぞえず、クッキーだけ 1まいずつ かぞえよう。",
+        "ひだりから じゅんに クッキーを 1、2と かぞえて、さいごまで かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "クッキーだけ みる",
+          "body": "クッキーの えだけ ひだりから じゅんに かぞえるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "1、2、3で 3まいだよ。"
+        }
+      ],
+      "explanation": "こたえは 3まいだよ。クッキーだけ 1まいずつ かぞえると 3まい あるね。きかれた ものだけ みるのが こつだよ。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "5は えの もの ぜんぶの かずだよ。クッキーだけ かぞえよう。"
+        },
+        {
+          "answer": "2",
+          "explanation": "みぎの ほうの クッキーも わすれずに かぞえよう。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "guide": true,
+        "targetToken": "cookie",
+        "rows": [
+          {
+            "tokens": [
+              "cookie",
+              "donut",
+              "cookie",
+              "donut",
+              "cookie"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

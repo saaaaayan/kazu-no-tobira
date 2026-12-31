@@ -552,6 +552,74 @@
           }
         ]
       }
+    },
+    {
+      "id": "draft:toc.e1.n04:013",
+      "skillId": "e1.order",
+      "type": "choice",
+      "format": "counting",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n04-r1",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "えを みてね。いちごが 0この おさらは どこですか？",
+      "answer": "した",
+      "choices": [
+        "うえ",
+        "まんなか",
+        "した"
+      ],
+      "hint": "3つの おさらを みて、いちごが 0この ばしょを さがすよ。",
+      "hints": [
+        "3つの おさらを みて、いちごが 0この ばしょを さがすよ。",
+        "0こは 1こも のって いない からっぽの おさらだよ。",
+        "うえの おさらは 2こ のって いるよ。ほかの 2つの おさらも いちごを かぞえてみよう。"
+      ],
+      "steps": [
+        {
+          "title": "0この いみ",
+          "body": "0こは なにも のって いない じょうたいだよ。"
+        },
+        {
+          "title": "おさらを みる",
+          "body": "うえは 2こ、まんなかは 1こ、したが 0こだよ。"
+        }
+      ],
+      "explanation": "こたえは しただよ。なにも のって いない おさらが 0こだね。0は 1つも ない ことを あらわすよ。",
+      "mistakes": [
+        {
+          "answer": "うえ",
+          "explanation": "うえの おさらは いちごが 2こ のって いるよ。"
+        },
+        {
+          "answer": "まんなか",
+          "explanation": "まんなかの おさらは いちごが 1こ のって いるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "countingBoard",
+        "rows": [
+          {
+            "label": "うえ",
+            "tokens": [
+              "strawberry",
+              "strawberry"
+            ]
+          },
+          {
+            "label": "まんなか",
+            "tokens": [
+              "strawberry"
+            ]
+          },
+          {
+            "label": "した",
+            "tokens": [
+              "empty"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

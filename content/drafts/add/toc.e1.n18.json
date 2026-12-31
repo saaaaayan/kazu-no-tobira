@@ -593,7 +593,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n03:008",
+      "id": "draft:toc.e1.n18:021",
       "skillId": "e1.compose",
       "type": "choice",
       "format": "decomposition",
@@ -653,7 +653,7 @@
       "pattern": "n03-d"
     },
     {
-      "id": "draft:toc.e1.n03:010",
+      "id": "draft:toc.e1.n18:022",
       "skillId": "e1.compose",
       "type": "choice",
       "format": "decomposition",
@@ -709,7 +709,7 @@
       "pattern": "n03-d"
     },
     {
-      "id": "draft:toc.e1.n06:020",
+      "id": "draft:toc.e1.n18:023",
       "skillId": "e1.addition",
       "type": "number",
       "format": "missingPart",

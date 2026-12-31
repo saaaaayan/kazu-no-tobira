@@ -410,7 +410,7 @@
       }
     },
     {
-      "id": "draft:toc.e1.n02:002",
+      "id": "draft:toc.e1.n03:022",
       "skillId": "e1.count",
       "type": "choice",
       "format": "numeral",
@@ -470,7 +470,7 @@
       "pattern": "n02-b"
     },
     {
-      "id": "draft:toc.e1.n02:006",
+      "id": "draft:toc.e1.n03:023",
       "skillId": "e1.count",
       "type": "choice",
       "format": "numeral",
@@ -526,7 +526,7 @@
       "pattern": "n02-b"
     },
     {
-      "id": "draft:toc.e1.n02:016",
+      "id": "draft:toc.e1.n03:024",
       "skillId": "e1.count",
       "type": "choice",
       "format": "numeral",
@@ -605,6 +605,202 @@
             "count": 9
           }
         ]
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:003",
+      "skillId": "e1.compose",
+      "type": "number",
+      "format": "missingPart",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n03-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "りんごが 7こ あります。ひだりに 2こ いれて、のこりを みぎに いれます。みぎは なんこですか？",
+      "answer": "5",
+      "hint": "7こを ひだりと みぎに わける とき、みぎの かずを きかれているよ。",
+      "hints": [
+        "7こを ひだりと みぎに わける とき、みぎの かずを きかれているよ。",
+        "7この うち ひだりの 2こを よけて、のこりを 1つずつ かぞえよう。",
+        "2の つぎから 3、4、5、6、7と かぞえた かずが みぎの はこだよ。"
+      ],
+      "steps": [
+        {
+          "title": "7を わける",
+          "body": "ひだりに 2こ いれると、のこりは 5こだよ。"
+        },
+        {
+          "title": "たしかめ",
+          "body": "2と 5で 7に なるね。"
+        }
+      ],
+      "explanation": "こたえは 5こだよ。7は 2と 5に わけられるね。2つの かずが 7に なるか たしかめよう。",
+      "mistakes": [
+        {
+          "answer": "4",
+          "explanation": "2と 4では 6に なるよ。7に なるように かぞえよう。"
+        },
+        {
+          "answer": "6",
+          "explanation": "2と 6では 8に なって しまうよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "preschoolSplit",
+        "token": "apple",
+        "total": 7,
+        "placedLeft": 2
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:006",
+      "skillId": "e1.compose",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 2,
+      "role": "standard",
+      "pattern": "n03-r2",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "6は いくつと いくつに わけられますか？",
+      "answer": "2と 4",
+      "choices": [
+        "2と 3",
+        "2と 4",
+        "3と 4",
+        "1と 4"
+      ],
+      "hint": "6を 2つに わける ただしい くみを えらぶよ。",
+      "hints": [
+        "6を 2つに わける ただしい くみを えらぶよ。",
+        "それぞれの くみを わくの まる 6こで たしかめてみよう。",
+        "えらぶ くみの 2つの かずを あわせて、わくの まると おなじ かずに なるか、ひとつずつ たしかめよう。"
+      ],
+      "steps": [
+        {
+          "title": "6を わける",
+          "body": "6こを 2こと 4こに わけられるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "2と 4が ただしいよ。"
+        }
+      ],
+      "explanation": "こたえは 2と 4だよ。6は 2と 4に わけられるね。ほかの くみは 6に ならないよ。",
+      "mistakes": [
+        {
+          "answer": "2と 3",
+          "explanation": "2と 3では 5に なるよ。6に なる くみを えらぼう。"
+        },
+        {
+          "answer": "3と 4",
+          "explanation": "3と 4では 7に なって しまうよ。"
+        },
+        {
+          "answer": "1と 4",
+          "explanation": "1と 4では 5に なるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 6
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:008",
+      "skillId": "e1.compose",
+      "type": "number",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n03-r3",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10は 4と いくつに わけられますか？",
+      "answer": "6",
+      "hint": "10を 4と いくつに わけられるか きかれているよ。",
+      "hints": [
+        "10を 4と いくつに わけられるか きかれているよ。",
+        "10この うち 4こを よけて、のこりを 1つずつ かぞえよう。",
+        "4の つぎから 5、6、7、8、9、10と かぞえた かずだよ。"
+      ],
+      "steps": [
+        {
+          "title": "10を わける",
+          "body": "10こを 4こと 6こに わけられるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "4と 6で 10だから、こたえは 6だよ。"
+        }
+      ],
+      "explanation": "こたえは 6だよ。10は 4と 6に わけられるね。10の わけかたは よく つかうから おぼえよう。",
+      "mistakes": [
+        {
+          "answer": "5",
+          "explanation": "4と 5では 9に なるよ。あと 1こ いるね。"
+        },
+        {
+          "answer": "7",
+          "explanation": "4と 7では 10を こえて しまうよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "preschoolSplit",
+        "token": "star",
+        "total": 10,
+        "placedLeft": 4
+      }
+    },
+    {
+      "id": "draft:toc.e1.n03:010",
+      "skillId": "e1.compose",
+      "type": "choice",
+      "format": "decomposition",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n03-r2",
+      "prompt": "ただしい こたえを えらんでね",
+      "question": "10は いくつと いくつに わけられますか？",
+      "answer": "2と 8",
+      "choices": [
+        "2と 7",
+        "3と 6",
+        "2と 8",
+        "4と 5"
+      ],
+      "hint": "10を 2つに わける ただしい くみを えらぶよ。",
+      "hints": [
+        "10を 2つに わける ただしい くみを えらぶよ。",
+        "それぞれの くみで 10こに なるか たしかめてみよう。",
+        "2と 7は 9に なるよ。ほかの くみも わくの まる 10こで たしかめてみよう。"
+      ],
+      "steps": [
+        {
+          "title": "10の わけかた",
+          "body": "10は 2と 8に わけられるよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "2と 8を えらぼう。"
+        }
+      ],
+      "explanation": "こたえは 2と 8だよ。10は 2と 8に わけられるね。2つの かずで 10に なるか たしかめよう。",
+      "mistakes": [
+        {
+          "answer": "2と 7",
+          "explanation": "2と 7では 9に なるよ。10に ならないね。"
+        },
+        {
+          "answer": "3と 6",
+          "explanation": "3と 6では 9に なるよ。"
+        },
+        {
+          "answer": "4と 5",
+          "explanation": "4と 5では 9に なるよ。"
+        }
+      ],
+      "diagram": {
+        "kind": "tenFrame",
+        "first": 10
       }
     }
   ]

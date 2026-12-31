@@ -369,6 +369,123 @@
           "explanation": "3は 9−6 の こたえだよ。7と 3の ちがいは 4だよ。"
         }
       ]
+    },
+    {
+      "id": "draft:toc.e1.n13:010",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 1,
+      "role": "intro",
+      "pattern": "n13-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "6 − 2 ＝ ？",
+      "answer": "4",
+      "hint": "6から 2を ひいた こたえを もとめるよ。",
+      "hints": [
+        "6から 2を ひいた こたえを もとめるよ。",
+        "6を 2と いくつに わけられるか かんがえよう。",
+        "6から 2つ もどして かぞえてね。"
+      ],
+      "steps": [
+        {
+          "title": "ひきざん",
+          "body": "6は 2と 4に わかれるから 6−2＝4だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "こたえは 4だよ。"
+        }
+      ],
+      "explanation": "こたえは 4だよ。6−2＝4に なるね。2と 4で 6に なるか たしかめよう。",
+      "mistakes": [
+        {
+          "answer": "3",
+          "explanation": "2と 3では 5だよ。6−2＝4だよ。"
+        },
+        {
+          "answer": "5",
+          "explanation": "6−1＝5だよ。6−2＝4だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n13:019",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n13-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "8 − 5 ＝ ？",
+      "answer": "3",
+      "hint": "8から 5を ひいた こたえを もとめるよ。",
+      "hints": [
+        "8から 5を ひいた こたえを もとめるよ。",
+        "8は 5と いくつに わけられるか かんがえよう。",
+        "5の つぎから 8まで かぞえても わかるよ。"
+      ],
+      "steps": [
+        {
+          "title": "ひきざん",
+          "body": "8は 5と 3に わかれるから 8−5＝3だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "こたえは 3だよ。"
+        }
+      ],
+      "explanation": "こたえは 3だよ。8−5＝3に なるね。5と 3で 8に なるから ばっちりだよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "5と 2では 7だよ。8−5＝3だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "5と 4では 9だよ。8−5＝3だよ。"
+        }
+      ]
+    },
+    {
+      "id": "draft:toc.e1.n13:020",
+      "skillId": "e1.subtraction",
+      "type": "number",
+      "format": "calculation",
+      "difficulty": 3,
+      "role": "standard",
+      "pattern": "n13-r1",
+      "prompt": "こたえを すうじで いれてね",
+      "question": "10 − 7 ＝ ？",
+      "answer": "3",
+      "hint": "10から 7を ひいた こたえを もとめるよ。",
+      "hints": [
+        "10から 7を ひいた こたえを もとめるよ。",
+        "10は 7と いくつに わけられるか おもいだそう。",
+        "7の つぎから 10まで かぞえてみよう。"
+      ],
+      "steps": [
+        {
+          "title": "ひきざん",
+          "body": "10は 7と 3に わかれるから 10−7＝3だよ。"
+        },
+        {
+          "title": "こたえ",
+          "body": "こたえは 3だよ。"
+        }
+      ],
+      "explanation": "こたえは 3だよ。10−7＝3に なるね。10の わけかたを つかうと すぐ わかるよ。",
+      "mistakes": [
+        {
+          "answer": "2",
+          "explanation": "7と 2では 9だよ。10−7＝3だよ。"
+        },
+        {
+          "answer": "4",
+          "explanation": "7と 4では 10を こえるよ。10−7＝3だよ。"
+        }
+      ]
     }
   ]
 }
