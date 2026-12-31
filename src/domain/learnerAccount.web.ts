@@ -350,7 +350,7 @@ export async function completeLearnerRegistration(password:string):Promise<{emai
     result=await(await onLink(()=>request('/functions/v1/learner-account',{action:'complete-registration',password,adult:true,
       terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true},true))).json();
   }catch(error){
-    if(linkSpent.includes((error as {code?:string}).code??''))clear();
+    if(linkSpent.includes((error as {code?:string}).code??''))discardLearnerLink();
     throw error;
   }
   if(result.registered!==true)throw new Error('登録できませんでした。メールをもう一度送ってください。');

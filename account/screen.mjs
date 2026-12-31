@@ -283,7 +283,7 @@ function preselectIsland(form,grade){
   if(checked&&checked.value!==form.dataset.autoIsland)return;
   if(checked)checked.checked=false;
   const own=radios.find(r=>r.value===grade);
-  if(own){own.checked=true;form.dataset.autoIsland=grade;}
+  if(own){own.checked=true;form.dataset.autoIsland=grade;form.querySelector('[data-enrollment-error]').textContent='';}
   else delete form.dataset.autoIsland;
 }
 // What still has to be answered about who is playing, or '' when complete.
@@ -312,6 +312,7 @@ function offerRelations(form){
   showChildFields(form);
 }
 function resetEnrollment(form){
+  if(form.dataset)delete form.dataset.autoIsland;
   preparationRuns.delete(form);
   if(preparationGame?.form===form)closePreparationGame();
   form.querySelector('[data-prep-recommended]').textContent='';
@@ -512,7 +513,7 @@ for(const form of enrollmentForms){
     const recommended=preparationRuns.get(form)?.recommended;
     if(!preparationGrades.includes(recommended))return;
     const radio=[...form.querySelectorAll('input[name=start_grade]')].find(r=>r.value===recommended);
-    if(!radio)return;radio.checked=true;preparationRuns.delete(form);enrollmentStep(form,'confirm');
+    if(!radio)return;radio.checked=true;delete form.dataset.autoIsland;preparationRuns.delete(form);enrollmentStep(form,'confirm');
   });
   for(const radio of form.querySelectorAll('input[name=relation]'))radio.addEventListener('change',()=>{showChildFields(form);notice.textContent='';});
   // Enter in the profile fields advances explicitly; it cannot create a player.
@@ -1009,7 +1010,8 @@ bind('finish-registration-form',async fields=>{
   // Registered. Sign in with what was just typed; only on failure ask for it again.
   try{await showAccount(await loginLearner(email,password));}
   catch{
-    try{await logoutLearner();}catch{}
+    // Only a sign-in that was made here is ended: a different saved login stays.
+    if(learnerSignedIn())try{await logoutLearner();}catch{}
     show('login','登録しました。ログインしてください。');
   }
 });

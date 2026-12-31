@@ -106,7 +106,7 @@ test('children give consent on the screen with the password, and self needs none
 
 test('the re-answer asks for a declaration, not the guardian date of birth',async()=>{
   const c=fake();
-  await assert.rejects(players.confirmPlayers(c,identity,{birth_date:'1980-01-01',players:[]}),refused('adult_required'));
+  await assert.rejects(players.confirmPlayers(c,identity,{birth_date:'1980-01-01',players:[]}),refused('outdated_documents'));
   assert.ok(!wrote(c));
   const html=read('account/index.html'),section=html.slice(html.indexOf('<section id="confirm-players"'),html.indexOf('</form>',html.indexOf('<section id="confirm-players"')));
   assert.match(section,/name="adult" required/);
@@ -118,7 +118,7 @@ test('the island of the school grade starts out chosen and a hand-made choice is
   const code=screen.slice(screen.indexOf('function preselectIsland('),screen.indexOf('// What still has to be answered about who is playing'));
   const preselect=new Function(code+';return preselectIsland;')();
   const radios=['preschool','e1','e2','e3'].map(value=>({value,checked:false}));
-  const form={dataset:{},querySelectorAll:()=>radios};
+  const form={dataset:{},querySelectorAll:()=>radios,querySelector:()=>({textContent:''})};
   const chosen=()=>radios.filter(r=>r.checked).map(r=>r.value);
   preselect(form,'e2');assert.deepEqual(chosen(),['e2']);
   preselect(form,'e3');assert.deepEqual(chosen(),['e3']);
