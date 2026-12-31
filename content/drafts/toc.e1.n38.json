@@ -322,7 +322,20 @@
           "answer": "ほそながい しかく",
           "explanation": "ティッシュのはこなどの よこの めんから ほそながい しかくが うつせるよ。"
         }
-      ]
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "はこの形1つを斜め上から描いた図。",
+        "scene": "single",
+        "items": [
+          {
+            "id": "box",
+            "objectName": "はこの かたち",
+            "solidType": "box"
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.n38:007",
@@ -422,7 +435,20 @@
           "answer": "サイコロと おなじ かたちに なる",
           "explanation": "サイコロは しかくの めんが ある はこの かたちだよ。"
         }
-      ]
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "ボールの形1つを斜め上から描いた図。",
+        "scene": "single",
+        "items": [
+          {
+            "id": "ball",
+            "objectName": "ボールの かたち",
+            "solidType": "ball"
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.n38:009",

@@ -17,6 +17,8 @@ export default function QuestionFrame() {
   }, []);
   const done = () => window.parent.postMessage({ kazuFrameDone: true }, window.location.origin);
   return <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', overflow: 'auto', background: '#fff' }}>
+    {/* A phone's scroll bar takes no width, so the frame draws none. */}
+    <style>{'*{scrollbar-width:none}*::-webkit-scrollbar{display:none}'}</style>
     {data && (data.allAtOnce ? <QuestionAllAtOnce key={data.question.id} question={data.question} gradeId={data.stage.gradeId}/> :
       <ReviewQuestionPreview key={data.question.id + data.run} stage={data.stage} questions={[data.question]}
         phone detailed onClose={done} asPlayed={data.asPlayed} onDone={done}/>)}

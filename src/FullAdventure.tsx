@@ -161,7 +161,15 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const lessonWrite = useRef(false);
   const [studyError,setStudyError] = useState('');
   const [answer, setAnswer] = useState('');
-  const [mode, setMode] = useState<AnswerMode>('keyboard');
+  const [mode, setMode] = useState<AnswerMode>('panel');
+  // With the number panel shown, a real keyboard still types the answer.
+  const typing = useRef<(event: KeyboardEvent) => void>(undefined);
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const key = (event: KeyboardEvent) => typing.current?.(event);
+    document.addEventListener('keydown', key, true);
+    return () => document.removeEventListener('keydown', key, true);
+  }, []);
   const [localMessage, setMessage] = useState('');
   const [normalSaving, setSaving] = useState(false);
   const message=preparation?.error||localMessage;
@@ -590,6 +598,24 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       setMessage(error instanceof Error ? error.message : label('ヒントを読み込めませんでした。'));
     } finally { submitting.current=false; setSaving(false); }
   }
+
+  typing.current = event => {
+    if (shownMode !== 'panel' || question?.type !== 'number' || !round || round.feedback || saving || bankQuestion?.preschoolTrace ||
+      bankQuestion?.diagram?.kind === 'matchstick' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.('input, textarea, select')) return;
+    if (event.key === 'Enter') {
+      // A button reached with the keyboard keeps its own Enter.
+      if (target?.matches?.(':focus-visible')) return;
+      event.preventDefault(); event.stopPropagation(); void submit(); return;
+    }
+    if (/^[0-9]$/.test(event.key)) setAnswer(value => applyNumberPadKey(value, event.key));
+    else if (event.key === 'Backspace') setAnswer(value => applyNumberPadKey(value, 'けす'));
+    else if (event.key === '-') setAnswer(value => value.startsWith('-') ? value.slice(1) : '-' + value);
+    else if (event.key === '.') setAnswer(value => value.includes('.') ? value : value + '.');
+    else return;
+    event.preventDefault(); setMessage('');
+  };
 
   async function submit(selectedAnswer?: string) {
     if (tapGuard.blocks()) return;
@@ -1260,8 +1286,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             <>
                               <View style={styles.modes}>
                                 {([
-                                  ['keyboard','キーボード'] as const,
                                   ['panel','すうじパネル'] as const,
+                                  ['keyboard','キーボード'] as const,
                                   ...(handwritingAllowed ? [['handwriting','てがき'] as const] : []),
                                 ]).map(([id,label])=>(
                                   <Pressable key={id} accessibilityRole="button"

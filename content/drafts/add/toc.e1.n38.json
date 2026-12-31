@@ -315,7 +315,20 @@
           "explanation": "ボールには たいらな めんが ないよ。"
         }
       ],
-      "pattern": "n38-c"
+      "pattern": "n38-c",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "ボールの形1つを斜め上から描いた図。",
+        "scene": "single",
+        "items": [
+          {
+            "id": "ball",
+            "objectName": "ボールの かたち",
+            "solidType": "ball"
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.n38:017",
@@ -411,7 +424,20 @@
           "explanation": "つつには うえと したに たいらな まるい めんが あるよ。"
         }
       ],
-      "pattern": "n38-c"
+      "pattern": "n38-c",
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "solidShapeShowcase",
+        "description": "つつの形1つを斜め上から描いた図。",
+        "scene": "single",
+        "items": [
+          {
+            "id": "cylinder",
+            "objectName": "つつの かたち",
+            "solidType": "cylinder"
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.n38:019",
