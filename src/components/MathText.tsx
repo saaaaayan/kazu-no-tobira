@@ -6,7 +6,7 @@ import { SvgXml } from 'react-native-svg';
 import { displayMathParts, shapeSvg } from '../domain/mathDisplayParts';
 import { renderMathSvg } from '../domain/mathSvg';
 import { followsSquare, plainArithmetic, plainLine, signBesideFigure } from '../domain/plainArithmetic';
-import { isFormulaLine, questionLines, textEm } from '../domain/questionLines';
+import { formulaSegments, hasFormula, isFormulaLine, isLeadLine, questionLines, textEm } from '../domain/questionLines';
 
 function Formula({ latex, fallback, fontSize, color, maxWidth }: {
   latex: string; fallback: string; fontSize: number; color?: TextStyle['color']; maxWidth: number;
@@ -38,40 +38,56 @@ export function MathDisplay({ latex }: { latex: string }) {
   </View>;
 }
 
-// headline: a question's text. When it is a formula and then a sentence, the formula is the big one.
-type MathTextProps = { value: string; style?: StyleProp<TextStyle>; prefix?: string; format?: boolean; headline?: boolean };
+// headline: a question's text. Wherever it has an expression, the expression is large, gold and bold and
+// the words are smaller and pale blue (owner, 2027-01-01: told apart at a glance, in every question).
+type MathTextProps = { value: string; style?: StyleProp<TextStyle>; prefix?: string; format?: boolean; headline?: boolean; formulaSize?: number };
 
 export function MathText({ value, style, prefix = '', format = true, headline = false }: MathTextProps) {
   const lines = questionLines(value);
-  if (lines.length < 2) return <MathLine value={value} style={style} prefix={prefix} format={format}/>;
-  const lead = headline && isFormulaLine(lines[0]);
+  const marked = headline && hasFormula(value);
+  if (!marked && lines.length < 2) return <MathLine value={value} style={style} prefix={prefix} format={format}/>;
   const size = StyleSheet.flatten(style)?.fontSize ?? 16;
-  const smaller = Math.max(18, Math.round(size * 0.72));
-  // The formula is large, gold and centred; the sentence under it is smaller, pale blue and lighter
-  // (owner, 2027-01-01: the two must be told apart at a glance).
-  return <View style={[styles.lines, lead && styles.leadLines]}>
-    {lines.map((line, index) => <MathLine key={index} value={line} prefix={index ? '' : prefix} format={format}
-      style={!lead ? style : [style, index ? [styles.sentence, { fontSize: smaller, lineHeight: Math.round(smaller * 1.5) }]
-        : [styles.formulaLead, { fontSize: Math.round(size * 1.3), lineHeight: Math.round(size * 1.7) }]]}/>)}
+  const smaller = Math.max(18, Math.round(size * 0.75));
+  const inline = Math.round(size * 1.05);
+  return <View style={[styles.lines, marked && styles.markedLines]}>
+    {lines.map((line, index) => {
+      const lead = marked && isLeadLine(line);
+      return <MathLine key={index} value={line} prefix={index ? '' : prefix} format={format}
+        formulaSize={marked && !lead ? inline : undefined}
+        style={!marked ? style : [style, lead
+          ? [styles.formulaLead, { fontSize: Math.round(size * 1.4), lineHeight: Math.round(size * 1.75) }]
+          : [styles.sentence, { fontSize: smaller, lineHeight: Math.round(inline * 1.4) }]]}/>;
+    })}
   </View>;
 }
 
-function MathLine({ value, style, prefix = '', format = true }: MathTextProps) {
+function MathLine({ value, style, prefix = '', format = true, formulaSize }: MathTextProps) {
   // Text written with spaces between words breaks only at those spaces (web).
   if (/[ 　]/.test(value)) style=[style,{wordBreak:'keep-all',overflowWrap:'anywhere'} as TextStyle];
   // Leave room for the readings above the line.
   if (hasRuby(value)) style=[style,{lineHeight:Math.round((StyleSheet.flatten(style)?.fontSize??16)*1.9)}];
   const [width, setWidth] = useState(Infinity);
   const { color, fontSize: wanted = 16, marginTop, marginBottom, ...textStyle } = StyleSheet.flatten(style) ?? {};
-  const parts=displayMathParts(value,format);
+  const segments=formulaSize ? formulaSegments(value) : [{ text: value, formula: false }];
+  const marked=segments.some(segment=>segment.formula);
+  const pieces=segments.map(segment=>({ ...segment, parts: displayMathParts(segment.text,format) }));
+  const parts=pieces.flatMap(piece=>piece.parts);
+  const inFormula=pieces.flatMap(piece=>piece.parts.map(()=>piece.formula));
   // A formula on its own stays on one line: it is set smaller when it would not fit.
   const formula=isFormulaLine(value);
-  if (!formula && !parts.some(part => part.kind !== 'text')) return <Text style={style}>{prefix}{ruby(value)}</Text>;
-  const line=plainLine(parts);
+  if (!marked && !formula && !parts.some(part => part.kind !== 'text')) return <Text style={style}>{prefix}{ruby(value)}</Text>;
+  const line=marked ? undefined : plainLine(parts);
   // Only prose and plain arithmetic: one ordinary text wraps like a sentence and
   // keeps the caller's font and alignment.
   // An equation such as 9 − 3 ＝ 6 does not break in the middle.
   if (!formula && line!==undefined) return <Text style={style}>{prefix}{ruby(line.replace(/ ([−＋×÷＝]) /g,'\u00a0$1\u00a0'))}</Text>;
+  // Words and plain arithmetic: one text, with each expression marked and kept in one piece.
+  if (marked && pieces.every(piece=>plainLine(piece.parts)!==undefined)) return <Text style={style}>{prefix}{pieces.map((piece,index)=>{
+    const text=plainLine(piece.parts)!;
+    return piece.formula
+      ? <Text key={index} style={[styles.formulaInline,{fontSize:formulaSize}]}>{text.replace(/ /g,'\u00a0')}</Text>
+      : <Text key={index}>{ruby(text)}</Text>;
+  })}</Text>;
   const centered=textStyle.textAlign==='center';
   const fontSize=formula && Number.isFinite(width)
     ? Math.max(Math.round(wanted*0.55), Math.min(wanted, Math.floor(width/(textEm(prefix+value)+1))))
@@ -87,27 +103,33 @@ function MathLine({ value, style, prefix = '', format = true }: MathTextProps) {
   const add = (node: ReactNode, em: number) => { last().nodes.push(node); last().em+=em; };
   const space = () => { if (!formula && last().nodes.length) groups.push({ nodes: [], em: 0 }); };
   parts.forEach((part,index)=>{
+    const strong=inFormula[index];
+    const partSize=strong ? formulaSize! : fontSize;
+    const partColor=strong ? styles.formulaInline.color : color;
+    const side=strong ? partSize : squareSide;
+    const look=[styles.prose,textStyle,{color,fontSize},strong && [styles.formulaInline,{fontSize:partSize}]];
     if (part.kind==='square') add(<View key={index} testID="math-empty-square" accessible={false}
       accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{width:squareSide,height:squareSide,borderWidth:squareBorder,
-        borderColor:color??'#29345d',borderRadius:2,
+      style={{width:side,height:side,borderWidth:squareBorder,
+        borderColor:partColor??'#29345d',borderRadius:2,
         alignSelf:'center',marginHorizontal:2,flexShrink:0}}/>, 1.2);
     else if (part.kind==='shape') add(<View key={index} testID="math-shape" accessible={false}
       accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={{alignSelf:'center',marginHorizontal:2,flexShrink:0}}>
-      <SvgXml xml={shapeSvg(part.text)} width={squareSide} height={squareSide} color={color??'#29345d'}/>
+      <SvgXml xml={shapeSvg(part.text)} width={side} height={side} color={partColor??'#29345d'}/>
     </View>, 1.2);
     // One item per word, so the sentence continues beside a square or formula.
     else if (part.kind==='text') part.text.split(/(?<=[ 　])/).forEach((word,i)=>{
       if (!word) return;
-      add(<Text key={index+'-'+i} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{ruby(word)}</Text>, textEm(word));
-      if (/[ 　]$/.test(word)) space();
+      add(<Text key={index+'-'+i} accessible={false} style={look}>{ruby(word)}</Text>, textEm(word));
+      // An expression is not cut at its own spaces.
+      if (!strong && /[ 　]$/.test(word)) space();
     });
     else {
       const sign=signBesideFigure(parts,index) ?? plainArithmetic(part.latex,followsSquare(parts,index));
-      if (sign) add(<Text key={index} accessible={false} style={[styles.prose,textStyle,{color,fontSize}]}>{sign}</Text>, textEm(sign));
+      if (sign) add(<Text key={index} accessible={false} style={look}>{sign}</Text>, textEm(sign));
       else add(<View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Formula latex={part.latex} fallback={part.text} fontSize={fontSize} color={color} maxWidth={width}/>
+        <Formula latex={part.latex} fallback={part.text} fontSize={partSize} color={partColor} maxWidth={width}/>
       </View>, textEm(part.text));
     }
   });
@@ -126,8 +148,9 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 4, alignSelf: 'stretch', minWidth: 0 },
   centered: { justifyContent: 'center' },
   lines: { alignSelf: 'stretch', minWidth: 0, gap: 4 },
-  leadLines: { gap: 12, marginBottom: 6 },
+  markedLines: { gap: 12, marginBottom: 6 },
   formulaLead: { color: '#ffd866', textAlign: 'center' },
+  formulaInline: { color: '#ffd866', fontWeight: '900' },
   sentence: { color: '#cfe0ff', fontWeight: '700', textAlign: 'center' },
   formula: { flexWrap: 'nowrap' },
   group: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, maxWidth: '100%' },

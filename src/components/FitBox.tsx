@@ -19,8 +19,6 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
     const view = scroller;
     const fit = () => {
       let scale = 1;
-      // A drawing that follows the width (SVG) only gets smaller when the width does.
-      const drawing = Boolean(element.querySelector('svg'));
       element.style.zoom = '1';
       element.style.width = '';
       element.style.alignSelf = '';
@@ -33,10 +31,11 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
         if (excess <= 0 || !height) return;
         scale = Math.max(smallest, scale * (height - excess) / height);
         element.style.zoom = String(scale);
-        if (drawing) {
-          element.style.width = scale * 100 + '%';
-          element.style.alignSelf = 'center';
-        }
+        // The width inside stays what it was. Zoom alone would widen it, and a picture that sizes
+        // itself by its width (絵グラフ) then lays itself out again, is fitted again, and shakes
+        // without end (owner, 2027-01-01, e1.n15:014). A drawing also only shrinks with its width.
+        element.style.width = scale * 100 + '%';
+        element.style.alignSelf = 'center';
       }
     };
     fit();

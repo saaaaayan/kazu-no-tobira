@@ -92,7 +92,7 @@ test('every shared text path draws a full-sized centered native square, not a fo
   const view=textAt('src/components/MathText.tsx');
   const game=textAt('src/FullAdventure.tsx');
   const stage20=textAt('src/components/PreschoolSequenceFillPanel.tsx');
-  assert.match(view,/displayMathParts\(value,format\)/);
+  assert.match(view,/displayMathParts\(segment.text,format\)/);
   assert.match(view,/part.kind==='square'/);
   assert.match(view,/testID="math-empty-square"/);
   assert.match(view,/squareSide=Math.max\(19,Math.round\(fontSize\)\)/);
