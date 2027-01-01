@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { BankQuestion } from './questionBank';
 import { requestLearnerPlay } from './learnerProgress.ts';
 import { RELEASE_VERSION } from '../releaseVersion.ts';
+import { ownerPlayFields } from './ownerDevice.ts';
 
 // Replaced by the development values when a development build is made.
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
@@ -95,7 +96,10 @@ export async function submitTest(attempt: string, signedIn = false) {
 
 export async function answerOnServer(attempt: string, seq: number, answer: string, usedHint: boolean, signedIn = false) {
   const fields = { attempt, seq, answer, usedHint };
-  const reply = signedIn ? await asPlayer('play-answer', fields) : await call('answer', { secret: await secret(), ...fields });
+  // Development only: a browser the owner registered says so, and what is answered there counts as checked.
+  const owner = process.env.EXPO_PUBLIC_KAZU_OWNER_PLAY === '1' && typeof window !== 'undefined'
+    ? ownerPlayFields(window.localStorage, window.innerWidth) : {};
+  const reply = signedIn ? await asPlayer('play-answer', fields) : await call('answer', { secret: await secret(), ...fields, ...owner });
   if (!reply.ok) throw reply.error();
   return reply.result as { correct: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
 }

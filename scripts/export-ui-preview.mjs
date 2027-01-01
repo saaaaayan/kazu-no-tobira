@@ -57,6 +57,8 @@ try {
       EXPO_PUBLIC_KAZU_QUESTION_DB:questionDatabase?'1':'0',
       // Sample stage lessons are tried on the development site only.
       EXPO_PUBLIC_KAZU_STAGE_LESSONS:local?'1':'0',
+      // Playing counts as the owner's check on the development site only.
+      EXPO_PUBLIC_KAZU_OWNER_PLAY:local?'1':'0',
       EXPO_PUBLIC_KAZU_LEARNER_AUTH:pages?'1':'0',EXPO_PUBLIC_KAZU_ONLINE_REVIEW:pages?'1':'0'},
   });
 } finally {

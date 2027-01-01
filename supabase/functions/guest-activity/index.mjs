@@ -2,6 +2,7 @@ import { allowedOrigins, assertOwnProject } from '../../../server/environment.mj
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
 import { play } from '../../../server/play.mjs';
+import { ownerPlayOn } from '../../../server/owner-play.mjs';
 import { eventRecorder } from '../../../server/guest-activity.mjs';
 import { publishedBank, publishedBanks } from '../../../server/published-bank.mjs';
 assertOwnProject(Deno.env);
@@ -72,7 +73,7 @@ Deno.serve(async req => {
     const action = new URL(req.url).searchParams.get('play');
     if (req.method==='POST' && action!==null) {
       // A report may carry a note of 200 characters and up to 4000 of the question shown.
-      const [status,body]=await play(pool,action,await readBody(req,action==='report'?24576:action==='departure'?4096:1024),req.headers.get('user-agent'));
+      const [status,body]=await play(pool,action,await readBody(req,action==='report'?24576:action==='departure'?4096:1024),req.headers.get('user-agent'),{ownerPlay:ownerPlayOn(Deno.env)});
       return json(status,body);
     }
     if (req.method==='GET') {

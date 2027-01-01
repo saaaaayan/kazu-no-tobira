@@ -179,7 +179,27 @@ export function fixedSince(rows, records, fixes = SCREEN_FIXES) {
   return found;
 }
 
-export function createOwnerCheck(pool) {
+// Questions answered in play on the owner's registered device (owner-play.mjs), added to what the
+// check screen says, which comes first. An unfinished report of the same version turns the play into a
+// send-back. A press taken back after the play keeps it off until the question is played again.
+// None of this approves any other question.
+export function withPlays(rows, records, states, plays) {
+  const byId = new Map(rows.map(row => [row.id, row]));
+  const latest = new Map();
+  for (const record of records) { const sent = record.sample[0]; if (sent) latest.set(sent.device + '|' + versionOf(sent), sent); }
+  const merged = { ...states }, played = {};
+  for (const item of plays) {
+    const row = byId.get(item.id);
+    if (!row || !same(row, item)) continue;
+    const pressed = latest.get(item.device + '|' + versionOf(item));
+    if (pressed && (pressed.result !== 'none' || Date.parse(pressed.at) > Date.parse(item.at))) continue;
+    merged[item.id] = { phone: 'none', pc: 'none', ...merged[item.id], [item.device]: item.reported ? 'fix' : 'ok' };
+    (played[item.id] ??= []).push(item.device);
+  }
+  return { states: merged, played };
+}
+
+export function createOwnerCheck(pool, { plays: playsOn = false } = {}) {
   const columns = `q.id, q.stage_id as "stageId", v.review_mark as review, v.screen_mark as screen,
         p.body ->> 'question' as question, p.body ->> 'choices' as choices, p.body ->> 'type' as type,
         p.body -> 'diagram' ->> 'kind' as figure, length(coalesce(p.body ->> 'diagram', '')) as "figureSize"`;
@@ -200,6 +220,11 @@ export function createOwnerCheck(pool) {
   const decisions = async () => (await pool.query(`select label, items, sample, approved_at from ${ns}.question_approvals
       where label like $1 order by approved_at, id`, [PREFIX + '%'])).rows.map(record => ({ ...record,
     sample: record.sample.map(sent => ({ ...sent, at: record.approved_at && new Date(record.approved_at).toISOString() })) }));
+  const playsOf = async (which = '', values) => !playsOn ? [] : (await pool.query(`select p.question_id as id,
+        p.review_mark as review, p.screen_mark as screen, p.device, p.played_at as at,
+        exists (select 1 from ${ns}.reports r where r.fingerprint = p.fingerprint and r.source = 'user'
+          and r.state not in ('fixed', 'wontfix')) as reported
+      from ${ns}.owner_plays p ${which}`, values)).rows.map(item => ({ ...item, at: new Date(item.at).toISOString() }));
   async function readNow() {
     return { rows: await rowsOf(), records: await decisions() };
   }
@@ -240,8 +265,9 @@ export function createOwnerCheck(pool) {
     async ownerCheckQuestion(id) {
       const { row, records } = await readOne(id);
       if (!row) return { question: null };
-      return { question: { review: row.review, screen: row.screen,
-        state: statesOf(records.filter(item => item.label === PREFIX + kindOf(row)), row) } };
+      const own = records.filter(item => item.label === PREFIX + kindOf(row));
+      const { states, played } = withPlays([row], own, { [id]: statesOf(own, row) }, await playsOf('where p.question_id = $1', [id]));
+      return { question: { review: row.review, screen: row.screen, state: states[id], played: played[id] ?? [] } };
     },
     // For the list: every question with a press, as each device says about the version shown now.
     async ownerCheckAll() {
@@ -255,7 +281,8 @@ export function createOwnerCheck(pool) {
         if (state && DEVICES.some(device => state[device] !== 'none')) states[row.id] = state;
       }
       // The counts of the owner's check come from the same read, so the list asks only once.
-      return { states, remaining: planOwnerCheck(rows, records).remaining, fixed: fixedSince(rows, records) };
+      return { ...withPlays(rows, records, states, await playsOf()),
+        remaining: planOwnerCheck(rows, records).remaining, fixed: fixedSince(rows, records) };
     },
     // What the question said when the owner sent it back.
     async ownerCheckBefore(id) {
@@ -316,7 +343,10 @@ export function createOwnerCheck(pool) {
         [randomUUID(), (record.stageId ?? row.stageId).split('.')[1], record.label, JSON.stringify(record.items),
           JSON.stringify(record.sample), Math.min(seconds, 86400), actor]);
       }
-      const saved = { completed, state: { ...before, [device]: result } };
+      // What play says about the other device stays on the screen; it approves nothing here.
+      const shown = withPlays([row], records.filter(item => item.label === PREFIX + key), { [id]: before },
+        await playsOf('where p.question_id = $1', [id])).states[id];
+      const saved = { completed, state: { ...shown, [device]: result } };
       return list ? saved : { ...view(rows, planOwnerCheck(rows, [...records, ...added], DEVICES.includes(on) ? on : device)), ...saved };
     },
   };

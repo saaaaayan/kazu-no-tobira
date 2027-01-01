@@ -9,6 +9,7 @@ import { pickPreschoolRound } from '../src/domain/preschoolRound.ts';
 import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
 import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
 import { departure } from './departure.mjs';
+import { recordOwnerPlay } from './owner-play.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -434,7 +435,7 @@ async function guestStart(client, learner) {
     confirm: island => client.query('update learning.learners set start_grade = $2 where id = $1', [learner, island]) };
 }
 
-export async function play(pool, action, body, userAgent) {
+export async function play(pool, action, body, userAgent, { ownerPlay = false } = {}) {
   if (action === 'issue') return issue(pool);
   // A body that did not arrive whole says nothing about the player's key.
   if (!body || typeof body !== 'object') return [400, { error: 'もういちど おしてね。' }];
@@ -446,6 +447,10 @@ export async function play(pool, action, body, userAgent) {
   });
   if (action === 'departure') return departure(pool, within, body, guestStart);
   const reply = await playRound(pool, within, action, body, userAgent);
+  // Apart from the answer's own transaction: a failure here never loses the answer.
+  if (ownerPlay && action === 'answer' && reply[0] === 200) {
+    await recordOwnerPlay(within, body).catch(error => console.error('Owner play was not recorded:', error?.code ?? error?.name));
+  }
   // The worked steps and the notes on mistakes are not part of what a guest gets (DD_ENTITLEMENT 1).
   if (action === 'answer' && reply[0] === 200) {
     const { steps, mistakes, ...basic } = reply[1];
