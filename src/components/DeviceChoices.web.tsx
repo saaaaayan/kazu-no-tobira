@@ -13,7 +13,7 @@ export default function DeviceChoices({ state, busy, onPick }: {
       {CHOICES.map(([value, label, color]) => { const chosen = state[device] === value;
         return <button key={value} type="button" role="radio" aria-checked={chosen} disabled={busy}
           onClick={() => { if (!chosen) onPick(device, value); }}
-          style={{ flex: 1, minHeight: 40, borderRadius: 10, cursor: 'pointer', fontSize: 15, border: '2px solid ' + (chosen ? color : '#aab6cc'),
+          style={{ flex: 1, minHeight: 40, borderRadius: 10, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.45 : 1, touchAction: 'manipulation', fontSize: 15, border: '2px solid ' + (chosen ? color : '#aab6cc'),
             background: chosen ? color : '#fff', color: chosen ? '#fff' : '#172846', fontWeight: chosen ? 700 : 400 }}>{chosen ? '✓ ' : ''}{label}</button>; })}
     </div>)}
   </div>;
