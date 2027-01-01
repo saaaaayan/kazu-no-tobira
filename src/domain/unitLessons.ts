@@ -1,5 +1,6 @@
 import { gradeStarterLessons } from './gradeStarterLessons.ts';
 import type { GradeId } from './curriculum.ts';
+import type { BankDiagram } from './questionBank.ts';
 import type { StageId780 } from './worldCatalog.ts';
 
 export type PictureName = 'bell' | 'berry' | 'star';
@@ -13,7 +14,9 @@ export type LessonDiagram =
   | { kind: 'row'; count: number; marked: readonly number[]; left: string; right: string }
   // The same ten-frame the questions draw.
   | { kind: 'frame'; count: number }
-  | { kind: 'table'; cells: readonly (readonly string[])[] };
+  | { kind: 'table'; cells: readonly (readonly string[])[] }
+  // The same figure a question draws, given in the question's own form.
+  | { kind: 'figure'; figure: BankDiagram };
 export type LessonCheck = { id: string; prompt: string; choices: readonly number[]; retryHint: string; explanation: string } &
   ({ diagram: LessonDiagram; answer?: never } | { diagram?: LessonDiagram; answer: number });
 type LessonPage = { title: string; text: string; diagram?: LessonDiagram; action?: 'count' | 'pair' };

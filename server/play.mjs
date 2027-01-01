@@ -278,7 +278,10 @@ async function submit(within, { attempt }) {
       await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
         values ($1, $2, $3, $4, $5)`, [attempt, learner, rows[0].stage_id, correct, rows.length]);
     } else {
-      const { rows: [result] } = await client.query('select correct from learning.results where attempt_id = $1', [attempt]);
+      const { rows: [result] } = await client.query('select correct, total from learning.results where attempt_id = $1', [attempt]);
+      // A test handed in long ago may no longer have every question readable (C66): part of it
+      // is never sent as the whole.
+      if (result && result.total !== rows.length) return closedTest;
       correct = result?.correct ?? correct;
     }
     return [200, { correct, total: rows.length, review }];

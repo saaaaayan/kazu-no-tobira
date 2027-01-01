@@ -9,8 +9,8 @@ const lessons = JSON.parse(readFileSync(new URL('../src/content/stageLessons.e1.
 
 test('each sample stage lesson belongs to one stage and can be completed', () => {
   assert.deepEqual(lessons.map(lesson => lesson.linkedStageIds),
-    Array.from({ length: 10 }, (_, i) => ['e1.n' + String(i + 1).padStart(2, '0')]));
-  const first = worldGrades.find(grade => grade.id === 'e1').stages.slice(0, 10);
+    Array.from({ length: 20 }, (_, i) => ['e1.n' + String(i + 1).padStart(2, '0')]));
+  const first = worldGrades.find(grade => grade.id === 'e1').stages.slice(0, 20);
   assert.equal(stageLessons().length, 0);
   process.env.EXPO_PUBLIC_KAZU_STAGE_LESSONS = '1';
   assert.deepEqual(stageLessons().map(lesson => lesson.linkedStageIds), first.map(stage => [stage.id]));
