@@ -462,7 +462,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       const value = await api<{ next: { id: string; stageId: string; review: string; screen: string; state: DeviceStates } | null; remaining: { phone: number; pc: number } }>(
         'owner-check?device=' + (window.innerWidth < 640 ? 'phone' : 'pc'));
       setOwnerLeft(value.remaining);
-      if (!value.next) { setOwner(undefined); setPlaying(undefined); setNotice('いま確認する問題はありません。'); return; }
+      if (!value.next) { setOwner(undefined); setPlaying(undefined); setNotice(value.remaining.phone + value.remaining.pc
+        ? 'この端末で確認する問題はありません。残り スマホ' + value.remaining.phone + '・PC' + value.remaining.pc + '（PCは横幅の広い画面、スマホは狭い画面で開くと出ます）。'
+        : 'いま確認する問題はありません。'); return; }
       const pin = pinOf(value.next.stageId);
       const question = pin && (await load(pin.stage)).find(item => item.id === value.next!.id);
       if (!pin || !question) { setNotice('問題を読み込めませんでした。開き直してください。'); return; }
