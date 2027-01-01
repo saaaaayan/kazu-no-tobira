@@ -93,7 +93,9 @@ function CountingBoard({ diagram, phase, story }: {
         verticalPosition ? styles.verticalPositionCountingGroups : [styles.stackedCountingGroups,
           stackedRows && diagram.guide && {alignSelf:'center',width:maxColumns*sizes.tile+(maxColumns-1)*sizes.gap},
           // The rows keep their common left edge, and the block of them sits in the middle.
-          !diagram.guide && !plated.includes(true) && {alignSelf:'center',maxWidth:'100%'}]}>
+          !diagram.guide && !plated.includes(true) && {alignSelf:'center',maxWidth:'100%'},
+          // Many rows sit closer together, so the board and its answers share one screen.
+          phase==='question' && !compact && diagram.rows.length>=8 && {gap:4}]}>
     {diagram.rows.map(({label,tokens},row) => <View key={row}
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
