@@ -13,3 +13,14 @@ test('the list and the database function judge the marked Claude-only pass alike
   assert.match(sql, /not exists \(select 1 from current_version where result = 'fail'\) and \(/);
   assert.match(reviewState(), /not coalesce\(t\.content_fail, false\)\s+and \(/);
 });
+
+// The owner's exception of 2027-01-02: three named questions, by the same marked-row rule.
+test('the three-question exception is limited to those questions in both places', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20270102100000_question_owner_claude_pass_3.sql', import.meta.url), 'utf8');
+  for (const text of [sql, reviewState()]) {
+    assert.match(text, /exception = '3-20270102'/);
+    assert.match(text, /in \('draft:toc\.e1\.n20:008', 'draft:toc\.e1\.t06:007', 'draft:toc\.e2\.n43:014'\)/);
+    assert.match(text, /exception = '892-20270101'/);
+  }
+  assert.match(sql, /not exists \(select 1 from current_version where result = 'fail'\) and \(/);
+});

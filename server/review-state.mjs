@@ -33,9 +33,10 @@ export const reviewState = (which = 'q.active') => `with shown as (
         coalesce(bool_or(kind = 'screen' and result = 'pass'), false) as screen_pass,
         coalesce(bool_or(kind = 'screen' and result = 'fail'), false) as screen_fail,
         count(distinct company) filter (where kind = 'content' and role = 'independent' and result = 'pass') as companies,
-        -- The owner's exception for the 892 versions of 2027-01-01 (see content_passed).
+        -- The owner's exceptions: 892 versions of 2027-01-01 and 3 questions of 2027-01-02 (see content_passed).
         coalesce(bool_or(kind = 'content' and role = 'independent' and result = 'pass' and company = 'Anthropic'
-          and exception = '892-20270101'), false) as owner_pass,
+          and (exception = '892-20270101' or (exception = '3-20270102'
+            and question_id in ('draft:toc.e1.n20:008', 'draft:toc.e1.t06:007', 'draft:toc.e2.n43:014')))), false) as owner_pass,
         -- An author and another company's reader among the usable passes.
         coalesce(bool_or(had_codex), false)
           and count(*) filter (where usable and role = 'author') > 0
