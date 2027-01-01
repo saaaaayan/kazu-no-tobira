@@ -34,7 +34,8 @@ export function convertDraft(draft, number, road = 'n', grade = 'e1') {
       return { ...question, diagram: { ...question.diagram, firstColor: 'red' } };
     }
     if (question.diagram?.kind !== 'proposed') return question;
-    const figure = drawProposed(question.diagram);
+    // A tape diagram is drawn to scale, so a □ that stands alone needs to know how long it is.
+    const figure = drawProposed(question.diagram.proposedKind === 'tapeDiagram' ? { ...question.diagram, answerNumber: parseFloat(question.answer) } : question.diagram);
     if (figure) return { ...question, diagram: figure, ...(figure.judge ? { prompt: 'ぜんぶの ○に すうじを おいてね' } : {}) };
     // No drawing for this figure yet. Say so instead of hiding it.
     const { diagram, ...rest } = question;

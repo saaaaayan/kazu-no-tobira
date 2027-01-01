@@ -116,7 +116,9 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const given = sum(parts.filter(p => known(p.value)).map(p => p.value));
     const rest = known(total?.value) ? total.value - given : given / Math.max(1, parts.length);
     const missing = parts.filter(p => !known(p.value)).length || 1;
-    const sizes = parts.map(p => known(p.value) ? p.value : Math.max(rest / missing, 1));
+    // A □ whose whole is not given is drawn as long as it really is: a long part never looks short.
+    const box = !known(total?.value) && missing === 1 && d.answerNumber > 0 ? d.answerNumber : undefined;
+    const sizes = parts.map(p => known(p.value) ? p.value : p.value === '□' && box ? box : Math.max(rest / missing, 1));
     const all = sum(sizes);
     const widths = sizes.map(v => Math.max(46, v / all * 290));
     const scale = 290 / sum(widths);
@@ -625,7 +627,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       const cx = x + i * column + column / 2, lift = baseOffsets ? (c.startOffset ?? 0) : 0;
       const size = gap * (c.dotScale ?? 1);
       return Array.from({ length: c.drawnCount ?? c.count }, (_, n) => circle(cx, base - size / 2 - n * size - lift * gap, size * 0.4, paintFor(c.label, BLUE))).join('')
-        + text(cx, base + nameSize + 3, c.label, Math.min(nameSize, Math.floor(column / c.label.length)));
+        + text(cx, base + nameSize + 3, c.label, Math.min(nameSize, Math.floor((column - 6) / c.label.length)));
     }).join('') + thin(x, base, x + width, base);
     if (guide) for (let g = guide; g <= most; g += guide) body += thin(x, base - g * gap, x + width, base - g * gap, 'stroke-dasharray="3 3"') + text(x - 8, base - g * gap + 4, g, nameSize > 11 ? 13 : 12);
     return { body, height: base + 20 };
