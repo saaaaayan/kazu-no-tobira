@@ -52,16 +52,18 @@ export function MathText({ value, style, prefix = '', format = true, headline = 
   // Equations under one another share a left edge, so that their ＝ signs line up.
   const leads = marked ? lines.filter(isLeadLine) : [];
   const together = leads.length > 1;
-  const togetherWidth = together ? Math.ceil((Math.max(...leads.map(textEm)) + 1.5) * Math.round(size * 1.4)) : 0;
+  // Three or more are set a little smaller, so that the question stays on a low screen.
+  const leadScale = leads.length > 2 ? 1.1 : 1.4;
+  const togetherWidth = together ? Math.ceil((Math.max(...leads.map(textEm)) + 1.5) * Math.round(size * leadScale)) : 0;
   const rows = lines.map((line, index) => {
       const lead = marked && isLeadLine(line);
       return <MathLine key={index} value={line} prefix={index ? '' : prefix} format={format}
         formulaSize={marked && !lead ? inline : undefined}
         style={!marked ? style : [style, lead
-          ? [styles.formulaLead, { fontSize: Math.round(size * 1.4), lineHeight: Math.round(size * 1.75) }, together && styles.aligned]
+          ? [styles.formulaLead, { fontSize: Math.round(size * leadScale), lineHeight: Math.round(size * leadScale * 1.25) }, together && styles.aligned]
           : [styles.sentence, { fontSize: smaller, lineHeight: Math.round(inline * 1.4) }]]}/>;
     });
-  return <View style={[styles.lines, marked && styles.markedLines]}>
+  return <View style={[styles.lines, marked && styles.markedLines, leads.length > 2 && styles.manyLines]}>
     {together ? <>
       <View style={[styles.equations, { width: togetherWidth }]}>{rows.filter((_, i) => isLeadLine(lines[i]))}</View>
       {rows.filter((_, i) => !isLeadLine(lines[i]))}
@@ -158,7 +160,8 @@ const styles = StyleSheet.create({
   lines: { alignSelf: 'stretch', minWidth: 0, gap: 4 },
   markedLines: { gap: 12, marginBottom: 6 },
   formulaLead: { color: '#ffd866', textAlign: 'center' },
-  equations: { alignSelf: 'center', maxWidth: '100%', gap: 8 },
+  equations: { alignSelf: 'center', maxWidth: '100%', gap: 4 },
+  manyLines: { gap: 6, marginBottom: 0 },
   aligned: { textAlign: 'left' },
   formulaInline: { color: '#ffd866', fontWeight: '900' },
   sentence: { color: '#cfe0ff', fontWeight: '700', textAlign: 'center' },
