@@ -67,11 +67,11 @@
         "categories": [
           {
             "label": "1かい",
-            "count": 2
+            "count": "？"
           },
           {
             "label": "2かい",
-            "count": 4
+            "count": "？"
           },
           {
             "label": "3かい",
@@ -257,11 +257,11 @@
           },
           {
             "label": "1/2",
-            "count": 16
+            "count": "？"
           },
           {
             "label": "1/4",
-            "count": 8
+            "count": "？"
           },
           {
             "label": "1/8",

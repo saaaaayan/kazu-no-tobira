@@ -362,6 +362,8 @@ export function QuestionDiagram({ diagram, phase, story = '' }: {
     );
   }
   if (diagram.kind === 'takeAway') {
+    // Before answering, only what left is shown; which are left is what the child works out.
+    if (taken && !solved && diagram.used) return <TenFrame first={diagram.total - diagram.used} second={diagram.used} crossed oneColor/>;
     return taken ? (
       <View style={[styles.group,{alignSelf:'center'}]}>
         <Text style={styles.groupLabel}>{diagram.used ? 'あおは のこり、きいろは ひいた ぶん' : 'ひくのは 0こ。ぜんぶ のこるよ'}</Text>
@@ -468,10 +470,10 @@ function CandyMark({ size, color }: { size: number; color: string }) {
     + '<path d="M11 14c2-4 7-4 9-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'}/>;
 }
 
-export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean }) {
+export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false, oneColor = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean; oneColor?: boolean }) {
   const count = first + second + third;
   const dot = useWindowDimensions().width >= 700 ? 28 : 21;
-  const label = third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
+  const label = oneColor ? `まる ${count}こ。そのうち ${second}こに ✕。1つの わくは 10こ。` : third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
     : second > 0
     ? 'あおの まる ' + first + 'こ、きいろの まる ' + second + 'こ。1つの わくは 10こ。'
     : (red ? 'あかの まる ' : 'あおの まる ') + first + 'こ。1つの わくは 10こ。';
@@ -491,11 +493,11 @@ export function TenFrame({ first, second, third = 0, red = false, numbered = fal
                     styles.cell,
                     {width:dot,height:dot,borderRadius:dot/2},
                     index < first ? (third || red ? styles.red : styles.blue)
-                      : index < first + second ? (third ? styles.blue : styles.gold)
+                      : index < first + second ? (third || oneColor ? styles.blue : styles.gold)
                         : styles.gold,
                   ]}>
                     {(numbered || (crossed && gold)) &&
-                      <Text style={[styles.cellNumber,{fontSize:dot*0.55},gold&&styles.cellNumberOnGold]}>{crossed && gold ? '✕' : index+1}</Text>}
+                      <Text style={[styles.cellNumber,{fontSize:dot*0.55},gold&&!oneColor&&styles.cellNumberOnGold]}>{crossed && gold ? '✕' : index+1}</Text>}
                   </View>}
                 </View>;
               })}

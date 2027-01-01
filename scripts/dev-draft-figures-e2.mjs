@@ -68,8 +68,25 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   const verticalAddition = d => written(d.top, d.bottom, '＋');
   const hissanLayout = d => written(d.top, d.bottom, d.op === '-' ? '−' : '＋', { highlight: d.highlightPlace, borrow: d.showBorrowGuide, result: d.result });
 
+  // A whole ruler with centimetres only, and under it the part round the end with each millimetre.
+  function rulerWithCloseUp(d) {
+    const x = v => 14 + v / (d.maxCm * 10) * 292;
+    let body = text(x(d.endMm / 2), 14, d.objectLabel ?? '', 13) + rect(x(0), 20, x(d.endMm) - x(0), 14, YELLOW)
+      + rect(8, 40, 304, 30, PAPER) + thin(x(d.endMm), 34, x(d.endMm), 40);
+    for (let cm = 0; cm <= d.maxCm; cm++) body += thin(x(cm * 10), 40, x(cm * 10), 50)
+      + text(x(cm * 10), 64, cm, d.maxCm > 20 ? 7 : 9);
+    const from = Math.floor(d.endMm / 10) - 2, to = from + 4, z = v => 24 + (v - from * 10) / 40 * 272;
+    body += `<path d="M${x(from * 10)} 72L12 92M${x(to * 10)} 72L308 92" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="4 3"/>`
+      + text(160, 88, 'おおきく した ず', 11)
+      + rect(12, 98, z(d.endMm) - 12, 20, YELLOW) + thin(z(d.endMm), 118, z(d.endMm), 128) + rect(12, 128, 296, 50, PAPER);
+    for (let i = from * 10; i <= to * 10; i++) body += thin(z(i), 128, z(i), i % 10 === 0 ? 156 : i % 5 === 0 ? 149 : 142, 'stroke-width="1.2"')
+      + (i % 10 === 0 ? text(z(i), 171, i / 10, 13) : '');
+    return { height: 182, body };
+  }
   function tapeDiagram(d) {
     const parts = d.parts, total = d.whole ?? d.total;
+    // A number still to be worked out is a question mark, not its expression.
+    const halfWay = v => typeof v === 'string' && /[0-9□][+＋−×÷-]/.test(v);
     const given = sum(parts.filter(p => known(p.value)).map(p => p.value));
     const rest = known(total?.value) ? total.value - given : given / Math.max(1, parts.length);
     const missing = parts.filter(p => !known(p.value)).length || 1;
@@ -80,7 +97,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     let x = 15, body = '';
     parts.forEach((p, i) => {
       const w = widths[i] * scale;
-      body += rect(x, 44, w, 34, paintFor(p.label, [BLUE, YELLOW, GREEN, RED][i % 4])) + text(x + w / 2, 66, q(p.value), 15) + text(x + w / 2, 96, p.label, 12);
+      body += rect(x, 44, w, 34, paintFor(p.label, [BLUE, YELLOW, GREEN, RED][i % 4])) + text(x + w / 2, 66, halfWay(p.value) ? '？' : q(p.value), 15) + text(x + w / 2, 96, p.label, 12);
       x += w;
     });
     if (total) body += brace(15, 305, 40, `${total.label} ${q(total.value)}`, true);
@@ -171,6 +188,8 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       + rect(x(d.startMm), 24, x(d.endMm) - x(d.startMm), 18, YELLOW)
       + rect(8, 48, 304, 44, PAPER) + thin(x(d.startMm), 42, x(d.startMm), 48) + thin(x(d.endMm), 42, x(d.endMm), 48)
       : rect(8, 48, 304, 44, PAPER);
+    // Millimetres closer than this cannot be counted by a child: the end is shown large (owner's check).
+    if (object && d.maxCm >= 10) return rulerWithCloseUp(d);
     const every = d.maxCm > 16 ? 5 : d.maxCm > 10 ? 1 : 1;
     for (let i = 0; i <= mm; i++) {
       body += thin(x(i), 48, x(i), i % 10 === 0 ? 70 : i % 5 === 0 ? 64 : 58, mm > 200 ? 'stroke-width="0.5"' : 'stroke-width="1"');
@@ -242,6 +261,11 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     return body + text(cx, top + h + 16, c.label, 12) + text(cx + 42, top + 10, unit, 11);
   }
 
+  // The thing to estimate is drawn about as many times the size of the 1L measure as it holds.
+  function estimated(ratio) {
+    const h = Math.min(76, Math.round(44 * Math.sqrt(ratio))), w = Math.round(1760 * ratio / h);
+    return rect(213 - w / 2, 84 - h, w, h, '#e7eef8') + text(213, 84 - h / 2 + 8, '？', 22);
+  }
   function capacityMeasure(d) {
     const list = d.containers, unit = d.unit;
     if (d.rules) {
@@ -276,7 +300,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       return rect(x - 26, 22, 52, 62, PAPER) + rect(x - 10, 10, 20, 12, BLUE) + text(x, 57, c.value % 1000 ? `${c.value}${unit}` : `${c.value / 1000}L`, 12) + text(x, 104, c.label, 12);
     }).join('') };
     if (d.mode === 'estimateReference') return { height: 110, body: rect(60, 40, 40, 44, '#9fd0f5') + text(80, 102, list[0].label, 12) + text(80, 66, '1L', 11)
-      + rect(180, 8, 66, 76, '#e7eef8') + text(213, 56, '？', 22) + text(213, 102, list[1].label, 12) };
+      + estimated(list[1].referenceRatio ?? 2) + text(213, 102, list[1].label, 12) };
     let y = 4, body = '';
     list.forEach((c, i) => {
       if (i && d.mode === 'addSubtractCapacity') { body += text(20, y + 8, d.operation === 'subtract' ? '−' : '＋', 22); }

@@ -272,7 +272,9 @@ function clockShowcase(d) {
   const cell = 312 / columns, r = columns === 3 ? 48 : 58, rowHeight = r * 2 + 30;
   return { height: Math.ceil(d.clocks.length / columns) * rowHeight + 8, body: d.clocks.map((item, i) => {
     const cx = 4 + cell * (i % columns) + cell / 2, top = 6 + Math.floor(i / columns) * rowHeight;
-    return clock(cx, top + r, r, item.hour, item.minute) + text(cx, top + r * 2 + 18, item.label ?? '', 13);
+    return clock(cx, top + r, r, item.hour, item.minute)
+      // Morning, noon or night is part of the time, so it is written with it.
+      + text(cx, top + r * 2 + 18, [item.label, item.period && `（${item.period}）`].filter(Boolean).join(''), 13);
   }).join('') };
 }
 
@@ -548,7 +550,7 @@ const namedColor = label => NAMED_WATER.find(([name]) => name.test(label ?? ''))
 const waterOf = label => namedColor(label) ?? WATER;
 
 function vessel(cx, base, c) {
-  const [w, h] = VESSEL[c.shape] || [50, 70];
+  const [w, shapeHeight] = VESSEL[c.shape] || [50, 70], h = c.height ?? shapeHeight;
   const x = cx - w / 2, y = base - h, level = c.fillLevel === undefined ? 0 : c.fillLevel * (h - 4);
   let body = rect(x, y, w, h, PAPER);
   if (level) body += `<rect x="${x + 2}" y="${base - 2 - level}" width="${w - 4}" height="${level}" fill="${waterOf(c.label)}"/>`;
@@ -571,7 +573,13 @@ function vessel(cx, base, c) {
 function capacityCompare(d) {
   const list = d.containers;
   if (d.mode === 'pourDirect') {
-    const [a, b] = list;
+    const [a, from] = list;
+    // The same water after pouring: it takes the same room in the new vessel (owner's check).
+    const size = c => VESSEL[c.shape] || [50, 70];
+    const water = (size(a)[0] - 4) * (size(a)[1] - 4) * (a.fillLevel ?? 1);
+    const [bw, bh] = size(from), level = water / (bw - 4);
+    const b = from.overflow ? from : from.fillLevel === 1 ? { ...from, height: Math.round(level) + 4, fillLevel: 1 }
+      : { ...from, fillLevel: Math.min(1, level / (bh - 4)) };
     return { height: 150, body: vessel(70, 122, a) + arrow(148, 80) + vessel(240, 122, b)
       + text(70, 142, a.label + '（いれる まえ）', 12) + text(240, 142, b.label + '（うつした あと）', 12) };
   }
