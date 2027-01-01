@@ -63,7 +63,8 @@ function ownerFields(signedIn: boolean) {
 }
 
 function followOwner(result: { ownerDevice?: unknown } | undefined) {
-  if (result?.ownerDevice && typeof window !== 'undefined') followOwnerState(window.localStorage, result.ownerDevice, remembered);
+  // The answer has been accepted by now: a browser that refuses storage must not turn it into an error.
+  try { if (result?.ownerDevice) followOwnerState(window.localStorage, result.ownerDevice, remembered); } catch { /* storage refused */ }
 }
 
 // Nothing comes back when the player keeps the unfinished round of another stage.

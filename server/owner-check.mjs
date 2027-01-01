@@ -226,10 +226,9 @@ export function createOwnerCheck(pool) {
       return (await pool.query(`select p.question_id as id, p.review_mark as review, p.screen_mark as screen,
           p.device, p.played_at as at, o.fingerprint is not null as reported
         from ${ns}.owner_plays p
-        left join ${ns}.owner_devices d on d.id = p.owner_device
         left join (select distinct fingerprint from ${ns}.reports
           where source = 'user' and state not in ('fixed', 'wontfix')) o on o.fingerprint = p.fingerprint
-        where d.plays_void is not true${which}`, values)).rows.map(item => ({ ...item, at: new Date(item.at).toISOString() }));
+        where true${which}`, values)).rows.map(item => ({ ...item, at: new Date(item.at).toISOString() }));
     } catch (error) {
       console.error('Owner plays were not read:', error?.code ?? error?.name);
       return [];

@@ -128,3 +128,14 @@ test('played on a PC it is the PC that is OK, played on a phone the phone, whate
   assert.match(read('server/play.mjs'), /screen: screenKindOf\(userAgent\)/);
   assert.doesNotMatch(read('src/domain/playServer.ts'), /innerWidth.*ownerScreen|ownerScreen/);
 });
+
+test('the check screen reads only columns the plays table has', () => {
+  const sql = read('supabase/migrations/20270102200000_owner_play.sql');
+  const table = /create table question_catalog\.owner_plays \(([\s\S]*?)\n\);/.exec(sql)[1];
+  const columns = [...table.matchAll(/^  (\w+) /gm)].map(found => found[1]);
+  const query = /const playsOf[\s\S]*?values\)\)\.rows/.exec(read('server/owner-check.mjs'))[0];
+  const used = [...query.matchAll(/\bp\.(\w+)/g)].map(found => found[1]);
+  assert.ok(used.length > 4);
+  for (const column of used) assert.ok(columns.includes(column), column);
+  assert.doesNotMatch(query, /owner_devices/);
+});

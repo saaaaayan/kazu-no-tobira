@@ -54,10 +54,9 @@ alter table question_catalog.owner_plays enable row level security;
 alter table learner_accounts.question_check_players enable row level security;
 revoke all on question_catalog.owner_devices, question_catalog.guest_screens, question_catalog.owner_plays,
   learner_accounts.question_check_players from public, anon, authenticated, service_role;
--- The administrator's function reads plays and which browsers they came from; it changes the switches
--- only through the functions below.
-grant select on question_catalog.owner_devices, question_catalog.owner_plays to kazu_catalog_review;
-create policy review_read_owner_devices on question_catalog.owner_devices for select to kazu_catalog_review using (true);
+-- The administrator's function reads plays; the browsers are read and switched only through the
+-- functions below.
+grant select on question_catalog.owner_plays to kazu_catalog_review;
 create policy review_read_owner_plays on question_catalog.owner_plays for select to kazu_catalog_review using (true);
 
 -- The one place a play is written. Only the two functions below call it; they have already
@@ -173,6 +172,7 @@ create function question_catalog.admin_set_owner_guest(target_learner uuid, targ
 returns boolean language plpgsql security definer set search_path = ''
 as $$
 begin
+  if wanted is null then return false; end if;
   if target_device is not null then
     update question_catalog.owner_devices set removed_at = case when wanted then null else now() end,
       name = coalesce(label, name)
@@ -211,6 +211,7 @@ create function question_catalog.admin_set_question_check(target uuid, wanted bo
 returns boolean language plpgsql security definer set search_path = ''
 as $$
 begin
+  if wanted is null then return null; end if;
   if not exists (select 1 from learner_accounts.players where id = target) then
     return null;
   end if;
