@@ -237,7 +237,7 @@
       "format": "hundredStepsToTarget",
       "difficulty": 2,
       "prompt": "こたえを すうじで いれてね",
-      "question": "かずの せんで、45より 10 おおきい かずは いくつですか？",
+      "question": "45より 10 おおきい かずは いくつですか？",
       "answer": "55",
       "hint": "45の くらいと、きかれて いる ことを よく よもう。",
       "hints": [
@@ -364,7 +364,7 @@
       "format": "hundredStepsToTarget",
       "difficulty": 3,
       "prompt": "こたえを すうじで いれてね",
-      "question": "かずの せんで、82より 10 ちいさい かずは いくつですか？",
+      "question": "82より 10 ちいさい かずは いくつですか？",
       "answer": "72",
       "hint": "82の くらいと、きかれて いる ことを よく よもう。",
       "hints": [
