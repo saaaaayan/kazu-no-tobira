@@ -63,7 +63,7 @@ function CountingBoard({ diagram, phase, story }: {
   // What one bag or box holds stands in two short lines (9 in three), so that it reads as one group:
   // not as 8 and 1, and not as small dots in one long line (screen check items 30 and 110).
   const held=!diagram.guide && !sideBySide && !positionRow && !verticalPosition && viewportWidth<600
-    && maxColumns>=6 && maxColumns<=10 && diagram.rows.every(row=>holder(row.label));
+    && maxColumns>=6 && maxColumns<=10 && diagram.rows.length<=2 && diagram.rows.every(row=>holder(row.label));
   const perRow=held ? (maxColumns===9?3:Math.ceil(maxColumns/2))
     : !diagram.guide && !sideBySide && !positionRow && !verticalPosition && maxColumns>10
     ? (availableWidth>=600?10:5) : undefined;
