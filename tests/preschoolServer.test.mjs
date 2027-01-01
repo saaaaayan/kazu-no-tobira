@@ -14,14 +14,12 @@ const questions = banks.flatMap(bank => bank.questions);
 const stages = worldIslands.find(island => island.id === 'preschool').stages;
 
 test('every preschool stage has a bank under its own number, on its own place of the map', () => {
-  // The five tracing stages are judged on the device and stay out of the server.
-  const served = stages.filter(stage => !(stage.kind === 'normal' && stage.order >= 10 && stage.order < 15));
-  assert.equal(banks.length, 60);
+  assert.equal(banks.length, 65);
   assert.equal(new Set(questions.map(question => question.id)).size, questions.length);
   for (const [order, bank] of banks.entries()) {
-    assert.equal(bank.stageId, 'toc.' + devBankName(served[order].order, 'preschool'));
-    assert.equal(mapStageId(bank.stageId, learnerStageIds), served[order].id);
-    assert.equal(servedStage(served[order].id), true);
+    assert.equal(bank.stageId, 'toc.' + devBankName(stages[order].order, 'preschool'));
+    assert.equal(mapStageId(bank.stageId, learnerStageIds), stages[order].id);
+    assert.equal(servedStage(stages[order].id), true);
     assert.ok(bank.questions.length >= 10, bank.stageId);
   }
 });

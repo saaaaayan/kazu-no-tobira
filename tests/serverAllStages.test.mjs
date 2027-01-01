@@ -59,11 +59,9 @@ test('a check test asks two questions from each of its five stages, in stage ord
   }
 });
 
-test('a guest takes a check test only after its five stages, and never the tracing one', async () => {
+test('a guest takes a check test only after its five stages', async () => {
   const ask = (stageId, results) => play(fakePool({ results }), 'start', { secret, stageId, start_grade: 'e1' });
   assert.equal((await ask('toc.e1.c01', cleared.slice(0, 2)))[1].code, 'stage_locked');
-  assert.equal((await ask('toc.preschool.c03', []))[0], 404);
-  assert.equal((await ask('toc.preschool.n11', []))[0], 404);
 });
 
 test('a registered player reaches a check test, every trial door and the legend doors in turn', () => {
@@ -86,4 +84,17 @@ test('a miss at a legend door shows neither the answer nor the explanation', asy
   const legend = await miss('toc.e1.s01');
   assert.deepEqual([legend.correct, legend.answer, legend.explanation, legend.steps], [false, '', '', []]);
   assert.equal((await miss('toc.e1.n01')).answer, '3');
+});
+
+// Owner, 2027-01-01: tracing is judged on the device; the server records the reported finish.
+test('a tracing stage is issued by the server and records the finish the device reports', async () => {
+  const { preschoolBanks } = await import('../scripts/preschool-banks.mjs');
+  const { judge, presentation } = await import('../server/published-bank.mjs');
+  for (const bank of preschoolBanks().filter(bank => /\.n1[1-5]$/.test(bank.stageId))) {
+    for (const question of bank.questions) {
+      assert.ok(presentation(question).preschoolTrace, question.id);
+      assert.equal(judge(question, 'できた')?.correct, true, question.id);
+    }
+  }
+  for (const id of ['preschool.n11', 'preschool.n15', 'preschool.checkpoint3']) assert.equal(servedStage(id), true, id);
 });

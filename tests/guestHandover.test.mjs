@@ -18,15 +18,14 @@ const row = (stage_id, best_correct = 10, perfect = false) => ({ stage_id, best_
 test('every stage with a server round is named the same on the map and refuses a reported score', () => {
   for (const id of ['preschool', 'e1', 'e2']) {
     for (const stage of worldIslands.find(island => island.id === id).stages) {
-      // Preschool's five tracing stages stay on the device; the other grades' trial and legend
+      // The grades' trial and legend
       // stages are served even when the map of a build without drafts does not show them all.
-      const served = id === 'preschool' ? !(stage.kind === 'normal' && stage.order >= 10 && stage.order < 15)
-        : /\.(s0[1-5])$/.test(stage.id) || hasDevDraftRound(stage.gradeId, stage.kind, stage.order, true);
+      const served = id === 'preschool' || /\.(s0[1-5])$/.test(stage.id) || hasDevDraftRound(stage.gradeId, stage.kind, stage.order, true);
       assert.equal(servedStage(stage.id), served, stage.id);
       if (served && stage.kind !== 'secret') assert.equal(mapStageId('toc.' + devBankName(stage.order, id), learnerStageIds), stage.id);
     }
   }
-  for (const id of ['preschool.n11', 'preschool.checkpoint3', 'e2.checkpoint1', 'e3.n01']) assert.equal(servedStage(id), false, id);
+  for (const id of ['e2.checkpoint1', 'e3.n01']) assert.equal(servedStage(id), false, id);
 });
 
 // The map of a signed-in player opens fewer stages than this today (no sample kind for some

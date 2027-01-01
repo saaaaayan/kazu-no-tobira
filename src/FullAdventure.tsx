@@ -486,7 +486,7 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
     if (!await passMaintenance('stage')) return;
     if (!review) playSound('walk');
     if (uiPreview) {
-      // Preschool is asked and judged by the server too (C62), except tracing. The administrator's
+      // Preschool is asked and recorded by the server too (C62); tracing is judged here. The administrator's
       // free play and builds without the question database keep picking on the device.
       const preschoolOnServer = stage.gradeId==='preschool' && questionDatabaseEnabled && !adminPlay &&
         serverBank('preschool', stage.kind==='normal'?'n':stage.kind==='extra'?'t':'s',
