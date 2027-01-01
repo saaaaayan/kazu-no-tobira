@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { deviceKind, playRound } from '../server/play.mjs';
+import { browserKind, deviceKind, playRound } from '../server/play.mjs';
 import { createAdminReports } from '../server/admin-reports.mjs';
+import { csvLine } from '../src/domain/questionChecks.ts';
 import { onlineQuestionReview } from '../server/online-question-review.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -24,7 +25,7 @@ test('a report carries the round, the place, a reason and at most 200 characters
   const { sent, report } = server('saved');
   assert.deepEqual(await report({ attempt, seq: 2, reason: 'figure', note: '  😀'.concat('あ'.repeat(199)) }), [200, { saved: true }]);
   assert.deepEqual(sent[0][1].slice(0, 3), [attempt, 2, 'figure']);
-  assert.equal(sent[0][1][4], 'android/web');
+  assert.equal(sent[0][1][4], 'android/web other - -');
   for (const body of [{ attempt, seq: 0, reason: 'answer', note: 'あ'.repeat(201) }, { attempt, seq: 0, reason: 'else' },
     { attempt: 'x', seq: 0, reason: 'answer' }, { attempt: [attempt], seq: 0, reason: 'answer' },
     { attempt, seq: 0, reason: 'answer', note: 5 }, { attempt, seq: -1, reason: 'answer' }]) {
@@ -56,4 +57,36 @@ test('reports are read by the administrator only', async () => {
   assert.equal((await get('owner')).status, 200);
   const store = createAdminReports({ query: async () => ({ rows: [{ id: 1, payload_text: '{"question":"1+1","prompt":"こたえ"}' }] }) });
   assert.deepEqual(await store.listReports(), [{ id: 1, question: '1+1 こたえ' }]);
+});
+
+test('only the administrator changes how far a report has got, to one of the five states', async () => {
+  const asked = [];
+  const store = createAdminReports({ query: async (sql, values) => { asked.push(values); return { rows: values[0] === 7 ? [{ state: values[1] }] : [] }; } });
+  const handler = onlineQuestionReview({ store, auth: { async authenticate(t) { return { subject: t, isAdministrator: t === 'owner' }; } } });
+  const post = (token, body) => handler(new Request('https://example.com/question-admin/report-state', { method: 'POST',
+    headers: { Origin: 'https://saaaaayan.github.io', Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+  assert.equal((await post('user', { id: 7, state: 'fixed' })).status, 403);
+  for (const body of [{ id: 7, state: 'done' }, { id: '7', state: 'fix' }, { id: 0, state: 'fix' }, {}]) assert.equal((await post('owner', body)).status, 400);
+  assert.equal(asked.length, 0);
+  assert.equal((await post('owner', { id: 8, state: 'fix' })).status, 404);
+  assert.deepEqual(await (await post('owner', { id: 7, state: 'checking' })).json(), { state: 'checking' });
+  assert.match(read('supabase/migrations/20270101600000_question_report_states.sql'), /grant update \(state, closed_at\)/);
+});
+
+test('a note cannot become a formula in the saved CSV', () => {
+  for (const note of ['=1+1', ' =1+1', '\n=1+1', '\uFEFF=1+1', '　@x', '|cmd', '\tx']) {
+    assert.ok(csvLine([note]).startsWith('"\''), JSON.stringify(note));
+  }
+  assert.equal(csvLine(['えが 3こ']), '"えが 3こ"');
+});
+
+test('where it was played: browser name and major version, screen size and game version', async () => {
+  const agents = { safari17: 'Mozilla/5.0 (iPhone) AppleWebKit/605 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
+    chrome140: 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36',
+    edge140: 'Mozilla/5.0 (Windows NT 10.0) Chrome/140.0.0.0 Safari/537.36 Edg/140.0', other: 'curl/8' };
+  for (const [kind, agent] of Object.entries(agents)) assert.equal(browserKind(agent), kind);
+  const { sent, report } = server('saved');
+  await report({ attempt, seq: 0, reason: 'other', screen: '390x844', version: '0.2.184' });
+  await report({ attempt, seq: 0, reason: 'other', screen: 'x'.repeat(99), version: { v: 1 } });
+  assert.deepEqual(sent.map(item => item[1][4].split(' ').slice(2)), [['390x844', '0.2.184'], ['-', '-']]);
 });

@@ -104,7 +104,7 @@ export function duplicateIds(questions: readonly { id: string; question: string;
 export function csvLine(cells: readonly unknown[]): string {
   return cells.map(value => {
     const text = String(value ?? '');
-    return '"' + (/^[=+\-@\t\r]/.test(text) ? "'" + text : text).replaceAll('"', '""') + '"';
+    return '"' + (/^(?:[\s\uFEFF\u0000-\u001f]*[=+\-@|]|[\t\r\n])/.test(text) ? "'" + text : text).replaceAll('"', '""') + '"';
   }).join(',');
 }
 

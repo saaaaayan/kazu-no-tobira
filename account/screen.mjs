@@ -1340,7 +1340,7 @@ async function relayPlay(frame,player,message){
   };
   try{
     const fields=message.action==='play-start'?{stage_id:message.fields?.stageId,discard_attempt:message.fields?.discardAttempt}
-      :message.action==='play-report'?{attempt:message.fields?.attempt,seq:message.fields?.seq,reason:message.fields?.reason,note:message.fields?.note,app:message.fields?.app}
+      :message.action==='play-report'?{attempt:message.fields?.attempt,seq:message.fields?.seq,reason:message.fields?.reason,note:message.fields?.note,app:message.fields?.app,screen:message.fields?.screen,version:message.fields?.version}
       :{attempt:message.fields?.attempt,seq:message.fields?.seq,answer:message.fields?.answer,used_hint:message.fields?.usedHint};
     const result=await playLearnerRound(message.action,player,fields,activeGrant);
     reply({status:result.status,result:result.body});
