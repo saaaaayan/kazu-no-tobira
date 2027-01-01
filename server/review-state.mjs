@@ -8,7 +8,7 @@ export const reviewState = (which = 'q.active') => `with shown as (
       join ${ns}.versions v on v.fingerprint = q.fingerprint where ${which}),
   latest as materialized (
     select distinct on (r.question_id, r.review_mark, r.kind, r.ai)
-        r.question_id, r.review_mark, r.kind, r.ai, r.company, r.role, r.result, r.meta ->> 'codexChecked' as checked,
+        r.question_id, r.review_mark, r.kind, r.ai, r.company, r.role, r.result, r.meta ->> 'codexChecked' as checked, r.meta ->> 'ownerException' as exception,
         r.review_mark = s.review_mark as here
       from ${ns}.judged_reviews r join shown s on s.id = r.question_id
      order by r.question_id, r.review_mark, r.kind, r.ai, r.round desc, r.reviewed_at desc, r.id desc),
@@ -33,6 +33,9 @@ export const reviewState = (which = 'q.active') => `with shown as (
         coalesce(bool_or(kind = 'screen' and result = 'pass'), false) as screen_pass,
         coalesce(bool_or(kind = 'screen' and result = 'fail'), false) as screen_fail,
         count(distinct company) filter (where kind = 'content' and role = 'independent' and result = 'pass') as companies,
+        -- The owner's exception for the 892 versions of 2027-01-01 (see content_passed).
+        coalesce(bool_or(kind = 'content' and role = 'independent' and result = 'pass' and company = 'Anthropic'
+          and exception = '892-20270101'), false) as owner_pass,
         -- An author and another company's reader among the usable passes.
         coalesce(bool_or(had_codex), false)
           and count(*) filter (where usable and role = 'author') > 0
@@ -44,6 +47,6 @@ export const reviewState = (which = 'q.active') => `with shown as (
         coalesce(t.content_fail, false) as content_fail, coalesce(t.screen_pass, false) as screen_pass,
         coalesce(t.screen_fail, false) as screen_fail,
         not coalesce(t.content_fail, false)
-          and (coalesce(t.companies, 0) >= 2 or coalesce(t.checked_pair, false)) as content_passed
+          and (coalesce(t.companies, 0) >= 2 or coalesce(t.checked_pair, false) or coalesce(t.owner_pass, false)) as content_passed
       from shown s
       left join tally t on t.question_id = s.id)`;
