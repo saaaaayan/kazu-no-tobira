@@ -149,11 +149,11 @@
       "format": "counting",
       "difficulty": 4,
       "prompt": "こたえを すうじで いれてね",
-      "question": "まちの えを みてね。「はこの かたち」と「つつの かたち」を あわせると いくつ ありますか？",
+      "question": "たなの えを みてね。「はこの かたち」と「つつの かたち」を あわせると いくつ ありますか？",
       "answer": "7",
-      "hint": "まちの えの「はこの かたち」と「つつの かたち」を あわせた かずを よもう。",
+      "hint": "たなの えの「はこの かたち」と「つつの かたち」を あわせた かずを よもう。",
       "hints": [
-        "まちの えの「はこの かたち」と「つつの かたち」を あわせた かずを よもう。",
+        "たなの えの「はこの かたち」と「つつの かたち」を あわせた かずを よもう。",
         "ボールの かたちは かぞえずに、はこの かたちと つつの かたちを それぞれ かぞえて あわせよう。",
         "はこの かたちは 4つ、つつの かたちは 3つだよ。あわせた かずを いれよう。"
       ],
@@ -181,62 +181,62 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "townMapGrid",
-        "description": "3段×3列の町の地図（箱4つ・筒3つ・ボール2つ）。",
+        "description": "3段×3列の棚の図（箱4つ・筒3つ・ボール2つ）。",
         "rows": 3,
         "cols": 3,
         "cells": [
           {
             "row": 1,
             "col": 1,
-            "label": "ほんや",
+            "label": "ティッシュ",
             "shape": "box"
           },
           {
             "row": 1,
             "col": 2,
-            "label": "パンや",
+            "label": "かんづめ",
             "shape": "cylinder"
           },
           {
             "row": 1,
             "col": 3,
-            "label": "はなや",
+            "label": "とうふ",
             "shape": "box"
           },
           {
             "row": 2,
             "col": 1,
-            "label": "こうえん",
+            "label": "ビーだま",
             "shape": "ball"
           },
           {
             "row": 2,
             "col": 2,
-            "label": "えき",
+            "label": "けしゴム",
             "shape": "box"
           },
           {
             "row": 2,
             "col": 3,
-            "label": "ケーキや",
+            "label": "でんち",
             "shape": "cylinder"
           },
           {
             "row": 3,
             "col": 1,
-            "label": "おもちゃや",
+            "label": "あきかん",
             "shape": "cylinder"
           },
           {
             "row": 3,
             "col": 2,
-            "label": "ゆうびんきょく",
+            "label": "レンガ",
             "shape": "box"
           },
           {
             "row": 3,
             "col": 3,
-            "label": "たいいくかん",
+            "label": "すいか",
             "shape": "ball"
           }
         ]
@@ -371,7 +371,7 @@
       "format": "comparison",
       "difficulty": 4,
       "prompt": "こたえを すうじで いれてね",
-      "question": "まちの えを みてね。「はこの かたち」と「ボールの かたち」の かずの ちがいは いくつですか？",
+      "question": "たなの えを みてね。「はこの かたち」と「ボールの かたち」の かずの ちがいは いくつですか？",
       "answer": "2",
       "hint": "まず、はこの かたちが いくつ あるか かぞえよう。",
       "hints": [
@@ -397,68 +397,68 @@
         },
         {
           "answer": "3",
-          "explanation": "ほんや・はなや・えき・ゆうびんきょくの 4つと、こうえん・たいいくかんの 2つだよ。"
+          "explanation": "ティッシュ・とうふ・けしゴム・レンガの 4つと、ビーだま・すいかの 2つだよ。"
         }
       ],
       "diagram": {
         "kind": "proposed",
         "proposedKind": "townMapGrid",
-        "description": "3段×3列の町の地図（箱4つ・筒3つ・ボール2つ）。",
+        "description": "3段×3列の棚の図（箱4つ・筒3つ・ボール2つ）。",
         "rows": 3,
         "cols": 3,
         "cells": [
           {
             "row": 1,
             "col": 1,
-            "label": "ほんや",
+            "label": "ティッシュ",
             "shape": "box"
           },
           {
             "row": 1,
             "col": 2,
-            "label": "パンや",
+            "label": "かんづめ",
             "shape": "cylinder"
           },
           {
             "row": 1,
             "col": 3,
-            "label": "はなや",
+            "label": "とうふ",
             "shape": "box"
           },
           {
             "row": 2,
             "col": 1,
-            "label": "こうえん",
+            "label": "ビーだま",
             "shape": "ball"
           },
           {
             "row": 2,
             "col": 2,
-            "label": "えき",
+            "label": "けしゴム",
             "shape": "box"
           },
           {
             "row": 2,
             "col": 3,
-            "label": "ケーキや",
+            "label": "でんち",
             "shape": "cylinder"
           },
           {
             "row": 3,
             "col": 1,
-            "label": "おもちゃや",
+            "label": "あきかん",
             "shape": "cylinder"
           },
           {
             "row": 3,
             "col": 2,
-            "label": "ゆうびんきょく",
+            "label": "レンガ",
             "shape": "box"
           },
           {
             "row": 3,
             "col": 3,
-            "label": "たいいくかん",
+            "label": "すいか",
             "shape": "ball"
           }
         ]
