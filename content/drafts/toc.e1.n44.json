@@ -151,7 +151,7 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "capacityCompare",
-        "description": "ピッチャー1本分の水を同じ大きさのコップにすべて分けたところ、ちょうど7杯分並んでいる図。",
+        "description": "ピッチャー1本分の水を同じ大きさのコップにすべて分けたところ、コップが並んでいる図。",
         "mode": "cupCount",
         "containers": [
           {

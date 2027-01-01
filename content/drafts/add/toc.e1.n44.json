@@ -145,7 +145,7 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "capacityCompare",
-        "description": "やかん1本分の水を同じ大きさのコップにすべて分けたところ、ちょうど5杯分並んでいる図。",
+        "description": "やかん1本分の水を同じ大きさのコップにすべて分けたところ、コップが並んでいる図。",
         "mode": "cupCount",
         "containers": [
           {
