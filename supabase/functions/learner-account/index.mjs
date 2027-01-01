@@ -2,6 +2,8 @@ import { allowedOrigins, assertOwnProject } from '../../../server/environment.mj
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
 import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
+import { asMember, guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage, serverResults } from '../../../server/member-play.mjs';
+import { playRound } from '../../../server/play.mjs';
 import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
@@ -142,7 +144,12 @@ async function enrollmentRequest(c,identity,account,data){
     if(data.action==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
     if(needsQuest(data.start_grade,data.grade)&&!await preparationVerify(identity,['passed',hash,data.start_grade],data.preparation_pass))
       return {status:400,body:{code:'island_above',error:'はじめる島は、今の学年の島か、じゅんびクエストの おすすめの島を えらんでください。'}};
-    created=await createPlayer(c,identity,data,occupied);
+    let guestKey;
+    if(Object.hasOwn(data,'guest_secret')){
+      guestKey=guestKeyHash(data.guest_secret);
+      if(!guestKey||data.action!=='first-player')return {status:400,body:{error:'Invalid request'}};
+    }
+    created=await createPlayer(c,identity,data,occupied,guestKey);
     const consumed=await c.query('update learner_accounts.enrollment_permits set consumed_player_id=$4 where user_id=$1 and session_id=$2 and token_hash=$3 and consumed_player_id is null',[identity.id,identity.session,hash,created]);
     if(consumed.rowCount!==1)throw new Error('Enrollment consume failed');
   }
@@ -157,6 +164,8 @@ async function enrollmentRequest(c,identity,account,data){
 // Derive independent server-secret keys for the salted verifier and access grant.
 const pinPattern=/^[0-9]{4}$/;
 const pinGrantSeconds=24*60*60;
+// Only a new account's first player is offered the device's guest record, and only this many tries.
+const HANDOVER_LIMIT=20;
 function pinMessage(id,version,pin){return new TextEncoder().encode('player-pin-v1:'+id+':'+version+':'+pin);}
 function signatureBytes(value){return Uint8Array.from(value.match(/../g),x=>parseInt(x,16));}
 function playerGrantMessage(identity,id,version,expires){return new TextEncoder().encode('player-access-v1:'+identity.id+':'+identity.session+':'+id+':'+version+':'+expires);}
@@ -319,6 +328,42 @@ async function transaction(identity,work){
     throw e;
   }finally{c.release(broken);}
 }
+// A registered player's round. Everything is checked again in the transaction that reads or
+// writes the record: the account, the player, its PIN and that it is the one this device chose.
+async function memberPlay(identity,data){
+  const refusal=(status,code,error)=>[status,{code,error}];
+  const within=async(run,stageId)=>{
+    const r=await transaction(identity,async c=>{
+      const done=tuple=>tuple&&{status:tuple[0],body:tuple[1]};
+      await lockOwn(c,identity);
+      const account=(await c.query('select membership from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
+      if(!account||!['test','free'].includes(account.membership))return done(refusal(403,undefined,'ログインし直してください。'));
+      const own=(await c.query('select start_grade,pin_hash,pin_version,relation,state,learner_id from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
+      if(!own)return done(refusal(404,'player_missing','プレイヤーを確認できません。'));
+      const refused=playRefusal(own);
+      if(refused)return refused;
+      if(own.pin_hash&&!await validPlayerGrant(identity,data.player_id,own.pin_version,data.player_grant))return done(refusal(403,'pin_required','ひみつのパスワードを いれてね。'));
+      const current=(await c.query('select player_id from learner_accounts.sessions where session_id=$1 and user_id=$2',[identity.session,identity.id])).rows[0];
+      if(current?.player_id!==data.player_id)return done(refusal(409,'player_changed','もういちど プレイヤーを えらんでね。'));
+      const stored=stageId?(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows:[];
+      await asMember(c,own.learner_id);
+      const learner=(await c.query('select id from learning.learners where id=$1 for update',[own.learner_id])).rows[0];
+      if(!learner)throw new Error('Learning record missing');
+      await c.query('update learning.learners set last_used_at=now() where id=$1',[own.learner_id]);
+      if(stageId){
+        const rows=mergeProgress(stored,await serverResults(c,own.learner_id),learnerStageIds);
+        const mapId=mapStageId(stageId,learnerStageIds);
+        if(!mapId||!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
+      }
+      return done(await run(c,own.learner_id))??{status:200,body:null};
+    });
+    return r.body===null?undefined:[r.status,r.body];
+  };
+  if(data.action==='play-start'&&!/^toc\.e[1-6]\.[nts]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
+  const [status,result]=await playRound(pool,within,data.action==='play-start'?'start':'answer',
+    {stageId:data.stage_id,discardAttempt:data.discard_attempt,attempt:data.attempt,seq:data.seq,answer:data.answer,usedHint:data.used_hint});
+  return {status,body:result};
+}
 const eligibleAccount=identity=>transaction(identity,async c=>{
   const account=await c.query('select user_id,membership from learner_accounts.accounts where user_id=$1',[identity.id]);
   return {status:['test','free'].includes(account.rows[0]?.membership)?200:403,body:{error:'再ログインしてください。'}};
@@ -470,10 +515,17 @@ Deno.serve(async req=>{
     }
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer'].includes(data.action)))return json(400,{error:'Invalid request'});
     // Closing: nothing new starts, while a round already being played can still be saved.
     // A quest starts at the first island; a later grade continues one already being played.
     if(gate.mode==='closing'&&data?.action==='preparation-start'&&data.grade===learnerGradeOrder[0])return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい クエストは はじめられないよ。'});
+    if(['play-start','play-answer'].includes(data?.action)){
+      if(!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+      // Closing: a round already being played can still be answered.
+      if(gate.mode==='closing'&&data.action==='play-start')return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい ぼうけんは はじめられないよ。'});
+      const result=await memberPlay(identity,data);
+      return json(result.status,result.body);
+    }
     if(data?.action==='link-status'){
       const result=await linkStatus(identity);
       return json(result.status,result.body);
@@ -528,6 +580,9 @@ Deno.serve(async req=>{
       typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|10)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
       !Number.isInteger(data.correct)||data.correct<0||data.correct>10||typeof data.perfect!=='boolean'||(data.perfect&&data.correct!==10)
     ))return json(400,{error:'Invalid result'});
+    if(data&&Object.hasOwn(data,'guest_secret')&&await overLimit(pool,[['handover:'+await rateHash('handover:'+identity.id),HANDOVER_LIMIT]]))return json(429,tooManyAttempts);
+    // The server judged these itself: a score sent by a screen is not taken for them.
+    if(data?.action==='save-progress'&&servedStage(data.stage_id))return json(400,{code:'server_graded',error:'この ステージの きろくは サーバーが つけています。'});
     const r=await transaction(identity,async(c,liveSessions)=>{
       // Serialize initialization and player creation for this account.
       if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
@@ -560,21 +615,29 @@ Deno.serve(async req=>{
         return {status:200,body:{player:publicPlayer(p),player_grant:await issuePlayerGrant(identity,p.id,p.pin_version)}};
       }
       if(['load-progress','save-progress'].includes(data?.action)){
-        const own=await c.query('select start_grade,pin_hash,pin_version,relation,state from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        const own=await c.query('select start_grade,pin_hash,pin_version,relation,state,learner_id from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         const refused=playRefusal(own.rows[0]);
         if(refused)return refused;
         if(own.rows[0].pin_hash&&!await validPlayerGrant(identity,data.player_id,own.rows[0].pin_version,data.player_grant))return {status:403,body:{code:'pin_required',error:'ひみつのパスワードを いれてね。'}};
         if(data.action==='save-progress'){
           const existing=(await c.query('select stage_id,best_correct,perfect from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows;
-          if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,existing))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
+          let seen=existing;
+          if(own.rows[0].learner_id){
+            await asMember(c,own.rows[0].learner_id);
+            seen=mergeProgress(existing,await serverResults(c,own.rows[0].learner_id),learnerStageIds);
+            await c.query('set local role kazu_learner_api');
+          }
+          if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,seen))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
           await c.query(`insert into learner_accounts.stage_progress as p(user_id,player_id,stage_id,best_correct,perfect)
             values($1,$2,$3,$4,$5) on conflict(player_id,stage_id) do update
             set best_correct=greatest(p.best_correct,excluded.best_correct),perfect=p.perfect or excluded.perfect,updated_at=now()`,
             [identity.id,data.player_id,data.stage_id,data.correct,data.perfect]);
         }
         const rows=(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2 order by stage_id',[identity.id,data.player_id])).rows;
-        return {status:200,body:{progress:rows}};
+        if(!own.rows[0].learner_id)return {status:200,body:{progress:rows}};
+        await asMember(c,own.rows[0].learner_id);
+        return {status:200,body:{progress:mergeProgress(rows,await serverResults(c,own.rows[0].learner_id),learnerStageIds)}};
       }
       if(data?.action==='confirm-players')await confirmPlayers(c,identity,data);
       if(data?.action==='correct-birth-date'){

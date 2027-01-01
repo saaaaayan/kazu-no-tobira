@@ -445,7 +445,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         setStartError('');
         try {
           const played=questionDatabaseEnabled ? await startOnServer(devBankName(stage.order,stage.gradeId),
-            () => window.confirm('とちゅうの ぼうけんが あります。やめて、この ステージを はじめますか？')) : undefined;
+            () => window.confirm('とちゅうの ぼうけんが あります。やめて、この ステージを はじめますか？'), accountProgress) : undefined;
           if (questionDatabaseEnabled && !played) return;
           const problems=played?.questions ?? await loadDevDraftRound(stage.order,stage.gradeId);
           // A round left part of the way goes on from the next question.
@@ -648,7 +648,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       : Number(submittedAnswer.normalize('NFKC').replaceAll('−', '-'));
     try {
       const graded=round.live ? await requestLiveGrade(round.live.origin,round.live.round.token,question.id,submittedAnswer) : undefined;
-      const judged=serverGraded ? await answerOnServer(round.attempt ?? '',round.index,submittedAnswer,round.hintLevel>0) : undefined;
+      const judged=serverGraded ? await answerOnServer(round.attempt ?? '',round.index,submittedAnswer,round.hintLevel>0,accountProgress) : undefined;
       const correctAnswer=judged?.correct ?? graded?.correct ?? (sticks ? isMatchstickSolution(sticks,submittedAnswer) : checkMathAnswer(question,submittedAnswer));
       const newCorrect=round.correct+Number(correctAnswer);
       const result:Feedback=correctAnswer?'correct':'incorrect';
@@ -679,7 +679,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         ? {...item,...judged,clock:judged.clock??item.clock}
         : item) : round.problems;
       if (accountProgress && last && !round.stage.sampleOnly) {
-        const restored=await requestLearnerProgress({action:'save',stageId:round.checkpoint?.id??round.stage.id,correct:newCorrect,perfect:newCorrect===10&&!round.usedHint&&!round.checkpoint});
+        // A round the server judged is already recorded: the map is read back, not reported.
+        const restored=await requestLearnerProgress(serverGraded ? {action:'load'}
+          : {action:'save',stageId:round.checkpoint?.id??round.stage.id,correct:newCorrect,perfect:newCorrect===10&&!round.usedHint&&!round.checkpoint});
         setProgress(restored);
       } else if (learnerStart && last && !round.checkpoint && !round.stage.sampleOnly) {
         setProgress(previous=>previous ? finishWorldStage(previous,round.stage,newCorrect,round.usedHint,now) : previous);
@@ -844,7 +846,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {screen!=='home' && uiPreview && !standardIslandChildView && <View style={[styles.playPanel,compactHome && styles.portraitPreview]} testID="kazu-sample-only-preview">
             {compactHome ? <Text accessibilityRole="header" style={styles.portraitPreviewText}>{accountProgress?'限定テスト・プレイヤー別記録':'試作版・幼児65／小1 50ステージ'}</Text> : <>
             <Text accessibilityRole="header" style={styles.answerHeading}>数のトビラ 試作版</Text>
-            <Text style={styles.explanation}>小1は全50ステージのカリキュラム確認用10問ずつを公開中です。以前の100問バンクは別途保管し、教材の見直し後に再統合します。幼児65ステージも遊べます。{accountProgress?'ステージの結果はプレイヤーごとに保存されます。':guest?(questionDatabaseEnabled?'ログインしないときの記録は、この端末とサーバーに保存されます。名前などは取りません。':'ログインしないときの記録は、この端末だけに保存されます。'):'試作版の回答記録は保存されません。'}</Text></>}
+            <Text style={styles.explanation}>小1は全50ステージのカリキュラム確認用10問ずつを公開中です。以前の100問バンクは別途保管し、教材の見直し後に再統合します。幼児65ステージも遊べます。{accountProgress?'ステージの結果はプレイヤーごとに保存されます。':guest?(questionDatabaseEnabled?'ログインしないときの記録は、この端末とサーバーに保存されます。名前などは取りません。90日使わないと消え、ブラウザのデータを消すと戻せません。アカウントを作るときに引き継げます。':'ログインしないときの記録は、この端末だけに保存されます。'):'試作版の回答記録は保存されません。'}</Text></>}
             <Text selectable style={compactHome ? styles.portraitVersion : styles.hintNote}>バージョン {RELEASE_VERSION}</Text>
           </View>}
           {__DEV__ && !review && !standardIslandChildView && <View style={styles.navigation}>

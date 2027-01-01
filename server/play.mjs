@@ -88,19 +88,18 @@ async function openRound(client, learner) {
 
 // The same stage goes on where it stopped. Another stage, after any answer, starts only
 // when the player has agreed to give up the unfinished one.
-async function start(pool, { secret, stageId, discardAttempt }) {
+async function start(pool, within, { stageId, discardAttempt }) {
   if (!stagePattern.test(stageId ?? '')) return [400, { error: '地点の指定を確認してください。' }];
-  // The key is checked before anything about the stage is read or said.
-  if (!await work(pool, client => enter(client, secret))) return unknownPlayer;
+  // The player, and whether the stage is open to them, are checked before anything about it is read.
+  const refused = await within(async () => undefined, stageId);
+  if (refused) return refused;
   const questions = await publishedQuestions(pool, stageId);
   if (!questions.length) return [404, { error: '問題を準備中です。' }];
   const letter = stageId.split('.')[2][0];
   const picked = pickDevDraftRound(questions.map(item => item.question),
     letter === 'n' ? 10 : letter === 't' ? 5 : questions.length);
   const versions = new Map(questions.map(item => [item.question.id, item.versionId]));
-  return work(pool, async client => {
-    const learner = await enter(client, secret);
-    if (!learner) return unknownPlayer;
+  return within(async (client, learner) => {
     const open = await openRound(client, learner);
     if (open && !open.broken && open.stageId === stageId) {
       return [200, { attempt: open.attempt,
@@ -128,12 +127,10 @@ async function start(pool, { secret, stageId, discardAttempt }) {
   });
 }
 
-async function answer(pool, { secret, attempt, seq, answer: input, usedHint }) {
+async function answer(within, { attempt, seq, answer: input, usedHint }) {
   if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
       typeof input !== 'string' || !input || input.length > 200) return [400, { error: 'こたえを確認してください。' }];
-  return work(pool, async client => {
-    const learner = await enter(client, secret);
-    if (!learner) return unknownPlayer;
+  return within(async (client, learner) => {
     const { rows: [item] } = await client.query(`select a.stage_id, a.status, v.payload_text,
         r.input, r.is_correct,
         exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
@@ -176,12 +173,22 @@ async function answer(pool, { secret, attempt, seq, answer: input, usedHint }) {
   });
 }
 
+// `within(run, stageId)` opens one transaction as the player and calls run(client, learner).
+// It answers with its own refusal when the caller may not play (or not that stage).
+export async function playRound(pool, within, action, body) {
+  if (action === 'start') return start(pool, within, body);
+  if (action === 'answer') return answer(within, body);
+  return [404, { error: 'Not found' }];
+}
+
 export async function play(pool, action, body) {
   if (action === 'issue') return issue(pool);
   // A body that did not arrive whole says nothing about the player's key.
   if (!body || typeof body !== 'object') return [400, { error: 'もういちど おしてね。' }];
   if (!secretPattern.test(body?.secret ?? '')) return unknownPlayer;
-  if (action === 'start') return start(pool, body);
-  if (action === 'answer') return answer(pool, body);
-  return [404, { error: 'Not found' }];
+  const within = run => work(pool, async client => {
+    const learner = await enter(client, body.secret);
+    return learner ? run(client, learner) : unknownPlayer;
+  });
+  return playRound(pool, within, action, body);
 }

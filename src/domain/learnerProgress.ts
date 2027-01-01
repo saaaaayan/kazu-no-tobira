@@ -55,3 +55,22 @@ export function requestLearnerProgress(request:Request):Promise<Progress>{
     window.parent.postMessage({channel,id,...request},origin);
   });
 }
+
+// A round of the signed-in player goes through the account page, which holds the sign-in.
+const playChannel='kazu-learner-play-v1';
+export function requestLearnerPlay(action:'play-start'|'play-answer',fields:object):Promise<{status?:number;result?:any}>{
+  if(typeof window==='undefined'||window.parent===window)return Promise.reject(new Error('No account frame'));
+  const origin=window.location.origin;
+  const id=crypto.randomUUID();
+  return new Promise(resolve=>{
+    const done=(reply:{status?:number;result?:any})=>{window.removeEventListener('message',receive);clearTimeout(timeout);resolve(reply);};
+    const receive=(event:MessageEvent)=>{
+      if(event.origin!==origin||event.source!==window.parent||event.data?.channel!==playChannel||event.data.id!==id)return;
+      done({status:event.data.status,result:event.data.result});
+    };
+    // No answer is the same as no connection: the same tap can be made again.
+    const timeout=setTimeout(()=>done({}),35000);
+    window.addEventListener('message',receive);
+    window.parent.postMessage({channel:playChannel,id,action,fields},origin);
+  });
+}

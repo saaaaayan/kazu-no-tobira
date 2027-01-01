@@ -249,7 +249,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
 const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','consent_outdated','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
   'player_held','player_unconfirmed','grade_above','island_above','invalid_password','password_refused','password_unknown','link_expired',
-  'already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused'];
+  'already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused','handover_unavailable'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 // The documents the sign-up screen shows. The server holds the same values.
 export const documentVersions={terms:'draft-2026-12-31',privacy:'draft-2026-12-31'};
@@ -533,6 +533,33 @@ export async function logoutLearner(){
       forgetLogin(generation);
     });
   }finally{forgetLogin(generation);clear();}
+}
+
+// One step of a round for a registered player. The status and body come back as they are:
+// the game shows the server's message, and asks about an unfinished round itself.
+export async function playLearnerRound(action:'play-start'|'play-answer',playerId:string,fields:Record<string,unknown>,playerGrant?:string){
+  requireLogin();
+  const body={action,player_id:playerId,...fields,...(playerGrant?{player_grant:playerGrant}:{})};
+  const path='/functions/v1/learner-account';
+  if(kind==='login'&&loginSession)await refreshLogin();
+  let response=await transport(path,body,token);
+  await dropRevokedLogin(response);
+  if(response.status===401&&kind==='login'&&loginSession){
+    await refreshLogin(true);
+    response=await transport(path,body,token);
+    await dropRevokedLogin(response);
+  }
+  return {status:response.status,body:await response.json().catch(()=>null) as Record<string,unknown>|null};
+}
+
+// The key of a guest who played on this browser (the game keeps it). Offered to a new account's
+// first player, and removed once the server has made the record that player's.
+const guestKeyStorage='kazu.playSecret';
+export function guestRecordKey():string|undefined{
+  try{const value=window.localStorage.getItem(guestKeyStorage);return value&&/^[A-Za-z0-9_-]{43}$/.test(value)?value:undefined;}catch{return undefined;}
+}
+export function forgetGuestKey(handed:string){
+  try{if(window.localStorage.getItem(guestKeyStorage)===handed)window.localStorage.removeItem(guestKeyStorage);}catch{}
 }
 
 export async function loadLearnerProgress(playerId:string,playerGrant?:string){
