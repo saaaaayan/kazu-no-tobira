@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { lessonMark, lessonState } from '../src/domain/lessonReview.ts';
 
-const tool = 'C:/KazuNoTobira/tools/release/core.mjs';
+const tool = 'C:/KazuNoTobira/tools/release/checks.mjs';
 const { PROJECT_NAMES } = await import(pathToFileURL(tool).href);
 const supabase = args => {
   const done = spawnSync('supabase', [...args, '--agent', 'no', '--output-format', 'json'], { encoding: 'utf8' });
