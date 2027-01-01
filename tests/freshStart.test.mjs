@@ -66,5 +66,5 @@ test('the title screen asks through these rules',()=>{
   assert.match(home,/showFreshStart\(\{guest,signedIn,accountName:titleAccountName,savedLogin:hasSavedLogin\(\)\}\)/);
   assert.match(home,/freshStartPress\(resetStep,press/);
   assert.doesNotMatch(home,/clearGuestDevice/);
-  assert.match(readFileSync('src/FullAdventure.tsx','utf8'),/<AdventureHome guest=\{guest\}/);
+  assert.match(readFileSync('src/FullAdventure.tsx','utf8'),/<AdventureHome [\s\S]*?guest=\{guest\}/);
 });
