@@ -28,7 +28,7 @@ const titles = [
 // The legend pins follow them (order 70–74).
 const trialTitles = [
   'おもちゃの おかいもの', 'かずと たしざんの たからさがし', 'たしひきで おつかい', '10の まとまりと おかね', 'とけいの よみかたと いちにち',
-  'かたちと かずの まち', 'ながさと かずの くらべっこ', 'えの ずと たしひき', 'ずで かんがえる おはなし', 'おもちゃのしまの そうごうもんだい',
+  'かたちと かずの まち', 'ながさと かずの くらべっこ', 'えや ずで たしひき', 'ずで かんがえる おはなし', 'おもちゃのしまの そうごうもんだい',
   // t11–t20: short forms of the draft unit names, so they fit under a pin.
   '10の パズル', '3つの かず', 'ちがいの カード', 'わけて くらべる', 'まちがい さがし', 'ひきかた くらべ', 'かずの ひょう', 'いろいたと ぼう', '3つの くらべ', 'とけいと えグラフ'];
 // Unit names of each row of five pins, from the approved contents table.
