@@ -15,10 +15,13 @@ export function ownerPlayFields(store: Store | undefined, width: number): { owne
   return { ownerScreen: screenKind(width), ...(ownerKey && { ownerKey }) };
 }
 
-// Once the server says this browser is switched on, its key is kept apart from the guest's record,
-// so that 「さいしょから やりなおす」 does not switch it off.
-export function keepOwnerKey(store: Store | undefined, secret: string | undefined) {
-  try { if (secret && store && !store.getItem(ownerKeyStorage)) store.setItem(ownerKeyStorage, secret); } catch { /* storage refused */ }
+// The key of a switched-on browser is kept apart from the guest's record, so that
+// 「さいしょから やりなおす」 does not switch it off. One that no longer is on is let go.
+export function followOwnerState(store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined, state: unknown, secret?: string) {
+  try {
+    if (state === 'current' && secret) store?.setItem(ownerKeyStorage, secret);
+    if (state === 'off') store?.removeItem(ownerKeyStorage);
+  } catch { /* storage refused */ }
 }
 
 // The number shown in the game and on the administrator screen: the start of the hash of the key.

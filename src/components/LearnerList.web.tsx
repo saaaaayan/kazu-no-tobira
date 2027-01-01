@@ -38,8 +38,9 @@ export default function LearnerList({api}:{api:AdminApi}){
   }
   async function setQuestionCheck(player:Detail,wanted:boolean){
     if(!window.confirm(player.nickname+' さん（'+player.email+'）が遊んで答えた問題を、'+(wanted?'本人の確認OKにしますか？本人が問題の確認に使うプレイヤーだけにしてください。':'本人の確認にしないように戻しますか？')))return;
+    const forget=!wanted&&window.confirm('このプレイヤーの遊びで付いた「OK（遊び）」も取り消しますか？\n使うのをやめるだけなら「キャンセル」（残します）。間違えて指定していたなら「OK」（取り消します）。');
     setSaving(true);setNotice('');
-    try{await api('learner-question-check',{player_id:player.player_id,question_check:wanted});setEpoch(value=>value+1);}
+    try{await api('learner-question-check',{player_id:player.player_id,question_check:wanted,forget});setEpoch(value=>value+1);}
     catch(problem){setNotice(String((problem as Error).message??problem));}
     finally{setSaving(false);}
   }

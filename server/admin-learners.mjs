@@ -18,7 +18,15 @@ const withGrade = ({ grade_set_at: setAt, ...row }) => ({ ...row, grade: current
 
 export function createAdminLearners(pool) {
   // Players whose answers in play count as the owner's check (owner-play.mjs).
-  const checkers = async () => new Set((await pool.query('select * from question_catalog.admin_question_check_players() as player_id')).rows.map(row => row.player_id));
+  // Extra to the learner screen: if it cannot be read, the rest is still shown.
+  const checkers = async () => {
+    try {
+      return new Set((await pool.query('select * from question_catalog.admin_question_check_players() as player_id')).rows.map(row => row.player_id));
+    } catch (error) {
+      console.error('Question checkers were not read:', error?.code ?? error?.name);
+      return new Set();
+    }
+  };
   return {
     async listLearners() {
       const open = new Set((await pool.query('select * from question_catalog.admin_all_open_players() as player_id')).rows.map(row => row.player_id));
@@ -43,8 +51,8 @@ export function createAdminLearners(pool) {
     },
     async setQuestionCheck(body, actor) {
       if (!uuid.test(body?.player_id ?? '') || typeof body.question_check !== 'boolean') throw fail(400, '利用者の指定が正しくありません。');
-      const value = (await pool.query('select question_catalog.admin_set_question_check($1, $2, $3) as question_check',
-        [body.player_id, body.question_check, String(actor)])).rows[0]?.question_check;
+      const value = (await pool.query('select question_catalog.admin_set_question_check($1, $2, $3, $4) as question_check',
+        [body.player_id, body.question_check, body.forget === true, String(actor)])).rows[0]?.question_check;
       if (typeof value !== 'boolean') throw fail(404, '利用者が見つかりません。');
       return { question_check: value };
     },

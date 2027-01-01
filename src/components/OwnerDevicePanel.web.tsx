@@ -31,8 +31,16 @@ export default function OwnerDevicePanel({ api }: { api: <T>(path: string, body?
     finally { setBusy(false); }
   }
   useEffect(() => { void ask({ action: 'list' }); void browserNumber(window.localStorage).then(setHere); }, [api]);
+  // Another browser than this one is chosen by typing its number, read on that device: a press on
+  // the wrong row would count a child's play as the owner's check.
   function switchOn(target: { learner?: string; device?: string; number: string }) {
-    if (!window.confirm('番号 ' + target.number + ' の端末を「問題検証担当」にしますか？自分の端末の番号と同じか確かめてください。')) return;
+    if (target.number === here) {
+      if (!window.confirm('このブラウザ（番号 ' + target.number + '）を「問題検証担当」にしますか？')) return;
+    } else {
+      const typed = window.prompt('自分の端末のゲームで「せってい」を開き、「たんまつの ばんごう」を入れてください。');
+      if (typed === null) return;
+      if (typed.trim().toUpperCase() !== target.number) { setProblem('番号が合わないため、オンにしていません。'); return; }
+    }
     void ask({ action: 'set', learner: target.learner, device: target.device, on: true });
   }
   function switchOff(device: Device) {
@@ -44,7 +52,7 @@ export default function OwnerDevicePanel({ api }: { api: <T>(path: string, body?
   const mine = (number: string) => number === here ? '　このブラウザ' : '';
   return <section style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 12, padding: 18, margin: '14px 0', color: '#172846' }} aria-label="問題検証担当の端末">
     <h2 style={{ marginTop: 0 }}>問題検証担当の端末（ゲスト）</h2>
-    <p style={{ fontSize: 13 }}>オンにした端末で、ログインせずに遊んで答えた問題は、本人の確認「OK（遊び）」になります。番号は、ゲームの「せってい」に出る「たんまつの ばんごう」と同じです。1問答えると、ここに出ます。オンにする前の遊びは数えません。</p>
+    <p style={{ fontSize: 13 }}>オンにした端末で、ログインせずに遊んで答えた問題は、本人の確認「OK（遊び）」になります。番号は、ゲームの「せってい」に出る「たんまつの ばんごう」と同じです。1問答えると、ここに出ます。オンにする前の遊びは数えません。遊んだ端末の一覧は7日分です。</p>
     <button type="button" style={button} disabled={busy} onClick={() => void ask({ action: 'list' })}>更新</button>
     {problem && <p role="alert">{problem}</p>}
     {view?.devices.map(device => <div key={device.id} style={row}>

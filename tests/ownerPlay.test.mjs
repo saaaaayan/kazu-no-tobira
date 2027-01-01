@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createOwnerDevices, markOwnerPlay } from '../server/owner-play.mjs';
 import { PREFIX, withPlays } from '../server/owner-check.mjs';
 import { createAdminLearners } from '../server/admin-learners.mjs';
-import { browserNumber, deviceNumber, keepOwnerKey, ownerKeyStorage, ownerPlayFields, playSecretStorage } from '../src/domain/ownerDevice.ts';
+import { browserNumber, deviceNumber, followOwnerState, ownerKeyStorage, ownerPlayFields, playSecretStorage } from '../src/domain/ownerDevice.ts';
 import { guestDeviceKeys, guestDeviceKeyPrefixes } from '../src/domain/freshStart.ts';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -20,7 +20,8 @@ const recorder = (answer = () => ({ rows: [] })) => {
 };
 const memory = () => {
   const values = new Map();
-  return { getItem: name => values.get(name) ?? null, setItem: (name, value) => values.set(name, value) };
+  return { getItem: name => values.get(name) ?? null, setItem: (name, value) => values.set(name, value),
+    removeItem: name => values.delete(name) };
 };
 
 test('a play makes that question and device OK, and nothing else', () => {
@@ -42,11 +43,11 @@ test('an unfinished report of the same version turns the play into a send-back',
 });
 
 test('a guest answer says whether the browser is on; a marked player uses its own function', async () => {
-  const on = recorder(sql => ({ rows: sql.includes('record_owner_play') ? [{ owner: true }] : [] }));
-  assert.equal(await markOwnerPlay(on, { ownerKey: key, ownerScreen: 'pc', browser: 'chrome' }, 'a', [0]), true);
+  const on = recorder(sql => ({ rows: sql.includes('record_owner_play') ? [{ owner: 'current' }] : [] }));
+  assert.equal(await markOwnerPlay(on, { ownerKey: key, ownerScreen: 'pc', browser: 'chrome' }, 'a', [0]), 'current');
   assert.deepEqual(on.sent[1][1], ['a', [0], createHash('sha256').update(key).digest('hex'), 'pc', 'chrome']);
   const member = recorder();
-  assert.equal(await markOwnerPlay(member, { member: true, ownerScreen: 'phone' }, 'a', [1, 2]), false);
+  assert.equal(await markOwnerPlay(member, { member: true, ownerScreen: 'phone' }, 'a', [1, 2]), null);
   assert.match(member.sent[1][0], /record_member_check_play/);
   const quiet = recorder();
   await markOwnerPlay(quiet, { ownerKey: key }, 'a', [0]);
@@ -56,7 +57,7 @@ test('a guest answer says whether the browser is on; a marked player uses its ow
 
 test('a play that cannot be written is taken back without losing the answer', async () => {
   const client = recorder(sql => { if (sql.includes('record_owner_play')) throw Object.assign(new Error('x'), { code: '42883' }); return { rows: [] }; });
-  assert.equal(await markOwnerPlay(client, { ownerScreen: 'pc' }, 'a', [0]), false);
+  assert.equal(await markOwnerPlay(client, { ownerScreen: 'pc' }, 'a', [0]), null);
   assert.equal(client.sent.at(-1)[0], 'rollback to savepoint owner_play');
 });
 
@@ -79,10 +80,13 @@ test('the game and the administrator show the same number, and the key survives 
   store.setItem(playSecretStorage, key);
   const number = createHash('sha256').update(key).digest('hex').slice(0, 6).toUpperCase();
   assert.equal(await browserNumber(store), number);
-  keepOwnerKey(store, key);
+  followOwnerState(store, 'current', key);
   store.setItem(playSecretStorage, 'n'.repeat(43));
   assert.equal(await browserNumber(store), await deviceNumber(key));
   assert.deepEqual(ownerPlayFields(store, 640), { ownerScreen: 'pc', ownerKey: key });
+  // Switched off: the kept key is let go, and the number is the one it plays with.
+  followOwnerState(store, 'off', 'n'.repeat(43));
+  assert.equal(await browserNumber(store), await deviceNumber('n'.repeat(43)));
   assert.ok(guestDeviceKeys.includes(playSecretStorage));
   assert.ok(!guestDeviceKeys.includes(ownerKeyStorage) && !guestDeviceKeyPrefixes.some(prefix => ownerKeyStorage.startsWith(prefix)));
 });

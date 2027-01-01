@@ -10,24 +10,24 @@ const kinds = ['phone', 'pc'];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Inside the transaction that accepted the answers. A failure is taken back to the savepoint,
-// so that it never loses an answer. True when this guest's browser is switched on.
+// so that it never loses an answer. Returns how a guest's browser stands (see the migration).
 export async function markOwnerPlay(client, { member = false, ownerKey, ownerScreen, browser = 'other' }, attempt, seqs) {
-  if (!kinds.includes(ownerScreen) || !seqs.length) return false;
+  if (!kinds.includes(ownerScreen) || !seqs.length) return null;
   await client.query('savepoint owner_play');
   try {
-    let on = false;
+    let state = null;
     if (member) await client.query(`select ${ns}.record_member_check_play($1, $2, $3)`, [attempt, seqs, ownerScreen]);
     else {
       const key = typeof ownerKey === 'string' && ownerKeyPattern.test(ownerKey) ? hash(ownerKey) : null;
       const { rows } = await client.query(`select ${ns}.record_owner_play($1, $2, $3, $4, $5) as owner`, [attempt, seqs, key, ownerScreen, browser]);
-      on = rows[0]?.owner === true;
+      state = rows[0]?.owner ?? null;
     }
     await client.query('release savepoint owner_play');
-    return on;
+    return state;
   } catch (error) {
     await client.query('rollback to savepoint owner_play');
     console.error('Owner play was not recorded:', error?.code ?? error?.name);
-    return false;
+    return null;
   }
 }
 

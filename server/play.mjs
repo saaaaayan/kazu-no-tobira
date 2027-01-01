@@ -274,11 +274,12 @@ async function submit(within, { attempt, ownerKey, ownerScreen }, { member, brow
           values ($1, $2, $3, $4, false) on conflict do nothing`, [attempt, row.seq, given ? row.input : '', right]);
       }
     }
+    let owner = null;
     if (first) {
       await client.query("update learning.attempts set status = 'confirmed', ended_at = now() where id = $1", [attempt]);
       await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
         values ($1, $2, $3, $4, $5)`, [attempt, learner, rows[0].stage_id, correct, rows.length]);
-      await markOwnerPlay(client, { member, ownerKey, ownerScreen, browser }, attempt,
+      owner = await markOwnerPlay(client, { member, ownerKey, ownerScreen, browser }, attempt,
         rows.filter(row => typeof row.input === 'string').map(row => row.seq));
     } else {
       const { rows: [result] } = await client.query('select correct, total from learning.results where attempt_id = $1', [attempt]);
@@ -287,9 +288,12 @@ async function submit(within, { attempt, ownerKey, ownerScreen }, { member, brow
       if (result && result.total !== rows.length) return closedTest;
       correct = result?.correct ?? correct;
     }
-    return [200, { correct, total: rows.length, review }];
+    return [200, { correct, total: rows.length, review, ...ownerReply(owner) }];
   });
 }
+
+// Only what the browser has to act on (src/domain/ownerDevice.ts).
+const ownerReply = state => (state === 'current' || state === 'off') && { ownerDevice: state };
 
 async function answer(within, { attempt, seq, answer: input, usedHint, ownerKey, ownerScreen }, { member, browser }) {
   if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
@@ -323,7 +327,7 @@ async function answer(within, { attempt, seq, answer: input, usedHint, ownerKey,
       if (seq !== (done?.answered ?? 0)) return [409, { error: '地図にもどって、もういちど始めてね。' }];
     }
     const judged = judge(question, input);
-    let owner = false;
+    let owner = null;
     if (!judged) return [400, { error: 'こたえを確認してください。' }];
     if (!again) {
       await client.query(`insert into learning.attempt_answers (attempt_id, seq, input, is_correct, used_hint)
@@ -341,7 +345,7 @@ async function answer(within, { attempt, seq, answer: input, usedHint, ownerKey,
     }
     // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
     return [200, legend && !judged.correct
-      ? { correct: false, answer: '', explanation: '', steps: [], mistakes: [] } : { ...judged, ...(owner && { ownerDevice: true }) }];
+      ? { correct: false, answer: '', explanation: '', steps: [], mistakes: [] } : { ...judged, ...ownerReply(owner) }];
   });
 }
 

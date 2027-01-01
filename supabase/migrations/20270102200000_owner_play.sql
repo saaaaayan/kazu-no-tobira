@@ -15,9 +15,7 @@ create table question_catalog.owner_devices (
   registered_by text not null,
   registered_at timestamptz not null default now(),
   last_used_at timestamptz,
-  removed_at timestamptz,
-  -- Set when a browser is switched off as not the owner's own: its plays stop counting.
-  plays_void boolean not null default false
+  removed_at timestamptz
 );
 -- What kind of screen and browser each guest last answered on, to tell browsers apart. Nothing
 -- finer than that is kept: no address, no browser version, no screen size.
@@ -27,6 +25,7 @@ create table question_catalog.guest_screens (
   browser text not null check (length(browser) between 1 and 20),
   seen_at timestamptz not null default now()
 );
+create index guest_screens_seen on question_catalog.guest_screens (seen_at);
 create table question_catalog.owner_plays (
   question_id text not null check (length(question_id) <= 120),
   fingerprint text not null,
@@ -35,9 +34,13 @@ create table question_catalog.owner_plays (
   device text not null check (device in ('phone', 'pc')),
   -- Empty for a player marked for checking questions.
   owner_device uuid references question_catalog.owner_devices (id),
+  -- The marked player, so that a player marked by mistake can be taken back with its plays.
+  player uuid,
   played_at timestamptz not null default now(),
   primary key (question_id, review_mark, screen_mark, device)
 );
+create index owner_plays_by_device on question_catalog.owner_plays (owner_device);
+create index owner_plays_by_player on question_catalog.owner_plays (player);
 create table learner_accounts.question_check_players (
   player_id uuid primary key references learner_accounts.players(id) on delete cascade,
   set_by text not null,
@@ -57,15 +60,15 @@ create policy review_read_owner_plays on question_catalog.owner_plays for select
 
 -- The one place a play is written. Only the two functions below call it; they have already
 -- checked whose round it is. The question and its version come from the answered places themselves.
-create function question_catalog.keep_owner_plays(target_attempt uuid, seqs integer[], device_kind text, owner uuid)
+create function question_catalog.keep_owner_plays(target_attempt uuid, seqs integer[], device_kind text, owner uuid, who uuid)
 returns integer language plpgsql security definer set search_path = ''
 as $$
 declare
   kept integer;
 begin
-  insert into question_catalog.owner_plays (question_id, fingerprint, review_mark, screen_mark, device, owner_device)
+  insert into question_catalog.owner_plays (question_id, fingerprint, review_mark, screen_mark, device, owner_device, player)
     select distinct on (i.question_id, v.review_mark, v.screen_mark)
-        i.question_id, v.fingerprint, v.review_mark, v.screen_mark, device_kind, owner
+        i.question_id, v.fingerprint, v.review_mark, v.screen_mark, device_kind, owner, who
       from learning.attempt_items i
       join question_catalog.versions v on v.version_id = i.version_id and v.question_id = i.question_id
       join learning.attempt_answers r on r.attempt_id = i.attempt_id and r.seq = i.seq
@@ -73,38 +76,45 @@ begin
       where i.attempt_id = target_attempt and i.seq = any(seqs) and r.input <> ''
         and v.review_mark is not null and v.screen_mark is not null
     on conflict (question_id, review_mark, screen_mark, device)
-    do update set played_at = now(), owner_device = excluded.owner_device, fingerprint = excluded.fingerprint;
+    do update set played_at = now(), owner_device = excluded.owner_device,
+      player = excluded.player, fingerprint = excluded.fingerprint;
   get diagnostics kept = row_count;
   return kept;
 end $$;
-revoke all on function question_catalog.keep_owner_plays(uuid, integer[], text, uuid) from public, anon, authenticated, service_role;
+revoke all on function question_catalog.keep_owner_plays(uuid, integer[], text, uuid, uuid) from public, anon, authenticated, service_role;
 
--- A guest's answers. Says whether this browser is switched on, so that it can keep its key.
+-- A guest's answers. Says how the browser stands, so that it keeps the right key: 'current' the key it
+-- plays with is switched on, 'kept' the one it kept is, 'off' the one it kept no longer is.
 create function question_catalog.record_owner_play(target_attempt uuid, seqs integer[], key_hash text, device_kind text, browser_name text)
-returns boolean language plpgsql security definer set search_path = ''
+returns text language plpgsql security definer set search_path = ''
 as $$
 declare
   guest uuid;
   own_hash text;
   owner uuid;
+  owner_hash text;
 begin
   if device_kind is null or device_kind not in ('phone', 'pc') or browser_name is null
-    or length(browser_name) not between 1 and 20 then return false; end if;
+    or length(browser_name) not between 1 and 20 then return null; end if;
   -- A guest's own round only, proved with the guest's key.
   select l.id, l.secret_hash into guest, own_hash from learning.attempts a join learning.learners l on l.id = a.learner_id
     where a.id = target_attempt and a.learner_id::text = current_setting('kazu.learner', true)
       and l.secret_hash is not null and l.secret_hash = current_setting('kazu.secret', true);
-  if guest is null then return false; end if;
-  insert into question_catalog.guest_screens (learner_id, kind, browser) values (guest, device_kind, browser_name)
-    on conflict (learner_id) do update set kind = excluded.kind, browser = excluded.browser, seen_at = now();
+  if guest is null then return null; end if;
   -- The key this browser plays with now, or the one it kept when it was switched on.
-  select d.id into owner from question_catalog.owner_devices d
+  select d.id, d.secret_hash into owner, owner_hash from question_catalog.owner_devices d
     where d.removed_at is null and d.secret_hash in (own_hash, key_hash)
     order by (d.secret_hash = own_hash) desc limit 1;
-  if owner is null then return false; end if;
+  if owner is null then
+    -- Written only when something differs or some minutes have passed: this runs with every answer.
+    insert into question_catalog.guest_screens as s (learner_id, kind, browser) values (guest, device_kind, browser_name)
+      on conflict (learner_id) do update set kind = excluded.kind, browser = excluded.browser, seen_at = now()
+      where s.seen_at < now() - interval '5 minutes' or s.kind <> excluded.kind or s.browser <> excluded.browser;
+    return case when key_hash is null then null else 'off' end;
+  end if;
   update question_catalog.owner_devices set last_used_at = now(), kind = device_kind, browser = browser_name where id = owner;
-  perform question_catalog.keep_owner_plays(target_attempt, seqs, device_kind, owner);
-  return true;
+  perform question_catalog.keep_owner_plays(target_attempt, seqs, device_kind, owner, null);
+  return case when owner_hash = own_hash then 'current' else 'kept' end;
 end $$;
 revoke all on function question_catalog.record_owner_play(uuid, integer[], text, text, text) from public, anon, authenticated, service_role;
 grant execute on function question_catalog.record_owner_play(uuid, integer[], text, text, text) to kazu_play;
@@ -113,40 +123,46 @@ grant execute on function question_catalog.record_owner_play(uuid, integer[], te
 create function question_catalog.record_member_check_play(target_attempt uuid, seqs integer[], device_kind text)
 returns integer language plpgsql security definer set search_path = ''
 as $$
+declare
+  who uuid;
 begin
   if device_kind is null or device_kind not in ('phone', 'pc') then return 0; end if;
-  if not exists (select 1 from learning.attempts a
+  select p.id into who from learning.attempts a
     join learner_accounts.players p on p.learner_id = a.learner_id
     join learner_accounts.question_check_players c on c.player_id = p.id
     where a.id = target_attempt and a.learner_id::text = current_setting('kazu.learner', true)
-      and learning.own_learner(a.learner_id)) then return 0; end if;
-  return question_catalog.keep_owner_plays(target_attempt, seqs, device_kind, null);
+      and learning.own_learner(a.learner_id);
+  if who is null then return 0; end if;
+  return question_catalog.keep_owner_plays(target_attempt, seqs, device_kind, null, who);
 end $$;
 revoke all on function question_catalog.record_member_check_play(uuid, integer[], text) from public, anon, authenticated, service_role;
 grant execute on function question_catalog.record_member_check_play(uuid, integer[], text) to kazu_member_play;
 
--- The browsers switched on or off, and the guests who played lately and have no switch yet.
+-- The browsers switched on or off, and the guests who answered lately and have no switch.
 create function question_catalog.admin_owner_guests() returns jsonb
-language sql stable security definer set search_path = ''
+language plpgsql security definer set search_path = ''
 as $$
-  select jsonb_build_object(
+begin
+  -- The kind of screen and browser is only for telling a browser apart, so it is not kept long.
+  delete from question_catalog.guest_screens where seen_at < now() - interval '7 days';
+  return jsonb_build_object(
     'devices', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'number', upper(left(d.secret_hash, 6)),
         'name', d.name, 'on', d.removed_at is null, 'kind', d.kind, 'browser', d.browser,
         'registeredAt', d.registered_at, 'lastUsedAt', d.last_used_at) order by d.registered_at)
       from question_catalog.owner_devices d), '[]'),
     'guests', coalesce((select jsonb_agg(jsonb_build_object('learner', g.id, 'number', upper(left(g.secret_hash, 6)),
-        'kind', s.kind, 'browser', s.browser, 'lastPlayedAt', g.last_used_at,
+        'kind', g.kind, 'browser', g.browser, 'lastPlayedAt', g.seen_at,
         'answered', (select count(*) from learning.attempts a join learning.attempt_answers r on r.attempt_id = a.id
           where a.learner_id = g.id),
         'stages', (select coalesce(jsonb_agg(t.stage_id), '[]') from (select a.stage_id from learning.attempts a
           where a.learner_id = g.id group by a.stage_id order by max(a.started_at) desc limit 5) t))
-        order by g.last_used_at desc)
-      from (select l.id, l.secret_hash, l.last_used_at from learning.learners l
-        where l.secret_hash is not null and exists (select 1 from learning.attempts a where a.learner_id = l.id)
+        order by g.seen_at desc)
+      from (select l.id, l.secret_hash, s.kind, s.browser, s.seen_at from question_catalog.guest_screens s
+        join learning.learners l on l.id = s.learner_id
+        where l.secret_hash is not null
           and not exists (select 1 from question_catalog.owner_devices d where d.secret_hash = l.secret_hash)
-        order by l.last_used_at desc limit 30) g
-      left join question_catalog.guest_screens s on s.learner_id = g.id), '[]'))
-$$;
+        order by s.seen_at desc limit 30) g), '[]'));
+end $$;
 
 -- Switches a browser on or off: by a guest who has no switch yet, or by the switch itself.
 create function question_catalog.admin_set_owner_guest(target_learner uuid, target_device uuid, wanted boolean,
@@ -156,16 +172,18 @@ as $$
 begin
   if target_device is not null then
     update question_catalog.owner_devices set removed_at = case when wanted then null else now() end,
-      plays_void = not wanted and coalesce(forget, false), name = coalesce(label, name)
+      name = coalesce(label, name)
       where id = target_device;
-    return found;
+    if not found then return false; end if;
+    if not wanted and forget then delete from question_catalog.owner_plays where owner_device = target_device; end if;
+    return true;
   end if;
   if not wanted then return false; end if;
   insert into question_catalog.owner_devices (secret_hash, name, kind, browser, registered_by)
     select l.secret_hash, label, s.kind, s.browser, actor from learning.learners l
       left join question_catalog.guest_screens s on s.learner_id = l.id
       where l.id = target_learner and l.secret_hash is not null
-    on conflict (secret_hash) do update set removed_at = null, plays_void = false;
+    on conflict (secret_hash) do update set removed_at = null;
   return found;
 end $$;
 revoke all on function question_catalog.admin_owner_guests() from public, anon, authenticated, service_role;
@@ -174,7 +192,7 @@ grant execute on function question_catalog.admin_owner_guests() to kazu_catalog_
 grant execute on function question_catalog.admin_set_owner_guest(uuid, uuid, boolean, boolean, text, text) to kazu_catalog_review;
 
 -- The administrator marks a player for checking questions, and reads who is marked.
-create function question_catalog.admin_set_question_check(target uuid, wanted boolean, actor text)
+create function question_catalog.admin_set_question_check(target uuid, wanted boolean, forget boolean, actor text)
 returns boolean language plpgsql security definer set search_path = ''
 as $$
 begin
@@ -186,13 +204,14 @@ begin
     on conflict (player_id) do nothing;
   else
     delete from learner_accounts.question_check_players where player_id = target;
+    if forget then delete from question_catalog.owner_plays where player = target; end if;
   end if;
   return wanted;
 end $$;
 create function question_catalog.admin_question_check_players() returns setof uuid
 language sql stable security definer set search_path = ''
 as $$ select player_id from learner_accounts.question_check_players $$;
-revoke all on function question_catalog.admin_set_question_check(uuid, boolean, text) from public, anon, authenticated, service_role;
+revoke all on function question_catalog.admin_set_question_check(uuid, boolean, boolean, text) from public, anon, authenticated, service_role;
 revoke all on function question_catalog.admin_question_check_players() from public, anon, authenticated, service_role;
-grant execute on function question_catalog.admin_set_question_check(uuid, boolean, text) to kazu_catalog_review;
+grant execute on function question_catalog.admin_set_question_check(uuid, boolean, boolean, text) to kazu_catalog_review;
 grant execute on function question_catalog.admin_question_check_players() to kazu_catalog_review;

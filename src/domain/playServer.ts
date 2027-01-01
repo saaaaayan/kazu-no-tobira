@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { BankQuestion } from './questionBank';
 import { requestLearnerPlay } from './learnerProgress.ts';
 import { RELEASE_VERSION } from '../releaseVersion.ts';
-import { keepOwnerKey, ownerPlayFields, screenKind } from './ownerDevice.ts';
+import { followOwnerState, ownerPlayFields, screenKind } from './ownerDevice.ts';
 
 // Replaced by the development values when a development build is made.
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
@@ -64,6 +64,10 @@ function ownerFields(signedIn: boolean) {
   try { return ownerPlayFields(window.localStorage, window.innerWidth); } catch { return {}; }
 }
 
+function followOwner(result: { ownerDevice?: unknown } | undefined) {
+  if (result?.ownerDevice && typeof window !== 'undefined') followOwnerState(window.localStorage, result.ownerDevice, remembered);
+}
+
 // Nothing comes back when the player keeps the unfinished round of another stage.
 export async function startOnServer(name: string, giveUp: () => boolean, signedIn = false, startGrade?: string) {
   const stageId = 'toc.' + name;
@@ -100,6 +104,7 @@ export async function submitTest(attempt: string, signedIn = false) {
   const owner = ownerFields(signedIn);
   const reply = signedIn ? await asPlayer('play-submit', { attempt, ...owner }) : await call('submit', { secret: await secret(), attempt, ...owner });
   if (!reply.ok) throw reply.error();
+  followOwner(reply.result);
   return reply.result as { correct: number; total: number; review: TestReview[] };
 }
 
@@ -108,7 +113,7 @@ export async function answerOnServer(attempt: string, seq: number, answer: strin
   const owner = ownerFields(signedIn);
   const reply = signedIn ? await asPlayer('play-answer', { ...fields, ...owner }) : await call('answer', { secret: await secret(), ...fields, ...owner });
   if (!reply.ok) throw reply.error();
-  if (reply.result?.ownerDevice && typeof window !== 'undefined') keepOwnerKey(window.localStorage, remembered);
+  followOwner(reply.result);
   return reply.result as { correct: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
 }
 
