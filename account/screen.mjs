@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -304,6 +304,23 @@ function showChildFields(form){
   const child=form.elements.namedItem('relation').value==='child';
   for(const part of form.querySelectorAll('[data-child-only]'))part.hidden=!child;
   for(const name of ['birth_date','child_consent'])form.elements.namedItem(name).required=child;
+  limitChildGrade(form);
+}
+// A child's grade starts at the one for the date of birth and can only be lowered.
+function limitChildGrade(form){
+  const born=String(form.elements.namedItem('birth_date')?.value??'');
+  const standard=form.elements.namedItem('relation').value==='child'&&born>='1900-01-01'?standardGrade(born):null;
+  const field=form.elements.namedItem('grade');
+  for(const option of field?.options??[]){
+    option.disabled=standard!==null&&childGradeOrder.indexOf(option.value)>childGradeOrder.indexOf(standard);
+    // A grade that can no longer be chosen must not stay chosen.
+    if(option.disabled&&field.value===option.value)field.value=standard;
+  }
+  return standard;
+}
+function fillChildGrade(form){
+  const standard=limitChildGrade(form);
+  if(standard)form.elements.namedItem('grade').value=standard;
 }
 // Only the choices that still have room are offered.
 function offerRelations(form){
@@ -519,7 +536,8 @@ for(const form of enrollmentForms){
     const radio=[...form.querySelectorAll('input[name=start_grade]')].find(r=>r.value===recommended);
     if(!radio)return;radio.checked=true;delete form.dataset.autoIsland;preparationRuns.delete(form);enrollmentStep(form,'confirm');
   });
-  for(const radio of form.querySelectorAll('input[name=relation]'))radio.addEventListener('change',()=>{showChildFields(form);notice.textContent='';});
+  for(const radio of form.querySelectorAll('input[name=relation]'))radio.addEventListener('change',()=>{showChildFields(form);fillChildGrade(form);notice.textContent='';});
+  form.elements.namedItem('birth_date').addEventListener('input',()=>fillChildGrade(form));
   // Enter in the profile fields advances explicitly; it cannot create a player.
   form.addEventListener('keydown',event=>{
     if(event.key==='Enter'&&event.target.matches('input[name=nickname],select[name=grade],input[name=birth_date],input[name=relation]')){

@@ -1,7 +1,7 @@
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
-import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions } from '../../../server/account-registration.mjs';
+import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove } from '../../../server/account-registration.mjs';
 import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
@@ -558,13 +558,17 @@ Deno.serve(async req=>{
       if(data?.action==='correct-birth-date'){
         // Recheck the grant after acquiring the account lock.
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
+        // A corrected date must not leave the child in a higher grade than it allows.
+        // The grade is never changed silently: the guardian lowers it first.
+        const child=(await c.query('select grade,created_at,grade_updated_at,relation from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
+        if(child?.relation==='child'&&gradeAbove(currentLearnerGrade(child.grade,child.grade_updated_at??child.created_at),data.birth_date))return {status:400,body:{code:'grade_above',error:'今の学年が、この生年月日の学年より上です。先に学年を下げてから、生年月日を訂正してください。'}};
         await correctBirthDate(c,identity,data);
       }
       if(data?.action==='update-player'){
         // Recheck the grant after acquiring the account lock. Never replace the
         // player or touch stage_progress; the existing UUID and slot stay fixed.
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
-        const own=await c.query('select start_grade,grade,created_at,grade_updated_at,relation from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        const own=await c.query('select start_grade,grade,created_at,grade_updated_at,relation,birth_date::text as birth_date from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         const player=own.rows[0];
         if(Object.hasOwn(data,'start_grade')&&data.start_grade!==player.start_grade)return {status:400,body:{error:'開始学年は変更できません。'}};
@@ -572,6 +576,7 @@ Deno.serve(async req=>{
         let updated;
         if(Object.hasOwn(data,'grade')&&data.grade!==current){
           if(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade)))return {status:400,body:{error:'現在の学年を確認してください。'}};
+          if(player.relation==='child'&&gradeAbove(data.grade,player.birth_date))return {status:400,body:{code:'grade_above',error:'学年は、生年月日の学年か、それより下を選んでください。'}};
           // Reset only the school-year baseline when explicitly corrected.
           // Never change adventure eligibility, IDs or progress.
           updated=await c.query('update learner_accounts.players set nickname=$3,grade=$4,grade_updated_at=now() where user_id=$1 and id=$2 returning id',[identity.id,data.player_id,data.nickname,data.grade]);

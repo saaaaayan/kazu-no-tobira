@@ -248,13 +248,23 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
 }
 const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','consent_outdated','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
-  'player_held','player_unconfirmed','invalid_password','password_refused','password_unknown','link_expired',
+  'player_held','player_unconfirmed','grade_above','invalid_password','password_refused','password_unknown','link_expired',
   'already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 // The documents the sign-up screen shows. The server holds the same values.
 export const documentVersions={terms:'draft-2026-12-31',privacy:'draft-2026-12-31'};
 // Age in full years on today's date in Japan; null if this is not a real past date.
 // The screen uses it so that nobody under 18 is asked for anything else.
+// The same rule as the server's: the school grade for a date of birth, and no choice above it.
+export const childGradeOrder=['preschool','e1','e2','e3','e4','e5','e6','j1','j2','j3','h1','h2','h3','adult'];
+export function standardGrade(birthDate:string,now=new Date()):string|null{
+  if(ageInJapan(birthDate,now)===null)return null;
+  const [year,month,day]=birthDate.split('-').map(Number);
+  const cohort=month>4||(month===4&&day>1)?year:year-1;
+  const today=new Date(now.getTime()+9*60*60*1000);
+  const school=today.getUTCFullYear()-(today.getUTCMonth()<3?1:0);
+  return childGradeOrder[Math.min(Math.max(school-cohort-6,0),childGradeOrder.length-1)];
+}
 export function ageInJapan(birthDate:string,now=new Date()):number|null{
   const match=birthDate.match(/^(\d{4})-(\d\d)-(\d\d)$/);
   if(!match)return null;
