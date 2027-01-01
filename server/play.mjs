@@ -222,14 +222,27 @@ const sentAs = (value, pattern) => typeof value === 'string' && pattern.test(val
 
 // "This question looks wrong" (DD_QUESTION_REPORT 1). The screen names the round and the place
 // in it; the question and its version come from what the server recorded there.
-async function report(within, { attempt, seq, reason, note, app, screen, version }, userAgent) {
+// What a device says it showed, for a round the server does not record (DD_QUESTION_REPORT 1.1).
+// Only these fields are kept, and nothing of them is trusted.
+export function shownContent(shown) {
+  const short = (value, limit) => typeof value === 'string' && value.length <= limit ? value.replaceAll('\u0000', '') : undefined;
+  const stage = short(shown?.stage, 80), questionId = short(shown?.questionId, 120), question = short(shown?.question, 1000);
+  if (!stage || !/^[A-Za-z0-9._:-]+$/.test(stage) || !questionId || !question) return;
+  const choices = Array.isArray(shown.choices) ? shown.choices.slice(0, 12).map(choice => short(choice, 200) ?? '') : undefined;
+  const content = JSON.stringify({ stage, questionId, question, choices, answer: short(shown.answer, 200), figure: short(shown.figure, 3000) });
+  return [...content].length <= 4000 ? content : undefined;
+}
+
+async function report(within, { attempt, seq, shown, reason, note, app, screen, version }, userAgent) {
   const text = typeof note === 'string' ? note.replaceAll('\u0000', '').trim() : '';
-  if (typeof attempt !== 'string' || !uuid.test(attempt) || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
+  const content = shown == null ? undefined : shownContent(shown);
+  if ((shown == null ? typeof attempt !== 'string' || !uuid.test(attempt) || !Number.isInteger(seq) || seq < 0 || seq > 199 : !content) ||
       !reasons.includes(reason) || (note != null && typeof note !== 'string') || [...text].length > 200) return [400, { error: 'もういちど おしてね。' }];
   return within(async client => {
-    const { rows: [row] } = await client.query('select question_catalog.add_report($1, $2, $3, $4, $5) as outcome',
-      [attempt, seq, reason, text,
-        [deviceKind(userAgent, app), browserKind(userAgent), sentAs(screen, screenSize), sentAs(version, gameVersion)].join(' ')]);
+    const device = [deviceKind(userAgent, app), browserKind(userAgent), sentAs(screen, screenSize), sentAs(version, gameVersion)].join(' ');
+    const { rows: [row] } = content
+      ? await client.query('select question_catalog.add_device_report($1, $2, $3, $4) as outcome', [content, reason, text, device])
+      : await client.query('select question_catalog.add_report($1, $2, $3, $4, $5) as outcome', [attempt, seq, reason, text, device]);
     if (row?.outcome === 'saved') return [200, { saved: true }];
     return [row?.outcome === 'full' ? 429 : 404, { error: '送れませんでした。あとで ためしてね。' }];
   });

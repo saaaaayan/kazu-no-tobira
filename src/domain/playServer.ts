@@ -84,14 +84,34 @@ export async function answerOnServer(attempt: string, seq: number, answer: strin
 
 export type ReportReason = 'answer' | 'text' | 'figure' | 'other';
 // "This question looks wrong". The round goes on whether or not it arrives.
-export async function reportOnServer(attempt: string, seq: number, reason: ReportReason, note: string, signedIn = false) {
+// A round the server recorded is named by itself and the place in it. For any other round
+// the question as shown goes with the report (DD_QUESTION_REPORT 1.1).
+export type ReportTarget = { attempt: string; seq: number } | { shown: ShownQuestion };
+export type ShownQuestion = { stage: string; questionId: string; question: string; choices?: readonly string[]; answer?: string; figure?: string };
+
+export function shownQuestion(stage: string, question: { id: string; question: string; choices?: readonly string[]; answer?: string },
+  figure?: object): ShownQuestion {
+  const shown: ShownQuestion = { stage, questionId: question.id.slice(0, 120), question: question.question.slice(0, 1000),
+    choices: question.choices?.slice(0, 12).map(choice => String(choice).slice(0, 200)), answer: question.answer?.slice(0, 200) };
+  const drawn = figure && Object.values(figure).some(Boolean) ? JSON.stringify(figure) : undefined;
+  // A figure too large to keep is left out, so that the rest still arrives.
+  if (drawn) shown.figure = JSON.stringify({ ...shown, figure: drawn }).length <= 4000 ? drawn : '（大きいので省略）';
+  return shown;
+}
+
+export async function reportOnServer(target: ReportTarget, reason: ReportReason, note: string, signedIn = false) {
   // Opened from the home screen, or the installed app.
   const app = typeof window === 'undefined' || typeof window.matchMedia !== 'function'
     || window.matchMedia('(display-mode: standalone)').matches;
   // Where it happened, to follow the report up: the screen's size and the game's version.
   const screen = typeof window === 'undefined' ? undefined : `${window.innerWidth}x${window.innerHeight}`;
-  const fields = { attempt, seq, reason, note, app, screen, version: RELEASE_VERSION };
+  const fields = { ...target, reason, note, app, screen, version: RELEASE_VERSION };
   try {
-    return (signedIn ? await asPlayer('play-report', fields) : await call('report', { secret: await secret(), ...fields })).ok;
+    if (signedIn) return (await asPlayer('play-report', fields)).ok;
+    const used = await secret();
+    const first = await call('report', { secret: used, ...fields });
+    // A device round may be the first thing this key is used for after a long time.
+    return first.result?.code === 'unknown_player' && 'shown' in target
+      ? (await call('report', { secret: await secret(used), ...fields })).ok : first.ok;
   } catch { return false; }
 }

@@ -59,7 +59,7 @@ function learnerResultAllowed(startGrade,stageId,rows,allOpen=false){
 async function body(req){
   const reader=req.body?.getReader(); if(!reader)return null;
   const d=new TextDecoder();let size=0,s='';
-  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();return null;}s+=d.decode(value,{stream:true});}return JSON.parse(s+d.decode());}catch{return null;}
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>24576){await reader.cancel();return null;}s+=d.decode(value,{stream:true});}return JSON.parse(s+d.decode());}catch{return null;}
 }
 async function authenticate(req){
   const bearer=req.headers.get('authorization');
@@ -374,7 +374,7 @@ async function memberPlay(identity,data,userAgent){
   if(data.action==='play-start'&&!/^toc\.e[1-6]\.[nts]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
   const [status,result]=await playRound(pool,within,data.action.slice('play-'.length),
     {stageId:data.stage_id,discardAttempt:data.discard_attempt,attempt:data.attempt,seq:data.seq,answer:data.answer,usedHint:data.used_hint,
-      reason:data.reason,note:data.note,app:data.app,screen:data.screen,version:data.version},userAgent);
+      shown:data.shown,reason:data.reason,note:data.note,app:data.app,screen:data.screen,version:data.version},userAgent);
   return {status,body:result};
 }
 const eligibleAccount=identity=>transaction(identity,async c=>{

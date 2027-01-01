@@ -33,7 +33,7 @@ import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
 import { devBankName, hasDevDraftRound, loadDevDraftRound, questionDatabaseEnabled } from './domain/devDrafts';
-import { answerOnServer, reportOnServer, startOnServer } from './domain/playServer';
+import { answerOnServer, reportOnServer, shownQuestion, startOnServer } from './domain/playServer';
 import ReportQuestion from './components/ReportQuestion';
 import { MatchstickBoard } from './components/MatchstickBoard';
 import { isMatchstickSolution } from './domain/matchstick';
@@ -941,9 +941,11 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                 <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack,lowScreen&&question?.type==='number'&&styles.lowBack]}>
                   <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : label('‹ '+grade.island+'のマップへ')}</Text>
                 </Pressable>
-                {/* Only a round the server recorded can be reported: it knows which question was shown. */}
-                {round.attempt && !round.complete && <ReportQuestion key={round.attempt+':'+round.index} grade={round.stage.gradeId}
-                  send={(reason,note)=>reportOnServer(round.attempt ?? '',round.index,reason,note,accountProgress)}/>}
+                {/* Every question a player sees can be reported. A round the server recorded knows which
+                    question it was; for the others the question as shown goes along. */}
+                {questionDatabaseEnabled && !review && question && !round.complete && <ReportQuestion key={round.stage.id+':'+round.index+':'+question.id} grade={round.stage.gradeId}
+                  send={(reason,note)=>reportOnServer(round.attempt ? {attempt:round.attempt,seq:round.index}
+                    : {shown:shownQuestion(round.stage.id,question,{diagram,figure:question.figure,clock:question.clock})},reason,note,accountProgress)}/>}
               </View>
               {round.complete ? (
                 <View style={styles.finish}>

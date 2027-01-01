@@ -134,6 +134,7 @@ export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
           return json(200, { signedOut: true });
         }
         if (path === 'report-state') return json(200, await store.setReportState(await readJson(request)));
+        if (path === 'report-block') return json(200, await store.setReportBlock(await readJson(request)));
         if (path === 'checks') return json(200, await store.saveCheck(await readJson(request), identity.subject));
         if (path === 'owner-check') return json(200, await store.saveOwnerCheck(await readJson(request), identity.subject));
         if (path === 'learner-all-open') return json(200, await store.setAllOpen(await readJson(request), identity.subject));

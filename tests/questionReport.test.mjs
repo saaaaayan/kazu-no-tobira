@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { browserKind, deviceKind, playRound } from '../server/play.mjs';
+import { browserKind, deviceKind, playRound, shownContent } from '../server/play.mjs';
 import { createAdminReports } from '../server/admin-reports.mjs';
 import { csvLine } from '../src/domain/questionChecks.ts';
 import { onlineQuestionReview } from '../server/online-question-review.mjs';
@@ -56,7 +56,7 @@ test('reports are read by the administrator only', async () => {
   assert.equal(calls, 0);
   assert.equal((await get('owner')).status, 200);
   const store = createAdminReports({ query: async () => ({ rows: [{ id: 1, payload_text: '{"question":"1+1","prompt":"こたえ"}' }] }) });
-  assert.deepEqual(await store.listReports(), [{ id: 1, question: '1+1 こたえ' }]);
+  assert.deepEqual(await store.listReports(), [{ id: 1, from_device: false, question: '1+1 こたえ' }]);
 });
 
 test('only the administrator changes how far a report has got, to one of the five states', async () => {
@@ -89,4 +89,28 @@ test('where it was played: browser name and major version, screen size and game 
   await report({ attempt, seq: 0, reason: 'other', screen: '390x844', version: '0.2.184' });
   await report({ attempt, seq: 0, reason: 'other', screen: 'x'.repeat(99), version: { v: 1 } });
   assert.deepEqual(sent.map(item => item[1][4].split(' ').slice(2)), [['390x844', '0.2.184'], ['-', '-']]);
+});
+
+test('a round the server does not record sends what was shown, bounded to the listed fields', async () => {
+  const shown = { stage: 'preschool-01', questionId: 'p1', question: 'いくつ？', choices: ['1', '2'], answer: '2', secret: 'x' };
+  const { sent, report } = server('saved');
+  assert.equal((await report({ shown, reason: 'other' }))[0], 200);
+  assert.match(sent[0][0], /add_device_report/);
+  assert.deepEqual(JSON.parse(sent[0][1][0]), { stage: 'preschool-01', questionId: 'p1', question: 'いくつ？', choices: ['1', '2'], answer: '2' });
+  for (const bad of [{ ...shown, question: 'あ'.repeat(1001) }, { ...shown, stage: 'a b' }, { ...shown, choices: Array(12).fill('あ'.repeat(200)), figure: 'x'.repeat(3000) }, {}, 'x']) {
+    assert.equal((await report({ shown: bad, reason: 'other' }))[0], 400);
+  }
+  assert.equal(shownContent(undefined), undefined);
+});
+
+test('a sender is blocked and unblocked only by the administrator, by its code', async () => {
+  const asked = [];
+  const store = createAdminReports({ query: async (sql, values) => { asked.push([sql, values]); return { rows: [] }; } });
+  await assert.rejects(store.setReportBlock({ sender: 'x', blocked: true }), { status: 400 });
+  assert.deepEqual(await store.setReportBlock({ sender: '0123456789abcdef', blocked: true }), { blocked: true });
+  await store.setReportBlock({ sender: '0123456789abcdef', blocked: false });
+  assert.deepEqual(asked.map(([sql]) => sql.split(' ')[0]), ['insert', 'delete']);
+  const handler = onlineQuestionReview({ store, auth: { async authenticate(t) { return { subject: t, isAdministrator: false }; } } });
+  assert.equal((await handler(new Request('https://example.com/question-admin/report-block', { method: 'POST',
+    headers: { Origin: 'https://saaaaayan.github.io', Authorization: 'Bearer user', 'Content-Type': 'application/json' }, body: '{}' }))).status, 403);
 });
