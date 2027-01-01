@@ -1,6 +1,6 @@
 // DEV only (C37): drawings for K40's grade-two figures. A drawing shows only what
 // the question states; unknown values are drawn as ？.
-export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BLUE, YELLOW, RED, GREEN, PAPER, WIDTH }) {
+export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BLUE, YELLOW, RED, GREEN, PAPER, WIDTH, namedColor }) {
   const FILL = { red: RED, blue: BLUE, yellow: YELLOW, green: GREEN };
   // A part named by a color is painted in that color, not in the next one in turn.
   const NAMED = [[/^(あか|赤)/, RED], [/^(あお|青)/, BLUE], [/^(きいろ|黄)/, YELLOW], [/^(みどり|緑)/, GREEN], [/^(しろ|白)/, PAPER], [/^(くろ|黒)/, '#9aa0b4']];
@@ -23,15 +23,17 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     let y = 4, body = '';
     for (const g of groups) {
       if (g.label) { body += text(WIDTH / 2, y + 14, g.label, 13); y += 20; }
+      // Blocks of a named color are that color (owner, 2027-01-01).
+      const own = namedColor(g.label);
       let x = 10, rowTop = y, rowHeight = 46;
       const place = (w, h, draw) => {
         if (x + w > WIDTH - 8) { x = 10; rowTop += rowHeight + 6; rowHeight = 46; }
         body += draw(x, rowTop); rowHeight = Math.max(rowHeight, h); x += w + 5;
       };
       for (let i = 0; i < (g.thousands ?? 0); i++) place(48, 46, (a, b) => rect(a, b, 44, 44, '#c9b3ee') + text(a + 22, b + 27, '1000', 12));
-      for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => rect(a, b, 30, 34, GREEN) + text(a + 15, b + 21, '100', 11));
-      for (let i = 0; i < (g.tens ?? 0); i++) place(11, 46, (a, b) => rect(a, b, 11, 44, BLUE) + Array.from({ length: 9 }, (_, n) => thin(a, b + 4.4 * (n + 1), a + 11, b + 4.4 * (n + 1))).join(''));
-      for (let i = 0; i < (g.ones ?? 0); i++) place(9, 10, (a, b) => rect(a, b, 9, 9, YELLOW));
+      for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => rect(a, b, 30, 34, own ?? GREEN) + text(a + 15, b + 21, '100', 11));
+      for (let i = 0; i < (g.tens ?? 0); i++) place(11, 46, (a, b) => rect(a, b, 11, 44, own ?? BLUE) + Array.from({ length: 9 }, (_, n) => thin(a, b + 4.4 * (n + 1), a + 11, b + 4.4 * (n + 1))).join(''));
+      for (let i = 0; i < (g.ones ?? 0); i++) place(9, 10, (a, b) => rect(a, b, 9, 9, own ?? YELLOW));
       y = rowTop + rowHeight + 10;
     }
     return { height: y, body };
@@ -224,14 +226,14 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     let body = '', n = 0;
     const litres = c.fullLiters ?? (unit === 'L' ? c.value ?? 0 : 0);
     const small = c.partialDeciliters ?? c.fullDeciliters ?? (unit === 'dL' ? c.value ?? 0 : 0);
-    for (let i = 0; i < litres; i++, n++) body += rect(x + (i % 5) * 30, y + Math.floor(i / 5) * 34, 26, 30, '#9fd0f5') + text(x + (i % 5) * 30 + 13, y + Math.floor(i / 5) * 34 + 20, '1L', 10);
+    for (let i = 0; i < litres; i++, n++) body += rect(x + (i % 5) * 30, y + Math.floor(i / 5) * 34, 26, 30, namedColor(c.label) ?? '#9fd0f5') + text(x + (i % 5) * 30 + 13, y + Math.floor(i / 5) * 34 + 20, '1L', 10);
     const top = y + Math.ceil(litres / 5) * 34;
-    for (let i = 0; i < small; i++) body += rect(x + (i % 10) * 24, top, 20, 22, '#cfe8fb') + text(x + (i % 10) * 24 + 10, top + 15, '1dL', 7);
+    for (let i = 0; i < small; i++) body += rect(x + (i % 10) * 24, top, 20, 22, namedColor(c.label) ?? '#cfe8fb') + text(x + (i % 10) * 24 + 10, top + 15, '1dL', 7);
     return { body, height: Math.ceil(litres / 5) * 34 + (small ? 28 : 0) };
   }
   function graduated(c, cx, max, step, unit, value) {
     const top = 24, h = 150, y = v => top + h - v / max * h;
-    let body = rect(cx - 28, y(value), 56, top + h - y(value), '#9fd0f5') + rect(cx - 28, top, 56, h);
+    let body = rect(cx - 28, y(value), 56, top + h - y(value), namedColor(c.label) ?? '#9fd0f5') + rect(cx - 28, top, 56, h);
     const count = Math.round(max / step);
     // A full measure asks for the conversion itself, so its ticks carry no numbers.
     const full = value === max;
@@ -259,7 +261,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
         const cx = list.length === 1 ? 160 : 100 + i * 140;
         if (!c.maxScale && unit === 'dL' && c.fullDeciliters) {
           let cups = '';
-          for (let n = 0; n < c.fullDeciliters; n++) cups += rect(cx - 62 + (n % 5) * 26, 90 + Math.floor(n / 5) * 28, 22, 24, '#cfe8fb')
+          for (let n = 0; n < c.fullDeciliters; n++) cups += rect(cx - 62 + (n % 5) * 26, 90 + Math.floor(n / 5) * 28, 22, 24, namedColor(c.label) ?? '#cfe8fb')
             + text(cx - 51 + (n % 5) * 26, 90 + Math.floor(n / 5) * 28 + 16, '1dL', 7);
           return cups + text(cx, 190, c.label, 12);
         }

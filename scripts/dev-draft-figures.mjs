@@ -253,7 +253,9 @@ function coinTray(d) {
     bottom = Math.max(bottom, 40 + row * 30 + 20);
     return { left, label: group.label, drawn };
   });
-  return { height: bottom + 4, body: panels.map(p => rect(p.left, 4, width, bottom - 4, PAPER) + text(p.left + width / 2, 20, p.label, 13) + p.drawn).join('') };
+  return { height: bottom + 4, body: panels.map(p => rect(p.left, 4, width, bottom - 4, PAPER)
+    // A purse named by a color has a band of that color.
+    + (namedColor(p.label) ? rect(p.left, 4, width, 22, namedColor(p.label)) : '') + text(p.left + width / 2, 20, p.label, 13) + p.drawn).join('') };
 }
 
 function clock(cx, cy, r, hour, minute) {
@@ -540,16 +542,29 @@ function lengthCompare(d) {
 const VESSEL = { bottleWide: [70, 80], bottleNarrow: [34, 80], bottleSmall: [40, 56], bottleLarge: [66, 96], bottleTall: [36, 100],
   kettle: [66, 56], pot: [80, 44], bucket: [58, 66], pitcher: [50, 80], cupNarrow: [32, 70], cupWide: [66, 50] };
 
+// Water is the color its name says (owner, 2027-01-01); water with no color in its name is blue.
+const NAMED_WATER = [[/あか|赤/, '#e9796f'], [/きいろ|黄/, '#f5cf45'], [/みどり|緑/, '#7cc47f'], [/あお|青/, '#6fa8ee']];
+const namedColor = label => NAMED_WATER.find(([name]) => name.test(label ?? ''))?.[1];
+const waterOf = label => namedColor(label) ?? WATER;
+
 function vessel(cx, base, c) {
   const [w, h] = VESSEL[c.shape] || [50, 70];
   const x = cx - w / 2, y = base - h, level = c.fillLevel === undefined ? 0 : c.fillLevel * (h - 4);
   let body = rect(x, y, w, h, PAPER);
-  if (level) body += `<rect x="${x + 2}" y="${base - 2 - level}" width="${w - 4}" height="${level}" fill="${WATER}"/>`;
+  if (level) body += `<rect x="${x + 2}" y="${base - 2 - level}" width="${w - 4}" height="${level}" fill="${waterOf(c.label)}"/>`;
   if (c.shape === 'kettle') body += line(x + w, y + 18, x + w + 16, y + 4) + line(x + 10, y - 10, x + w - 10, y - 10);
   if (c.shape === 'pot') body += line(x - 10, y + 10, x, y + 10) + line(x + w, y + 10, x + w + 10, y + 10);
   if (c.shape === 'bucket') body += `<path d="M${x} ${y}q${w / 2} -24 ${w} 0" fill="none" stroke="${INK}" stroke-width="2"/>`;
   if (c.shape === 'pitcher') body += `<path d="M${x + w} ${y + 16}q22 18 0 36" fill="none" stroke="${INK}" stroke-width="3"/>`;
-  if (c.overflow) body += text(x - 9, y + 12, '💧', 15) + text(x + w + 9, y + 12, '💧', 15) + text(x + w + 14, base - 4, '💧', 15);
+  // Overflowing: the water stands above the rim, runs down both sides and lies in a pool below.
+  if (c.overflow) {
+    const water = waterOf(c.label);
+    body += `<ellipse cx="${cx}" cy="${base + 1}" rx="${w / 2 + 16}" ry="5" fill="${water}"/>`
+      + `<path d="M${x - 5} ${y + 2}Q${x - 3} ${y - 9} ${cx} ${y - 11}Q${x + w + 3} ${y - 9} ${x + w + 5} ${y + 2}`
+      + `Q${x + w + 9} ${y + h * 0.5} ${x + w + 8} ${base}L${x + w + 1} ${base}L${x + w} ${y + 2}L${x} ${y + 2}`
+      + `L${x - 1} ${base}L${x - 8} ${base}Q${x - 9} ${y + h * 0.5} ${x - 5} ${y + 2}Z" fill="${water}"/>`
+      + rect(x, y, w, h, 'none');
+  }
   return body;
 }
 
@@ -622,7 +637,7 @@ function pictureGraphLayout(d) {
   return { height: y + 4, body };
 }
 
-const gradeTwoMakers = gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BLUE, YELLOW, RED, GREEN, PAPER, WIDTH });
+const gradeTwoMakers = gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BLUE, YELLOW, RED, GREEN, PAPER, WIDTH, namedColor });
 
 // Number cards in a row; a named group gets its own row with its name in front.
 function numberCards(d) {

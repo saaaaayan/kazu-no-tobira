@@ -7,7 +7,7 @@
 // with a plain mark in that color. Other tokens keep their picture: a row such as
 // 「あかの はこ」 full of apples names the box, not the apples.
 const LABEL_COLORS: readonly (readonly [string, string])[] = [
-  ['あか','#d6333f'], ['あお','#2563c9'], ['きいろ','#d19a00'],
+  ['あか','#d6333f'], ['あお','#2563c9'], ['きいろ','#d19a00'], ['みどり','#2f8f4e'],
 ];
 const TINTABLE: Readonly<Record<string,string>> = { flower:'✿', star:'★', square:'■', candy:'●', heart:'♥' };
 export function tintedCountingMark(label: string | undefined, token: string) {
