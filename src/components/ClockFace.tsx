@@ -30,7 +30,7 @@ export function ClockFace({ time, caption, read = false, size = 176 }: { time: n
         })}
         {Array.from({length:12}, (_, i) => {
           const point = tip(i*30, 73);
-          return <SvgText key={i} x={point.x} y={point.y+5} textAnchor="middle" fontSize={17} fontWeight="700" fill="#28385a">{i || 12}</SvgText>;
+          return <SvgText key={i} x={point.x} y={point.y+5} textAnchor="middle" fontSize={size < 150 ? 23 : 17} fontWeight="700" fill="#28385a">{i || 12}</SvgText>;
         })}
         <Line x1={100} y1={100} x2={hour.x} y2={hour.y} stroke="#233359" strokeWidth={8} strokeLinecap="round"/>
         <Line x1={100} y1={100} x2={minute.x} y2={minute.y} stroke="#a34625" strokeWidth={4} strokeLinecap="round"/>
