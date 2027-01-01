@@ -23,7 +23,7 @@ export function createAdminReports(pool) {
         }
         const shown = parsed(content);
         return { ...row, from_device: true, question_id: String(shown.questionId ?? ''), stage: String(shown.stage ?? ''),
-          question: [shown.question, shown.choices?.length ? '選択肢：' + shown.choices.join(' / ') : '',
+          question: [shown.question, Array.isArray(shown.choices) && shown.choices.length ? '選択肢：' + shown.choices.join(' / ') : '',
             shown.answer ? '答え：' + shown.answer : '', shown.figure ? '図：' + shown.figure : ''].filter(Boolean).join('　') };
       });
     },

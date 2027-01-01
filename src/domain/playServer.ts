@@ -95,7 +95,9 @@ export function shownQuestion(stage: string, question: { id: string; question: s
     choices: question.choices?.slice(0, 12).map(choice => String(choice).slice(0, 200)), answer: question.answer?.slice(0, 200) };
   const drawn = figure && Object.values(figure).some(Boolean) ? JSON.stringify(figure) : undefined;
   // A figure too large to keep is left out, so that the rest still arrives.
-  if (drawn) shown.figure = JSON.stringify({ ...shown, figure: drawn }).length <= 4000 ? drawn : '（大きいので省略）';
+  if (drawn) shown.figure = drawn.length <= 3000 && JSON.stringify({ ...shown, figure: drawn }).length <= 4000 ? drawn : '（大きいので省略）';
+  // Very long choices must not lose the whole report.
+  if (JSON.stringify(shown).length > 4000) delete shown.choices;
   return shown;
 }
 

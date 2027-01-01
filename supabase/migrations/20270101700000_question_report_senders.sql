@@ -30,7 +30,7 @@ begin
     return 'invalid';
   end if;
   -- The same proof the row policies ask for: the guest's own key, or the account's own player.
-  select left(encode(sha256(convert_to('report:' || coalesce(l.secret_hash, current_setting('kazu.learner_user_id', true)), 'UTF8')), 'hex'), 16)
+  select left(encode(sha256(convert_to('report:' || coalesce(l.secret_hash, nullif(current_setting('kazu.learner_user_id', true), '')), 'UTF8')), 'hex'), 16)
     into from_sender from learning.learners l
     where l.id::text = current_setting('kazu.learner', true)
       and ((l.secret_hash is not null and l.secret_hash = current_setting('kazu.secret', true))
@@ -62,6 +62,10 @@ begin
     join question_catalog.versions v on v.version_id = i.version_id
     where a.id = target_attempt and a.learner_id::text = current_setting('kazu.learner', true)
       and i.seq = target_seq
+      -- Checked first, so that nothing is told about another player's round.
+      and exists (select 1 from learning.learners l where l.id = a.learner_id
+        and ((l.secret_hash is not null and l.secret_hash = current_setting('kazu.secret', true))
+          or (l.secret_hash is null and learning.own_learner(l.id))))
       and i.seq <= (select count(*) from learning.attempt_answers r where r.attempt_id = a.id);
   if not found then return 'unknown'; end if;
   return question_catalog.keep_report(item.question_id, item.fingerprint, null, reason, note, device_kind);

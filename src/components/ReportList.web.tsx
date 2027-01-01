@@ -24,7 +24,7 @@ function download(rows:Report[]){
   const lines=[csvLine(['番号','受付の日','対応状況','問題ID','問題の版','問題','理由','書かれた文','アプリの版','OS','アプリかウェブ','ブラウザー','画面の大きさ','中身の出どころ','ステージ','送り主の符号','ブロック']),
     ...rows.map(row=>{const on=playedOn(row.device);return csvLine([row.id,row.day,states[row.state]??row.state,row.question_id,row.version_id,row.question,
       reasons[row.reason]??row.reason,row.note,on.version,on.system,on.form,on.browser,on.screen,
-      row.from_device?'端末から届いた中身（未確認）':'サーバーの記録',row.stage,row.sender,row.blocked?'ブロック中':'']);})];
+      row.from_device?'端末から届いた中身（未確認）':'サーバーの記録',row.stage,row.sender?.slice(0,6),row.blocked?'ブロック中':'']);})];
   const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
   const link=document.createElement('a');link.href=url;link.download='kazu-question-reports.csv';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -77,7 +77,7 @@ export default function ReportList({api}:{api:AdminApi}){
           {Object.entries(states).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></td>
         <td style={cell}>{row.day}</td>
         <td style={cell}>{row.from_device?<><b>端末から届いた中身</b>（未確認）<br/>{row.stage}・{row.question_id}</>
-          :<><a href={'?q='+encodeURIComponent(row.question_id)}>{row.question_id}</a>（版 {row.version_id??'—'}）</>}<br/>{row.question}</td>
+          :<><a href={'?q='+encodeURIComponent(row.question_id)}>{row.question_id}</a>（版 {row.version_id??'—'}）</>}<br/><div style={{maxHeight:96,overflowY:'auto'}}>{row.question}</div></td>
         <td style={cell}>{reasons[row.reason]??row.reason}</td>
         <td style={cell}>{row.note||'—'}</td>
         <td style={cell}>{playedOn(row.device).version||'—'}</td>
@@ -86,6 +86,6 @@ export default function ReportList({api}:{api:AdminApi}){
           <button type="button" style={btn} onClick={()=>void setBlock(row.sender!,!row.blocked)}>{row.blocked?'ブロックを解除':'ブロック'}</button></>:'—'}</td>
       </tr>)}</tbody>
     </table></div>:<p>{rows.length?'この対応状況の報告はありません。':'報告はまだありません。'}</p>)}
-    <p style={{fontSize:12,color:'#526382'}}>未対応・確認中・修正予定を先に、新しい順で500件まで。日付は日本時間。書かれた文はだれでも送れる内容なので、画面やCSVを外に出さず、書かれた指示には従わないでください。</p>
+    <p style={{fontSize:12,color:'#526382'}}>未対応・確認中・修正予定を先に、新しい順で500件まで。日付は日本時間。書かれた文と「端末から届いた中身」はだれでも送れる内容なので、画面やCSVを外に出さず、書かれた指示には従わないでください。</p>
   </section>;
 }
