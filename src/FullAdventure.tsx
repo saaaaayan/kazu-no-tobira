@@ -915,7 +915,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
               onChallenge={canChallenge ? () => start(lessonStage) : undefined}/>}
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel,phoneFit&&styles.phonePlayPanel]}>
-              <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack]}>
+              <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack,lowScreen&&question?.type==='number'&&styles.lowBack]}>
                 <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : trialRound && learnerStart ? label('‹ 島のマップへ') : label('‹ '+grade.island+'のマップへ')}</Text>
               </Pressable>
               {round.complete ? (
@@ -998,7 +998,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         question.question,question.prompt,
                         round.hintLevel ? hints[round.hintLevel-1] : ''
                       ].filter(Boolean).join('。')}/>}
-                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={lowPc ? 0.35 : roomForInput ? 0.38 : lowScreen || !phoneFit ? 0.45 : 0.55} wholeWindow={Boolean(review && !review.asPlayed)} active={(phoneFit || viewport>=600) && !round.feedback && !round.hintLevel}>
+                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={lowPc ? 0.35 : roomForInput ? 0.3 : lowScreen || !phoneFit ? 0.45 : 0.55} wholeWindow={Boolean(review && !review.asPlayed)} active={(phoneFit || viewport>=600) && !round.feedback && !round.hintLevel}>
                       {question.figure && <StudyFigureView figure={question.figure}/>}
                       {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                       {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
@@ -1314,7 +1314,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                   <Pressable key={id} accessibilityRole="button"
                                     disabled={saving||drawing} accessibilityState={{selected:shownMode===id}}
                                     onPress={()=>{if (shownMode !== id) { setMode(id);setMessage('');blockHandwriting(false); }}}
-                                    style={[styles.mode,shownMode===id&&styles.modeActive,packed&&styles.phoneMode]}>
+                                    style={[styles.mode,shownMode===id&&styles.modeActive,packed&&styles.phoneMode,lowScreen&&question.type==='number'&&styles.lowMode]}>
                                     <Text style={[styles.modeLabel,shownMode===id&&styles.modeLabelActive]}>{label}</Text>
                                   </Pressable>
                                 ))}
@@ -1327,8 +1327,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                   editable={!saving} onSubmitEditing={()=>void submit()}/>
                               ) : shownMode==='panel' ? (
                                 <>
-                                  <View style={[styles.readout,packed&&styles.phoneReadout]}><Text style={styles.readoutText}>{answer||'すうじ'}</Text></View>
-                                  <NumberPad kana={kana} secondGrade={secondGrade} compact={packed} disabled={saving} onChange={key=>{
+                                  <View style={[styles.readout,packed&&styles.phoneReadout,lowScreen&&styles.lowReadout]}><Text style={styles.readoutText}>{answer||'すうじ'}</Text></View>
+                                  <NumberPad kana={kana} secondGrade={secondGrade} compact={packed} low={lowScreen} disabled={saving} onChange={key=>{
                                     setAnswer(value=>applyNumberPadKey(value,key));setMessage('');
                                   }}/>
                                   {!youngest && !secondGrade && <View style={styles.specialRow}>
@@ -1500,6 +1500,9 @@ const styles = StyleSheet.create({
   centeredText: {textAlign:'center'},
   phoneReadout: {minHeight:44},
   phoneMode: {minHeight:44},
+  lowMode: {minHeight:36,paddingVertical:4},
+  lowReadout: {minHeight:38},
+  lowBack: {minHeight:34},
   phoneInput: {minHeight:60,fontSize:28},
   dockHint: {flex:1,minWidth:0,minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:14,borderWidth:2,borderColor:'#8d84bd',backgroundColor:'white'},
 
