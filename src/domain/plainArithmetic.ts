@@ -28,15 +28,18 @@ export function signBesideFigure(parts: readonly { kind: string; text: string; l
   return { '+': '＋', '-': '−', '=': '＝' }[source] ?? source;
 }
 
-/** Whether a formula follows an empty square or shape, ignoring the spaces between them. */
+/** Whether a formula follows something it is added to or taken from — an empty square or shape, a number or
+ * a closing bracket — ignoring the spaces between them. Its first sign is then not a negative number. */
 export function followsSquare(parts: readonly { kind: string; text: string }[], index: number): boolean {
-  return isFigure(parts.slice(0, index).reverse().find(part => part.kind !== 'text' || part.text.trim())?.kind);
+  const before = parts.slice(0, index).reverse().find(part => part.kind !== 'text' || part.text.trim());
+  return isFigure(before?.kind) || /[0-9０-９)）][ 　]*$/.test(before?.text ?? '');
 }
 
 /** The whole line as one string when nothing in it needs its own box (an empty
  * square or a typeset formula), so that prose and arithmetic wrap together.
  */
 export function plainLine(parts: readonly ({ kind: 'text' | 'square' | 'shape'; text: string } | { kind: 'math'; text: string; latex: string })[]): string | undefined {
-  const pieces = parts.map(part => part.kind === 'text' ? part.text : part.kind === 'math' ? plainArithmetic(part.latex) : undefined);
+  const pieces = parts.map((part, index) => part.kind === 'text' ? part.text
+    : part.kind === 'math' ? plainArithmetic(part.latex, followsSquare(parts, index)) : undefined);
   return pieces.includes(undefined) ? undefined : pieces.join('');
 }

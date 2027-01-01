@@ -40,3 +40,9 @@ test('shapes used as unknowns are drawn at one size, with plain signs between th
   });
   assert.equal(plainLine(parts), undefined);
 });
+
+test('a minus after a bracket or a number is a subtraction in the app font', async () => {
+  const { plainLine } = await import('../src/domain/plainArithmetic.ts');
+  const { displayMathParts } = await import('../src/domain/mathDisplayParts.ts');
+  assert.equal(plainLine(displayMathParts('（7 × 4） − 7'))?.includes('−'), true);
+});

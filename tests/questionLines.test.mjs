@@ -34,3 +34,8 @@ test('fractions and kana for unknown numbers are expressions too', () => {
   assert.deepEqual(found('ひっ算 7ア − 28 ＝ イ5 で'), ['7ア − 28 ＝ イ5']);
   assert.deepEqual(found('あ×い＝24、い×う＝18'), ['あ×い＝24', 'い×う＝18']);
 });
+
+test('two formulas before the question each have their own line', async () => {
+  const { questionLines } = await import('../src/domain/questionLines.ts');
+  assert.deepEqual(questionLines('●＋▲＝10　●−▲＝4　● は？'), ['●＋▲＝10', '●−▲＝4', '● は？']);
+});

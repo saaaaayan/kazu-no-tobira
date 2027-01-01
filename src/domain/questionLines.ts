@@ -29,12 +29,12 @@ export function formulaSegments(value: string): { text: string; formula: boolean
 }
 export const hasFormula = (value: string) => formulaSegments(value).some(part => part.formula);
 
-export function questionLines(value: string): string[] {
-  return value.split('\n').flatMap(line => {
-    const found = FORMULA_STOP.exec(line) ?? FORMULA_THEN_SENTENCE.exec(line);
-    return found ? [found[1], found[2]] : [line];
-  });
-}
+// What follows the first formula may begin with another: each gets its own line, set alike.
+const splitLine = (line: string): string[] => {
+  const found = FORMULA_STOP.exec(line) ?? FORMULA_THEN_SENTENCE.exec(line);
+  return found ? [found[1], ...splitLine(found[2])] : [line];
+};
+export const questionLines = (value: string): string[] => value.split('\n').flatMap(splitLine);
 
 // Rough width in font sizes: enough to know when a formula has to be set smaller.
 export function textEm(text: string): number {
