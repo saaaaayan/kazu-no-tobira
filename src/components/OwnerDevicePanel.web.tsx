@@ -52,12 +52,13 @@ export default function OwnerDevicePanel({ api }: { api: <T>(path: string, body?
   const mine = (number: string) => number === here ? '　このブラウザ' : '';
   return <section style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 12, padding: 18, margin: '14px 0', color: '#172846' }} aria-label="問題検証担当の端末">
     <h2 style={{ marginTop: 0 }}>問題検証担当の端末（ゲスト）</h2>
-    <p style={{ fontSize: 13 }}>オンにした端末で、ログインせずに遊んで答えた問題は、本人の確認「OK（遊び）」になります。番号は、ゲームの「せってい」に出る「たんまつの ばんごう」と同じです。1問答えると、ここに出ます。オンにする前の遊びは数えません。遊んだ端末の一覧は7日分です。</p>
+    <p style={{ fontSize: 13 }}>オンにした端末で、ログインせずに遊んで答えた問題は、本人の確認「OK（遊び）」になります。番号は、ゲームの「せってい」に出る「たんまつの ばんごう」と同じです。1問答えると、ここに出ます。オンにする前の遊びは数えません。遊んだ端末の一覧は7日分です。PCで遊ぶとPC、スマホで遊ぶとスマホがOKになります（タブレットはPC）。違うときは「〜として数える」で直せます。</p>
     <button type="button" style={button} disabled={busy} onClick={() => void ask({ action: 'list' })}>更新</button>
     {problem && <p role="alert">{problem}</p>}
     {view?.devices.map(device => <div key={device.id} style={row}>
       <span><strong>{device.number}</strong>　{kindName(device.kind)}・{device.browser ?? '—'}　{device.on ? 'オン' : 'オフ'}{mine(device.number)}
         <small style={{ display: 'block', color: '#526382' }}>最後に使った日 {day(device.lastUsedAt)}・オンにした日 {day(device.registeredAt)}</small></span>
+      <button type="button" style={button} disabled={busy} onClick={() => void ask({ action: 'kind', device: device.id, kind: device.kind === 'phone' ? 'pc' : 'phone' })}>{device.kind === 'phone' ? 'PCとして数える' : 'スマホとして数える'}</button>
       <button type="button" style={button} disabled={busy} onClick={() => device.on ? switchOff(device) : switchOn({ device: device.id, number: device.number })}>{device.on ? 'オフにする' : 'オンにする'}</button></div>)}
     {view && <h3>最近遊んだ端末（{view.guests.length}件）</h3>}
     {view?.guests.map(guest => <div key={guest.learner} style={row}>

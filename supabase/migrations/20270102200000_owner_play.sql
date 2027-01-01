@@ -10,7 +10,9 @@ create table question_catalog.owner_devices (
   -- The hash of the guest key of that browser, as in learning.learners. The key is never stored.
   secret_hash text not null unique check (secret_hash ~ '^[a-f0-9]{64}$'),
   name text check (length(name) between 1 and 40),
+  -- What it last played as, and what the administrator says it is when that is wrong.
   kind text check (kind in ('phone', 'pc')),
+  fixed_kind text check (fixed_kind in ('phone', 'pc')),
   browser text check (length(browser) between 1 and 20),
   registered_by text not null,
   registered_at timestamptz not null default now(),
@@ -93,6 +95,7 @@ declare
   own_hash text;
   owner uuid;
   owner_hash text;
+  counted text;
 begin
   if device_kind is null or device_kind not in ('phone', 'pc') or browser_name is null
     or length(browser_name) not between 1 and 20 then return null; end if;
@@ -102,7 +105,7 @@ begin
       and l.secret_hash is not null and l.secret_hash = current_setting('kazu.secret', true);
   if guest is null then return null; end if;
   -- The key this browser plays with now, or the one it kept when it was switched on.
-  select d.id, d.secret_hash into owner, owner_hash from question_catalog.owner_devices d
+  select d.id, d.secret_hash, coalesce(d.fixed_kind, device_kind) into owner, owner_hash, counted from question_catalog.owner_devices d
     where d.removed_at is null and d.secret_hash in (own_hash, key_hash)
     order by (d.secret_hash = own_hash) desc limit 1;
   if owner is null then
@@ -113,7 +116,7 @@ begin
     return case when key_hash is null then null else 'off' end;
   end if;
   update question_catalog.owner_devices set last_used_at = now(), kind = device_kind, browser = browser_name where id = owner;
-  perform question_catalog.keep_owner_plays(target_attempt, seqs, device_kind, owner, null);
+  perform question_catalog.keep_owner_plays(target_attempt, seqs, counted, owner, null);
   return case when owner_hash = own_hash then 'current' else 'kept' end;
 end $$;
 revoke all on function question_catalog.record_owner_play(uuid, integer[], text, text, text) from public, anon, authenticated, service_role;
@@ -147,7 +150,7 @@ begin
   delete from question_catalog.guest_screens where seen_at < now() - interval '7 days';
   return jsonb_build_object(
     'devices', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'number', upper(left(d.secret_hash, 6)),
-        'name', d.name, 'on', d.removed_at is null, 'kind', d.kind, 'browser', d.browser,
+        'name', d.name, 'on', d.removed_at is null, 'kind', coalesce(d.fixed_kind, d.kind), 'browser', d.browser,
         'registeredAt', d.registered_at, 'lastUsedAt', d.last_used_at) order by d.registered_at)
       from question_catalog.owner_devices d), '[]'),
     'guests', coalesce((select jsonb_agg(jsonb_build_object('learner', g.id, 'number', upper(left(g.secret_hash, 6)),
@@ -190,6 +193,18 @@ revoke all on function question_catalog.admin_owner_guests() from public, anon, 
 revoke all on function question_catalog.admin_set_owner_guest(uuid, uuid, boolean, boolean, text, text) from public, anon, authenticated, service_role;
 grant execute on function question_catalog.admin_owner_guests() to kazu_catalog_review;
 grant execute on function question_catalog.admin_set_owner_guest(uuid, uuid, boolean, boolean, text, text) to kazu_catalog_review;
+
+-- Says what a switched browser counts as (a tablet, or a phone showing the PC site).
+create function question_catalog.admin_set_owner_kind(target_device uuid, wanted text)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+begin
+  if wanted is null or wanted not in ('phone', 'pc') then return false; end if;
+  update question_catalog.owner_devices set fixed_kind = wanted where id = target_device;
+  return found;
+end $$;
+revoke all on function question_catalog.admin_set_owner_kind(uuid, text) from public, anon, authenticated, service_role;
+grant execute on function question_catalog.admin_set_owner_kind(uuid, text) to kazu_catalog_review;
 
 -- The administrator marks a player for checking questions, and reads who is marked.
 create function question_catalog.admin_set_question_check(target uuid, wanted boolean, forget boolean, actor text)

@@ -3,16 +3,12 @@
 export const ownerKeyStorage = 'kazu.ownerDevice';
 export const playSecretStorage = 'kazu.playSecret';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
-export type ScreenKind = 'phone' | 'pc';
 
-// The same width as the check screen.
-export const screenKind = (width: number): ScreenKind => width < 640 ? 'phone' : 'pc';
-
-// What goes with a guest's answer.
-export function ownerPlayFields(store: Store | undefined, width: number): { ownerKey?: string; ownerScreen: ScreenKind } {
+// What goes with a guest's answer. The server tells PC from phone by the browser itself.
+export function ownerPlayFields(store: Store | undefined): { ownerKey?: string } {
   let ownerKey: string | undefined;
   try { ownerKey = store?.getItem(ownerKeyStorage) ?? undefined; } catch { /* storage refused */ }
-  return { ownerScreen: screenKind(width), ...(ownerKey && { ownerKey }) };
+  return ownerKey ? { ownerKey } : {};
 }
 
 // The key of a switched-on browser is kept apart from the guest's record, so that

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createOwnerDevices, markOwnerPlay } from '../server/owner-play.mjs';
+import { createOwnerDevices, markOwnerPlay, screenKindOf } from '../server/owner-play.mjs';
 import { PREFIX, withPlays } from '../server/owner-check.mjs';
 import { createAdminLearners } from '../server/admin-learners.mjs';
 import { browserNumber, deviceNumber, followOwnerState, ownerKeyStorage, ownerPlayFields, playSecretStorage } from '../src/domain/ownerDevice.ts';
@@ -44,20 +44,20 @@ test('an unfinished report of the same version turns the play into a send-back',
 
 test('a guest answer says whether the browser is on; a marked player uses its own function', async () => {
   const on = recorder(sql => ({ rows: sql.includes('record_owner_play') ? [{ owner: 'current' }] : [] }));
-  assert.equal(await markOwnerPlay(on, { ownerKey: key, ownerScreen: 'pc', browser: 'chrome' }, 'a', [0]), 'current');
+  assert.equal(await markOwnerPlay(on, { ownerKey: key, screen: 'pc', browser: 'chrome' }, 'a', [0]), 'current');
   assert.deepEqual(on.sent[1][1], ['a', [0], createHash('sha256').update(key).digest('hex'), 'pc', 'chrome']);
   const member = recorder();
-  assert.equal(await markOwnerPlay(member, { member: true, ownerScreen: 'phone' }, 'a', [1, 2]), null);
+  assert.equal(await markOwnerPlay(member, { member: true, screen: 'phone' }, 'a', [1, 2]), null);
   assert.match(member.sent[1][0], /record_member_check_play/);
   const quiet = recorder();
   await markOwnerPlay(quiet, { ownerKey: key }, 'a', [0]);
-  await markOwnerPlay(quiet, { ownerKey: key, ownerScreen: 'pc' }, 'a', []);
+  await markOwnerPlay(quiet, { ownerKey: key, screen: 'pc' }, 'a', []);
   assert.equal(quiet.sent.length, 0);
 });
 
 test('a play that cannot be written is taken back without losing the answer', async () => {
   const client = recorder(sql => { if (sql.includes('record_owner_play')) throw Object.assign(new Error('x'), { code: '42883' }); return { rows: [] }; });
-  assert.equal(await markOwnerPlay(client, { ownerScreen: 'pc' }, 'a', [0]), null);
+  assert.equal(await markOwnerPlay(client, { screen: 'pc' }, 'a', [0]), null);
   assert.equal(client.sent.at(-1)[0], 'rollback to savepoint owner_play');
 });
 
@@ -76,14 +76,14 @@ test('only a listed guest or switch can be turned on or off', async () => {
 test('the game and the administrator show the same number, and the key survives a fresh start', async () => {
   const store = memory();
   assert.equal(await browserNumber(store), undefined);
-  assert.deepEqual(ownerPlayFields(store, 390), { ownerScreen: 'phone' });
+  assert.deepEqual(ownerPlayFields(store), {});
   store.setItem(playSecretStorage, key);
   const number = createHash('sha256').update(key).digest('hex').slice(0, 6).toUpperCase();
   assert.equal(await browserNumber(store), number);
   followOwnerState(store, 'current', key);
   store.setItem(playSecretStorage, 'n'.repeat(43));
   assert.equal(await browserNumber(store), await deviceNumber(key));
-  assert.deepEqual(ownerPlayFields(store, 640), { ownerScreen: 'pc', ownerKey: key });
+  assert.deepEqual(ownerPlayFields(store), { ownerKey: key });
   // Switched off: the kept key is let go, and the number is the one it plays with.
   followOwnerState(store, 'off', 'n'.repeat(43));
   assert.equal(await browserNumber(store), await deviceNumber('n'.repeat(43)));
@@ -91,12 +91,11 @@ test('the game and the administrator show the same number, and the key survives 
   assert.ok(!guestDeviceKeys.includes(ownerKeyStorage) && !guestDeviceKeyPrefixes.some(prefix => ownerKeyStorage.startsWith(prefix)));
 });
 
-test('only the administrator marks a player, and the screen passes the size of a member screen on', async () => {
+test('only the administrator marks a player', async () => {
   const store = createAdminLearners(recorder(() => ({ rows: [{ question_check: true }] })));
   await assert.rejects(store.setQuestionCheck({ player_id: 'x', question_check: true }, 'o'), { status: 400 });
   assert.deepEqual(await store.setQuestionCheck({ player_id: '11111111-1111-4111-8111-111111111111', question_check: true }, 'o'), { question_check: true });
-  assert.match(read('account/screen.mjs'), /owner_screen:message\.fields\?\.ownerScreen/);
-  assert.match(read('supabase/functions/learner-account/index.mjs'), /ownerScreen:data\.owner_screen\},userAgent,\{member:true\}/);
+  assert.match(read('supabase/functions/learner-account/index.mjs'), /version:data\.version\},userAgent,\{member:true\}/);
 });
 
 test('plays are written only through the functions, never into the approvals, and nothing existing changes', () => {
@@ -106,4 +105,26 @@ test('plays are written only through the functions, never into the approvals, an
   assert.doesNotMatch(sql, /\b(drop|truncate)\b|alter table (question_catalog\.(?!owner_|guest_)|learning\.)/i);
   assert.doesNotMatch(sql, /grant execute on function question_catalog\.keep_owner_plays/);
   assert.doesNotMatch(sql, /anon;|to (anon|authenticated)\b/);
+});
+
+const agents = {
+  windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+  android: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0.0.0 Mobile/15E148 Safari/604.1',
+};
+
+test('played on a PC it is the PC that is OK, played on a phone the phone, whatever the width', async () => {
+  for (const [name, device] of [['windows', 'pc'], ['android', 'phone'], ['iphone', 'phone']]) {
+    const client = recorder();
+    // The answer carries nothing about the width of the window; only the browser says what it is.
+    await markOwnerPlay(client, { ownerKey: key, screen: screenKindOf(agents[name]), browser: 'chrome' }, 'a', [0]);
+    const counted = client.sent[1][1][3];
+    assert.equal(counted, device, name);
+    const { states, played } = withPlays([row], [], {}, [{ ...play, device: counted }]);
+    assert.deepEqual(played.a, [device], name);
+    assert.equal(states.a[device === 'pc' ? 'phone' : 'pc'], 'none', name);
+  }
+  assert.equal(screenKindOf(''), null);
+  assert.match(read('server/play.mjs'), /screen: screenKindOf\(userAgent\)/);
+  assert.doesNotMatch(read('src/domain/playServer.ts'), /innerWidth.*ownerScreen|ownerScreen/);
 });

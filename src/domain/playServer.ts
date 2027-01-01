@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { BankQuestion } from './questionBank';
 import { requestLearnerPlay } from './learnerProgress.ts';
 import { RELEASE_VERSION } from '../releaseVersion.ts';
-import { followOwnerState, ownerPlayFields, screenKind } from './ownerDevice.ts';
+import { followOwnerState, ownerPlayFields } from './ownerDevice.ts';
 
 // Replaced by the development values when a development build is made.
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
@@ -56,12 +56,10 @@ async function asPlayer(action: 'play-start' | 'play-answer' | 'play-save' | 'pl
     error: () => new Error(result?.error ?? 'つながらなかったよ。もういちど おしてね。') };
 }
 
-// Goes with answers, so that the owner's own play counts as checked (server/owner-play.mjs): the size
-// of the screen, and for a guest's switched-on browser the key it kept.
+// Goes with a guest's answers, so that the owner's own play counts as checked (server/owner-play.mjs).
 function ownerFields(signedIn: boolean) {
-  if (typeof window === 'undefined' || typeof window.innerWidth !== 'number') return {};
-  if (signedIn) return { ownerScreen: screenKind(window.innerWidth) };
-  try { return ownerPlayFields(window.localStorage, window.innerWidth); } catch { return {}; }
+  if (signedIn || typeof window === 'undefined') return {};
+  try { return ownerPlayFields(window.localStorage); } catch { return {}; }
 }
 
 function followOwner(result: { ownerDevice?: unknown } | undefined) {
