@@ -1186,7 +1186,7 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                                   // Expressions have a row each; they can be read at a larger size than words.
                                   // Every choice that is an expression is set large (owner, e2.t14:008).
                                   formulaChoices&&(longestChoice<=9?styles.formulaChoiceShort
-                                    :longestChoice<=24?styles.inlineChoiceFormula:styles.formulaChoiceLong),
+                                    :longestChoice<=14?styles.inlineChoiceFormula:styles.formulaChoiceLong),
                                   directionalChoices&&styles.inlineDirectionalChoiceText,
                                   directionalChoices&&viewport<400&&styles.inlineDirectionalChoiceTextNarrow,
                                   shortRow&&styles.shortRowText]}/>
@@ -1634,7 +1634,7 @@ const styles = StyleSheet.create({
   inlineChoiceVeryLong:{fontSize:13},
   inlineChoiceFormula:{fontSize:24,lineHeight:34},
   formulaChoiceShort:{fontSize:32,lineHeight:44},
-  formulaChoiceLong:{fontSize:18,lineHeight:26},
+  formulaChoiceLong:{fontSize:20,lineHeight:28},
   inlineDirectionalChoiceText:{fontSize:30},
   inlineDirectionalChoiceTextNarrow:{fontSize:22},
   verticalPictureChoice:{alignItems:'center',justifyContent:'center',gap:3},
