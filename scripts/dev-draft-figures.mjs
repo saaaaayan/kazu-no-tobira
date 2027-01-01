@@ -795,7 +795,8 @@ export function drawProposed(diagram) {
     ? `はじめ ${diagram.initial}。${[diagram.step1, diagram.step2].map(v => v < 0 ? `${-v} いなくなる` : `${v} くる`).join('。')}`
     : 'もんだいの え';
   // Text in a figure cannot carry furigana, so the words that would need it are written in kana.
-  const kana = body.replace(/(<text[^>]*>)([^<]*)/g, (all, tag, words) => tag + words.replace(/こ分/g, 'こぶん').replace(/円/g, 'えん'));
+  const kana = body.replace(/(<text[^>]*>)([^<]*)/g, (all, tag, words) => tag + words.replace(/こ分/g, 'こぶん').replace(/円/g, 'えん')
+    .replace(/人数/g, 'にんずう').replace(/数/g, 'かず').replace(/□人/g, '□にん'));
   return { kind: 'devFigure', ...fill, width: WIDTH, height, label,
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}">${rect(1, 1, WIDTH - 2, height - 2, '#eef3ff')}${kana}</svg>` };
 }

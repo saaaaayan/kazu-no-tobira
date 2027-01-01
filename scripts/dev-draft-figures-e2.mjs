@@ -88,7 +88,8 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function tapeRows(d) {
     const longest = Math.max(...d.rows.map(r => (r.offset ?? 0) + sum(r.parts.map(p => p.size))));
     const unit = 290 / longest;
-    let body = '', y = 4;
+    // Room above the first caption, so that its letters are not cut by the frame.
+    let body = '', y = 11;
     for (const row of d.rows) {
       const from = 15 + (row.offset ?? 0) * unit, to = from + sum(row.parts.map(p => p.size)) * unit;
       if (row.over) { body += brace(from, to, y + 20, row.over, true); y += 24; }
@@ -603,7 +604,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       return { height: d.views.length * 108 + 4, body };
     }
     if (d.mode === 'twoViewGraphs') {
-      let body = '', y = 0;
+      let body = '', y = 7;
       // The first graph is only for comparison: it is drawn lower, and both have large names.
       for (const [i, v] of d.views.entries()) { const s = stacks(v.categories, 24, 286, d.guideStep, true, i ? 10 : 7, 14); body += text(160, y + 14, `${v.id} ${v.title}`, 15) + `<g transform="translate(0 ${y + 18})">${s.body}</g>`; y += s.height + 22; }
       return { height: y, body };
