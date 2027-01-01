@@ -5,7 +5,7 @@ import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mj
 import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
 import { asMember, guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage, serverResults } from '../../../server/member-play.mjs';
 import { playRound } from '../../../server/play.mjs';
-import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
+import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, cancelWithdrawal, deletionDate, requestWithdrawal, restorePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend=Deno.env.get('SUPABASE_URL');
@@ -170,12 +170,12 @@ async function validPlayerGrant(identity,id,version,grant){
 }
 function publicPlayer(p){
   // The date of birth is never sent back to a screen.
-  return {id:p.id,slot:p.slot,nickname:p.nickname,grade:currentLearnerGrade(p.grade,p.grade_updated_at??p.created_at),start_grade:p.start_grade,created_at:p.created_at,pin_required:Boolean(p.pin_required??p.pin_hash),relation:p.relation??null,state:p.state??'held'};
+  return {id:p.id,slot:p.slot,nickname:p.nickname,grade:currentLearnerGrade(p.grade,p.grade_updated_at??p.created_at),start_grade:p.start_grade,created_at:p.created_at,pin_required:Boolean(p.pin_required??p.pin_hash),relation:p.relation??null,state:p.state??'held',delete_at:deletionDate(p.delete_requested_at)};
 }
 async function accountBody(c,identity,account){
-  const {kind,...shown}=account;
+  const {kind,delete_requested_at,...shown}=account;
   const players=await listPlayers(c,identity.id);
-  return {status:200,body:{account:{...shown,needs_confirmation:await needsConfirmation(c,identity.id,players)},players:players.map(publicPlayer)}};
+  return {status:200,body:{account:{...shown,delete_at:deletionDate(delete_requested_at),needs_confirmation:await needsConfirmation(c,identity.id,players)},players:players.map(publicPlayer)}};
 }
 // Preparation is a read-only, voluntary recommendation. Neither this API nor
 // the question tokens can create players, set start_grade or write progress.
@@ -316,6 +316,21 @@ async function transaction(identity,work){
     throw e;
   }finally{c.release(broken);}
 }
+// What a deletion would take, shown before the password is asked for.
+async function deletionPreview(c,identity){
+  const players=(await c.query('select id,learner_id from learner_accounts.players where user_id=$1',[identity.id])).rows;
+  const records=[];
+  for(const player of players){
+    let rows=(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,player.id])).rows;
+    if(player.learner_id){
+      await asMember(c,player.learner_id);
+      rows=mergeProgress(rows,await serverResults(c,player.learner_id),learnerStageIds);
+      await c.query('set local role kazu_learner_api');
+    }
+    records.push({id:player.id,stages:rows.length});
+  }
+  return {status:200,body:{records,delete_at:deletionDate(new Date())}};
+}
 // A registered player's round. Everything is checked again in the transaction that reads or
 // writes the record: the account, the player, its PIN and that it is the one this device chose.
 async function memberPlay(identity,data){
@@ -324,9 +339,10 @@ async function memberPlay(identity,data){
     const r=await transaction(identity,async c=>{
       const done=tuple=>tuple&&{status:tuple[0],body:tuple[1]};
       await lockOwn(c,identity);
-      const account=(await c.query('select membership from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
+      const account=(await c.query('select membership,delete_requested_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
       if(!account||!['test','free'].includes(account.membership))return done(refusal(403,undefined,'ログインし直してください。'));
-      const own=(await c.query('select start_grade,pin_hash,pin_version,relation,state,learner_id from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
+      if(account.delete_requested_at)return done(refusal(403,'account_deleting','退会の手続き中です。'));
+      const own=(await c.query('select start_grade,pin_hash,pin_version,relation,state,learner_id,delete_requested_at from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
       if(!own)return done(refusal(404,'player_missing','プレイヤーを確認できません。'));
       const refused=playRefusal(own);
       if(refused)return refused;
@@ -358,11 +374,17 @@ const eligibleAccount=identity=>transaction(identity,async c=>{
 });
 const reauthLimited=async identity=>overLimit(pool,[['reauth:'+await rateHash('reauth:'+identity.id),REAUTH_LIMIT]]);
 const tooManyAttempts={code:'rate_limited',error:'少し時間をおいて、もう一度お試しください。'};
+const closingRefusal={status:403,body:{code:'account_deleting',error:'退会の手続き中です。'}};
+async function closing(identity){
+  const state=await transaction(identity,async c=>({status:200,body:{closing:Boolean((await c.query('select delete_requested_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0]?.delete_requested_at)}}));
+  return state.body.closing===true;
+}
 async function reauth(identity,data){
   const problem=reauthProblem(data);
   if(problem)return problem;
   const eligible=await eligibleAccount(identity);
   if(eligible.status!==200)return eligible;
+  if(data.operation!=='delete-account'&&await closing(identity))return closingRefusal;
   if(await reauthLimited(identity))return {status:429,body:tooManyAttempts};
   const status=await verifyParentPassword(identity,data.password);
   if(status!==200)return {status,body:{code:status===403?'reauth_failed':'rate_limited',error:status===403?'パスワードが正しくありません。':'少し時間をおいて、もう一度お試しください。'}};
@@ -503,7 +525,11 @@ Deno.serve(async req=>{
     }
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer'].includes(data.action)))return json(400,{error:'Invalid request'});
+    // Whatever was booked thirty days ago is removed as the service is used, the way
+    // unused guest records are. A failure must not stop the request.
+    if(data?.action==='initialize')await transaction(identity,async c=>{await c.query('select learner_accounts.purge_deletions()');return {status:200,body:{}};})
+      .catch(e=>console.error('Booked deletions were not carried out',e?.code??e?.name));
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','restore-player','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer'].includes(data.action)))return json(400,{error:'Invalid request'});
     // Closing: nothing new starts, while a round already being played can still be saved.
     // A quest starts at the first island; a later grade continues one already being played.
     if(gate.mode==='closing'&&data?.action==='preparation-start'&&data.grade===learnerGradeOrder[0])return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい クエストは はじめられないよ。'});
@@ -526,6 +552,9 @@ Deno.serve(async req=>{
       const result=await reauth(identity,data);
       return json(result.status,result.body);
     }
+    // While an account is closing its password is not changed from inside; a reset by
+    // mail stays open, or a forgotten password would leave no way to take it back.
+    if(data?.action==='change-password'&&await closing(identity))return json(closingRefusal.status,closingRefusal.body);
     if(data?.action==='change-password'||data?.action==='set-password'){
       const result=await changePassword(req,identity,data);
       return json(result.status,result.body);
@@ -543,10 +572,11 @@ Deno.serve(async req=>{
     if(data?.action==='revoke-sessions'){
       if(!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
       const allowed=await transaction(identity,async c=>{
-        const account=await c.query('select membership from learner_accounts.accounts where user_id=$1',[identity.id]);
+        const account=await c.query('select membership,delete_requested_at from learner_accounts.accounts where user_id=$1',[identity.id]);
+        if(account.rows[0]?.delete_requested_at)return {status:403,body:{code:'account_deleting',error:'退会の手続き中です。'}};
         return {status:['test','free'].includes(account.rows[0]?.membership)?200:403,body:{}};
       });
-      if(allowed.status!==200)return json(allowed.status,allowed.status===401?allowed.body:{error:'再ログインしてください。'});
+      if(allowed.status!==200)return json(allowed.status,allowed.status===401||allowed.body.code?allowed.body:{error:'再ログインしてください。'});
       // Auth ends the other sign-ins; the server then drops what they had been allowed to do.
       const ended=await fetch(backend+'/auth/v1/logout?scope=others',{method:'POST',headers:{apikey:key,Authorization:req.headers.get('authorization')},signal:AbortSignal.timeout(5000)});
       if(!ended.ok)return json(503,{error:'ただいま接続できません。もう一度お試しください。'});
@@ -556,14 +586,14 @@ Deno.serve(async req=>{
     // A player is created only through an enrollment permit.
     const enrollmentWrite=enrollmentModes.includes(data?.action);
     if(enrollmentWrite&&!Object.hasOwn(data,'enrollment_grant'))return json(403,{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'});
-    if(['update-player','delete-player','set-player-pin','correct-birth-date'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
+    if(['update-player','delete-player','restore-player','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','correct-birth-date'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
     if(['first-player','add-player','update-player'].includes(data?.action)){
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
-    if(['load-progress','save-progress','update-player','delete-player','set-player-pin','select-player','correct-birth-date'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+    if(['load-progress','save-progress','update-player','delete-player','restore-player','set-player-pin','select-player','correct-birth-date'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
     if(data?.action==='set-player-pin'&&data.pin!==null&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
     if(data?.action==='select-player'&&Object.hasOwn(data,'pin')&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
-    if(data?.action==='delete-player'&&data.confirm!==true)return json(400,{error:'削除の確認が必要です。'});
+    if(['delete-player','delete-account'].includes(data?.action)&&data.confirm!==true)return json(400,{error:'削除の確認が必要です。'});
     if(data?.action==='save-progress'&&(
       typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|10)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
       !Number.isInteger(data.correct)||data.correct<0||data.correct>10||typeof data.perfect!=='boolean'||(data.perfect&&data.correct!==10)
@@ -576,14 +606,21 @@ Deno.serve(async req=>{
       if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
       // An account is made only by complete-registration. Membership is server-assigned;
       // public registration never creates test/admin/premium privileges.
-      const account=(await c.query('select user_id,membership,created_at,kind from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
+      const account=(await c.query('select user_id,membership,created_at,kind,delete_requested_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
       if(!account&&data?.action==='initialize')return {status:403,body:{code:'registration_incomplete',error:'登録が終わっていません。'}};
       if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
       if(data?.action==='initialize')await noteSession(c,identity,liveSessions);
+      // A closing account can be looked at and taken back, and nothing else.
+      if(account.delete_requested_at&&data&&!['initialize','delete-account','cancel-withdrawal'].includes(data.action))return {status:403,body:{code:'account_deleting',error:'退会の手続き中です。'}};
+      if(['update-player','set-player-pin','correct-birth-date'].includes(data?.action)){
+        const booked=(await c.query('select delete_requested_at from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
+        if(booked?.delete_requested_at)return {status:409,body:{code:'player_deleting',error:'削除の予定のプレイヤーは変更できません。先に元に戻してください。'}};
+      }
+      if(data?.action==='deletion-preview')return deletionPreview(c,identity);
       if(enrollmentWrite||['enrollment-begin','enrollment-cancel'].includes(data?.action))return enrollmentRequest(c,identity,account,data);
       if(['preparation-ready','preparation-start','preparation-answer'].includes(data?.action))return preparationRequest(c,identity,data,account.membership==='test');
       if(data?.action==='select-player'){
-        const p=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash,pin_version,pin_failures,pin_locked_until,relation,state from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
+        const p=(await c.query('select id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash,pin_version,pin_failures,pin_locked_until,relation,state,delete_requested_at from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
         if(!p)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         const refused=playRefusal(p);
         if(refused)return refused;
@@ -603,7 +640,7 @@ Deno.serve(async req=>{
         return {status:200,body:{player:publicPlayer(p),player_grant:await issuePlayerGrant(identity,p.id,p.pin_version)}};
       }
       if(['load-progress','save-progress'].includes(data?.action)){
-        const own=await c.query('select start_grade,pin_hash,pin_version,relation,state,learner_id from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        const own=await c.query('select start_grade,pin_hash,pin_version,relation,state,learner_id,delete_requested_at from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         const refused=playRefusal(own.rows[0]);
         if(refused)return refused;
@@ -670,6 +707,14 @@ Deno.serve(async req=>{
         // The password re-check is required on every device.
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
         await deletePlayer(c,identity,data);
+      }
+      if(['restore-player','delete-account','cancel-withdrawal'].includes(data?.action)){
+        // Recheck the grant after acquiring the account lock.
+        if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
+        if(data.action==='restore-player')await restorePlayer(c,identity,data);
+        if(data.action==='delete-account')await requestWithdrawal(c,identity,data);
+        if(data.action==='cancel-withdrawal')await cancelWithdrawal(c,identity);
+        account.delete_requested_at=(await c.query('select delete_requested_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0]?.delete_requested_at??null;
       }
       return accountBody(c,identity,account);
     });

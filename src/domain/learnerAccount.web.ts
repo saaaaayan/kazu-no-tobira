@@ -10,16 +10,16 @@ export class LearnerRequestError extends Error{
   constructor(status:number,message:string){super(message);this.status=status;}
 }
 export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean;
-  relation?:'self'|'child'|null;state?:'active'|'held'};
-export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean}|null;players:LearnerPlayer[]};
+  relation?:'self'|'child'|null;state?:'active'|'held';delete_at?:string|null};
+export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string};
 // One password re-check for one operation; sent back with that operation.
 export type LearnerProof = {proof_id:string;operation_id:string};
-export type ReauthOperation = 'confirm-players'|'delete-player';
+export type ReauthOperation = 'confirm-players'|'delete-player'|'delete-account';
 // The consent text a child's guardian is shown. The server holds the same value.
 export const consentVersion='draft-2026-12-31-2';
 // A player the guardian has not answered about, or one left stopped, cannot play.
-export function playableLearnerPlayer(p:LearnerPlayer){return p.relation!==null&&p.state!=='held';}
+export function playableLearnerPlayer(p:LearnerPlayer){return p.relation!==null&&p.state!=='held'&&!p.delete_at;}
 type SessionKind = 'login'|'recovery'|'invite'|'register';
 let mailAddress = '';
 let token: string | undefined;
@@ -210,7 +210,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
     if(detail?.error==='保護者の認証ができませんでした。')throw new Error('パスワードが正しくありません。');
   }
   if(path==='/functions/v1/learner-account'&&typeof body==='object'&&body!==null&&'action' in body&&['select-player','load-progress','save-progress'].includes(String(body.action))&&[403,429].includes(response.status)){
-    const detail=await response.json().catch(()=>null);
+    const detail=await response.clone().json().catch(()=>null);
     if(detail?.code==='pin_required')throw new LearnerPinRequired();
     if(detail?.code==='pin_wrong')throw new Error('ひみつのパスワードが ちがうよ。もういちど いれてね。');
     if(detail?.code==='pin_locked')throw new Error('5分ほど まってから もういちど ためしてね。');
@@ -249,7 +249,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
 const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','consent_outdated','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
   'player_held','player_unconfirmed','grade_above','island_above','invalid_password','password_refused','password_unknown','link_expired',
-  'already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused','handover_unavailable'];
+  'deletion_due','account_deleting','player_deleting','already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused','handover_unavailable'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 // The documents the sign-up screen shows. The server holds the same values.
 export const documentVersions={terms:'draft-2026-12-31',privacy:'draft-2026-12-31'};
@@ -391,6 +391,7 @@ export async function loginLearner(email:string,password:string):Promise<Learner
     installLogin(result,globalThis.crypto.randomUUID(),Boolean(storage()));
     // Do not log out for a transient failure fetching the account.
     const response=await transport('/functions/v1/learner-account',{action:'initialize'},token);
+    await dropRevokedLogin(response);
     if(await incompleteRegistration(response)){
       // Nothing can be done with this user, so do not keep it signed in.
       const generation=loginSession?.generation;
@@ -501,6 +502,22 @@ export async function updateLearnerPlayer(id:string,player:Pick<NewLearnerPlayer
 export async function deleteLearnerPlayer(id:string,parentGrant:string,password:string):Promise<LearnerAccount>{
   const proof=await reauthLearner(password,'delete-player',id,{});
   return playerOperation('delete-player',{player_id:id,parent_grant:parentGrant,confirm:true,...proof});
+}
+// Deleting is booked: until the date shown it can be taken back.
+export type LearnerDeletionPreview={records:{id:string;stages:number}[];delete_at:string};
+export async function previewLearnerDeletion(parentGrant:string):Promise<LearnerDeletionPreview>{
+  requireLogin();
+  return (await request('/functions/v1/learner-account',{action:'deletion-preview',parent_grant:parentGrant},true)).json();
+}
+export async function restoreLearnerPlayer(id:string,parentGrant:string):Promise<LearnerAccount>{
+  return playerOperation('restore-player',{player_id:id,parent_grant:parentGrant});
+}
+export async function requestLearnerWithdrawal(parentGrant:string,password:string):Promise<LearnerAccount>{
+  const proof=await reauthLearner(password,'delete-account','',{});
+  return playerOperation('delete-account',{parent_grant:parentGrant,confirm:true,...proof});
+}
+export async function cancelLearnerWithdrawal(parentGrant:string):Promise<LearnerAccount>{
+  return playerOperation('cancel-withdrawal',{parent_grant:parentGrant});
 }
 export async function setLearnerPlayerPin(id:string,pin:string|null,parentGrant:string):Promise<LearnerAccount>{
   requireLogin();

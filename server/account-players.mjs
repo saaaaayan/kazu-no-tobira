@@ -23,7 +23,11 @@ const refuse = (status, code, message) => { throw new Refused(status, code, mess
 const contentFields = {
   'confirm-players': ['adult', 'terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
   'delete-player': [],
+  'delete-account': [],
 };
+// How long a booked deletion can be taken back.
+export const DELETE_DAYS = 30;
+export const deletionDate = requested => requested ? new Date(new Date(requested).getTime() + DELETE_DAYS * 86400000).toISOString() : null;
 export const reauthOperations = Object.keys(contentFields);
 
 function stable(value) {
@@ -90,7 +94,7 @@ export async function useProof(c, identity, operation, target, data) {
   return proofMissing();
 }
 
-export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state`;
+export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state,delete_requested_at`;
 
 export async function listPlayers(c, userId) {
   return (await c.query(`select ${playerColumns} from learner_accounts.players p where p.user_id=$1 order by p.slot`, [userId])).rows;
@@ -98,13 +102,14 @@ export async function listPlayers(c, userId) {
 
 // True until the guardian has agreed to the documents and said who every player is.
 export async function needsConfirmation(c, userId, players) {
-  if (players.some(p => p.relation === null)) return true;
+  if (players.some(p => p.relation === null && !p.delete_requested_at)) return true;
   const agreed = await c.query("select 1 from learner_accounts.agreements where user_id=$1 and item='terms' limit 1", [userId]);
   return !agreed.rowCount;
 }
 
 // A held or unanswered player can neither play nor show its record.
 export function playRefusal(player) {
+  if (player.delete_requested_at) return { status: 403, body: { code: 'player_deleting', error: 'いまは あそべないよ。おうちの方に きいてね。' } };
   if (player.relation === null) return { status: 403, body: { code: 'player_unconfirmed', error: '保護者の確認がまだです。おうちの方に確認してもらってね。' } };
   if (player.state === 'held') return { status: 403, body: { code: 'player_held', error: 'いまは あそべないよ。おうちの方に確認してもらってね。' } };
   return null;
@@ -180,7 +185,7 @@ export async function confirmPlayers(c, identity, data) {
   let self = players.some(p => p.relation === 'self');
   for (const answer of answers) {
     const player = players.find(p => p.id === answer.id);
-    if (!player || player.relation !== null) refuse(409, 'invalid_players', 'プレイヤーの状態が変わりました。画面を読み込み直してください。');
+    if (!player || player.relation !== null || player.delete_requested_at) refuse(409, 'invalid_players', 'プレイヤーの状態が変わりました。画面を読み込み直してください。');
     const child = answer.relation === 'child';
     if (child) {
       checkChild(answer);
@@ -214,13 +219,41 @@ export async function correctBirthDate(c, identity, data) {
   await c.query('update learner_accounts.players set birth_date=$3 where user_id=$1 and id=$2', [identity.id, data.player_id, data.birth_date]);
 }
 
-// The guardian's own player goes only with the whole account.
+// Deleting is booked, not done: learner_accounts.purge_deletions removes the rows
+// DELETE_DAYS later. The guardian's own player goes only with the whole account.
 export async function deletePlayer(c, identity, data) {
   const found = await c.query('select relation from learner_accounts.players where user_id=$1 and id=$2', [identity.id, data.player_id]);
   if (found.rows[0]?.relation === 'self') refuse(400, 'self_player', '自分のプレイヤーは削除できません。');
   if (await useProof(c, identity, 'delete-player', data.player_id, data) === 'replayed') return;
-  const deleted = await c.query('delete from learner_accounts.players where user_id=$1 and id=$2 returning id', [identity.id, data.player_id]);
-  if (!deleted.rowCount) refuse(404, 'player_missing', 'プレイヤーを確認できません。');
+  if (!found.rows[0]) refuse(404, 'player_missing', 'プレイヤーを確認できません。');
+  // Asking again keeps the first date.
+  await c.query('update learner_accounts.players set delete_requested_at=coalesce(delete_requested_at,now()) where user_id=$1 and id=$2', [identity.id, data.player_id]);
+}
+
+// From the date shown on, there is no taking it back.
+const tooLate = () => refuse(409, 'deletion_due', '元に戻せる期限を過ぎました。');
+
+export async function restorePlayer(c, identity, data) {
+  const restored = await c.query(`update learner_accounts.players set delete_requested_at=null
+    where user_id=$1 and id=$2 and (delete_requested_at is null or delete_requested_at>now()-make_interval(days => $3)) returning id`,
+    [identity.id, data.player_id, DELETE_DAYS]);
+  if (restored.rowCount) return;
+  await ownPlayer(c, identity, data.player_id);
+  tooLate();
+}
+
+export async function requestWithdrawal(c, identity, data) {
+  if (await useProof(c, identity, 'delete-account', '', data) === 'replayed') return;
+  await c.query('update learner_accounts.accounts set delete_requested_at=coalesce(delete_requested_at,now()) where user_id=$1', [identity.id]);
+  // A registration left open must not add a player to an account that is closing.
+  await c.query('delete from learner_accounts.enrollment_permits where user_id=$1', [identity.id]);
+}
+
+export async function cancelWithdrawal(c, identity) {
+  const restored = await c.query(`update learner_accounts.accounts set delete_requested_at=null
+    where user_id=$1 and (delete_requested_at is null or delete_requested_at>now()-make_interval(days => $2)) returning user_id`,
+    [identity.id, DELETE_DAYS]);
+  if (!restored.rowCount) tooLate();
 }
 
 // After a password change or reset nothing signed in before it works any more,

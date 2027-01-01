@@ -26,7 +26,7 @@ test('guardian errors are displayed inside the form between password and submit,
  assert.match(html,/<form id="parent-auth-form">[\s\S]*?aria-describedby="parent-auth-error"[\s\S]*?<p id="parent-auth-error" role="alert" aria-atomic="true"><\/p><button type="submit">/);
  assert.match(css,/#parent-auth-error:empty\{display:none\}/);
  assert.match(css,/#parent-auth-error:not\(:empty\)\{color:#ffaaaa/);
- const nodes={'parent-auth':{hidden:false},'parent-auth-error':{textContent:''},'edit-player':{hidden:true},'edit-player-error':{textContent:''},'delete-player':{hidden:true},'delete-player-error':{textContent:''},'pin-entry':{hidden:true},'pin-entry-error':{textContent:''}};
+ const nodes={'parent-auth':{hidden:false},'parent-auth-error':{textContent:''},'edit-player':{hidden:true},'edit-player-error':{textContent:''},'delete-account':{hidden:true},'delete-account-error':{textContent:''},'delete-player':{hidden:true},'delete-player-error':{textContent:''},'pin-entry':{hidden:true},'pin-entry-error':{textContent:''}};
  const notice={textContent:'old',focused:false,focus(){this.focused=true;}};
  const report=runInNewContext(source.slice(source.indexOf('function report('),source.indexOf('async function run('))+';report',{byId:id=>nodes[id],notice,Error});
  report(new Error('パスワードが正しくありません。'));
