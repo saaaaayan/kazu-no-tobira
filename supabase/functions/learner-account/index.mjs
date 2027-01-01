@@ -371,7 +371,7 @@ async function memberPlay(identity,data,userAgent){
     });
     return r.body===null?undefined:[r.status,r.body];
   };
-  if(data.action==='play-start'&&!/^toc\.(preschool|e[1-6])\.[nts]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
+  if(data.action==='play-start'&&!/^toc\.(preschool|e[1-6])\.[ntsc]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
   const [status,result]=await playRound(pool,within,data.action.slice('play-'.length),
     {stageId:data.stage_id,discardAttempt:data.discard_attempt,attempt:data.attempt,seq:data.seq,answer:data.answer,usedHint:data.used_hint,
       shown:data.shown,reason:data.reason,note:data.note,app:data.app,screen:data.screen,version:data.version},userAgent);
@@ -604,7 +604,7 @@ Deno.serve(async req=>{
     if(data?.action==='select-player'&&Object.hasOwn(data,'pin')&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
     if(['delete-player','delete-account'].includes(data?.action)&&data.confirm!==true)return json(400,{error:'削除の確認が必要です。'});
     if(data?.action==='save-progress'&&(
-      typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|10)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
+      typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|1[0-9]|20)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
       !Number.isInteger(data.correct)||data.correct<0||data.correct>10||typeof data.perfect!=='boolean'||(data.perfect&&data.correct!==10)
     ))return json(400,{error:'Invalid result'});
     if(data&&Object.hasOwn(data,'guest_secret')&&await overLimit(pool,[['handover:'+await rateHash('handover:'+identity.id),HANDOVER_LIMIT]]))return json(429,tooManyAttempts);

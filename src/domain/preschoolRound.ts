@@ -42,5 +42,7 @@ export function randomCountingRound(bank: readonly BankQuestion[], random: () =>
   }
   const extra=shuffled(bank.filter(q=>!picked.includes(q)&&!pictures.has(pictureKey(q))),random)[0];
   if(extra) picked.push(extra);
+  // A bank without all three answers, or with questions withdrawn, still makes a full round.
+  if(picked.length<10) picked.push(...shuffled(bank.filter(q=>!picked.includes(q)),random).slice(0,10-picked.length));
   return shuffled(picked,random);
 }

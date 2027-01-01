@@ -14,12 +14,14 @@ const questions = banks.flatMap(bank => bank.questions);
 const stages = worldIslands.find(island => island.id === 'preschool').stages;
 
 test('every preschool stage has a bank under its own number, on its own place of the map', () => {
-  assert.equal(banks.length, 65);
+  // The five tracing stages are judged on the device and stay out of the server.
+  const served = stages.filter(stage => !(stage.kind === 'normal' && stage.order >= 10 && stage.order < 15));
+  assert.equal(banks.length, 60);
   assert.equal(new Set(questions.map(question => question.id)).size, questions.length);
   for (const [order, bank] of banks.entries()) {
-    assert.equal(bank.stageId, 'toc.' + devBankName(stages[order].order, 'preschool'));
-    assert.equal(mapStageId(bank.stageId, learnerStageIds), stages[order].id);
-    assert.equal(servedStage(stages[order].id), true);
+    assert.equal(bank.stageId, 'toc.' + devBankName(served[order].order, 'preschool'));
+    assert.equal(mapStageId(bank.stageId, learnerStageIds), served[order].id);
+    assert.equal(servedStage(served[order].id), true);
     assert.ok(bank.questions.length >= 10, bank.stageId);
   }
 });
@@ -41,6 +43,8 @@ test('a round keeps the authored order, and the first stage picks ten varied que
   const first = pickPreschoolRound(banks[0].questions);
   assert.equal(first.length, 10);
   assert.equal(new Set(first.map(q => q.id)).size, 10);
+  // Still ten when the answers are not one to three.
+  assert.equal(pickPreschoolRound(banks[0].questions.map(q => ({ ...q, answer: '7' }))).length, 10);
 });
 
 test('preschool legends open to a registered player once the road before them is cleared', () => {

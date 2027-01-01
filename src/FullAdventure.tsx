@@ -33,6 +33,7 @@ import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
 import { devBankName, hasDevDraftRound, loadDevDraftRound, questionDatabaseEnabled } from './domain/devDrafts';
+import { serverBank } from './domain/serverStages';
 import { answerOnServer, reportOnServer, shownQuestion, startOnServer } from './domain/playServer';
 import ReportQuestion from './components/ReportQuestion';
 import { MatchstickBoard } from './components/MatchstickBoard';
@@ -426,6 +427,30 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
       if(!['preschool','e1'].includes(item.after.gradeId)||item.number<1||item.number>10){
         setStartError('この かくにんテストは じゅんびちゅうだよ。'); return;
       }
+      // The server picks, judges and records the check test too (C62).
+      if (questionDatabaseEnabled && !adminPlay && serverBank(item.after.gradeId,'c',item.number)) {
+        if (starting.current) return;
+        starting.current=true;
+        setLoadingRound(true);
+        setStartError('');
+        try {
+          const played=await startOnServer(item.after.gradeId+'.c'+String(item.number).padStart(2,'0'),
+            () => window.confirm('とちゅうの ぼうけんが あります。やめて、この テストを はじめますか？'), accountProgress, mapStart);
+          if (!played) return;
+          const results:Feedback[]=played.results.map(right=>right?'correct':'incorrect');
+          resetAnswer();
+          setScreen('island');
+          setRound({stage:{...item.after,title:'かくにんテスト '+item.number},checkpoint:{id:item.id,number:item.number},
+            problems:played.questions,attempt:played.attempt,index:results.length,
+            correct:results.filter(result=>result==='correct').length,results,dialogueOffset:0,usedHint:played.usedHint,hintLevel:0});
+        } catch(error) {
+          setStartError(error instanceof Error ? error.message : '問題を読み込めませんでした。');
+        } finally {
+          starting.current=false;
+          setLoadingRound(false);
+        }
+        return;
+      }
       const problems=item.after.gradeId==='e1'
         ? uiPreviewGradeOneCheckpoint(item.number)
         : item.number===1?uiPreviewPreschoolCheckpointOne()
@@ -461,9 +486,11 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
     if (!await passMaintenance('stage')) return;
     if (!review) playSound('walk');
     if (uiPreview) {
-      // Preschool is asked and judged by the server too (C62). The administrator's free play and
-      // builds without the question database keep picking on the device.
-      const preschoolOnServer = stage.gradeId==='preschool' && questionDatabaseEnabled && !adminPlay;
+      // Preschool is asked and judged by the server too (C62), except tracing. The administrator's
+      // free play and builds without the question database keep picking on the device.
+      const preschoolOnServer = stage.gradeId==='preschool' && questionDatabaseEnabled && !adminPlay &&
+        serverBank('preschool', stage.kind==='normal'?'n':stage.kind==='extra'?'t':'s',
+          stage.order-(stage.kind==='normal'?0:stage.kind==='extra'?50:60)+1);
       if (preschoolOnServer || hasDevDraftRound(stage.gradeId,stage.kind,stage.order)) {
         starting.current=true;
         setLoadingRound(true);

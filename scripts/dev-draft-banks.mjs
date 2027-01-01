@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { drawProposed, solutionFor } from './dev-draft-figures.mjs';
+import { SERVER_GRADES } from '../src/domain/serverStages.ts';
 
 // Version marks for the bundled approval (C47): SHA-256 of the question with sorted keys.
 // The shape mark `pattern` and the level `difficulty` are not part of the content:
@@ -59,11 +60,11 @@ export function writeDevDrafts(draftsDir, target, { banks = true } = {}) {
   const road = (letter, length) => Array.from({ length }, (_, i) => [letter, i + 1]);
   let count = 0;
   const versions = [];
-  const grades = [['e1', [...road('n', 50), ...road('t', 20), ...road('s', 5)]]];
-  // Grade two: the trial and legend roads are added as their drafts arrive.
-  if (existsSync(resolve(draftsDir, 'toc.e2.n01.json'))) grades.push(['e2',
-    [...road('n', 50), ...(existsSync(resolve(draftsDir, 'toc.e2.t01.json')) ? road('t', 20) : []),
-      ...(existsSync(resolve(draftsDir, 'toc.e2.s01.json')) ? road('s', 5) : [])]]);
+  // Every grade the server asks (preschool questions are made in code). Each road of a grade
+  // is added as its drafts arrive.
+  const grades = SERVER_GRADES.filter(grade => grade !== 'preschool').map(grade => [grade,
+    [['n', 50], ['t', 20], ['s', 5]].flatMap(([letter, length]) =>
+      existsSync(resolve(draftsDir, 'toc.' + grade + '.' + letter + '01.json')) ? road(letter, length) : [])]);
   for (const [grade, stages] of grades) {
     const patterns = optional('add/patterns.' + grade + '.json') ?? {};
     for (const [letter, number] of stages) {
