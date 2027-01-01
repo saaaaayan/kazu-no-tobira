@@ -346,7 +346,7 @@
       "hints": [
         "4cm の 3ばいが 12cm と いう かんけいと、「4cm は 12cm の いくつぶんか」を ｜見《み》よう。",
         "12cm を ｜同《おな》じ ｜長《なが》さの 4cm で ｜分《わ》けると、いくつに ｜分《わ》かれるかを ｜考《かんが》えよう。",
-        "｜図《ず》の 12cm の テープの くぎりを ｜数《かぞ》えて、4cm が いくつぶん ｜入《はい》って いるかを たしかめて、ぶん｜数《すう》を えらぼう。"
+        "4cm が いくつで 12cm に なるかを たしかめて、ぶん｜数《すう》を えらぼう。"
       ],
       "steps": [
         {
@@ -368,32 +368,7 @@
           "answer": "1/8",
           "explanation": "12cm は 4cm の 3つぶんなので 1/3 だよ。1/8 ではないよ。"
         }
-      ],
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "fractionVisual",
-        "description": "12cmのテープを4cmずつ3等分し、左1つ（4cm）を着色した図。",
-        "mode": "tapeCompare",
-        "shape": "tape",
-        "items": [
-          {
-            "label": "",
-            "color": "blue",
-            "totalLength": 12,
-            "unit": "cm",
-            "parts": 3,
-            "partRatios": [
-              1,
-              1,
-              1
-            ],
-            "shadedIndices": [
-              0
-            ],
-            "lengthLabel": "12cm"
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "draft:toc.e2.n47:016",
