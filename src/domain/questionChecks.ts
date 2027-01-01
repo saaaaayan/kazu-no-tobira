@@ -57,6 +57,10 @@ export function screenState(p: Progress | undefined, owner: CheckState): CheckSt
 /** The owner's check records only database questions outside the preschool island. */
 export const ownerCheckable = (id: string) => id.startsWith('draft:') && !id.startsWith('draft:toc.preschool.');
 
+/** The preschool questions made in code, to be replaced by the new ones (owner, 2027-01-02: not counted).
+ * Take this away when the remade questions, which have the same kind of number, go into the database. */
+export const oldPreschool = (id: string) => id.startsWith('draft:toc.preschool.');
+
 export type Tally = { done: number; fix: number; total: number };
 /** How far each of the four checks is over these questions. One to be fixed is not counted as done. */
 export function checkTallies(rows: readonly { id: string; progress?: Progress }[],
@@ -65,6 +69,7 @@ export function checkTallies(rows: readonly { id: string; progress?: Progress }[
   const result = { content: empty(), screen: empty(), pc: empty(), phone: empty() };
   const add = (tally: Tally, done: boolean, fix: boolean) => { tally.total++; if (fix) tally.fix++; else if (done) tally.done++; };
   for (const { id, progress } of rows) {
+    if (oldPreschool(id)) continue;
     const content = contentState(progress);
     add(result.content, content === 'pass', content === 'fail');
     add(result.screen, Boolean(progress?.screenPass), Boolean(progress?.screenFail));

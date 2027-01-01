@@ -54,8 +54,8 @@ const cell = { border: '1px solid #cbd5e1', padding: '4px 8px', textAlign: 'righ
 
 /** 何問中何問終わったか, over every question and over the ones chosen now. A question to be fixed is shown
  * apart from the finished ones. Under it, the random run over what the owner has not looked at yet. */
-export function CheckCounts({ all, range, ownerRead, loading, left, onUnchecked, busy }: {
-  all?: Tallies; range?: Tallies; ownerRead: boolean; loading: boolean; left: Record<Device, number>; onUnchecked: (device: Device) => void; busy: boolean;
+export function CheckCounts({ all, range, leftOut, ownerRead, loading, left, onUnchecked, busy }: {
+  all?: Tallies; range?: Tallies; leftOut: number; ownerRead: boolean; loading: boolean; left: Record<Device, number>; onUnchecked: (device: Device) => void; busy: boolean;
 }) {
   const [phone, setPhone] = useState(() => window.innerWidth < 640);
   useEffect(() => {
@@ -75,7 +75,7 @@ export function CheckCounts({ all, range, ownerRead, loading, left, onUnchecked,
       <tbody>{CHECKS.map(([key, name]) => <tr key={key}><th style={{ ...cell, textAlign: 'left' }}>{name}</th>
         <td style={cell}>{show(key, all?.[key])}</td>{range && <td style={cell}>{show(key, range[key])}</td>}</tr>)}</tbody>
     </table>
-    <p style={{ color: '#526382', fontSize: 12, margin: '4px 0 8px' }}>終わった数に要修正は入れません。本人検証は1問ずつ数えます（幼児の島は対象外）。上の「本人の確認」の残りは代表の問題だけの数です。</p>
+    <p style={{ color: '#526382', fontSize: 12, margin: '4px 0 8px' }}>終わった数に要修正は入れません。本人検証は1問ずつ数えます。{leftOut > 0 && `幼児の古い問題${leftOut}問は数えません。`}上の「本人の確認」の残りは代表の問題だけの数です。</p>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       {(phone ? ['phone'] as const : ['pc', 'phone'] as const).map(device => <button key={device} type="button" style={{ ...main, ...(phone ? { width: '100%' } : {}) }}
         disabled={busy || !ownerRead || !left[device]} onClick={() => onUnchecked(device)}>

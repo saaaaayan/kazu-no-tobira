@@ -7,7 +7,7 @@ import { worldGrades, type WorldStage } from '../domain/worldCatalog';
 import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
-import { WITHDRAWN, deviceLabels, NO_STATES, fingerprint, checkTallies, ownerCheckable, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
+import { WITHDRAWN, deviceLabels, NO_STATES, fingerprint, checkTallies, ownerCheckable, oldPreschool, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import SmallScreenPreview from './SmallScreenPreview';
 import DeviceChoices, { DEVICE_NAMES, type Device, type DeviceResult, type DeviceStates } from './DeviceChoices.web';
@@ -240,7 +240,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     void api<Progress[]>('progress').then(rows => {
       if (!live) return;
       setProgress(Object.fromEntries(rows.map(row => [row.id, row])));
-      setReadAt(`${new Date().toLocaleTimeString('ja-JP')}に読み込み。AI内容検証の記録がある問題 ${rows.filter(row => row.contentCount).length}／${rows.length}問`);
+      setReadAt(`${new Date().toLocaleTimeString('ja-JP')}に読み込み。AI内容検証の記録がある問題 ${rows.filter(row => row.contentCount && !oldPreschool(row.id)).length}／${rows.filter(row => !oldPreschool(row.id)).length}問`);
     }).catch((problem: Error) => { if (live) setReadAt('審査の記録を読み込めませんでした：' + problem.message); });
     return () => { live = false; };
     // Once for each opening of the list: this read is heavy for the database.
@@ -758,6 +758,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       <p style={{ marginTop: 0 }}>{stage ? fullName(stage) : (gradeId ? gradeTitle(gradeId) : 'すべての学年') + 'のすべての地点'}　{shown.length} / {items.length}問。問題を押すと、実際の出題画面が開きます。{loading}</p>
       <CheckCounts all={every.length ? checkTallies(every.map(row => ({ id: row.id, progress: row })), states) : undefined}
         range={narrowed ? checkTallies(shown.map(({ question }) => ({ id: question.id, progress: progress[question.id] })), states) : undefined}
+        leftOut={every.filter(row => oldPreschool(row.id)).length}
         ownerRead={statesRead} loading={Boolean(loading)} busy={busy} onUnchecked={playUnchecked}
         left={{ pc: uncheckedOn('pc').length, phone: uncheckedOn('phone').length }}/>
       <StageButtons counts={stageCounts()} selected={stageFilter} onSelect={value => { setStageFilter(value); setPage(0); }}/>

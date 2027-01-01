@@ -31,8 +31,8 @@ test('how many of each check are finished; a question to be fixed is counted apa
   const progress={contentPassed:true,contentFail:false,contentCount:2,screenPass:true,screenFail:true};
   const tallies=checkTallies([{id:'draft:toc.e1.n01:001',progress},{id:'draft:toc.e1.n01:002'},{id:'draft:toc.preschool.n01:001',progress}],
     {'draft:toc.e1.n01:001':{pc:'ok',phone:'fix'}});
-  assert.deepEqual(tallies.content,{done:2,fix:0,total:3});
-  assert.deepEqual(tallies.screen,{done:0,fix:2,total:3});
+  assert.deepEqual(tallies.content,{done:1,fix:0,total:2});
+  assert.deepEqual(tallies.screen,{done:0,fix:1,total:2});
   assert.deepEqual(tallies.pc,{done:1,fix:0,total:2});
   assert.deepEqual(tallies.phone,{done:0,fix:1,total:2});
 });
