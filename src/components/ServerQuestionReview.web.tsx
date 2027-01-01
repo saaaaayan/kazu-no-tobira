@@ -2,10 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import AdminOverview from './AdminOverview.web';
 import QuestionCheck from './QuestionCheck.web';
 import LearnerList from './LearnerList.web';
+import AdminMfa from './AdminMfa.web';
 import { environmentOf } from '../domain/questionChecks';
 import {Image} from 'react-native';
 import {adminAdventureTheme} from './adminAdventureTheme';
-import { onlineReview, onlineReviewLogin, onlineReviewFetch, clearOnlineSession, keepsLogin, restoreOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
+import { onlineReview, onlineReviewLogin, onlineReviewFetch, acceptMfaTokens, cancelCodeStep, clearOnlineSession, keepsLogin, restoreOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
 const ADMIN_HERO_ART = require('../../assets/euler-math-title.png');
 function AdminBannerArt(){return <div className="kazu-admin-banner-art" aria-hidden="true"><Image source={ADMIN_HERO_ART} resizeMode="cover" style={{width:'100%',height:'100%'}}/></div>;}
 function AdminTheme(){return <style>{adminAdventureTheme}</style>;}
@@ -23,8 +24,9 @@ const labelStyle = { display:'grid', gap:4 };
 const button = { padding:'8px 14px', minHeight:42, borderRadius:6, border:'1px solid #8495b3', background:'#f4f7fc', color:'#172846' };
 async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   if (onlineReview && path === 'login') {
-    await onlineReviewLogin(body as { email: string; password: string });
-    return {} as T;
+    // /admin/?mfa=try shows the 6-digit step even where this environment does not require it.
+    const askCode = new URLSearchParams(window.location.search).get('mfa') === 'try';
+    return { needsCode: await onlineReviewLogin(body as { email: string; password: string }, askCode) } as T;
   }
   const response = onlineReview ? await onlineReviewFetch(path, body, signal)
     : await fetch('/review-api/'+path, body === undefined ? { signal, cache:'no-store' } : {
@@ -42,7 +44,7 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
 }
 
 function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
-  const [section,setSection]=useState<'overview'|'activity'|'check'>(
+  const [section,setSection]=useState<'overview'|'activity'|'check'|'security'>(
     // ?q=<question ID> is a link to one question.
     () => new URLSearchParams(window.location.search).has('q') ? 'check' : 'overview');
   const [checking,setChecking]=useState(false);
@@ -56,6 +58,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     {tab('overview','全体概要')}
     {tab('check','問題制作・確認')}
     {onlineReview && tab('activity','利用者情報・利用履歴')}
+    {onlineReview && tab('security','2段階認証')}
     <span style={{marginLeft:'auto',display:'flex',gap:12}}>
       <a href="/kazu-no-tobira/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>ゲーム本体</a>
       <a href="https://kazu-no-tobira.pages.dev/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>公式HP</a>
@@ -73,6 +76,11 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     {menu}<LearnerList api={api}/><h2>ゲストの利用履歴</h2><GuestActivityPanel/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
+  if (section==='security') return <main className="kazu-admin-shell" style={pageStyle}><AdminTheme/>
+    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 2段階認証</h1>{logout}</header>
+    {menu}<section style={panel}><MfaRequirement/><AdminMfa settings onVerified={acceptMfaTokens}/></section>
+    {notice&&<p role="alert">{notice}</p>}
+  </main>;
   return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ダッシュボード</h1>{logout}</header>
     {menu}<AdminOverview api={api} online={onlineReview} onOpen={setSection}/>
@@ -80,8 +88,16 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   </main>;
 }
 
+function MfaRequirement(){
+  const [required,setRequired]=useState<boolean>();
+  useEffect(()=>{ void api<{mfaRequired?:boolean}>('session').then(result=>setRequired(!!result.mfaRequired)).catch(()=>{}); },[]);
+  if (required===undefined) return null;
+  return <p>この環境：{required?'ログインに6桁が必要です。':'6桁は必須ではありません。パスワードだけでログインできます。'}</p>;
+}
+
 export default function ServerQuestionReview() {
   const [signedIn, setSignedIn] = useState(false);
+  const [codeStep, setCodeStep] = useState(false);
   const [key, setKey] = useState('');
   const [email, setEmail] = useState('');
   const [mode, setMode] = useState<'local'|'supabase'|undefined>(onlineReview ? 'supabase' : undefined);
@@ -109,7 +125,10 @@ export default function ServerQuestionReview() {
     if (submitting) return;
     setError('');
     setSubmitting(true);
-    try { await api('login',mode==='supabase' ? {email,password:key} : {key}); setSignedIn(true); }
+    try {
+      const result = await api<{needsCode?:boolean}>('login',mode==='supabase' ? {email,password:key} : {key});
+      if (result.needsCode) setCodeStep(true); else setSignedIn(true);
+    }
     catch (problem) { setError(String(problem instanceof Error ? problem.message : problem)); }
     finally { setKey(''); setSubmitting(false); }
   }
@@ -118,6 +137,14 @@ export default function ServerQuestionReview() {
     catch { setError('認証サービスでのセッション終了を確認できませんでした。'); }
     finally { clearOnlineSession(); setSignedIn(false); }
   }}/>;
+  if (codeStep) return <main className="kazu-admin-shell kazu-admin-login" style={pageStyle}><AdminTheme/>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ログイン</h1></header>
+    <section style={{...panel,maxWidth:420}}>
+      <h2>2段階認証</h2>
+      <AdminMfa onVerified={async tokens => { await acceptMfaTokens(tokens); setCodeStep(false); setSignedIn(true); }}/>
+      <button type="button" style={button} onClick={() => { cancelCodeStep(); setCodeStep(false); }}>ログインをやめる</button>
+    </section>
+  </main>;
   return <main className="kazu-admin-shell kazu-admin-login" style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ログイン</h1>{onlineReview && <a href="/kazu-no-tobira/">ゲームへ戻る</a>}</header>
     <form style={{...panel,maxWidth:420}} onSubmit={event => void login(event)}>
