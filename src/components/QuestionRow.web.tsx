@@ -27,7 +27,7 @@ export function QuestionRowHeader() {
     const place = () => {
       const page = bar.current?.closest('main');
       if (!page) return;
-      const strip = document.getElementById('kazu-staging-banner')?.offsetHeight ?? 0;
+      const strip = document.querySelector<HTMLElement>('[data-environment-strip]')?.offsetHeight ?? 0;
       setTop(Math.max(0, strip - page.getBoundingClientRect().top) - (parseFloat(getComputedStyle(page).paddingTop) || 0));
     };
     place();

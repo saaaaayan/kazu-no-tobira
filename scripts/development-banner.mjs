@@ -12,7 +12,7 @@ export function addDevelopmentBanner(target,version,releaseVersion){
   writeFileSync(resolve(target,'development-environment.js'),stagingBannerScript);
   const link='<link rel="stylesheet" href="/development-environment.css?build='+version.slice(0,8)+'">';
   const script='<script src="/development-environment.js?build='+version.slice(0,8)+'"></script>';
-  const banner='<div id="kazu-staging-banner" role="note">開発環境 ／ ver. '+releaseVersion+'</div>';
+  const banner='<div id="kazu-staging-banner" data-environment-strip role="note">開発環境 ／ ver. '+releaseVersion+'</div>';
   for(const file of ['index.html','admin/index.html','account/index.html','account/'+version+'/index.html']){
     const path=resolve(target,file),gamePage=file==='index.html';
     let html=readFileSync(path,'utf8');

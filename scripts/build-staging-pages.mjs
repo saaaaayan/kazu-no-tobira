@@ -48,7 +48,7 @@ if(!/^[0-9a-f]{8,40}$/.test(stagingCommit)||!/^\d+$/.test(stagingRun))throw Erro
 const baseRelease=JSON.parse(readFileSync(join(root,'version.json'),'utf8')).releaseVersion;
 if(!/^\d+\.\d+\.\d+$/.test(baseRelease))throw Error('Invalid staging release version');
 const stagingVersion=baseRelease;
-const banner='<div id="kazu-staging-banner" role="note">テスト環境 ／ ver. '+stagingVersion+'</div>';
+const banner='<div id="kazu-staging-banner" data-environment-strip role="note">テスト環境 ／ ver. '+stagingVersion+'</div>';
 // Only the top-level browsing context owns the environment strip.
 const bannerCss='#kazu-staging-banner,.kazu-staging-dialog-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 32px;min-height:32px;width:100%;background:#9a3412;color:#fff;font:700 14px/32px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}.kazu-staging-dialog-banner{display:block;height:32px}.kazu-staging-dialog-banner[hidden]{display:none!important}dialog[data-kazu-staging-fullscreen]>iframe{height:calc(100% - 32px)!important}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}';
 writeFileSync(join(root,'staging-environment.css'),bannerCss);
