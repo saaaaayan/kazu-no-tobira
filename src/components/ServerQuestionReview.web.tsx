@@ -3,6 +3,8 @@ import AdminOverview from './AdminOverview.web';
 import QuestionCheck from './QuestionCheck.web';
 import LearnerList from './LearnerList.web';
 import ReportList from './ReportList.web';
+import LessonReview from './LessonReview.web';
+import { stageLessons } from '../domain/stageLessons';
 import AdminMfa from './AdminMfa.web';
 import { AdminPlay } from '../FullAdventure';
 import { readBanksAs } from '../domain/devDrafts';
@@ -47,7 +49,7 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
 }
 
 function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
-  const [section,setSection]=useState<'overview'|'activity'|'check'|'security'|'play'|'reports'>(
+  const [section,setSection]=useState<'overview'|'activity'|'check'|'security'|'play'|'reports'|'lessons'>(
     // ?q=<question ID> is a link to one question.
     () => new URLSearchParams(window.location.search).has('q') ? 'check' : 'overview');
   const [checking,setChecking]=useState(false);
@@ -60,6 +62,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     <strong style={{background:here.color,color:'#fff',borderRadius:8,padding:'10px 16px',fontSize:18}}>{here.label}</strong>
     {tab('overview','全体概要')}
     {tab('check','問題制作・確認')}
+    {onlineReview && stageLessons().length>0 && tab('lessons','がくしゅう')}
     {onlineReview && tab('play','全部開いて遊ぶ')}
     {onlineReview && tab('reports','問題の報告')}
     {onlineReview && tab('activity','利用者情報・利用履歴')}
@@ -82,6 +85,12 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   if (section==='activity') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 利用者情報・利用履歴</h1>{logout}</header>
     {menu}<LearnerList api={api}/><h2>ゲストの利用履歴</h2><GuestActivityPanel/>
+    {notice&&<p role="alert">{notice}</p>}
+  </main>;
+  // A study page is looked at in the game's own colors inside its frame.
+  if (section==='lessons') return <main className="kazu-admin-shell" style={pageStyle}><AdminTheme/>
+    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 学習ページの確認</h1>{logout}</header>
+    {menu}<LessonReview api={api}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   if (section==='reports') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>

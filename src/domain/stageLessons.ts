@@ -1,4 +1,5 @@
 import lessons from '../content/stageLessons.e1.json' with { type: 'json' };
+import { lessonMark } from './lessonReview.ts';
 import type { UnitLesson } from './unitLessons.ts';
 import { worldGrades, type StageId780 } from './worldCatalog.ts';
 
@@ -16,6 +17,9 @@ function gameStageId(draftId: string): StageId780 {
 }
 const sample = (lessons as unknown as UnitLesson[]).map(lesson =>
   ({ ...lesson, linkedStageIds: lesson.linkedStageIds.map(gameStageId) }));
+
+/** The mark of each page, worked out from the text as it is written. */
+export const stageLessonMarks = () => Object.fromEntries((lessons as unknown as UnitLesson[]).map(lesson => [lesson.id, lessonMark(lesson)]));
 
 export const stageLessonFor = (stageId: string) =>
   stageLessons().find(lesson => lesson.linkedStageIds.some(linked => linked === stageId));

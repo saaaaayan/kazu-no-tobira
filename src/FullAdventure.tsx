@@ -130,15 +130,17 @@ type PreparationPlay = Omit<PreparationPresentation,'grade'|'island'|'gradeLabel
 };
 // `onAdminExit` marks the administrator's "play everything" screen: every stage is open
 // and nothing at all is recorded.
-function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPreview;preparation?:PreparationPlay;onAdminExit?:()=>void }) {
-  const adminPlay = Boolean(onAdminExit);
+type LessonLook={lesson:UnitLesson;page:number;onPage:(page:number)=>void};
+function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?: ReviewPreview;preparation?:PreparationPlay;onAdminExit?:()=>void;lessonLook?:LessonLook }) {
+  // The study page frame of the admin screen is treated the same way (C63).
+  const adminPlay = Boolean(onAdminExit) || Boolean(lessonLook);
   const [learnerStart] = useState(()=>!review && !preparation && !onAdminExit && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.location.pathname==='/' ? learnerTrialStart(window.location.search,process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1') : undefined);
   const accountProgress=Boolean(learnerStart && typeof window!=='undefined' && window.parent!==window);
   const invalidLearnerFrame=!review && !preparation && !adminPlay && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
     (!learnerStart || (new URLSearchParams(window.location.search).has('learner_release') && new URLSearchParams(window.location.search).get('learner_release')!==process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA));
   const uiPreview = publicPreview || Boolean(learnerStart);
   const [tapGuard] = useState(createTapGuard);
-  const isolated = uiPreview || Boolean(review) || Boolean(preparation) || Boolean(onAdminExit);
+  const isolated = uiPreview || Boolean(review) || Boolean(preparation) || adminPlay;
   // A visitor playing the public build without signing in. The account and
   // preparation frames keep their own records and never read these.
   const guest = publicPreview && !learnerStart && !review && !preparation && !invalidLearnerFrame && !adminPlay &&
@@ -158,6 +160,7 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
   const [musicOn, setMusicOn] = useState(musicEnabled);
   const [musicLevel, setMusicLevel] = useState(musicVolume);
   const [screen, setScreen] = useState<Screen>('home');
+  useLayoutEffect(()=>{if(lessonLook)setScreen('lesson');},[]);
   const [playMode, setPlayMode] = useState<PlayMode>(isolated && !guest ? 'test' : 'normal');
   const [access, setAccess] = useState<Entitlement>(freeAccess);
   const [showPlanInfo, setShowPlanInfo] = useState(false);
@@ -169,7 +172,7 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
   const testRoundSeed = useRef(0);
   const testing = playMode === 'test';
   const gameOrigin=isolated ? undefined : liveOrigin();
-  const [grade, setGrade] = useState<WorldGrade>(learnerStart?.grade??worldGrades[0]);
+  const [grade, setGrade] = useState<WorldGrade>(learnerStart?.grade??worldGrades.find(item=>item.id===lessonLook?.lesson.grade)??worldGrades[0]);
   const [normalRound, setRound] = useState<Round | undefined>(() => review ? {
     stage:review.stage,
     problems:review.asPlayed ? Array.from({length:review.asPlayed.total},()=>review.questions[0]) : review.questions,
@@ -177,7 +180,11 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
     results:Array.from({length:review.asPlayed?.index ?? 0},()=>'correct' as const), dialogueOffset:0, usedHint:false, hintLevel:0,
   } : undefined);
   const round=preparation?.round??normalRound;
-  const [learning, setLearning] = useState<Learning>();
+  const [learning, setLearning] = useState<Learning | undefined>(() => lessonLook && {
+    lesson: lessonLook.lesson, progress: { ...newLessonProgress(), page: lessonLook.page }, practice: true,
+    target: worldStageById.get(lessonLook.lesson.linkedStageIds[0] as never),
+  });
+  useEffect(() => { if (lessonLook && learning) lessonLook.onPage(learning.progress.page); }, [learning?.progress.page]);
   const [lessonError, setLessonError] = useState('');
   const lessonWrite = useRef(false);
   const [studyError,setStudyError] = useState('');
@@ -262,7 +269,7 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
   },[screen,onAdminExit]);
   const musicScene = round || screen === 'lesson' ? 'study' : screen === 'home' ? 'title' : screen === 'admin' ? undefined : 'world';
   useEffect(() => {
-    if (!review) setMusicScene(musicScene);
+    if (!review && !lessonLook) setMusicScene(musicScene);
   }, [musicScene, review]);
 
   useEffect(()=>{
@@ -1126,8 +1133,8 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
             <TitleAlbum progress={guest ? emptyProgress : progress} onBack={()=>setScreen('world')}/>}
           {progress && screen === 'lesson' && !round && learning &&
             <UnitLearning key={learning.lesson.id} lesson={learning.lesson} progress={learning.progress}
-              practice={testing} busy={saving} error={lessonError} onChange={updateLesson} onBack={goToIsland}
-              onChallenge={canChallenge ? () => start(lessonStage) : undefined}/>}
+              practice={testing && !lessonLook} busy={saving} error={lessonError} onChange={updateLesson} onBack={lessonLook ? () => {} : goToIsland}
+              onChallenge={canChallenge ? () => { if (!lessonLook) void start(lessonStage); } : undefined}/>}
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel,phoneFit&&styles.phonePlayPanel]}>
               <View style={styles.topRow}>
@@ -1697,6 +1704,10 @@ export default function FullAdventure() {
 
 export function AdminPlay({ onExit }: { onExit: () => void }) {
   return <SafeAreaProvider><AdventureWorld onAdminExit={onExit}/></SafeAreaProvider>;
+}
+
+export function LessonLookPreview(props: LessonLook) {
+  return <SafeAreaProvider><AdventureWorld lessonLook={props}/></SafeAreaProvider>;
 }
 
 export function ReviewQuestionPreview(props: ReviewPreview) {

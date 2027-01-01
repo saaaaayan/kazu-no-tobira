@@ -21,7 +21,10 @@ const hostedAdmin = process.env.EXPO_PUBLIC_KAZU_ONLINE_REVIEW === '1' && (pathn
 const localAdmin = (__DEV__ || process.env.EXPO_PUBLIC_KAZU_REVIEW_BUILD === '1') && pathname === '/admin';
 // The check screen's small-screen view is this same page in a frame.
 const smallFrame = (hostedAdmin || localAdmin) && window.location.search.includes('kazuFrame=1') && window.parent !== window;
+// A study page as the child sees it, in a frame of the admin page (C63).
+const lessonFrame = (hostedAdmin || localAdmin) && window.location.search.includes('kazuLesson=') && window.parent !== window;
 const Root = smallFrame ? require('./src/components/QuestionFrame').default
+  : lessonFrame ? require('./src/components/LessonFrame').default
   : hostedAdmin || localAdmin ? require('./src/components/ServerQuestionReview').default : App;
 // Dashboard invitations can use the root Site URL. Forward only Auth callback
 // fragments, on the exact HTTPS game origin, to the dedicated account handler.
