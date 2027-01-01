@@ -33,22 +33,25 @@ function currentLearnerGrade(grade,createdAt,now=new Date()){
 }
 // A player the administrator lets play everything (only an administrator can set it).
 const allOpenPlayer=async(c,playerId)=>(await c.query('select 1 from learner_accounts.all_open_players where player_id=$1',[playerId])).rowCount>0;
-function learnerResultAllowed(startGrade,stageId,rows){
+// allOpen skips only the order of the road: which places can be recorded at all stays the same.
+function learnerResultAllowed(startGrade,stageId,rows,allOpen=false){
   const [grade,part]=stageId.split('.');
   const start=learnerGradeOrder.indexOf(startGrade),target=learnerGradeOrder.indexOf(grade);
   if(start<0||target<0)return false;
   const scores=new Map(rows.map(row=>[row.stage_id,row]));
   const cleared=id=>(scores.get(id)?.best_correct??0)>=8;
   const checksPassed=(id,order)=>!checkpointGrades.includes(id)||Array.from({length:Math.min(10,Math.floor(order/5))},(_,i)=>id+'.checkpoint'+(i+1)).every(cleared);
-  if(target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)&&checksPassed(id,50)))return false;
+  if(!allOpen&&target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)&&checksPassed(id,50)))return false;
   const route=learnerStageIds(grade);
   if(/^checkpoint(?:[1-9]|10)$/.test(part)){
     if(!checkpointGrades.includes(grade))return false;
+    if(allOpen)return true;
     const end=Number(part.slice(10))*5;
     return route.slice(0,end).every(cleared)&&checksPassed(grade,end-1);
   }
   const index=route.indexOf(stageId);
   if(index<0||(index>=50&&grade!=='preschool'))return false;
+  if(allOpen)return true;
   // Legends (from the 61st place) open together once the road before them is cleared.
   return route.slice(0,Math.min(index,60)).every(cleared)&&checksPassed(grade,index);
 }
@@ -357,10 +360,11 @@ async function memberPlay(identity,data){
       await asMember(c,own.learner_id);
       const learner=(await c.query('select id from learning.learners where id=$1 for update',[own.learner_id])).rows[0];
       if(!learner)throw new Error('Learning record missing');
-      if(stageId&&!allOpen){
+      if(stageId){
         const rows=mergeProgress(stored,await serverResults(c,own.learner_id),learnerStageIds);
+        // A bank with no place on the map is refused for everyone; allOpen skips only the order.
         const mapId=mapStageId(stageId,learnerStageIds);
-        if(!mapId||!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
+        if(!mapId||(!allOpen&&!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds)))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
       }
       await c.query('update learning.learners set last_used_at=now() where id=$1',[own.learner_id]);
       return done(await run(c,own.learner_id))??{status:200,body:null};
@@ -658,7 +662,7 @@ Deno.serve(async req=>{
             seen=mergeProgress(existing,await serverResults(c,own.rows[0].learner_id),learnerStageIds);
             await c.query('set local role kazu_learner_api');
           }
-          if(!allOpen&&!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,seen))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
+          if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,seen,allOpen))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
           await c.query(`insert into learner_accounts.stage_progress as p(user_id,player_id,stage_id,best_correct,perfect)
             values($1,$2,$3,$4,$5) on conflict(player_id,stage_id) do update
             set best_correct=greatest(p.best_correct,excluded.best_correct),perfect=p.perfect or excluded.perfect,updated_at=now()`,

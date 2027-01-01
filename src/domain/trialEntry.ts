@@ -51,6 +51,11 @@ export function learnerTrialStart(search:string,enabled:boolean){
   return {grade:option.grade,stage:problems.length===10?option.stage:undefined,problems:problems.length===10?problems:[]};
 }
 
+/** An island with no questions yet says so instead of only showing closed places. */
+export function islandHasQuestions(gradeId:string):boolean{
+  return Boolean(worldIslands.find(g=>g.id===gradeId)?.stages.some(stageHasQuestions));
+}
+
 export function stageHasQuestions(stage:WorldStage):boolean{
   return Boolean(uiPreviewSampleKind(stage))||hasDevDraftRound(stage.gradeId,stage.kind,stage.order)||hasStageBank(stage.id);
 }

@@ -28,7 +28,7 @@ export function createAdminLearners(pool) {
       const value = (await pool.query('select question_catalog.admin_learner($1) as detail', [id])).rows[0]?.detail;
       if (!value) throw fail(404, '利用者が見つかりません。');
       const { rows } = await pool.query('select * from question_catalog.admin_all_open_players() as player_id');
-      return { ...withGrade(value), all_open: rows.some(row => row.player_id === id) };
+      return { ...withGrade(value), all_open: rows.some(row => row.player_id === String(id).toLowerCase()) };
     },
     // Lets one player play everything, or takes that back. Only behind the administrator check.
     async setAllOpen(body, actor) {

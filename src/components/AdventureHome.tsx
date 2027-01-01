@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import Svg, {Defs, LinearGradient, Stop, Path, Rect} from 'react-native-svg';
 import { worldIslands, type WorldGrade } from '../domain/worldCatalog';
-import { trialGradeOptions } from '../domain/trialEntry';
+import { trialGradeOptions, islandHasQuestions } from '../domain/trialEntry';
 import type { PlayMode } from '../domain/playMode';
 import type { GuestActivity } from '../domain/guestActivity';
 import { playSound } from '../domain/gameSound';
@@ -293,6 +293,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
                 <Pressable accessibilityRole="button" onPress={()=>setPickedGrade(undefined)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
               </> : <>
                 <Text style={styles.noteText}>{pickedGrade.label==='いっぱん'?'しょうがっこうの まえ':pickedGrade.label}の しまから はじめるよ。あとから かえられないよ。</Text>
+                {!islandHasQuestions(pickedGrade.grade.id) && <Text style={styles.noteText}>この しまの もんだいは じゅんびちゅうだよ。できるまでは、まえの しま（しょうがっこうの まえ・小1・小2）で あそべるよ。</Text>}
                 <Text style={styles.noteText}>{mode==='test'?'テストモードでは きろくは のこらないよ。':'きろくは この たんまつの かぎで よびだすよ。90日 つかわないと きえるよ。ブラウザの データを けすと もどせないよ。'}</Text>
                 {accountEnabled && !signedIn && <Text style={styles.noteText}>とうろくすると、きろくを ひきつげるよ。</Text>}
                 <Pressable accessibilityRole="button" disabled={loading} onPress={()=>{const grade=pickedGrade.grade;closePanel();onTrialStart(grade);}} style={styles.panelButton}>
