@@ -33,7 +33,8 @@ import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
 import { devBankName, hasDevDraftRound, loadDevDraftRound, questionDatabaseEnabled } from './domain/devDrafts';
-import { answerOnServer, startOnServer } from './domain/playServer';
+import { answerOnServer, reportOnServer, startOnServer } from './domain/playServer';
+import ReportQuestion from './components/ReportQuestion';
 import { MatchstickBoard } from './components/MatchstickBoard';
 import { isMatchstickSolution } from './domain/matchstick';
 import { FillableFigure } from './components/FillableFigure';
@@ -936,9 +937,14 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
               onChallenge={canChallenge ? () => start(lessonStage) : undefined}/>}
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel,phoneFit&&styles.phonePlayPanel]}>
-              <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack,lowScreen&&question?.type==='number'&&styles.lowBack]}>
-                <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : label('‹ '+grade.island+'のマップへ')}</Text>
-              </Pressable>
+              <View style={styles.topRow}>
+                <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack,lowScreen&&question?.type==='number'&&styles.lowBack]}>
+                  <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : label('‹ '+grade.island+'のマップへ')}</Text>
+                </Pressable>
+                {/* Only a round the server recorded can be reported: it knows which question was shown. */}
+                {round.attempt && !round.complete && <ReportQuestion key={round.attempt+':'+round.index} grade={round.stage.gradeId}
+                  send={(reason,note)=>reportOnServer(round.attempt ?? '',round.index,reason,note,accountProgress)}/>}
+              </View>
               {round.complete ? (
                 <View style={styles.finish}>
                   <View style={styles.finishHero}>
@@ -1568,6 +1574,7 @@ const styles = StyleSheet.create({
   logo: { fontWeight: '900', color: '#ffedb8', fontSize: 19 },
   loading: { padding: 22, color: '#3e4569' },
   playPanel: { backgroundColor: '#fffdf7', borderRadius: 22, padding: 14, gap: 13 },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   back: { alignSelf: 'flex-start', paddingVertical: 7, minHeight: 40, justifyContent: 'center' },
   backText: { color: '#305a87', fontWeight: '900', fontSize: 15 },
   questionPanel: { backgroundColor: '#27335c', borderRadius: 19, padding: 17, gap: 9, overflow: 'hidden' },

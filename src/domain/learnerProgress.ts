@@ -59,7 +59,7 @@ export function requestLearnerProgress(request:Request):Promise<Progress>{
 
 // A round of the signed-in player goes through the account page, which holds the sign-in.
 const playChannel='kazu-learner-play-v1';
-export function requestLearnerPlay(action:'play-start'|'play-answer',fields:object):Promise<{status?:number;result?:any}>{
+export function requestLearnerPlay(action:'play-start'|'play-answer'|'play-report',fields:object):Promise<{status?:number;result?:any}>{
   if(typeof window==='undefined'||window.parent===window)return Promise.reject(new Error('No account frame'));
   const origin=window.location.origin;
   const id=crypto.randomUUID();

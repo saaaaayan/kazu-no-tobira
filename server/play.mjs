@@ -198,15 +198,39 @@ async function closed(client, learner, stageId, chosen) {
   }
 }
 
+const reasons = ['answer', 'text', 'figure', 'other'];
+// Only the kind of machine, and app or web: never the browser's long name for itself.
+export function deviceKind(userAgent, app) {
+  const agent = String(userAgent ?? '');
+  const system = /iPhone|iPad|iPod/.test(agent) ? 'ios' : /Android/.test(agent) ? 'android'
+    : /Windows/.test(agent) ? 'windows' : /Macintosh|Mac OS/.test(agent) ? 'mac' : 'other';
+  return system + (app === true ? '/app' : '/web');
+}
+
+// "This question looks wrong" (DD_QUESTION_REPORT 1). The screen names the round and the place
+// in it; the question and its version come from what the server recorded there.
+async function report(within, { attempt, seq, reason, note, app }, userAgent) {
+  const text = typeof note === 'string' ? note.replaceAll('\u0000', '').trim() : '';
+  if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
+      !reasons.includes(reason) || [...text].length > 200) return [400, { error: 'もういちど おしてね。' }];
+  return within(async client => {
+    const { rows: [row] } = await client.query('select question_catalog.add_report($1, $2, $3, $4, $5) as outcome',
+      [attempt, seq, reason, text, deviceKind(userAgent, app)]);
+    if (row?.outcome === 'saved') return [200, { saved: true }];
+    return [row?.outcome === 'full' ? 429 : 404, { error: '送れませんでした。あとで ためしてね。' }];
+  });
+}
+
 // `within(run, stageId)` opens one transaction as the player and calls run(client, learner).
 // It answers with its own refusal when the caller may not play (or not that stage).
-export async function playRound(pool, within, action, body) {
+export async function playRound(pool, within, action, body, userAgent) {
+  if (action === 'report') return report(within, body, userAgent);
   if (action === 'start') return start(pool, within, body);
   if (action === 'answer') return answer(within, body);
   return [404, { error: 'Not found' }];
 }
 
-export async function play(pool, action, body) {
+export async function play(pool, action, body, userAgent) {
   if (action === 'issue') return issue(pool);
   // A body that did not arrive whole says nothing about the player's key.
   if (!body || typeof body !== 'object') return [400, { error: 'もういちど おしてね。' }];
@@ -216,7 +240,7 @@ export async function play(pool, action, body) {
     if (!learner) return unknownPlayer;
     return (stageId && await closed(client, learner, stageId, body.start_grade)) || run(client, learner);
   });
-  const reply = await playRound(pool, within, action, body);
+  const reply = await playRound(pool, within, action, body, userAgent);
   // The worked steps and the notes on mistakes are not part of what a guest gets (DD_ENTITLEMENT 1).
   if (action === 'answer' && reply[0] === 200) {
     const { steps, mistakes, ...basic } = reply[1];

@@ -26,7 +26,7 @@ async function db(work) {
     throw err;
   } finally { c.release(broken); }
 }
-async function readBody(req) {
+async function readBody(req, limit = 1024) {
   const reader = req.body?.getReader();
   if (!reader) return null;
   const decoder = new TextDecoder();
@@ -36,7 +36,7 @@ async function readBody(req) {
       const {done,value}=await reader.read();
       if (done) break;
       n+=value.byteLength;
-      if (n>1024) { await reader.cancel(); return null; }
+      if (n>limit) { await reader.cancel(); return null; }
       s+=decoder.decode(value,{stream:true});
     }
     return JSON.parse(s+decoder.decode());
@@ -69,7 +69,8 @@ Deno.serve(async req => {
     }
     const action = new URL(req.url).searchParams.get('play');
     if (req.method==='POST' && action!==null) {
-      const [status,body]=await play(pool,action,await readBody(req));
+      // A report may carry a note of 200 characters.
+      const [status,body]=await play(pool,action,await readBody(req,action==='report'?4096:1024),req.headers.get('user-agent'));
       return json(status,body);
     }
     if (req.method==='GET') {

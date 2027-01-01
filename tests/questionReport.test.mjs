@@ -1,0 +1,58 @@
+// "This question looks wrong" (DD_QUESTION_REPORT 1): what is accepted, and what is kept.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { deviceKind, playRound } from '../server/play.mjs';
+import { createAdminReports } from '../server/admin-reports.mjs';
+import { onlineQuestionReview } from '../server/online-question-review.mjs';
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const attempt = '11111111-1111-4111-8111-111111111111';
+function server(outcome) {
+  const sent = [];
+  const within = async run => run({ query: async (sql, values) => { sent.push([sql, values]); return { rows: [{ outcome }] }; } });
+  return { sent, report: body => playRound(null, within, 'report', body, 'Mozilla/5.0 (Linux; Android 17) Mobile') };
+}
+
+test('only the kind of device is kept, never the browser name', () => {
+  assert.equal(deviceKind('Mozilla/5.0 (iPad; CPU OS 20_0)', false), 'ios/web');
+  assert.equal(deviceKind('Mozilla/5.0 (Windows NT 10.0)', true), 'windows/app');
+  assert.equal(deviceKind(undefined, 'yes'), 'other/web');
+});
+
+test('a report carries the round, the place, a reason and at most 200 characters', async () => {
+  const { sent, report } = server('saved');
+  assert.deepEqual(await report({ attempt, seq: 2, reason: 'figure', note: '  😀'.concat('あ'.repeat(199)) }), [200, { saved: true }]);
+  assert.deepEqual(sent[0][1].slice(0, 3), [attempt, 2, 'figure']);
+  assert.equal(sent[0][1][4], 'android/web');
+  for (const body of [{ attempt, seq: 0, reason: 'answer', note: 'あ'.repeat(201) }, { attempt, seq: 0, reason: 'else' },
+    { attempt: 'x', seq: 0, reason: 'answer' }, { attempt, seq: -1, reason: 'answer' }]) {
+    assert.equal((await report(body))[0], 400);
+  }
+  assert.equal(sent.length, 1);
+  assert.equal((await server('unknown').report({ attempt, seq: 0, reason: 'other' }))[0], 404);
+  assert.equal((await server('full').report({ attempt, seq: 0, reason: 'other' }))[0], 429);
+});
+
+test('only the game roles may add a report, and only through the function', () => {
+  const sql = read('supabase/migrations/20270101400000_question_reports.sql');
+  assert.match(sql, /from public, anon, authenticated, service_role;/);
+  assert.match(sql, /to kazu_play, kazu_member_play;/);
+  assert.doesNotMatch(sql, /grant (select|insert|update|delete)/i);
+  assert.match(read('account/screen.mjs'), /'play-report'/);
+  assert.match(read('supabase/functions/learner-account/index.mjs'), /'play-start','play-answer','play-report'/);
+});
+
+test('reports are read by the administrator only', async () => {
+  let calls = 0;
+  const handler = onlineQuestionReview({ store: { async listReports() { calls++; return []; } },
+    auth: { async authenticate(t) { return t === 'owner' ? { subject: 'o', isAdministrator: true } : t === 'user' ? { subject: 'u', isAdministrator: false } : null; } } });
+  const get = token => handler(new Request('https://example.com/question-admin/reports',
+    { headers: { Origin: 'https://saaaaayan.github.io', ...(token ? { Authorization: 'Bearer ' + token } : {}) } }));
+  assert.equal((await get()).status, 401);
+  assert.equal((await get('user')).status, 403);
+  assert.equal(calls, 0);
+  assert.equal((await get('owner')).status, 200);
+  const store = createAdminReports({ query: async () => ({ rows: [{ id: 1, payload_text: '{"question":"1+1","prompt":"こたえ"}' }] }) });
+  assert.deepEqual(await store.listReports(), [{ id: 1, question: '1+1 こたえ' }]);
+});

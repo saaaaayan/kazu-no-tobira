@@ -48,7 +48,7 @@ async function secret(refused?: string): Promise<string> {
 }
 
 // A signed-in player's round goes to their own record, never to this browser's guest key.
-async function asPlayer(action: 'play-start' | 'play-answer', fields: object) {
+async function asPlayer(action: 'play-start' | 'play-answer' | 'play-report', fields: object) {
   const { status, result } = await requestLearnerPlay(action, fields);
   return { status, result, ok: Boolean(status && status < 300 && result),
     error: () => new Error(result?.error ?? 'つながらなかったよ。もういちど おしてね。') };
@@ -79,4 +79,16 @@ export async function answerOnServer(attempt: string, seq: number, answer: strin
   const reply = signedIn ? await asPlayer('play-answer', fields) : await call('answer', { secret: await secret(), ...fields });
   if (!reply.ok) throw reply.error();
   return reply.result as { correct: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
+}
+
+export type ReportReason = 'answer' | 'text' | 'figure' | 'other';
+// "This question looks wrong". The round goes on whether or not it arrives.
+export async function reportOnServer(attempt: string, seq: number, reason: ReportReason, note: string, signedIn = false) {
+  // Opened from the home screen, or the installed app.
+  const app = typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+    || window.matchMedia('(display-mode: standalone)').matches;
+  const fields = { attempt, seq, reason, note, app };
+  try {
+    return (signedIn ? await asPlayer('play-report', fields) : await call('report', { secret: await secret(), ...fields })).ok;
+  } catch { return false; }
 }
