@@ -109,7 +109,7 @@
 <p class="enrollment-progress" data-enrollment-progress aria-live="polite">1 / 3　プレイヤー情報</p>
 <div data-step="profile">
 <fieldset class="relation-choice"><legend>だれが遊びますか</legend>
-<label class="consent-label" data-relation-self><input type="radio" name="relation" value="self">自分（保護者）</label>
+<label class="consent-label" data-relation-self><input type="radio" name="relation" value="self">保護者</label>
 <label class="consent-label" data-relation-child><input type="radio" name="relation" value="child">お子さま</label>
 </fieldset>
 <label data-child-only hidden>お子さまの生年月日<input name="birth_date" type="date" min="1900-01-01" autocomplete="off"></label>
@@ -176,21 +176,16 @@
 </section>
 <section id="parent-menu" hidden>
 <div class="player-selector-heading"><h2>保護者メニュー</h2><button type="button" class="secondary" id="close-parent-menu">× とじる</button></div>
-<p id="parent-membership"></p><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
+<p id="parent-membership"></p>
+<label class="device-switch"><input type="checkbox" id="device-open-switch" role="switch" aria-describedby="device-open-help"><span>この端末では パスワードなしで開く</span></label>
+<p id="device-open-help" class="player-edit-help">お子さんが使わない端末だけオンにしてください</p>
+<form id="device-kind-form" hidden><label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">オンにする</button></form>
+<p id="device-kind-status" role="status"></p><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
 <p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>お子さまは3人まで登録できます。</p>
 <button type="button" class="secondary" id="open-confirm-players" hidden>確認待ちのプレイヤーに答える</button>
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
 <button type="button" class="secondary" id="parent-revoke-sessions">ほかの端末をログアウトする</button>
 <button type="button" class="secondary" id="open-delete-account">退会する</button>
-<h3>この端末の使い方</h3>
-<form id="device-kind-form" novalidate><fieldset class="relation-choice"><legend>この端末を使うのは</legend>
-<label class="consent-label"><input type="radio" name="device_kind" value="shared">子も使う端末（開くときにパスワードを入れます）</label>
-<label class="consent-label"><input type="radio" name="device_kind" value="guardian">保護者の端末（保護者メニューをパスワードなしで開きます）</label></fieldset>
-<div id="device-kind-confirm" hidden><p>保護者の端末にすると、この端末を使える人はだれでも、子の追加、記録を見ること、設定ができます。端末の画面ロックをおすすめします。</p>
-<label>アカウントのパスワード<input name="password" type="password" autocomplete="current-password"></label>
-<button type="submit">この使い方に変える</button></div></form>
-<p id="device-kind-status" role="status"></p>
-<p id="parent-lock-note"></p>
 </section>
 <section id="add-player" hidden>
 <div class="player-selector-heading"><h2>プレイヤー追加</h2><button type="button" class="secondary" id="cancel-add-player" aria-label="プレイヤー追加を閉じる">× とじる</button></div>
@@ -198,7 +193,7 @@
 <p class="enrollment-progress" data-enrollment-progress aria-live="polite">1 / 3　プレイヤー情報</p>
 <div data-step="profile">
 <fieldset class="relation-choice"><legend>だれが遊びますか</legend>
-<label class="consent-label" data-relation-self><input type="radio" name="relation" value="self">自分（保護者）</label>
+<label class="consent-label" data-relation-self><input type="radio" name="relation" value="self">保護者</label>
 <label class="consent-label" data-relation-child><input type="radio" name="relation" value="child">お子さま</label>
 </fieldset>
 <label data-child-only hidden>お子さまの生年月日<input name="birth_date" type="date" min="1900-01-01" autocomplete="off"></label>

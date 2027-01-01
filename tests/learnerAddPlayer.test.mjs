@@ -589,7 +589,18 @@ test('only the server record of this sign-in opens the parent menu without a pas
  // Another sign-in of the same account stays as a device children use.
  assert.equal((await h.sendRaw({action:'parent-unlock'},true,'99999999-9999-4999-8999-999999999999')).status!==200,true);
  for(const action of ['delete-player','delete-account'])assert.equal((await h.sendRaw({action,player_id:id,confirm:true,parent_grant:own.grant})).status,403,action);
- assert.equal((await h.sendRaw({action:'set-device-kind',device_kind:'shared',parent_grant:own.grant})).status,403);
+ // Going back to asking needs no password.
+ const off=await h.sendRaw({action:'set-device-kind',device_kind:'shared',parent_grant:own.grant});
+ assert.equal(off.status,200);assert.equal((await off.json()).account.device_kind,'shared');
+ assert.equal((await open({})).status,403);
+});
+
+test('on a device opened without a password a child can still be added and a birth date corrected',async()=>{
+ const h=harness([1]);
+ assert.equal((await h.sendRaw({action:'set-device-kind',device_kind:'guardian',parent_grant:await h.unlock(),...proof})).status,200);
+ const grant=(await(await h.sendRaw({action:'parent-unlock'})).json()).grant;
+ assert.equal((await h.sendRaw({action:'enrollment-begin',mode:'add-player',parent_grant:grant})).status,200);
+ assert.notEqual((await h.sendRaw({action:'correct-birth-date',player_id:h.rows[0].id,birth_date:'2019-05-01',parent_grant:grant})).status,403);
 });
 
 test('a still valid grant is renewed, and a closing account is not opened without the password',async()=>{

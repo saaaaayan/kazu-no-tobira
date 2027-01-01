@@ -103,8 +103,9 @@ export async function deviceKindOf(c, identity) {
 }
 
 export async function setDeviceKind(c, identity, data) {
+  // Opening without a password takes the password once; going back to asking does not.
   // A request sent again must not change the setting back to what it was then.
-  if (await useProof(c, identity, 'set-device-kind', '', data) === 'replayed') return;
+  if (data.device_kind !== 'shared' && await useProof(c, identity, 'set-device-kind', '', data) === 'replayed') return;
   await c.query('insert into learner_accounts.sessions(session_id,user_id,device_kind) values($1,$2,$3) on conflict(session_id) do update set device_kind=excluded.device_kind,last_seen_at=now()',
     [identity.session, identity.id, data.device_kind]);
 }
@@ -159,7 +160,7 @@ export async function createPlayer(c, identity, data, occupied, guestKey) {
   if (!['self', 'child'].includes(data.relation)) refuse(400, 'relation_required', 'だれが遊ぶかを選んでください。');
   let slot = 0;
   if (data.relation === 'self') {
-    if (occupied.some(row => row.slot === 0)) refuse(409, 'limit', '自分のプレイヤーは登録済みです。');
+    if (occupied.some(row => row.slot === 0)) refuse(409, 'limit', '保護者のプレイヤーは登録済みです。');
   } else {
     checkChild(data);
     if (gradeAbove(data.grade, data.birth_date)) refuse(400, 'grade_above', '学年は、生年月日の学年か、それより下を選んでください。');
@@ -206,7 +207,7 @@ export async function confirmPlayers(c, identity, data) {
       checkChild(answer);
     }
     else {
-      if (self) refuse(409, 'limit', '「自分」にできるプレイヤーは1人だけです。');
+      if (self) refuse(409, 'limit', '「保護者」にできるプレイヤーは1人だけです。');
       self = true;
     }
     await c.query(`update learner_accounts.players set relation=$3,birth_date=$4,slot=$5,state='active',learner_id=$6 where user_id=$1 and id=$2`,
@@ -238,7 +239,7 @@ export async function correctBirthDate(c, identity, data) {
 // DELETE_DAYS later. The guardian's own player goes only with the whole account.
 export async function deletePlayer(c, identity, data) {
   const found = await c.query('select relation from learner_accounts.players where user_id=$1 and id=$2', [identity.id, data.player_id]);
-  if (found.rows[0]?.relation === 'self') refuse(400, 'self_player', '自分のプレイヤーは削除できません。');
+  if (found.rows[0]?.relation === 'self') refuse(400, 'self_player', '保護者のプレイヤーは削除できません。');
   if (await useProof(c, identity, 'delete-player', data.player_id, data) === 'replayed') return;
   if (!found.rows[0]) refuse(404, 'player_missing', 'プレイヤーを確認できません。');
   // Asking again keeps the first date.
