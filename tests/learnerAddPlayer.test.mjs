@@ -312,7 +312,7 @@ test('the deletion screens show the date and the way back and stop only the dele
  assert.match(screen,/function openDeletePlayer\(id\)[\s\S]*?if\(!hasParentGrant\(\)\)[\s\S]*?previewLearnerDeletion[\s\S]*?show\('delete-player'\)/);
  assert.match(screen,/function detachDeletedPlayer\(id\)[\s\S]*?if\(activePlayer===id\)[\s\S]*?replaceChildren\(\)/);
  assert.match(client,/reauthLearner\(password,'delete-player',id,\{\}\);\s*return playerOperation\('delete-player',\{player_id:id,parent_grant:parentGrant,confirm:true,\.\.\.proof\}\)/);
- const migration=read('supabase/migrations/20270101000000_account_deletion.sql');
+ const migration=read('supabase/migrations/20270101050000_account_deletion.sql');
  assert.equal((migration.match(/interval '30 days'/g)||[]).length,2);
  assert.match(migration,/exists \(select 1 from question_catalog\.administrators/);
  assert.match(migration,/revoke all on function learner_accounts\.purge_deletions\(\) from public, anon, authenticated, service_role/);
