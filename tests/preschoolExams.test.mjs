@@ -37,7 +37,7 @@ test('the midterm holds back the 26th place, and both tests the trials, for thos
   assert.deepEqual([gates(['n30']).needsMidterm, gates(['n30']).needsExams], [false, true]);
   assert.deepEqual([gates(['x']).needsMidterm, gates(['x']).needsExams], [false, false]);
   assert.equal(testGates('preschool', normals, later, () => false, true).needsExams, false);
-  assert.equal(testGates('e1', normals, later, () => false, false).needsExams, false);
+  assert.equal(testGates('e3', normals, later, () => false, false).needsExams, false);
 });
 
 test('a short round still shows different digits to trace', () => {

@@ -43,7 +43,7 @@ test('server accepts earlier islands but rejects skipped stages, locked future g
  assert.equal(learnerResultAllowed('e1','e3.n40',[],true),true);
  assert.equal(learnerResultAllowed('e1','preschool.s01',[],true),true);
  assert.equal(learnerResultAllowed('e1','e1.checkpoint1',[],true),true);
- for(const id of ['sage.n01','champion.n01','cosmos.n01','e2.checkpoint1','e1.s01','e3.x01'])assert.equal(learnerResultAllowed('e1',id,[],true),false,id);
+ for(const id of ['sage.n01','champion.n01','cosmos.n01','e1.s01','e3.x01'])assert.equal(learnerResultAllowed('e1',id,[],true),false,id);
 });
 
 test('school-level starting range and sequential clears agree on client and server',()=>{
@@ -58,7 +58,7 @@ test('school-level starting range and sequential clears agree on client and serv
   }
  }
  const rows=Array.from(learnerStageIds('e2')).slice(0,50).map(id=>row(id));
- // Grade two has no checkpoint tests yet, so its stages alone open grade three.
+ // A report from a screen does not wait for grade two's tests; the server's rounds do.
  assert.equal(learnerResultAllowed('e2','e3.n01',rows.slice(0,49)),false);
  assert.equal(learnerResultAllowed('e2','e3.n01',rows),true);
  assert.equal(learnerResultAllowed('e2','e4.n01',rows),false);
@@ -83,7 +83,7 @@ test('every five-stage boundary requires all prior checks and eight correct; old
      assert.equal(learnerStageAvailable(decodeLearnerProgress([...rows,row(id,7)]),grade,next),false);
      rows.push(row(id,8));
      // B03 §3: the midterm stands between the 25th place and the 26th.
-     if(grade==='preschool'&&n===5){
+     if(n===5){
        assert.equal(learnerStageAvailable(decodeLearnerProgress(rows),grade,next),false);
        rows.push(row(grade+'.midterm',8));
      }

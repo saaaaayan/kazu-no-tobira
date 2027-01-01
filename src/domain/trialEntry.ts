@@ -2,7 +2,7 @@ import {worldIslands,gradeDefinitions,stageCounts,type WorldGrade,type WorldStag
 import {uiPreviewSampleKind,uiPreviewRound} from './uiPreviewRound.ts';
 import {checkpointsFor,type Checkpoint} from './stageStructure.ts';
 import {hasDevDraftRound} from './devDrafts.ts';
-import {EXAM_GRADES,passed,preparing,testGates} from './serverStages.ts';
+import {CHECK_GRADES,EXAM_GRADES,checkWaived,passed,preparing,testGates} from './serverStages.ts';
 import {hasStageBank} from './questionBank.ts';
 import type {Progress} from './progress.ts';
 
@@ -32,9 +32,13 @@ export function learnerExamAvailable(progress:Progress,startGrade:string,grade:W
     &&(kind==='midterm'||examGates(progress,grade).midtermOpen);
 }
 function priorCheckpointsPassed(progress:Progress,grade:WorldGrade,order:number):boolean{
-  // Only preschool and grade one have the tests so far; elsewhere the road cannot wait for one.
-  if(!['preschool','e1'].includes(grade.id))return true;
-  return checkpointsFor(grade).filter(c=>c.after.order<order).every(c=>checkpointPassed(progress,c.id));
+  // Where an island has no check tests yet, the road cannot wait for one.
+  if(!CHECK_GRADES.includes(grade.id))return true;
+  const ids=grade.stages.map(stage=>stage.id), normal=stageCounts(grade).normal;
+  const played=clearedIn(progress);
+  const wentOn=worldIslands.slice(worldIslands.findIndex(g=>g.id===grade.id)+1).some(g=>g.stages.some(s=>played(s.id)));
+  return checkpointsFor(grade).filter(c=>c.after.order<order).every(c=>checkpointPassed(progress,c.id)||
+    checkWaived(grade.id,c.number,ids.slice(0,normal),ids.slice(normal),played,wentOn));
 }
 // A place still being made holds nobody back.
 export function stageAwaited(stage:WorldStage):boolean{
@@ -42,7 +46,7 @@ export function stageAwaited(stage:WorldStage):boolean{
 }
 export function learnerCheckpointAvailable(progress:Progress,startGrade:string,item:Checkpoint):boolean{
   const island=worldIslands.find(g=>g.id===item.after.gradeId);
-  if(!island||!['preschool','e1'].includes(island.id)||!learnerIslandAvailable(progress,startGrade,island.id))return false;
+  if(!island||!CHECK_GRADES.includes(island.id)||!learnerIslandAvailable(progress,startGrade,island.id))return false;
   const canonical=checkpointsFor(island).find(c=>c.id===item.id);
   if(progress.allOpen)return Boolean(canonical);
   return Boolean(canonical&&island.stages.slice(0,canonical.after.order+1).every(s=>progress.stages[s.id]?.clearedAt)&&priorCheckpointsPassed(progress,island,canonical.after.order)

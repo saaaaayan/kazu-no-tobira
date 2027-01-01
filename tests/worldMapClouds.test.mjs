@@ -38,7 +38,7 @@ test('clouds lift as islands open, and everything open shows no clouds',()=>{
  assert.deepEqual(revealed(fresh,'e1').slice(e1,e1+3),[true,false,false]);
  const island=worldIslands[e1];
  const cleared={stages:Object.fromEntries(island.stages.slice(0,stageCounts(island).normal).map(s=>[s.id,{clearedAt:'2027-01-01'}])),
-  checkpoints:Object.fromEntries(checkpointsFor(island).map(c=>[c.id,{total:10,correct:10}]))};
+  checkpoints:Object.fromEntries([...checkpointsFor(island).map(c=>c.id),island.id+'.midterm',island.id+'.final'].map(id=>[id,{total:10,correct:10}]))};
  assert.deepEqual(revealed(cleared,'e1').slice(e1,e1+3),[true,true,false]);
  assert.equal(cloudPuffs('pc',revealed(cleared,'e1')).length<cloudPuffs('pc',revealed(fresh,'e1')).length,true);
  assert.ok(revealed({stages:{},allOpen:true},'preschool').every(Boolean));

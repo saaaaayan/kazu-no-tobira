@@ -23,7 +23,7 @@ import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLesson
 import { stageLessonFor } from '../domain/stageLessons';
 import { featureAccess } from '../domain/accessPlan';
 import {islandHasQuestions, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, learnerExamAvailable, checkpointPassed } from '../domain/trialEntry';
-import { EXAM_GRADES, roundSize } from '../domain/serverStages';
+import { CHECK_GRADES, EXAM_GRADES, roundSize } from '../domain/serverStages';
 
 const EXAM_GAP=76;
 import {stageMapState,stageMapPalette,stageMapStates,checkpointMapState} from '../domain/stageMapState';
@@ -560,7 +560,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
         {checkpointsFor(grade).map(checkpoint=>{
           const end=geometry.positions[checkpoint.after.order];
           // All ten preschool five-stage checks are playable in preview.
-          const enabled=preview ? (grade.id==='preschool'||grade.id==='e1') && checkpoint.number<=10 && (!learnerStartGrade || learnerCheckpointAvailable(progress,learnerStartGrade,checkpoint))
+          const enabled=preview ? CHECK_GRADES.includes(grade.id) && checkpoint.number<=10 && (!learnerStartGrade || learnerCheckpointAvailable(progress,learnerStartGrade,checkpoint))
             : testing || checkpoint.sourceStageIds.every(id=>Boolean(progress.stages[id]?.clearedAt));
           const state=checkpointMapState(enabled,testing&&!learnerStartGrade?undefined:progress.checkpoints?.[checkpoint.id]);
           const passed=state==='cleared'||state==='perfect';

@@ -101,3 +101,21 @@ test('a tracing stage is issued by the server and records the finish the device 
   }
   for (const id of ['preschool.n11', 'preschool.n15', 'preschool.checkpoint3']) assert.equal(servedStage(id), true, id);
 });
+
+test('grades one and two take the midterm, the final and check tests from their own road', async () => {
+  for (const grade of ['e1', 'e2']) {
+    for (const id of [grade + '.midterm', grade + '.final', grade + '.checkpoint1']) assert.equal(servedStage(id), true, id);
+  }
+  assert.equal(servedStage('e3.midterm'), false);
+});
+
+test('a grade two player already past a check test is not sent back to it', () => {
+  const route = learnerStageIds('e2');
+  const allowed = (id, rows) => roundAllowed('e2', id, rows, learnerGradeOrder, learnerStageIds);
+  const clearedTo = n => route.slice(0, n).map(stage_id => ({ stage_id, best_correct: 10 }));
+  // Seven stages cleared before the tests existed: the eighth stays open.
+  assert.equal(allowed(route[7], clearedTo(7)), true);
+  // Five cleared and no further: the first test stands in the way, as on the other islands.
+  assert.equal(allowed(route[5], clearedTo(5)), false);
+  assert.equal(allowed('e2.checkpoint1', clearedTo(5)), true);
+});

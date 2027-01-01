@@ -2,7 +2,7 @@
 // same as a guest's (play.mjs); what differs is who may reach the learning record.
 import { createHash } from 'node:crypto';
 import { checkpointGrades, learnerStageIds } from './learner-road.mjs';
-import { EXAM_GRADES, SERVER_GRADES, preparing, serverBank, testGates, trialCount } from '../src/domain/serverStages.ts';
+import { EXAM_GRADES, SERVER_GRADES, checkWaived, preparing, serverBank, testGates, trialCount } from '../src/domain/serverStages.ts';
 
 // A question stage (toc.e1.n01) is the n-th place on the road; the map has its own ids.
 export function mapStageId(bankId, stageIds) {
@@ -65,7 +65,8 @@ export function roundAllowed(startGrade, stageId, rows, gradeOrder, stageIds, { 
   const scores = new Map(rows.map(row => [row.stage_id, row]));
   const cleared = id => (scores.get(id)?.best_correct ?? 0) >= 8;
   const checksPassed = (id, order) => guest || !checkpointGrades.includes(id) || Array.from({ length: Math.min(10, Math.floor(order / 5)) },
-    (_, i) => id + '.checkpoint' + (i + 1)).every(cleared);
+    (_, i) => i + 1).every(number => cleared(id + '.checkpoint' + number) ||
+    checkWaived(id, number, stageIds(id).slice(0, 50), stageIds(id).slice(50), cleared, wentOn(id)));
   // Whether anything is cleared on a later island: such a player is past this island's tests.
   const wentOn = id => gradeOrder.slice(gradeOrder.indexOf(id) + 1).some(later => stageIds(later).some(cleared));
   const gatesOf = id => {

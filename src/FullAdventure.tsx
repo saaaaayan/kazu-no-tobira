@@ -33,7 +33,7 @@ import { emptyProgress, recordAttempt, type Progress } from './domain/progress';
 import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolCheckpoint, uiPreviewGradeOneCheckpoint } from './domain/uiPreviewRound';
 import { publicBankStageRound } from './domain/publicBankStageRound';
 import { devBankName, hasDevDraftRound, loadDevDraftRound, questionDatabaseEnabled } from './domain/devDrafts';
-import { passed, roundSize, serverBank } from './domain/serverStages';
+import { CHECK_GRADES, passed, roundSize, serverBank } from './domain/serverStages';
 import { pickPreschoolRound } from './domain/preschoolRound';
 import { answerOnServer, departureOnServer, reportOnServer, saveTestAnswer, shownQuestion, startOnServer, submitTest, type TestReview } from './domain/playServer';
 import { TestNav, TestReviewList, TestSubmitPanel } from './components/TestPanels';
@@ -453,7 +453,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
     if (mapStart && (!progress||!learnerCheckpointAvailable(progress,mapStart,item))) return;
     if (!review) playSound('walk');
     if (uiPreview) {
-      if(!['preschool','e1'].includes(item.after.gradeId)||item.number<1||item.number>10){
+      if(!CHECK_GRADES.includes(item.after.gradeId)||item.number<1||item.number>10){
         setStartError('この かくにんテストは じゅんびちゅうだよ。'); return;
       }
       // The server picks, judges and records the check test too (C62).
@@ -484,6 +484,8 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
         return;
       }
       // The preschool test is one question from each of its five stages (SR-G05).
+      // Grade two's test exists only on the server.
+      if (item.after.gradeId==='e2') { setStartError('この かくにんテストは じゅんびちゅうだよ。'); return; }
       const problems=item.after.gradeId==='e1'
         ? uiPreviewGradeOneCheckpoint(item.number)
         : (item.number===1?uiPreviewPreschoolCheckpointOne()

@@ -71,7 +71,9 @@ test('new player can open earlier islands but cannot open later islands or jump 
   const all=firstGrade.stages.slice(0,50).reduce((p,s)=>finishWorldStage(p,s,8,false,at),emptyProgress);
   assert.equal(learnerIslandAvailable(all,'e1','e2'),false);
   const allPassed={...all,checkpoints:Object.fromEntries(Array.from({length:10},(_,i)=>['e1.checkpoint'+(i+1),{correct:8,total:10,completedAt:at}]))};
-  assert.equal(learnerIslandAvailable(allPassed,'e1','e2'),true);
+  assert.equal(learnerIslandAvailable(allPassed,'e1','e2'),false);
+  const examined={...allPassed,checkpoints:{...allPassed.checkpoints,'e1.midterm':{correct:16,total:20,completedAt:at},'e1.final':{correct:24,total:30,completedAt:at}}};
+  assert.equal(learnerIslandAvailable(examined,'e1','e2'),true);
   assert.equal(learnerIslandAvailable(all,'e1','e3'),false);
   const app=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
   const map=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
@@ -94,7 +96,7 @@ test('account launch checks actual release and does not fall back to unrestricte
  assert.match(read('account/index.html'),/connect-src 'self' https:/);
 });
 
-test('e2 enrollment initially opens preschool, e1, e2; only e2 clears are required for e3 (grade two has no checkpoint tests yet)',async()=>{
+test('e2 enrollment initially opens preschool, e1, e2; e3 needs the e2 road and its tests',async()=>{
  const {emptyProgress}=await import('../src/domain/progress.ts');
  const {finishWorldStage}=await import('../src/domain/worldProgress.ts');
  const {worldIslands}=await import('../src/domain/worldCatalog.ts');
@@ -108,8 +110,11 @@ test('e2 enrollment initially opens preschool, e1, e2; only e2 clears are requir
  }
  const clear=id=>by(id).stages.slice(0,50).reduce((p,s)=>finishWorldStage(p,s,8,false,'2026-12-01T00:00:00Z'),emptyProgress);
  assert.equal(learnerIslandAvailable(clear('e1'),'e2','e3'),false);
- assert.equal(learnerIslandAvailable(clear('e2'),'e2','e3'),true);
- assert.equal(learnerIslandAvailable(clear('e2'),'e2','e4'),false);
+ // The last check test and the midterm and final still stand; earlier ones were passed by.
+ assert.equal(learnerIslandAvailable(clear('e2'),'e2','e3'),false);
+ const tested={...clear('e2'),checkpoints:Object.fromEntries(['checkpoint10','midterm','final'].map(id=>['e2.'+id,{correct:8,total:10,completedAt:'2026-12-01T00:00:00Z'}]))};
+ assert.equal(learnerIslandAvailable(tested,'e2','e3'),true);
+ assert.equal(learnerIslandAvailable(tested,'e2','e4'),false);
 });
 
 test('full seeded completion reveals extension maps but not extension questions',async()=>{

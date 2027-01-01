@@ -12,8 +12,17 @@ export const trialCount = (grade: string) => /^(preschool|e[1-6]|j[1-3])$/.test(
 export const preparing = (grade: string, road: string, number: number) =>
   grade === 'preschool' && road === 't' && number > 10;
 
-// Islands with the midterm and final tests (SR-G05). Other grades follow when their drafts do.
-export const EXAM_GRADES: readonly string[] = ['preschool'];
+// Islands with check tests, and with the midterm and final tests (SR-G05). Both draw from the
+// adventure road, so they need no questions of their own. Other grades follow when their
+// drafts do.
+export const CHECK_GRADES: readonly string[] = ['preschool', 'e1', 'e2'];
+export const EXAM_GRADES: readonly string[] = ['preschool', 'e1', 'e2'];
+
+// Grade two's check tests arrived after its road could be played: a player who was already
+// past one is not sent back to it (`normals` from its first stage, `later` the other roads).
+export const checkWaived = (grade: string, number: number, normals: readonly string[], later: readonly string[],
+  played: (id: string) => boolean, wentOn: boolean) =>
+  grade === 'e2' && (wentOn || later.some(played) || normals.slice(number * 5).some(played));
 
 // Questions in one round (SR-G02, SR-G05). Road: n normal, t trial, s legend, c check test,
 // m midterm, f final. A legend of another grade plays what its bank holds (0).
@@ -29,8 +38,7 @@ export const isExamRoad = (road: string) => road === 'm' || road === 'f';
 // A question stage is toc.<grade>.<road><number>.
 export function serverBank(grade: string, road: string, number: number): boolean {
   if (!SERVER_GRADES.includes(grade) || preparing(grade, road, number)) return false;
-  // Only preschool and grade one have check tests so far.
-  if (road === 'c') return (grade === 'preschool' || grade === 'e1') && number >= 1 && number <= 10;
+  if (road === 'c') return CHECK_GRADES.includes(grade) && number >= 1 && number <= 10;
   if (isExamRoad(road)) return EXAM_GRADES.includes(grade) && number === 1;
   const count = road === 'n' ? 50 : road === 't' ? trialCount(grade) : road === 's' ? 5 : 0;
   return number >= 1 && number <= count;

@@ -100,7 +100,7 @@ test('checkpoint signs show the review range and the ten actual numbered tests',
  const src=code('src/components/WorldScenes780.tsx');
  assert.match(src,/checkpointsFor\(grade\)\.map/);
  assert.match(src,/testID=\{'island-checkpoint-'\+checkpoint\.number\}/);
- assert.match(src,/\(grade.id==='preschool'\|\|grade.id==='e1'\) && checkpoint.number<=10/);
+ assert.match(src,/CHECK_GRADES\.includes\(grade\.id\) && checkpoint.number<=10/);
  assert.match(src,/<CheckpointPaper state=\{state\} number=\{checkpoint.number\}\/>/);
  assert.match(src,/<SvgText x=\{35\} y=\{18\}[^>]*>かくにん<\/SvgText>/);
  assert.match(src,/\{passed&&<StageAchievementBadge perfect=\{perfect\}\/>\}/);

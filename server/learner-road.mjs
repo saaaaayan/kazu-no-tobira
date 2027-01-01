@@ -1,7 +1,7 @@
 // The road of each island as the map and the server both number it.
 export const learnerGradeOrder=['preschool','e1','e2','e3','e4','e5','e6','j1','j2','j3','h1','h2','h3'];
 // Only these islands have checkpoint tests so far; elsewhere the road cannot wait for one.
-export const checkpointGrades=['preschool','e1'];
+export const checkpointGrades=['preschool','e1','e2'];
 export function learnerStageIds(grade){
   // Twenty trial doors from preschool to junior high (the same rule as trialCount in serverStages).
   const trials=/^(preschool|e[1-6]|j[1-3])$/.test(grade)?20:10;

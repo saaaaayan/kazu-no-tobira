@@ -27,7 +27,7 @@ test('every stage with a server round is named the same on the map and refuses a
       if (served && stage.kind !== 'secret' && ready(stage)) assert.equal(mapStageId('toc.' + devBankName(stage.order, id), learnerStageIds), stage.id);
     }
   }
-  for (const id of ['e2.checkpoint1', 'e3.n01']) assert.equal(servedStage(id), false, id);
+  for (const id of ['e3.n01']) assert.equal(servedStage(id), false, id);
 });
 
 // The map of a signed-in player opens fewer stages than this today (no sample kind for some

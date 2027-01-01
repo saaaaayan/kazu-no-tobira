@@ -41,7 +41,8 @@ function learnerResultAllowed(startGrade,stageId,rows,allOpen=false){
   if(start<0||target<0)return false;
   const scores=new Map(rows.map(row=>[row.stage_id,row]));
   const cleared=id=>(scores.get(id)?.best_correct??0)>=8;
-  const checksPassed=(id,order)=>!checkpointGrades.includes(id)||Array.from({length:Math.min(10,Math.floor(order/5))},(_,i)=>id+'.checkpoint'+(i+1)).every(cleared);
+  // Grade two's rounds are all the server's own, which waives tests a player was already past.
+  const checksPassed=(id,order)=>!checkpointGrades.includes(id)||id==='e2'||Array.from({length:Math.min(10,Math.floor(order/5))},(_,i)=>id+'.checkpoint'+(i+1)).every(cleared);
   if(!allOpen&&target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)&&checksPassed(id,50)))return false;
   const route=learnerStageIds(grade);
   if(/^checkpoint(?:[1-9]|10)$/.test(part)){
