@@ -648,11 +648,10 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
       {!testing && <View style={styles.footer}>
         <Text style={styles.footerTitle}>✦ この{grade.id==='e1'?'しま':'島'}には {grade.stages.length}のステージ</Text>
         <Text style={styles.footerInfo}>{grade.id==='e1'
-          ?'ぼうけんの みち 50こ → しれんの みち '+stageCounts(grade).extra+'こ → でんせつの トビラ 5こ。でんせつの トビラは さいしょの '+(grade.stages.length-5)+'ステージを ぜんぶ パーフェクトに すると ひらくよ。'
-          :'冒険の道 '+stageCounts(grade).normal+'こ → 試練の道 '+stageCounts(grade).extra+'こ → 伝説のトビラ 5こ。伝説のトビラは最初の'+(grade.stages.length-5)+'ステージをぜんぶパーフェクトにすると開くよ。'}</Text>
-        <Text style={styles.footerInfo}>{label('伝説のトビラ')}まで パーフェクト：{grade.stages.slice(0,stageCounts(grade).main).filter(stage=>{
-          const r=progress.stages[stage.id] as {perfectAt?:string;clearedAt?:string}|undefined;
-          return Boolean(r?.perfectAt||(!learnerStartGrade&&legacy.has(stage.id)&&r?.clearedAt));
+          ?'ぼうけんの みち 50こ → しれんの みち '+stageCounts(grade).extra+'こ → でんせつの トビラ 5こ。でんせつの トビラは さいしょの '+(grade.stages.length-5)+'ステージを ぜんぶ クリアすると ひらくよ。'
+          :'冒険の道 '+stageCounts(grade).normal+'こ → 試練の道 '+stageCounts(grade).extra+'こ → 伝説のトビラ 5こ。伝説のトビラは最初の'+(grade.stages.length-5)+'ステージをぜんぶクリアすると開くよ。'}</Text>
+        <Text style={styles.footerInfo}>{label('伝説のトビラ')}まで クリア：{grade.stages.slice(0,stageCounts(grade).main).filter(stage=>{
+          return Boolean(progress.stages[stage.id]?.clearedAt);
         }).length} / {stageCounts(grade).main}</Text>
       </View>}
       {!testing && !hideTitles && <Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
