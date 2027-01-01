@@ -51,8 +51,8 @@
         "proposedKind": "dataTableGraph",
         "description": "どうぶつ4しゅるいの1次元表（うさぎ6、やぎ4、とり8、かめ5）。",
         "mode": "table",
-        "title": "どうぶつの かず",
-        "unit": "ひき",
+        "title": "どうぶつの ひょう",
+        "unit": "かず",
         "categories": [
           {
             "label": "うさぎ",
@@ -259,8 +259,8 @@
         "proposedKind": "dataTableGraph",
         "description": "どうぶつ4しゅるいの1次元表（いぬ5、ねこ7、うさぎ6、かめ4）。",
         "mode": "table",
-        "title": "どうぶつの かず",
-        "unit": "ひき",
+        "title": "どうぶつの ひょう",
+        "unit": "かず",
         "categories": [
           {
             "label": "いぬ",
@@ -325,8 +325,8 @@
         "proposedKind": "dataTableGraph",
         "description": "どうぶつ4しゅるいの1次元表（いぬ7、ねこ6、うさぎ8、インコ9）。",
         "mode": "table",
-        "title": "どうぶつの かず",
-        "unit": "ひき",
+        "title": "どうぶつの ひょう",
+        "unit": "かず",
         "categories": [
           {
             "label": "いぬ",
@@ -534,8 +534,8 @@
         "proposedKind": "dataTableGraph",
         "description": "どうぶつ4しゅるいの1次元表（ペンギン9、アザラシ5、カワウソ6、ラッコ3）。",
         "mode": "table",
-        "title": "どうぶつの かず",
-        "unit": "ひき",
+        "title": "どうぶつの ひょう",
+        "unit": "かず",
         "categories": [
           {
             "label": "ペンギン",
