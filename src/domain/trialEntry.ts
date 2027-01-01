@@ -18,6 +18,7 @@ export function learnerCheckpointAvailable(progress:Progress,startGrade:string,i
   const island=worldIslands.find(g=>g.id===item.after.gradeId);
   if(!island||!['preschool','e1'].includes(island.id)||!learnerIslandAvailable(progress,startGrade,island.id))return false;
   const canonical=checkpointsFor(island).find(c=>c.id===item.id);
+  if(progress.allOpen)return Boolean(canonical);
   return Boolean(canonical&&island.stages.slice(0,canonical.after.order+1).every(s=>progress.stages[s.id]?.clearedAt)&&priorCheckpointsPassed(progress,island,canonical.after.order));
 }
 
@@ -50,6 +51,11 @@ export function learnerTrialStart(search:string,enabled:boolean){
   return {grade:option.grade,stage:problems.length===10?option.stage:undefined,problems:problems.length===10?problems:[]};
 }
 
+/** An island with no questions yet says so instead of only showing closed places. */
+export function islandHasQuestions(gradeId:string):boolean{
+  return Boolean(worldIslands.find(g=>g.id===gradeId)?.stages.some(stageHasQuestions));
+}
+
 export function stageHasQuestions(stage:WorldStage):boolean{
   return Boolean(uiPreviewSampleKind(stage))||hasDevDraftRound(stage.gradeId,stage.kind,stage.order)||hasStageBank(stage.id);
 }
@@ -66,12 +72,13 @@ export function learnerIslandAvailable(progress: import('./progress.ts').Progres
       return Boolean(record?.clearedAt&&record.perfectAt&&record.bestCorrect===10&&record.bestTotal===10);
     })&&checkpointsFor(island).every(c=>progress.checkpoints?.[c.id]?.total===10&&progress.checkpoints[c.id]?.correct===10));
   }
-  if(index<=start)return true;
+  if(progress.allOpen||index<=start)return true;
   return worldIslands.slice(start,index).every(island=>island.stages.slice(0,stageCounts(island).normal).every(stage=>Boolean(progress.stages[stage.id]?.clearedAt))&&priorCheckpointsPassed(progress,island,stageCounts(island).normal));
 }
 export function learnerStageAvailable(progress: import('./progress.ts').Progress, startGrade: string, stage: import('./worldCatalog.ts').WorldStage): boolean {
   if(! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(stage.gradeId)||!learnerIslandAvailable(progress,startGrade,stage.gradeId)||!stageHasQuestions(stage))return false;
   const island=worldIslands.find(g=>g.id===stage.gradeId);
   if(!island||island.stages[stage.order]?.id!==stage.id)return false;
+  if(progress.allOpen)return true;
   return priorCheckpointsPassed(progress,island,stage.order)&&island.stages.slice(0,Math.min(stage.order,stageCounts(island).main)).every(s=>Boolean(progress.stages[s.id]?.clearedAt));
 }

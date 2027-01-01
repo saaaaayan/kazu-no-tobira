@@ -4,7 +4,7 @@ import {allWorldStages,gradeDefinitions} from '../domain/worldCatalog';
 
 type AdminApi = <T>(path:string,body?:unknown,signal?:AbortSignal)=>Promise<T>;
 type Learner={player_id:string|null;email:string;nickname:string|null;grade:string|null;
-  registered_at:string;last_played_at:string|null};
+  registered_at:string;last_played_at:string|null;all_open?:boolean};
 type Detail=Learner&{player_id:string;start_grade:string;slot:number;membership:string;account_registered_at:string;pin_set:boolean;
   progress:{stage_id:string;best_correct:number;perfect:boolean;updated_at:string}[]};
 const panel={background:'#fff',border:'1px solid #cbd5e1',borderRadius:12,padding:18,margin:'14px 0',color:'#172846'};
@@ -26,6 +26,15 @@ export default function LearnerList({api}:{api:AdminApi}){
   const [detail,setDetail]=useState<Detail>();
   const [notice,setNotice]=useState('');
   const [epoch,setEpoch]=useState(0);
+  const [saving,setSaving]=useState(false);
+  // The server checks the administrator again; a player cannot set this for themselves.
+  async function setAllOpen(player:Detail,wanted:boolean){
+    if(!window.confirm(player.nickname+' さん（'+player.email+'）を、'+(wanted?'全部開いて遊べるようにしますか？':'ふつうの順番どおりに戻しますか？')))return;
+    setSaving(true);setNotice('');
+    try{await api('learner-all-open',{player_id:player.player_id,all_open:wanted});setEpoch(value=>value+1);}
+    catch(problem){setNotice(String((problem as Error).message??problem));}
+    finally{setSaving(false);}
+  }
   useEffect(()=>{
     const c=new AbortController();setRows(undefined);setNotice('');
     void api<Learner[]>('learners',undefined,c.signal).then(value=>{if(!c.signal.aborted)setRows(value);})
@@ -49,7 +58,7 @@ export default function LearnerList({api}:{api:AdminApi}){
       {rows&&(rows.length?<Table head={['アカウント','名前','学年','登録日時','最後にプレイした日時']} rows={rows.map(row=>({
         key:row.player_id??row.email,
         cells:[row.email,row.player_id?<button type="button" style={btn} aria-pressed={selected===row.player_id}
-          onClick={()=>setSelected(row.player_id!)}>{row.nickname}</button>:'（プレイヤー未登録）',
+          onClick={()=>setSelected(row.player_id!)}>{row.nickname}{row.all_open?'（全部開放）':''}</button>:'（プレイヤー未登録）',
           gradeName(row.grade),when(row.registered_at),when(row.last_played_at)],
       }))}/>:<p>登録した利用者はいません。</p>)}
       <p style={{fontSize:12,color:'#526382'}}>名前を押すと詳しい情報が出ます。日時は日本時間。最後にプレイした日時は、記録が保存された最後の時刻です。個人情報なので、画面の写しを外に出さないでください。</p>
@@ -65,6 +74,9 @@ export default function LearnerList({api}:{api:AdminApi}){
           ['アカウントの登録日時',when(detail.account_registered_at)],['プレイヤーの登録日時',when(detail.registered_at)],
           ['ひみつのパスワード',detail.pin_set?'設定あり':'なし'],
         ] as [string,string][]).map(([label,value])=>({key:label,cells:[label,value]}))}/>
+        <h3>全部開いて遊ぶ</h3>
+        <p>{detail.all_open?'このプレイヤーは、順番に関係なく全部のステージを遊べます。':'このプレイヤーは、ふつうの順番どおりです。'}記録はどちらでも残ります。</p>
+        <button type="button" style={btn} disabled={saving} onClick={()=>void setAllOpen(detail,!detail.all_open)}>{detail.all_open?'順番どおりに戻す':'全部開いて遊べるようにする'}</button>
         <h3>地点ごとの成績（{detail.progress.length}件）</h3>
         {detail.progress.length?<Table head={['地点','いちばん良い正解数','全問正解','最後の記録']} rows={detail.progress.map(row=>({
           key:row.stage_id,cells:[stageName(row.stage_id),row.best_correct+'問',row.perfect?'あり':'—',when(row.updated_at)],

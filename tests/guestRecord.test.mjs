@@ -48,7 +48,7 @@ test('only the raw answer log is trimmed',()=>{
 });
 test('only a signed-out visitor of the public build uses the device record',()=>{
   const app=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
-  assert.match(app,/const guest = publicPreview && !learnerStart && !review && !preparation && !invalidLearnerFrame/);
+  assert.match(app,/const guest = publicPreview && !learnerStart && !review && !preparation && !invalidLearnerFrame && !adminPlay/);
   assert.match(app,/window\.parent===window/);
   assert.match(app,/if \(guest && !testing\)/);
 });

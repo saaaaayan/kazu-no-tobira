@@ -45,7 +45,7 @@ test('all devices use the same state-aware live controls',()=>{
  assert.match(menu,/onPress=\{shareHome\}/);
  assert.match(menu,/onPress=\{\(\)=>openAccount\(true\)\}/);
  assert.match(source,/accessibilityLabel="ログイン" onPress=\{\(\)=>openAccount\(\)\}/);
- assert.match(source,/setTrialPicker\(Boolean\(onTrialStart\)\)/);
+ assert.match(source,/function beginFirstPlay\(\)\{[\s\S]*?setActivePanel\('intro'\)/);
  assert.equal((source.match(/testID="common-title-menu"/g)||[]).length,1);
  assert.doesNotMatch(menu,/compact\s*\?/);
  for(const kind of ['players','titles','settings','share'])assert.ok(menu.includes('kind="'+kind+'"'));
