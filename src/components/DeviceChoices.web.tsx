@@ -4,11 +4,11 @@ export type { Device, DeviceResult, DeviceStates };
 export const DEVICE_NAMES: Record<Device, string> = { phone: 'スマホ', pc: 'PC' };
 const CHOICES = [['ok', 'OK', '#1b7a43'], ['fix', '直し', '#b83224'], ['none', '未確認', '#4a5568']] as const;
 
-export default function DeviceChoices({ state, busy, onPick, only }: {
-  only?: Device; state: DeviceStates; busy: boolean; onPick: (device: Device, result: DeviceResult) => void;
+export default function DeviceChoices({ state, busy, onPick }: {
+  state: DeviceStates; busy: boolean; onPick: (device: Device, result: DeviceResult) => void;
 }) {
   return <div style={{ display: 'grid', gap: 6, flex: '1 1 100%' }}>
-    {(only ? [only] : ['phone', 'pc'] as const).map(device => <div key={device} role="radiogroup" aria-label={DEVICE_NAMES[device]} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+    {(['phone', 'pc'] as const).map(device => <div key={device} role="radiogroup" aria-label={DEVICE_NAMES[device]} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
       <strong style={{ width: 56 }}>{DEVICE_NAMES[device]}</strong>
       {CHOICES.map(([value, label, color]) => { const chosen = state[device] === value;
         return <button key={value} type="button" role="radio" aria-checked={chosen} disabled={busy}

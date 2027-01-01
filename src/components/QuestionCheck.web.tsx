@@ -182,6 +182,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const release = () => { if (hold.current) clearTimeout(hold.current.timer); hold.current = undefined; };
   // In that view the environment strip goes too; its words move onto the button that brings the controls back.
   const noStrip = Boolean(playing) && bare && !wide;
+  // The other of the two sizes than the one the owner's check was started for; each question starts over.
+  const [otherSize, setOtherSize] = useState(false);
+  useEffect(() => setOtherSize(false), [playing?.question.id]);
   useEffect(() => {
     const strip = noStrip && document.querySelector<HTMLElement>('[data-environment-strip]');
     if (!strip) return;
@@ -504,8 +507,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   };
   const first = owner ? owner.at <= 0 : here <= 0;
   const last = !owner && (here < 0 || here >= listed.length - 1);
-  // The smartphone's check on a wider screen: a small frame, and only the smartphone's buttons.
-  const phoneHere = Boolean(owner && !owner.ids && owner.device === 'phone' && window.innerWidth >= 640);
+  // The owner's check on a wider screen starts at the size of the chosen device and can be looked at in
+  // both, with the buttons of both (owner, 2027-01-01). Answering the question does not move on: the
+  // owner has two presses to make.
+  const ownerWide = Boolean(owner && !owner.ids && window.innerWidth >= 640);
+  const framed = ownerWide ? (otherSize ? owner!.device === 'pc' : owner!.device === 'phone') : small;
+  const again = () => setPlaying(current => current && { ...current, run: Date.now() });
   const forward = () => { if (last) setPlaying(undefined); else move(1); };
   const place = owner?.ids ? '直し済み ' + (owner.at + 1) + '/' + owner.ids.length : owner ? '残り スマホ' + (ownerLeft?.phone ?? '…') + '・PC' + (ownerLeft?.pc ?? '…') : (here + 1) + '/' + listed.length;
   useEffect(() => {
@@ -580,12 +587,14 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         <button type="button" style={button} disabled={last} onClick={() => move(1)}>次の問題 ›</button>
         <button type="button" style={{ ...button, background: allAtOnce ? '#cadbf9' : button.background }} aria-pressed={allAtOnce}
           onClick={() => setAllAtOnce(value => !value)}>{allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る'}</button>
-        {phoneHere ? <strong>スマホの確認中</strong> : <button type="button" style={{ ...button, background: small ? '#cadbf9' : button.background }} aria-pressed={small}
+        {ownerWide ? <button type="button" style={{ ...button, background: '#cadbf9' }}
+          onClick={() => setOtherSize(value => !value)}>{framed ? 'PCの大きさで見る' : 'スマホの大きさで見る'}</button>
+          : <button type="button" style={{ ...button, background: small ? '#cadbf9' : button.background }} aria-pressed={small}
           onClick={() => setSmall(!small)}>{small ? '普通の大きさに戻す' : '小さい画面で見る'}</button>}
         <small>{place}　移動では何も記録しません（← → キーも使えます）</small>
       </div>}
-      {(small || phoneHere) && !noStrip ? <SmallScreenPreview data={{ stage: playing.stage, question: playing.question, run: playing.run, allAtOnce, asPlayed: asPlayed() }}
-        onDone={forward}/> :
+      {framed && !noStrip ? <SmallScreenPreview data={{ stage: playing.stage, question: playing.question, run: playing.run, allAtOnce, asPlayed: asPlayed() }}
+        onDone={ownerWide ? again : forward}/> :
       allAtOnce ? <QuestionAllAtOnce key={playing.question.id} question={playing.question} gradeId={playing.stage.gradeId}/> :
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}
@@ -614,7 +623,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         {unread || marks === null ? <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           <strong>{unread ? '本人検証の記録を読み込めませんでした。まだ記録できません。' : 'この問題はデータベースに無いので、本人検証を記録できません。'}</strong>
           <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} onClick={readAgain}>読み直す</button>
-        </div> : <DeviceChoices only={phoneHere ? 'phone' : undefined} state={ready ? ready.state : statesFor(playing.question)} busy={!ready} onPick={(device, value) => void judge(device, value)}/>}
+        </div> : <DeviceChoices state={ready ? ready.state : statesFor(playing.question)} busy={!ready} onPick={(device, value) => void judge(device, value)}/>}
         <textarea aria-label="直してほしいこと・メモ" placeholder="直してほしいこと・メモ" value={comment} maxLength={2000} rows={wide ? 6 : 2}
           onChange={event => setComment(event.target.value)} style={{ flex: wide ? '1 1 100%' : '1 1 220px', font: 'inherit', boxSizing: 'border-box' }}/>
         <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void goNext()}>次の問題へ</button>
