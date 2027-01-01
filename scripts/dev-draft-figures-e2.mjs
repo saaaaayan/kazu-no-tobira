@@ -226,10 +226,12 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
 
   function lengthTapeDiagram(d) {
     if (d.mode === 'join' && d.overlapCount) {
-      const shared = 34, w = (290 + shared * (d.parts.length - 1)) / d.parts.length;
+      // Each tape is as long as its length says.
+      const shared = 34, sizes = d.parts.map(p => p.mm ?? p.cm), widths = sizes.map(v => v / sum(sizes) * (290 + shared * (d.parts.length - 1)));
+      const from = i => 15 + sum(widths.slice(0, i)) - i * shared;
       let body = '';
-      d.parts.forEach((p, i) => { const x = 15 + i * (w - shared); body += rect(x, 44 + (i % 2) * 12, w, 26, paintFor(p.label, [BLUE, YELLOW][i % 2]), 'fill-opacity="0.85"') + text(x + w / 2, 102, p.label, 12); });
-      for (let i = 1; i < d.parts.length; i++) body += rect(15 + i * (w - shared), 40, shared, 46, 'none', 'stroke-dasharray="4 4"');
+      d.parts.forEach((p, i) => { const x = from(i), w = widths[i]; body += rect(x, 44 + (i % 2) * 12, w, 26, paintFor(p.label, [BLUE, YELLOW][i % 2]), 'fill-opacity="0.85"') + text(x + w / 2, 102, p.label, 12); });
+      for (let i = 1; i < d.parts.length; i++) body += rect(from(i), 40, shared, 46, 'none', 'stroke-dasharray="4 4"');
       return { height: 134, body: body + brace(15, 305, 36, d.totalLabel, true) + text(WIDTH / 2, 124, d.overlapLabel, 13) };
     }
     if (d.mode === 'join') {
@@ -510,12 +512,15 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const faces = { front: F, top: [F[0], B[0], B[1], F[1]], side: [F[1], B[1], B[2], F[2]], right: [F[1], B[1], B[2], F[2]] };
     let body = frame ? '' : poly(P(faces.top), '#dbe8fb') + poly(P(faces.side), '#9dbbe6') + poly(P(F), BLUE);
     if (!frame && d.highlight?.type === 'face' && faces[d.highlight.target]) body += poly(P(faces[d.highlight.target]), FILL[d.highlight.color] ?? RED);
-    if (frame || d.showHiddenEdges) {
+    // The face under the box can only be shown with the edges that cannot be seen.
+    const under = d.highlight?.type === 'oppositeFaces';
+    if (frame || d.showHiddenEdges || under) {
       const hidden = [[B[3], B[0]], [B[3], B[2]], [B[3], F[3]]];
       for (const [a, b] of hidden) body += thin(a[0], a[1], b[0], b[1], frame ? 'stroke-width="3" stroke-dasharray="8 5"' : 'stroke-dasharray="4 4"');
     }
     if (frame) {
-      for (let i = 0; i < 4; i++) body += line(...F[i], ...F[(i + 1) % 4]) + line(...F[i], ...B[i]);
+      // The edge to the far corner is the dashed one drawn above, not drawn over with a full line.
+      for (let i = 0; i < 4; i++) body += line(...F[i], ...F[(i + 1) % 4]) + (i === 3 ? '' : line(...F[i], ...B[i]));
       body += line(...B[0], ...B[1]) + line(...B[1], ...B[2]);
       if (d.highlight?.type === 'vertices') for (const p of [...F, ...B]) body += circle(p[0], p[1], 6, '#d9381e');
     }
@@ -530,7 +535,10 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       for (const [a, b] of pairs) body += paint(a, b);
     }
     // The faces asked about are the top and the one under the box.
-    if (d.highlight?.type === 'oppositeFaces') for (const points of [faces.top, [F[3], B[3], B[2], F[2]]]) body += poly(P(points), 'rgba(37,99,200,0.45)');
+    if (under) {
+      body += poly(P(faces.top), 'rgba(37,99,200,0.45)')
+        + `<polygon points="${P([F[3], B[3], B[2], F[2]])}" fill="rgba(37,99,200,0.45)"/>` + line(...F[3], ...F[2]) + line(...F[2], ...B[2]);
+    }
     if (d.highlight?.type === 'vertices' && !frame) for (const p of [...F, ...B]) body += circle(p[0], p[1], 6, '#d9381e');
     if (d.highlight?.type === 'edgeLength') {
       const long = (a, b, size) => size === d.highlight.length ? `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1f6fd0" stroke-width="6" stroke-linecap="round"${dashed(a, b)}/>` : '';
@@ -616,7 +624,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     let body = categories.map((c, i) => {
       const cx = x + i * column + column / 2, lift = baseOffsets ? (c.startOffset ?? 0) : 0;
       const size = gap * (c.dotScale ?? 1);
-      return Array.from({ length: c.drawnCount ?? c.count }, (_, n) => circle(cx, base - size / 2 - n * size - lift * gap, size * 0.4, BLUE)).join('')
+      return Array.from({ length: c.drawnCount ?? c.count }, (_, n) => circle(cx, base - size / 2 - n * size - lift * gap, size * 0.4, paintFor(c.label, BLUE))).join('')
         + text(cx, base + nameSize + 3, c.label, Math.min(nameSize, Math.floor(column / c.label.length)));
     }).join('') + thin(x, base, x + width, base);
     if (guide) for (let g = guide; g <= most; g += guide) body += thin(x, base - g * gap, x + width, base - g * gap, 'stroke-dasharray="3 3"') + text(x - 8, base - g * gap + 4, g, nameSize > 11 ? 12 : 9);
@@ -629,7 +637,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const gap = Math.min(16, 220 / most), left = 84, row = 24;
     const end = categories.length * row + 4;
     let body = categories.map((c, i) => text(42, i * row + 18, c.label, 11)
-      + Array.from({ length: c.count }, (_, n) => circle(left + gap / 2 + n * gap, i * row + 14, gap * 0.4, BLUE)).join('')).join('')
+      + Array.from({ length: c.count }, (_, n) => circle(left + gap / 2 + n * gap, i * row + 14, gap * 0.4, paintFor(c.label, BLUE))).join('')).join('')
       + thin(left, 0, left, end);
     if (guide) for (let g = guide; g <= most; g += guide) body += thin(left + g * gap, 0, left + g * gap, end, 'stroke-dasharray="3 3"') + text(left + g * gap, end + 14, g, 10);
     return { body, height: end + 20 };

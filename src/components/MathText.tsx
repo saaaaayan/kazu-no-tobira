@@ -6,6 +6,7 @@ import { SvgXml } from 'react-native-svg';
 import { displayMathParts, shapeSvg } from '../domain/mathDisplayParts';
 import { renderMathSvg } from '../domain/mathSvg';
 import { followsSquare, plainArithmetic, plainLine, signBesideFigure } from '../domain/plainArithmetic';
+import { glue } from '../domain/glue';
 import { formulaSegments, hasFormula, isFormulaLine, isLeadLine, questionLines, textEm } from '../domain/questionLines';
 
 function Formula({ latex, fallback, fontSize, color, maxWidth }: {
@@ -77,9 +78,10 @@ export function MathText({ value, style, prefix = '', format = true, headline = 
   </View>;
 }
 
-function MathLine({ value, style, prefix = '', format = true, formulaSize }: MathTextProps) {
+function MathLine({ value: written, style, prefix: before = '', format = true, formulaSize }: MathTextProps) {
+  const value=glue(written), prefix=glue(before);
   // Text written with spaces between words breaks only at those spaces (web).
-  if (/[ 　]/.test(value)) style=[style,{wordBreak:'keep-all',overflowWrap:'anywhere'} as TextStyle];
+  if (/[ 　\u00a0]/.test(prefix+value)) style=[style,{wordBreak:'keep-all',overflowWrap:'anywhere'} as TextStyle];
   // Leave room for the readings above the line.
   if (hasRuby(value)) style=[style,{lineHeight:Math.round((StyleSheet.flatten(style)?.fontSize??16)*1.9)}];
   const [width, setWidth] = useState(Infinity);
@@ -150,7 +152,7 @@ function MathLine({ value, style, prefix = '', format = true, formulaSize }: Mat
     }
   });
 
-  return <View accessible accessibilityLabel={prefix + rubyReading(value)}
+  return <View accessible accessibilityLabel={before + rubyReading(written)}
     onLayout={({ nativeEvent }) => { if (nativeEvent.layout.width > 0) setWidth(nativeEvent.layout.width); }}
     style={[styles.line, centered && styles.centered, formula && styles.formula, { marginTop, marginBottom }]}>
     {prefix ? <Text accessible={false} style={{ ...textStyle, color, fontSize }}>{prefix}</Text> : null}

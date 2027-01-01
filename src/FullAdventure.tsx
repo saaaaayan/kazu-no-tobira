@@ -1500,7 +1500,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                               <MathText style={styles.answerHint} prefix="ただしい こたえ：" value={question.answer}/>
                             ))}
                             {question.clock && <View style={{flexDirection:'row', flexWrap:'wrap', gap:8}}>
-                              <ClockFace time={question.clock.start} caption={question.clock.read ? 'よみとった じこく' : 'はじめ'}/>
+                              <ClockFace time={question.clock.start} caption={question.clock.read ? 'よみとった じこく' : 'もとの とけい'}/>
                               {!question.clock.read && <ClockFace time={question.clock.end} caption="はりを うごかした あと"/>}
                             </View>}
                             <Text style={styles.answerHeading}>{countingGuide ? 'こたえの わけ' : kana ? 'きほんの かいせつ' : secondGrade ? ruby('｜基本《きほん》の かいせつ') : '基本の かいせつ'}</Text>
@@ -1921,8 +1921,8 @@ const styles = StyleSheet.create({
   feedbackHeading: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   feedbackTitle: { fontWeight: '900', fontSize: 25, color: '#236d58' },
   wrongTitle: { color: '#b02f44' },
-  yourAnswer: { color: '#4f5c72', fontSize: 15 },
-  answerHint: { color: '#a72e41', fontSize: 18, fontWeight: '900' },
+  yourAnswer: { color: '#4f5c72', fontSize: 15, ...wholeWords },
+  answerHint: { color: '#a72e41', fontSize: 18, fontWeight: '900', ...wholeWords },
   explanation: { color: '#3c4b61', lineHeight: 22, fontSize: 14, ...wholeWords },
   finish: { gap: 14 },
   finishHero: { position: 'relative', backgroundColor: '#333864', borderRadius: 17, padding: 19, alignItems: 'center', gap: 7, overflow: 'hidden' },

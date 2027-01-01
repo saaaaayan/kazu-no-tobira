@@ -1,0 +1,27 @@
+/** Keeps together what must not be cut at the end of a line: an expression around its sign, a time
+ * (5時 15分), a number and what counts it, and short tails such as 「だよ。」. Presentation only; the
+ * parts between $ signs are typesetting source and are left as they are.
+ * (Screen check item 30, all Grade 1 and 2 questions, 2027-01-02.)
+ */
+const NB = '\u00a0';   // a space that does not break
+const WJ = '\u2060';   // joins its two neighbours, and is not seen
+
+function gluePlain(text: string): string {
+  return text
+    .replace(/[ 　](?=[＝=×÷＋−→])/g, NB)
+    .replace(/([＝=×÷＋−→])[ 　]/g, '$1' + NB)
+    // 4＋4＝20 written without spaces may still be cut after a sign.
+    .replace(/([＝×÷＋−])(?=[0-9０-９（(□])/g, '$1' + WJ)
+    // 5時 15分, 5｜時《じ》 □｜分《ふん》
+    .replace(/(時|時》)[ 　](?=[0-9０-９□]+｜?分)/g, '$1' + NB)
+    .replace(/□[ 　](?=に)/g, '□' + NB)
+    // 16 えん, 10まい: the number keeps what counts it.
+    .replace(/([0-9０-９])[ 　](?=(?:えん|まい|こ[ にだ。、]|ひき|にん|ほん)(?![ぁ-ん]*ぴつ))/g, '$1' + NB)
+    .replace(/([0-9０-９□])(?=(?:えん|まい|こ|ひき|ぴき|びき|にん|ほん|ぼん|ぽん|円|人|本|枚|個|分|秒))/g, '$1' + WJ)
+    .replace(/(?<=[ぁ-んァ-ヶ])(?=[(（][0-9０-９]+[)）])/g, WJ)
+    .replace(/[ 　](?=だよ[。！]?)/g, NB)
+    .replace(/まに[ 　](?=｜?合|あ[いうえ])/g, 'まに' + NB);
+}
+
+export const glue = (value: string): string =>
+  value.split('$').map((part, index) => index % 2 ? part : gluePlain(part)).join('$');

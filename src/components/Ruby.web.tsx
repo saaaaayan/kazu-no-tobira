@@ -9,11 +9,28 @@ export function ruby(text: string): ReactNode {
   const spaced = /[ 　]/.test(text);
   return text.split(/([ 　、。・：]+)/).map((word, at) => {
     if (!hasRuby(word)) return word;
-    const nodes = splitRuby(word).map((part, index) => part.reading
-      ? createElement('ruby', { key: index }, part.base,
-        createElement('rt', { style: { fontSize: '0.5em', fontWeight: 700, lineHeight: 1 } }, part.reading))
-      : part.base);
-    const short = rubyBase(word).length <= (spaced ? 10 : 6);
+    const nodes: ReactNode[] = [];
+    let hour: ReactNode;
+    splitRuby(word).forEach((part, index) => {
+      if (!part.reading) { nodes.push(part.base); return; }
+      const read = createElement('ruby', { key: index }, part.base,
+        createElement('rt', { style: { fontSize: '0.5em', fontWeight: 700, lineHeight: 1 } }, part.reading));
+      // 50｜分《ぷん》: the number and its unit are never on two lines.
+      const last = nodes[nodes.length - 1];
+      const number = typeof last === 'string' ? /[0-9０-９□]+\u2060?$/.exec(last) : null;
+      if (!number) { nodes.push(read); return; }
+      nodes[nodes.length - 1] = (last as string).slice(0, number.index);
+      const unit: ReactNode[] = [number[0], read];
+      // 6時45分: the hour stays with its minutes.
+      if (part.base === '分' && !nodes[nodes.length - 1] && hour) {
+        const at = nodes.indexOf(hour);
+        if (at >= 0 && at === nodes.length - 2) { nodes.splice(at, 2); unit.unshift(hour); nodes.push(''); }
+      }
+      const span = createElement('span', { key: 'n' + index, style: { whiteSpace: 'nowrap' } }, ...unit);
+      if (part.base === '時') hour = span;
+      nodes.push(span);
+    });
+    const short = rubyBase(word).replaceAll('\u2060', '').length <= (word.includes('\u00a0') ? 14 : spaced ? 10 : 6);
     return createElement('span', { key: at, style: short ? { whiteSpace: 'nowrap' } : undefined }, ...nodes);
   });
 }
