@@ -12,7 +12,6 @@ import { ReviewQuestionPreview } from '../FullAdventure';
 import SmallScreenPreview from './SmallScreenPreview';
 import BatchApproval from './BatchApproval.web';
 import DeviceChoices, { DEVICE_NAMES, type Device, type DeviceResult, type DeviceStates } from './DeviceChoices.web';
-import OwnerCheck from './OwnerCheck.web';
 import { useStripBottom } from './useStripBottom.web';
 import { QuestionRow, QuestionRowHeader, type RowData } from './QuestionRow.web';
 import { CheckToolbar, StageButtons, shortStage } from './QuestionCheckToolbar.web';
@@ -131,10 +130,11 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [approving, setApproving] = useState(false);
-  const [ownerChecking, setOwnerChecking] = useState(false);
+  // 本人の確認: the same screen as a question opened from the list; only which one comes next differs.
+  const [owner, setOwner] = useState<{ seen: { stage: WorldStage; question: BankQuestion }[]; at: number }>();
   // How many the owner's check screen still has to ask: read again each time it is closed.
   const [ownerLeft, setOwnerLeft] = useState<{ phone: number; pc: number }>();
-  useEffect(() => onPlaying(Boolean(playing) || ownerChecking), [Boolean(playing), ownerChecking]);
+  useEffect(() => onPlaying(Boolean(playing)), [Boolean(playing)]);
   // On a phone the record strip starts folded so the question gets the same room as in the app.
   const [open, setOpen] = useState(false);
   // A wide window keeps the record beside the question; a narrow one puts it below.
@@ -257,10 +257,10 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const deviceColor = { ok: stateColor.ok, fix: stateColor.fix, none: stateColor.unchecked };
   useEffect(() => {
     // Read when the list opens and after the owner's check, not at every change of range.
-    if (shared && !ownerChecking) void api<{ states: Record<string, DeviceStates>; remaining: { phone: number; pc: number } }>('owner-check?all=1')
+    if (shared && !owner) void api<{ states: Record<string, DeviceStates>; remaining: { phone: number; pc: number } }>('owner-check?all=1')
       .then(value => { setStates(value.states); setOwnerLeft(value.remaining); })
       .catch((problem: Error) => setNotice('本人検証の記録を読み込めませんでした：' + problem.message));
-  }, [api, shared, ownerChecking]);
+  }, [api, shared, Boolean(owner)]);
   const stageNameOf = (question: BankQuestion) => progress[question.id] ? stageText(progress[question.id]) : '';
   const duplicates = useMemo(() => duplicateIds(items.map(item => item.question)), [items]);
   const needle = query.normalize('NFKC').trim().toLowerCase();
@@ -370,6 +370,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // Saving moves on by itself in the old form; here each device is pressed, then this.
   async function goNext() {
     if (!playing) return;
+    if (owner) { await ownerNext(); return; }
     if (playing.random) { await playRandom(playing.question.id); return; }
     const following = ordered.slice(ordered.findIndex(item => item.question.id === playing.question.id) + 1)
       .find(item => matches(item.question));
@@ -383,7 +384,28 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     setResult(judged === 'ok' || judged === 'fix' ? judged : undefined);
     setComment((previous?.comment ?? '').replace(/^\[本人検証[^\]]*\]\s*/, ''));
     setNotice('');
+    setOwner(undefined);
     setPlaying({ stage: target, question, random, run: Date.now() });
+  }
+
+  // The next question the owner's check asks for, on the device in hand.
+  async function ownerNext() {
+    setBusy(true); setNotice('');
+    try {
+      const value = await api<{ next: { id: string; stageId: string } | null; remaining: { phone: number; pc: number } }>(
+        'owner-check?device=' + (window.innerWidth < 640 ? 'phone' : 'pc'));
+      setOwnerLeft(value.remaining);
+      if (!value.next) { setOwner(undefined); setPlaying(undefined); setNotice('いま確認する問題はありません。'); return; }
+      const pin = pinOf(value.next.stageId);
+      const question = pin && (await load(pin.stage)).find(item => item.id === value.next!.id);
+      if (!pin || !question) { setNotice('問題を読み込めませんでした。開き直してください。'); return; }
+      if (owner && question.id === playing?.question.id) { setNotice('この問題はまだ押していません。OKか直しを押すと次へ進みます。'); return; }
+      const seen = [...(owner?.seen.slice(0, owner.at + 1) ?? []), { stage: pin.stage, question }];
+      play(pin.stage, question, false);
+      setOwner({ seen, at: seen.length - 1 });
+    } catch (problem) {
+      setNotice((problem as Error).message);
+    } finally { setBusy(false); }
   }
 
   useEffect(() => {
@@ -395,10 +417,21 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const listed = playing && shown.some(item => item.question.id === playing.question.id) ? shown : ordered;
   const here = playing ? listed.findIndex(item => item.question.id === playing.question.id) : -1;
   const move = (step: number) => {
+    if (owner) {
+      const seen = owner.seen[owner.at + step];
+      if (!seen) { if (step > 0) void ownerNext(); return; }
+      play(seen.stage, seen.question, false);
+      setOwner({ seen: owner.seen, at: owner.at + step });
+      return;
+    }
     const target = here < 0 ? undefined : listed[here + step];
     // Looking back or ahead keeps a random run going.
     if (target) play(target.stage, target.question, playing!.random);
   };
+  const first = owner ? owner.at <= 0 : here <= 0;
+  const last = !owner && (here < 0 || here >= listed.length - 1);
+  const forward = () => { if (last) setPlaying(undefined); else move(1); };
+  const place = owner ? '残り スマホ' + (ownerLeft?.phone ?? '…') + '・PC' + (ownerLeft?.pc ?? '…') : (here + 1) + '/' + listed.length;
   useEffect(() => {
     if (!playing) return;
     const key = (event: KeyboardEvent) => {
@@ -498,24 +531,24 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     {/* kazu-plain keeps the admin page's colours and wrapping off the question, as in the game. */}
     <div className="kazu-plain" style={{ flex: '1 1 0', minHeight: 0, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', overflowWrap: 'normal', textAlign: 'left', ...(noStrip ? { userSelect: 'none', WebkitTouchCallout: 'none' } : {}) }}>
       {wide && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: 6, alignItems: 'center', borderBottom: '1px solid #cbd5e1', color: '#172846' }}>
-        <button type="button" style={button} disabled={here <= 0} onClick={() => move(-1)}>‹ 前の問題</button>
-        <button type="button" style={button} disabled={here < 0 || here >= listed.length - 1} onClick={() => move(1)}>次の問題 ›</button>
+        <button type="button" style={button} disabled={first} onClick={() => move(-1)}>‹ 前の問題</button>
+        <button type="button" style={button} disabled={last} onClick={() => move(1)}>次の問題 ›</button>
         <button type="button" style={{ ...button, background: allAtOnce ? '#cadbf9' : button.background }} aria-pressed={allAtOnce}
           onClick={() => setAllAtOnce(value => !value)}>{allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る'}</button>
         <button type="button" style={{ ...button, background: small ? '#cadbf9' : button.background }} aria-pressed={small}
           onClick={() => setSmall(!small)}>{small ? '普通の大きさに戻す' : '小さい画面で見る'}</button>
-        <small>{here + 1} / {listed.length}　移動では何も記録しません（← → キーも使えます）</small>
+        <small>{place}　移動では何も記録しません（← → キーも使えます）</small>
       </div>}
       {small && !noStrip ? <SmallScreenPreview data={{ stage: playing.stage, question: playing.question, run: playing.run, allAtOnce, asPlayed: asPlayed() }}
-        onDone={() => { if (here >= 0 && here < listed.length - 1) move(1); else setPlaying(undefined); }}/> :
+        onDone={forward}/> :
       allAtOnce ? <QuestionAllAtOnce key={playing.question.id} question={playing.question} gradeId={playing.stage.gradeId}/> :
       <ReviewQuestionPreview key={playing.question.id + playing.run} stage={playing.stage} questions={[playing.question]}
         phone={window.innerWidth < 640} detailed onClose={() => setPlaying(undefined)}
-        {...(window.innerWidth < 640 ? { asPlayed: asPlayed(), onDone: () => { if (here >= 0 && here < listed.length - 1) move(1); else setPlaying(undefined); } } : {})}/>}
+        {...(window.innerWidth < 640 ? { asPlayed: asPlayed(), onDone: forward } : {})}/>}
     </div>
     {noStrip && bareHint && <div role="status" style={{ position: 'absolute', left: 16, right: 16, top: '40%', zIndex: 5, pointerEvents: 'none', textAlign: 'center', padding: 12, borderRadius: 10, background: 'rgba(16,37,63,0.92)', color: '#fff', fontSize: 14 }}>操作に戻るには、画面を1秒長押し</div>}
     {!wide && !bare && <div style={{ display: 'flex', gap: 4, padding: 3, alignItems: 'center', borderTop: '2px solid #8495b3', background: '#f1f5f9', color: '#172846' }}>
-      {([['‹', '前の問題', here <= 0, () => move(-1)], ['›', '次の問題', here < 0 || here >= listed.length - 1, () => move(1)],
+      {([['‹', '前の問題', first, () => move(-1)], ['›', '次の問題', last, () => move(1)],
         [allAtOnce ? '出題' : '解説', allAtOnce ? '出題画面に戻す' : 'ヒントと解説をまとめて見る', false, () => setAllAtOnce(value => !value)],
         [open ? '記録▼' : '記録▲', '確認を記録する（' + deviceText(playing.question) + '）', false, () => setOpen(value => !value)],
         [small ? '普通' : '小画面', small ? '普通の大きさに戻す' : '小さい画面で見る', false, () => setSmall(!small)],
@@ -523,7 +556,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         ['一覧', '一覧へ戻る', false, () => { setPlaying(undefined); setNotice(''); }]] as const).map(([text, name, disabled, press]) =>
         <button key={name} type="button" aria-label={name} disabled={disabled} onClick={press}
           style={{ ...button, flex: '1 1 auto', minHeight: 32, padding: '2px 4px', fontSize: text.length === 1 ? 18 : 12, whiteSpace: 'nowrap', opacity: disabled ? 0.4 : 1 }}>{text}</button>)}
-      <small style={{ whiteSpace: 'nowrap', fontSize: 11 }}>{here + 1}/{listed.length}</small>
+      <small style={{ whiteSpace: 'nowrap', fontSize: 11 }}>{owner ? '残り' + (ownerLeft?.[window.innerWidth < 640 ? 'phone' : 'pc'] ?? '…') : place}</small>
     </div>}
     {(wide || (open && !bare)) && <div style={{ flex: wide ? '0 0 320px' : '0 0 auto', maxHeight: wide ? undefined : '45%', overflowY: 'auto', [wide ? 'borderLeft' : 'borderTop']: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13, boxSizing: 'border-box' }}>
       {(wide || open) && <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
@@ -554,20 +587,13 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     </div>}
   </section>;
 
-  if (ownerChecking) return <OwnerCheck api={api} record={recordDevice} onClose={() => setOwnerChecking(false)}
-    find={async (stageId, id) => {
-      const pin = pinOf(stageId);
-      const question = pin && (await load(pin.stage).catch(() => [] as BankQuestion[])).find(item => item.id === id);
-      return pin && question ? { stage: pin.stage, question } : undefined;
-    }}/>;
-
   if (approving && roads.length) return <BatchApproval api={api} gradeId={gradeId} roads={roads} load={load}
     stageName={target => rubyBase(stageName(target))} saveCheck={recordCheck} onPlaying={onPlaying}
     reviewsUrl={new URL('dev-drafts/question-reviews.json', gameRoot())} onClose={() => setApproving(false)}/>;
 
   return <section>
     <div style={panel}>
-      <CheckToolbar ownerLeft={ownerLeft} onOwner={() => setOwnerChecking(true)} busy={busy} onRandom={() => void playRandom()}
+      <CheckToolbar ownerLeft={ownerLeft} onOwner={() => void ownerNext()} busy={busy} onRandom={() => void playRandom()}
         randomRange={(stage ? 'この地点' : (gradeId ? 'この学年' : '全学年') + (kind ? '・' + stageLabels[kind] : '')) + 'の' + randomLabel}
         onClear={clearFilters}
         first={<>
