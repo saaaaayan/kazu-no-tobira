@@ -211,8 +211,8 @@ export function deviceKind(userAgent, app) {
 // in it; the question and its version come from what the server recorded there.
 async function report(within, { attempt, seq, reason, note, app }, userAgent) {
   const text = typeof note === 'string' ? note.replaceAll('\u0000', '').trim() : '';
-  if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
-      !reasons.includes(reason) || [...text].length > 200) return [400, { error: 'もういちど おしてね。' }];
+  if (typeof attempt !== 'string' || !uuid.test(attempt) || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
+      !reasons.includes(reason) || (note != null && typeof note !== 'string') || [...text].length > 200) return [400, { error: 'もういちど おしてね。' }];
   return within(async client => {
     const { rows: [row] } = await client.query('select question_catalog.add_report($1, $2, $3, $4, $5) as outcome',
       [attempt, seq, reason, text, deviceKind(userAgent, app)]);

@@ -26,7 +26,8 @@ test('a report carries the round, the place, a reason and at most 200 characters
   assert.deepEqual(sent[0][1].slice(0, 3), [attempt, 2, 'figure']);
   assert.equal(sent[0][1][4], 'android/web');
   for (const body of [{ attempt, seq: 0, reason: 'answer', note: 'あ'.repeat(201) }, { attempt, seq: 0, reason: 'else' },
-    { attempt: 'x', seq: 0, reason: 'answer' }, { attempt, seq: -1, reason: 'answer' }]) {
+    { attempt: 'x', seq: 0, reason: 'answer' }, { attempt: [attempt], seq: 0, reason: 'answer' },
+    { attempt, seq: 0, reason: 'answer', note: 5 }, { attempt, seq: -1, reason: 'answer' }]) {
     assert.equal((await report(body))[0], 400);
   }
   assert.equal(sent.length, 1);

@@ -3,6 +3,8 @@
 -- question_catalog.reports keeps: the question, the version shown (fingerprint), the reason
 -- (category), the optional note (body), the kind of device and the day. No player number.
 
+create index reports_from_players_by_day on question_catalog.reports (reported_at) where source = 'user';
+
 create function question_catalog.add_report(target_attempt uuid, target_seq integer, reason text, note text, device_kind text)
 returns text language plpgsql security definer set search_path = ''
 as $$
@@ -21,6 +23,10 @@ begin
     join question_catalog.versions v on v.version_id = i.version_id
     where a.id = target_attempt and a.learner_id::text = current_setting('kazu.learner', true)
       and i.seq = target_seq
+      -- The same proof the row policies ask for: the guest's own key, or the account's own player.
+      and exists (select 1 from learning.learners l where l.id = a.learner_id
+        and ((l.secret_hash is not null and l.secret_hash = current_setting('kazu.secret', true))
+          or (l.secret_hash is null and learning.own_learner(l.id))))
       and i.seq <= (select count(*) from learning.attempt_answers r where r.attempt_id = a.id);
   if not found then return 'unknown'; end if;
   -- Anyone may play, so the number of reports kept in a day is bounded.

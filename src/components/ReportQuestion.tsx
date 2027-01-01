@@ -20,9 +20,11 @@ export default function ReportQuestion({ grade, send }: {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<'form' | 'sending' | 'sent' | 'failed'>('form');
   const [note, setNote] = useState('');
+  // Which opening of the window is on screen: a late answer to an earlier one changes nothing.
+  const shown = useRef(0);
   const sending = useRef(false);
   const words = grade === 'e1' ? 1 : grade === 'e2' ? 2 : 3;
-  const close = () => { setOpen(false); setState('form'); };
+  const close = () => { shown.current += 1; sending.current = false; setOpen(false); setState('form'); };
   // The thanks go away by themselves, back to the question.
   useEffect(() => {
     if (!open || state !== 'sent') return;
@@ -33,7 +35,9 @@ export default function ReportQuestion({ grade, send }: {
     if (sending.current) return;
     sending.current = true;
     setState('sending');
+    const opening = shown.current;
     const sent = await send(reason, note);
+    if (opening !== shown.current) return;
     sending.current = false;
     if (sent) setNote('');
     setState(sent ? 'sent' : 'failed');
