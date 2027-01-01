@@ -15,7 +15,7 @@
       "format": "hundredBundle",
       "difficulty": 5,
       "prompt": "こたえを すうじで いれてね",
-      "question": "□＋□＋□＝□＋8　□に はいるのは？（おなじ かず）",
+      "question": "□＋□＋□＝□＋8\nどの □にも、おなじ かずが はいります。\n□は いくつですか？",
       "answer": "4",
       "hint": "りょうほうに ある ものを くらべよう。",
       "hints": [

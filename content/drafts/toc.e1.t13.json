@@ -15,7 +15,7 @@
       "format": "comparison",
       "difficulty": 4,
       "prompt": "ただしい こたえを えらんでね",
-      "question": "ちがいが 5に なる カードの くみは どれですか？",
+      "question": "ちがいが 5に なる 2まいは どれですか？",
       "answer": "12と 7",
       "choices": [
         "12と 7",
@@ -62,7 +62,7 @@
       "format": "comparison",
       "difficulty": 4,
       "prompt": "ただしい こたえを えらんでね",
-      "question": "ちがいが 7に なる カードの くみは どれですか？",
+      "question": "ちがいが 7に なる 2まいは どれですか？",
       "answer": "15と 8",
       "choices": [
         "14と 6",
@@ -146,7 +146,7 @@
       "format": "comparison",
       "difficulty": 4,
       "prompt": "ただしい こたえを えらんでね",
-      "question": "ちがいが 6に ならない カードの くみは どれですか？",
+      "question": "ちがいが 6に ならない 2まいは どれですか？",
       "answer": "12と 7",
       "choices": [
         "13と 7",
@@ -230,7 +230,7 @@
       "format": "borrowCompare",
       "difficulty": 4,
       "prompt": "ただしい こたえを えらんでね",
-      "question": "あかと あおから 1まいずつ えらびます。ちがいが 7に なる くみは どれですか？",
+      "question": "あかと あおから 1まいずつ えらびます。ちがいが 7に なる 2つは どれですか？",
       "answer": "14と 7",
       "choices": [
         "15と 7",
@@ -364,7 +364,7 @@
       "format": "borrowCompare",
       "difficulty": 5,
       "prompt": "ただしい こたえを えらんでね",
-      "question": "2つの かずの ちがいが いちばん おおきい くみは どれですか？",
+      "question": "2つの かずの ちがいが いちばん おおきい 2つは どれですか？",
       "answer": "15と 7",
       "choices": [
         "12と 5",

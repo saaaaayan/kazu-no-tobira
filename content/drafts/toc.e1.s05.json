@@ -15,7 +15,7 @@
       "format": "story",
       "difficulty": 6,
       "prompt": "ぼうを タップして うごかしてね",
-      "question": "ぼうを 1ぽん うごかして、ただしく！",
+      "question": "ぼうを 1ぽん うごかします。\nただしい しきに してください。",
       "answer": "7-7=0",
       "answers": [
         "7-7=0"
