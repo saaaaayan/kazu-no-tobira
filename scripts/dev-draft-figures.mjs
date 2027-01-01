@@ -126,6 +126,28 @@ const THINGS = {
     + path(`M${x + 27} ${y + 51}q13 9 27 -1`, 'none', '#c77700', 1.5)
     + `<circle cx="${x + 44}" cy="${y + 44}" r="5" fill="none" stroke="#fff" stroke-width="1.5"/>` + shine(x + 40, y + 46, 17),
 };
+Object.assign(THINGS, {
+  'ティッシュ': THINGS['ティッシュのはこ'],
+  'とうふ': (x, y) => block(x + 8, y + 32, 50, 30, { top: '#fffefa', front: '#fdf8e6', side: '#e6dcc0' })
+    + path(`M${x + 16} ${y + 42}h2M${x + 30} ${y + 52}h2M${x + 45} ${y + 39}h2M${x + 50} ${y + 55}h2`, 'none', '#d8cca6', 2.5),
+  'レンガ': (x, y) => block(x + 2, y + 36, 60, 26, { top: '#e08a66', front: '#c4623f', side: '#98452a' })
+    + [[12, 44], [26, 55], [41, 42], [52, 52], [18, 57]].map(([px, py]) => `<circle cx="${x + px}" cy="${y + py}" r="1.8" fill="#8a3a22"/>`).join(''),
+  'かんづめ': (x, y) => tube(x + 40, y + 30, y + 56, 27, '#c8cfdc', '#6b7489', '#e4e8f0')
+    + path(`M${x + 13} ${y + 37}q27 12 54 0v14q-27 12 -54 0z`, '#f08a78', INK, 1.5)
+    + path(`M${x + 30} ${y + 50}q10 -8 18 0q-8 8 -18 0l-5 -4v8z`, '#fff', 'none', 0)
+    + oval(x + 40, y + 30, 20, 7, 'none', '#8b94aa', 1.5) + oval(x + 46, y + 30, 6, 2.6, '#aab2c6', INK, 1),
+  'でんち': (x, y) => tube(x + 40, y + 17, y + 62, 15, '#4a4f60', '#1c2030', '#d9dde8')
+    + `<path d="M${x + 25} ${y + 17}v13q15 8 30 0v-13q-15 8 -30 0z" fill="#e8a33c" stroke="${INK}" stroke-width="1.5"/>`
+    + tube(x + 40, y + 9, y + 16, 6, '#c8cfdc', '#6b7489', '#eef0f4')
+    + path(`M${x + 34} ${y + 45}h12M${x + 40} ${y + 39}v12`, 'none', '#fff', 3),
+  'あきかん': (x, y) => tube(x + 40, y + 13, y + 59, 20, '#7fc4a0', '#2f6e50', '#dfe4ee')
+    + path(`M${x + 21} ${y + 27}q19 8 38 0M${x + 21} ${y + 58}q19 8 38 0`, 'none', '#dfe4ee', 4)
+    + path(`M${x + 27} ${y + 40}l10 6l-7 7`, 'none', '#3d7a5c', 2.5)
+    + oval(x + 40, y + 13, 14, 5, 'none', '#7d869c', 1.2) + oval(x + 43, y + 13, 5, 2.4, '#3a3f52', INK, 1),
+  'すいか': (x, y) => round(x + 40, y + 36, 29, '#5cae4a')
+    + [-18, 0, 18].map(dx => path(`M${x + 40 + dx * 0.35} ${y + 9}q${dx * 0.5} 6 ${dx * 0.7} 13l${dx * 0.25 - 4} 7l${dx * 0.1 + 5} 7l-6 8l5 8q-${Math.abs(dx) * 0.1} 7 -${dx * 0.4} 11`, 'none', '#1f5a24', 4.5)).join('')
+    + path(`M${x + 40} ${y + 7}q1 -6 8 -6`, 'none', '#6b4a1e', 3) + shine(x + 40, y + 36, 29),
+});
 const woodBlock = (x, y, face) => block(x + 12, y + 24, 42, 36, { top: face ? RED : WOOD.top, front: WOOD.front, side: WOOD.side })
   + path(`M${x + 17} ${y + 35}q14 -5 32 1M${x + 17} ${y + 47}q18 6 32 0M${x + 24} ${y + 20}q16 -4 36 -5`, 'none', WOOD.grain, 1.5);
 // A thing by its name; a name that asks for the shape itself (はこ, つつ, ボール) keeps the plain solid.
@@ -459,12 +481,17 @@ function productTriangle(d) {
 
 function townMap(d) {
   const ref = d.referenceCell;
+  // A shelf of things (owner, 2027-01-02: 「棚と身の回りの物」): each is drawn as itself, on a board.
+  const things = d.cells.every(cell => THINGS[cell.label]);
+  const boards = things ? Array.from({ length: d.rows }, (_, row) =>
+    rect(4, 6 + row * 92 + 66, d.cols * 101 + 7, 5, '#c99a55')).join('') : '';
   return { height: d.rows * 92 + 8, body: d.cells.map(cell => {
     const x = 10 + (cell.col - 1) * 101, y = 6 + (cell.row - 1) * 92;
     const marked = ref && ref.row === cell.row && ref.col === cell.col;
     return rect(x, y, 96, 88, marked ? YELLOW : PAPER)
-      + `<g transform="translate(${x + 20} ${y + 2}) scale(0.7)">${solid(cell.shape, 0, 0)}</g>` + text(x + 48, y + 80, cell.label, 12);
-  }).join('') };
+      + (things ? '' : `<g transform="translate(${x + 20} ${y + 2}) scale(0.7)">${solid(cell.shape, 0, 0)}</g>`) + text(x + 48, y + 83, cell.label, cell.label.length > 7 ? 10 : 12);
+  }).join('') + boards + (things ? d.cells.map(cell =>
+    `<g transform="translate(${10 + (cell.col - 1) * 101 + 20} ${6 + (cell.row - 1) * 92 + 21}) scale(0.72)">${THINGS[cell.label](0, 0)}</g>`).join('') : '') };
 }
 
 // Units of the same size share one length, so longer strings really look longer.
