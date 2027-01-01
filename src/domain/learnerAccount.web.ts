@@ -503,8 +503,8 @@ async function parentGrantFrom(body:object):Promise<string>{
   if(typeof result.grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(result.grant))throw new Error('保護者の認証ができませんでした。');
   return result.grant;
 }
-export async function setLearnerDeviceKind(parentGrant:string,deviceKind:'guardian'|'shared',password:string):Promise<LearnerAccount>{
-  const proof=await reauthLearner(password,'set-device-kind','',{device_kind:deviceKind});
+export async function setLearnerDeviceKind(parentGrant:string,deviceKind:'guardian'|'shared',password?:string):Promise<LearnerAccount>{
+  const proof=deviceKind==='guardian'?await reauthLearner(password??'','set-device-kind','',{device_kind:deviceKind}):{};
   return playerOperation('set-device-kind',{device_kind:deviceKind,parent_grant:parentGrant,...proof});
 }
 export async function updateLearnerPlayer(id:string,player:Pick<NewLearnerPlayer,'nickname'>&Partial<Pick<NewLearnerPlayer,'grade'>>,parentGrant:string):Promise<LearnerAccount>{

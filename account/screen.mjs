@@ -177,6 +177,7 @@ function show(id,message=''){
     byId('parent-auth-form').hidden=Boolean(guardianDevice());
     if(guardianDevice())setTimeout(openGuardianParent,0);
   }
+  if(id==='parent-menu')showDeviceKind();
   if(enrollmentPermit&&id!==(enrollmentPermit.mode==='first-player'?'player':'add-player'))discardEnrollmentPermit();
   if(!['parent-menu','add-player','change-password','edit-player','delete-player','delete-account','player'].includes(id))lockParent();
   if(id!=='pin-entry')pendingPinPlayer=null;
@@ -298,7 +299,7 @@ function enrollmentStep(form,step){
     const child=form.elements.namedItem('relation').value==='child';
     showChildFields(form);
     if(form.id==='player-form')byId('handover-choice').hidden=!guestRecordKey();
-    form.querySelector('[data-summary=relation]').textContent=child?'お子さま':'自分（保護者）';
+    form.querySelector('[data-summary=relation]').textContent=child?'お子さま':'保護者';
     form.querySelector('[data-summary=nickname]').textContent=profile.value.trim();
     form.querySelector('[data-summary=grade]').textContent=currentGradeLabel(grade.value);
     form.querySelector('[data-summary=island]').textContent=form.dataset.departure?'旅立ちのトビラで きめる（ゲームの中で）'
@@ -594,6 +595,11 @@ for(const form of enrollmentForms){
     }
   });
 }
+// The guardian's own player is shown as 保護者; a grown-up's grade adds nothing to it.
+function playerTag(player){
+  if(player.relation!=='self')return currentGradeLabel(player.grade);
+  return ['adult','other','graduated'].includes(player.grade)||!player.grade?'保護者':'保護者・'+currentGradeLabel(player.grade);
+}
 function currentGradeLabel(grade){
   return grades.find(([key])=>key===grade)?.[1]??(grade==='graduated'?'高校卒業':grade==='adult'?'成人':'その他');
 }
@@ -654,7 +660,7 @@ function openConfirmPlayers(){
     const set=document.createElement('fieldset');set.className='relation-choice';set.dataset.playerId=player.id;
     const legend=document.createElement('legend');legend.textContent=player.nickname+' は だれですか';set.append(legend);
     const extra=document.createElement('div');extra.hidden=true;
-    for(const [value,text] of [['self','自分（保護者）'],['child','お子さま'],['later','あとで答える']]){
+    for(const [value,text] of [['self','保護者'],['child','お子さま'],['later','あとで答える']]){
       if(value==='self'&&hasSelf)continue;
       const label=document.createElement('label');label.className='consent-label';
       const radio=document.createElement('input');radio.type='radio';radio.name='relation-'+player.id;radio.value=value;radio.checked=value==='later';
@@ -798,8 +804,9 @@ function renderParent(result){
     const button=document.createElement('button');
     button.type='button';button.className='secondary parent-player-edit';
     const label=document.createElement('span');
-    const who=player.relation===null?'確認待ち':player.relation==='self'?'自分':player.state==='held'?'停止中':'お子さま';
-    label.textContent=player.nickname+'（'+who+'・'+currentGradeLabel(player.grade)+'）'+(player.pin_required?' 🔒':'');
+    const who=player.relation===null?'確認待ち':player.state==='held'?'停止中':'お子さま';
+    const tag=player.relation==='self'?playerTag(player):who+'・'+currentGradeLabel(player.grade);
+    label.textContent=player.nickname+'（'+tag+'）'+(player.pin_required?' 🔒':'');
     if(player.delete_at){
       // Booked for deletion: its date and the way back, nothing else.
       const booked=document.createElement('span');booked.className='parent-player-booked';
@@ -822,7 +829,7 @@ function renderParent(result){
     list.append(li);
   }
   const children=result.players.filter(p=>p.slot>0).length,hasSelf=result.players.some(p=>p.relation==='self');
-  byId('player-count').textContent='お子さま：'+children+' / 3人'+(hasSelf?'（ほかに自分）':'');
+  byId('player-count').textContent='お子さま：'+children+' / 3人'+(hasSelf?'（ほかに保護者）':'');
   byId('open-add-player').hidden=children>=3&&hasSelf;
   byId('player-limit').hidden=children<3;
   byId('open-confirm-players').hidden=!result.account.needs_confirmation;
@@ -897,12 +904,8 @@ async function enterParent(grant){
   else{resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;show('parent-menu');}
 }
 function showDeviceKind(){
-  const kind=guardianDevice()?'guardian':'shared';
-  for(const radio of byId('device-kind-form').querySelectorAll('[name=device_kind]'))radio.checked=radio.value===kind;
-  byId('device-kind-confirm').hidden=true;
-  byId('parent-lock-note').textContent=kind==='guardian'
-    ?'この端末は保護者の端末です。保護者メニューはパスワードなしで開きます。削除や退会はパスワードが要ります。'
-    :'保護者メニューは、閉じたときと、5分操作がないときに閉じます。';
+  byId('device-open-switch').checked=Boolean(guardianDevice());
+  byId('device-kind-form').hidden=true;
 }
 function leaveParent(){
   if(busy||progressPending)return;
@@ -937,19 +940,39 @@ byId('parent-auth-form').querySelector('[name=password]').addEventListener('inpu
 bind('parent-auth-form',async fields=>{
   await enterParent(await unlockLearnerParent(String(fields.get('password')??'')));
 });
-for(const radio of byId('device-kind-form').querySelectorAll('[name=device_kind]'))radio.addEventListener('change',()=>{
-  const changed=radio.value!==(guardianDevice()?'guardian':'shared');
-  byId('device-kind-confirm').hidden=!changed;
+// Turning it on asks for the password once. Turning it off goes back to the safe side, so it does not.
+byId('device-open-switch').addEventListener('change',()=>{
+  const on=byId('device-open-switch').checked;
   byId('device-kind-status').textContent='';
+  byId('device-kind-form').hidden=!on||Boolean(guardianDevice());
+  if(!on){
+    // Always sent: the screen may not know that a switch on reached the server.
+    resetPasswords(byId('device-kind-form'));
+    void run(async()=>{
+      // Without an answer the server still holds it as on, so the switch says so.
+      if(!hasParentGrant())try{armParent(await unlockLearnerParent());}catch(error){byId('device-open-switch').checked=Boolean(guardianDevice());throw error;}
+      await changeDeviceKind('shared');
+    });
+  }
 });
-bind('device-kind-form',async fields=>{
-  if(!hasParentGrant()){show('parent-auth');return;}
-  const kind=String(fields.get('device_kind')??'');
-  if(kind===(guardianDevice()?'guardian':'shared'))return;
-  currentAccount=await setLearnerDeviceKind(parentGrant,kind,String(fields.get('password')??''));
+async function changeDeviceKind(kind,password){
+  try{currentAccount=await setLearnerDeviceKind(parentGrant,kind,password);}
+  catch(error){
+    // The answer may have been lost after the server changed: ask what it holds now. A wrong
+    // password leaves the form as it is, and an unknown result of a switch off stays shown as on.
+    try{
+      currentAccount=await initializeLearner();
+      if(kind==='shared'||currentAccount.account.device_kind==='guardian')renderParent(currentAccount);
+    }catch{if(kind==='shared')byId('device-open-switch').checked=true;}
+    throw error;
+  }
   renderParent(currentAccount);
   if(parentGrant)armParent(parentGrant,parentRenewedAt);
-  byId('device-kind-status').textContent=kind==='guardian'?'保護者の端末にしました。':'子も使う端末にしました。';
+  byId('device-kind-status').textContent=kind==='guardian'?'オンにしました。':'オフにしました。';
+}
+bind('device-kind-form',async fields=>{
+  if(!hasParentGrant()){show('parent-auth');return;}
+  await changeDeviceKind('guardian',String(fields.get('password')??''));
 });
 byId('parent-change-password').addEventListener('click',()=>{if(!busy&&!progressPending)show('change-password');});
 byId('open-add-player').addEventListener('click',()=>{
@@ -1139,7 +1162,7 @@ function openDeleteAccount(){
     const list=byId('delete-account-list');list.replaceChildren();
     for(const player of currentAccount.players){
       const li=document.createElement('li');
-      li.textContent=player.nickname+'（'+currentGradeLabel(player.grade)+'）・'+recordText(preview,player.id)+(player.delete_at?'（'+dateText(player.delete_at)+' に先に消えます）':'');
+      li.textContent=player.nickname+'（'+playerTag(player)+'）・'+recordText(preview,player.id)+(player.delete_at?'（'+dateText(player.delete_at)+' に先に消えます）':'');
       list.append(li);
     }
     byId('delete-account-date').textContent=dateText(preview.delete_at);
@@ -1174,7 +1197,7 @@ function openDeletePlayer(id){
     const preview=await previewLearnerDeletion(parentGrant);
     deletePlayerId=id;
     byId('delete-player-form').reset();
-    byId('delete-player-name').textContent=player.nickname+'（'+currentGradeLabel(player.grade)+'）';
+    byId('delete-player-name').textContent=player.nickname+'（'+playerTag(player)+'）';
     byId('delete-player-summary').textContent=recordText(preview,id);
     byId('delete-player-date').textContent=dateText(preview.delete_at);
     show('delete-player');
