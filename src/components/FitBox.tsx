@@ -45,5 +45,5 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
     const later = setTimeout(fit, 250);
     return () => { observer.disconnect(); clearTimeout(later); };
   }, [active, wholeWindow, when, smallest]);
-  return <View ref={box}>{children}</View>;
+  return <View ref={box} testID="question-figure">{children}</View>;
 }

@@ -346,7 +346,7 @@ export function QuestionDiagram({ diagram, phase, story = '' }: {
   }
   if (diagram.kind === 'takeAway') {
     return taken ? (
-      <View style={styles.group}>
+      <View style={[styles.group,{alignSelf:'center'}]}>
         <Text style={styles.groupLabel}>{diagram.used ? 'あおは のこり、きいろは ひいた ぶん' : 'ひくのは 0こ。ぜんぶ のこるよ'}</Text>
         <TenFrame first={diagram.total - diagram.used} second={diagram.used} crossed/>
       </View>
@@ -586,14 +586,14 @@ const styles = StyleSheet.create({
   emptyPlateInner:{width:'72%',height:60,borderWidth:3,borderRadius:50,
     borderColor:'#b2c5d9',backgroundColor:'#fff8e8'},
   emptyPlateCaption:{fontSize:17,lineHeight:23,color:'#293f61',fontWeight:'900',textAlign:'center',...({wordBreak:'keep-all',overflowWrap:'anywhere'} as object)},
-  transfer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  transfer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   group: { minWidth: 108, padding: 6, gap: 5, backgroundColor: '#eef3ff', borderRadius: 8 },
   bundles: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, maxWidth: 160 },
   bundle: { backgroundColor: '#244b97', borderRadius: 4, alignItems: 'center', width: 28, paddingVertical: 4 },
   bundleLabel: { color: '#fff', fontWeight: '700' },
   groupLabel: { color: '#243458', fontWeight: '700', fontSize: 13 },
   looseBalls: { flexDirection: 'row', gap: 3, flexWrap: 'wrap', maxWidth: 98 },
-  frames: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  frames: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   slot: { alignItems:'center', justifyContent:'center', borderWidth: 0.5, borderColor: '#9aa8c8' },
   frame: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#b7c2df', borderRadius: 8, padding: 5 },
   frameRow: { flexDirection: 'row' },
