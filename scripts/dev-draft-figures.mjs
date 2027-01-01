@@ -221,42 +221,11 @@ function numberLine(d) {
   }).join('') };
 }
 
-function people(total, mark, y) {
-  const gap = 270 / total, r = Math.min(10, gap / 2 - 2);
-  const x = i => 44 + gap * (i + 0.5);
-  return { x, gap, body: text(18, y + 5, 'まえ', 13) + Array.from({ length: total }, (_, i) => circle(x(i), y, r, i === mark - 1 ? RED : PAPER)).join('') };
-}
 const brace = (x1, x2, y, label, up) => {
   const tip = up ? y - 8 : y + 8;
   const half = label.length * 6.5 + 3;
   return `<path d="M${x1} ${y}V${tip}H${x2}V${y}" fill="none" stroke="${INK}" stroke-width="2"/>` + text(Math.min(WIDTH - half, Math.max(half, (x1 + x2) / 2)), up ? tip - 6 : tip + 16, label, 13);
 };
-
-// Trial road variants: positions counted from either end, or numbers before and after one child.
-function ordinalPositions(d) {
-  const total = d.totalCount ?? (d.highlightB ? d.highlightB + 1
-    : d.beforeCount !== undefined ? d.beforeCount + d.afterCount + 1 : d.frontIndex + d.backIndex - 1);
-  const marks = d.highlightA ? [d.highlightA, d.highlightB]
-    : d.beforeCount !== undefined ? [d.beforeCount + 1]
-    : d.ask === 'between' ? [d.frontIndex, total - d.backIndex + 1] : [d.frontIndex];
-  const gap = 270 / total, r = Math.min(10, gap / 2 - 1.5), y = 66;
-  const x = i => 40 + gap * (i + 0.5);
-  let body = text(18, y + 5, 'まえ', 13) + (d.ask === 'between' ? '' : text(298, y - 22, 'うしろ', 13))
-    + Array.from({ length: total }, (_, i) => circle(x(i), y, r, marks.includes(i + 1) ? RED : PAPER)).join('');
-  const span = (from, to, label, up) => brace(x(from) - r, x(to) + r, up ? 50 : 82, label, up);
-  if (d.ask === 'between') {
-    body += span(marks[0], marks[1] - 2, '？', false) + span(0, marks[0] - 1, `まえから ${marks[0]}ばんめ`, true)
-      + (d.highlightA ? '' : span(marks[1] - 1, total - 1, `うしろから ${d.backIndex}ばんめ`, true));
-    if (d.highlightA) body += text(x(marks[1] - 1), 30, `まえから ${marks[1]}ばんめ`, 12);
-  } else if (d.beforeCount !== undefined) {
-    body += span(0, d.beforeCount - 1, `まえに ${d.beforeCount}にん`, true)
-      + span(d.beforeCount + 1, total - 1, `うしろに ${d.afterCount}にん`, false);
-  } else {
-    body += span(0, d.frontIndex - 1, `まえから ${d.frontIndex}ばんめ`, true)
-      + span(d.frontIndex - 1, total - 1, d.backIndex ? `うしろから ${d.backIndex}ばんめ` : 'うしろから ？ばんめ', false);
-  }
-  return { height: 124, body: body + (d.totalCount ? text(160, 16, `ぜんぶで ${d.totalCount}にん`, 13) : '') };
-}
 
 function coinTray(d) {
   const coin = (x, y, value) => circle(x, y, value === 1 ? 10 : 13, value === 100 ? '#d9dde6' : value === 10 ? '#d99a62' : '#eef0f4')
@@ -410,24 +379,47 @@ function unitBars(d) {
   }).join('') };
 }
 
+// A line of children is drawn as a band, never as circles that can be counted (owner, 2027-01-01):
+// only the numbers and names of the question are written, and what is asked is ？.
+// parts: 'name' is one child, a number of people or ？ is a stretch, '' is a stretch without words.
+// braces: [first part, last part, words, above the band]
+function band(parts, braces, whole) {
+  const width = part => part.name ? Math.max(48, part.name.length * 12 + 8) : part.words ? 0 : 26;
+  const open = parts.filter(part => !part.name && part.words).length;
+  const taken = parts.reduce((sum, part) => sum + width(part), 0);
+  const rest = (248 - taken) / Math.max(1, open || parts.filter(part => !part.name).length);
+  const widths = parts.map(part => width(part) + (open ? (!part.name && part.words ? rest : 0) : part.name ? 0 : rest));
+  const xs = widths.reduce((list, w) => [...list, list.at(-1) + w], [34]);
+  const y = whole ? 52 : 36;
+  const body = (whole ? text(164, 16, whole, 14) : '') + text(16, y + 25, 'まえ', 12)
+    + (parts.some(part => part.name) ? text(301, y + 25, 'うしろ', 11) : '')
+    + parts.map((part, i) => rect(xs[i], y, widths[i] - 2, 40, part.name ? RED : part.words?.startsWith('？') ? YELLOW : PAPER)
+      + (part.name || part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.name ?? part.words, part.name ? 12 : 13) : '')).join('')
+    + braces.map(([from, to, words, up]) => brace(xs[from] + 2, xs[to + 1] - 4, up ? y - 4 : y + 44, words, up)).join('');
+  return { height: y + (braces.some(item => !item[3]) ? 74 : 48), body };
+}
+
+const child = d => ({ name: d.name ?? 'このこ' });
+const people = count => ({ words: count + 'にん' });
+
 function ordinalLine(d) {
-  if (d.frontCount === undefined) return ordinalPositions(d);
-  const total = d.totalCount ?? d.frontCount + d.backCount;
-  const row = people(total, d.highlightIndex, 66);
-  const front = brace(row.x(0) - 6, row.x(d.frontCount - 1) + 6, 50, `${d.frontCount}にん`, true);
-  const back = brace(row.x(d.frontCount) - 6, row.x(total - 1) + 6, 82, d.ask === 'back' ? '？にん' : `うしろに ${d.backCount}にん`, false);
-  const all = d.totalCount ? text(180, 20, `ぜんぶで ${d.totalCount}にん`, 13) : '';
-  return { height: 120, body: row.body + front + back + all };
+  const blank = { words: '' };
+  if (d.highlightA) return band([blank, child(d), { words: '？ひき' }, { name: d.nameB ?? 'このこ' }, blank],
+    [[0, 1, `まえから ${d.highlightA}ばんめ`, true], [0, 3, `まえから ${d.highlightB}ばんめ`, false]]);
+  if (d.ask === 'between') return band([blank, child(d), { words: '？にん' }, { name: d.nameB ?? 'このこ' }, blank],
+    [[0, 1, `まえから ${d.frontIndex}ばんめ`, true], [3, 4, `うしろから ${d.backIndex}ばんめ`, false]], `ぜんぶで ${d.totalCount}にん`);
+  if (d.beforeCount !== undefined) return band([people(d.beforeCount), child(d), people(d.afterCount)], [], 'みんなで ？にん');
+  if (d.ask === 'back') return band([blank, child(d), { words: '？にん' }], [[0, 1, `まえから ${d.frontCount}ばんめ`, true]], `ぜんぶで ${d.totalCount}にん`);
+  if (d.frontCount !== undefined) return band([blank, child(d), people(d.backCount)], [[0, 1, `まえから ${d.frontCount}ばんめ`, true]], 'みんなで ？にん');
+  const counted = [[0, 1, `まえから ${d.frontIndex}ばんめ`, true],
+    [1, 2, `うしろから ${d.ask === 'backIndex' ? '？' : d.backIndex}ばんめ`, false]];
+  return band([blank, child(d), blank], counted, d.totalCount ? `ぜんぶで ${d.totalCount}にん` : 'みんなで ？にん');
 }
 
 function ordinalAddition(d) {
-  if (d.frontCount) {
-    // 「まえに 4にん、うしろに 4にん」 does not count the person in between.
-    const line = people(d.frontCount + 1 + d.behindCount, d.frontCount + 1, 36);
-    return { height: 76, body: line.body + text(line.x(d.frontCount), 66, d.name ?? 'ゆうさん', 12) };
-  }
-  const row = people(d.frontInclusive + d.behind, d.frontInclusive, 36);
-  return { height: 76, body: row.body + text(row.x(d.frontInclusive - 1), 66, d.name ?? 'はなさん', 12) };
+  // 「まえに 4にん、うしろに 4にん」 does not count the person in between.
+  if (d.frontCount) return band([people(d.frontCount), child(d), people(d.behindCount)], [], 'みんなで ？にん');
+  return band([{ words: '' }, child(d), people(d.behind)], [[0, 1, `まえから ${d.frontInclusive}ばんめ`, true]], 'みんなで ？にん');
 }
 
 function ringToss(d) {

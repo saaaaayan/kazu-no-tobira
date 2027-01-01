@@ -516,7 +516,8 @@
         "proposedKind": "ordinalAdditionLine",
         "description": "左端に「まえ」の表示があり、○○○●（4番目：はなさん）のうしろに○○○（3人）が1列に並ぶ図。",
         "frontInclusive": 4,
-        "behind": 3
+        "behind": 3,
+        "name": "はなさん"
       },
       "pattern": "n10-e"
     },
@@ -567,7 +568,8 @@
         "proposedKind": "ordinalAdditionLine",
         "description": "左端に「まえ」の表示があり、まえの4人、真ん中のゆうさん（強調1人）、うしろの4人が1列に並ぶ図（計9人）。",
         "frontCount": 4,
-        "behindCount": 4
+        "behindCount": 4,
+        "name": "ゆうさん"
       }
     },
     {
@@ -613,7 +615,8 @@
         "frontCount": 6,
         "backCount": 7,
         "highlightIndex": 6,
-        "ask": "total"
+        "ask": "total",
+        "name": "あおいさん"
       },
       "pattern": "n29-f"
     },
@@ -660,7 +663,8 @@
         "frontCount": 8,
         "backCount": 7,
         "highlightIndex": 8,
-        "ask": "total"
+        "ask": "total",
+        "name": "りくさん"
       },
       "pattern": "n29-f"
     },
@@ -705,7 +709,8 @@
         "frontCount": 7,
         "backCount": 5,
         "highlightIndex": 7,
-        "ask": "total"
+        "ask": "total",
+        "name": "めいさん"
       }
     },
     {
@@ -749,7 +754,8 @@
         "frontCount": 9,
         "backCount": 6,
         "highlightIndex": 9,
-        "ask": "total"
+        "ask": "total",
+        "name": "こうたさん"
       }
     },
     {
