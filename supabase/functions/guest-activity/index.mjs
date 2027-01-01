@@ -70,7 +70,7 @@ Deno.serve(async req => {
     const action = new URL(req.url).searchParams.get('play');
     if (req.method==='POST' && action!==null) {
       // A report may carry a note of 200 characters and up to 4000 of the question shown.
-      const [status,body]=await play(pool,action,await readBody(req,action==='report'?24576:1024),req.headers.get('user-agent'));
+      const [status,body]=await play(pool,action,await readBody(req,action==='report'?24576:action==='departure'?4096:1024),req.headers.get('user-agent'));
       return json(status,body);
     }
     if (req.method==='GET') {

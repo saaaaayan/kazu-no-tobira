@@ -49,7 +49,7 @@ async function secret(refused?: string): Promise<string> {
 }
 
 // A signed-in player's round goes to their own record, never to this browser's guest key.
-async function asPlayer(action: 'play-start' | 'play-answer' | 'play-save' | 'play-submit' | 'play-report', fields: object) {
+async function asPlayer(action: 'play-start' | 'play-answer' | 'play-save' | 'play-submit' | 'play-report' | 'play-departure', fields: object) {
   const { status, result } = await requestLearnerPlay(action, fields);
   return { status, result, ok: Boolean(status && status < 300 && result),
     error: () => new Error(result?.error ?? 'つながらなかったよ。もういちど おしてね。') };
@@ -134,4 +134,25 @@ export async function reportOnServer(target: ReportTarget, reason: ReportReason,
     return first.result?.code === 'unknown_player' && 'shown' in target
       ? (await call('report', { secret: await secret(used), ...fields })).ok : first.ok;
   } catch { return false; }
+}
+
+// The departure door (DD_QUIZ 6). What was right comes back only with the final result.
+export type DepartureView = { state: 'none' | 'open' | 'result' | 'confirmed' | 'void'; grade?: string; own?: string;
+  island?: string; error?: string; block?: number; blockGrade?: string; recommended?: string;
+  questions?: (BankQuestion & { stageId: string })[];
+  review?: { grade: string; stageId: string; question: BankQuestion; input: string; correct: boolean; answer: string; explanation: string }[] };
+
+export async function departureOnServer(op: 'status' | 'start' | 'submit' | 'abandon' | 'confirm',
+  fields: { grade?: string; block?: number; answers?: string[]; island?: string } = {}, signedIn = false): Promise<DepartureView> {
+  let reply;
+  if (signedIn) reply = await asPlayer('play-departure', { op, ...fields });
+  else {
+    const used = await secret();
+    const first = await call('departure', { secret: used, op, ...fields });
+    // Only a key the server says it does not know is replaced.
+    reply = first.result?.code === 'unknown_player'
+      ? await call('departure', { secret: await secret(used), op, ...fields }) : first;
+  }
+  if (!reply.ok) throw Object.assign(reply.error(), { index: reply.result?.index as number | undefined });
+  return reply.result as DepartureView;
 }

@@ -94,7 +94,7 @@ export async function useProof(c, identity, operation, target, data) {
   return proofMissing();
 }
 
-export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state,delete_requested_at`;
+export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state,delete_requested_at,start_pending`;
 
 export async function listPlayers(c, userId) {
   return (await c.query(`select ${playerColumns} from learner_accounts.players p where p.user_id=$1 order by p.slot`, [userId])).rows;
@@ -152,9 +152,9 @@ export async function createPlayer(c, identity, data, occupied, guestKey) {
     if (slot === undefined) refuse(409, 'limit', 'お子さまは3人まで登録できます。');
   }
   const child = data.relation === 'child';
-  const inserted = await c.query(`insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade,relation,birth_date,state,learner_id)
-    values($1,$2,$3,$4,$5,$6,$7,'active',$8) returning id`,
-    [identity.id, slot, data.nickname, data.grade, data.start_grade, data.relation, child ? data.birth_date : null, guestKey ? await claimedLearner(c, guestKey) : await newLearner(c)]);
+  const inserted = await c.query(`insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade,relation,birth_date,state,learner_id,start_pending)
+    values($1,$2,$3,$4,$5,$6,$7,'active',$8,$9) returning id`,
+    [identity.id, slot, data.nickname, data.grade, data.start_grade, data.relation, child ? data.birth_date : null, guestKey ? await claimedLearner(c, guestKey) : await newLearner(c), data.departure === true]);
   const id = inserted.rows[0]?.id;
   if (!id) throw new Error('Enrollment insert failed');
   if (child) {
