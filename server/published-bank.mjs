@@ -77,6 +77,23 @@ export async function publishedQuestions(pool, stageId) {
   return rows.map(row => ({ question: JSON.parse(row.payload_text), versionId: row.version_id }));
 }
 
+// The questions a midterm or final may be made of, without their text: one query however
+// many stages, and only the chosen ones are read afterwards. Tracing is left out, as a test
+// shows nothing until it is handed in.
+export async function examCandidates(pool, stageIds) {
+  return read(pool, `select v.question_id as id, p.stage_id as stage, v.difficulty, v.version_id
+    from question_catalog.publications p
+    join question_catalog.versions v on v.version_id = p.version_id
+    join question_catalog.stages t on t.id = p.stage_id
+    where p.stage_id = any($1) and v.difficulty between 2 and 4
+      and not (v.payload_text::jsonb ? 'preschoolTrace') and ${notSuspended}`, [stageIds], row => row);
+}
+export async function versionQuestions(pool, versionIds) {
+  return read(pool, `select v.payload_text, v.version_id from question_catalog.versions v
+    where v.version_id = any($1::bigint[])`, [versionIds],
+    row => ({ question: JSON.parse(row.payload_text), versionId: row.version_id }));
+}
+
 // Judges one answer; nothing comes back for an answer that cannot be read.
 export function judge(question, answer) {
   const sticks = question.diagram?.kind === 'matchstick' ? question.diagram : undefined;

@@ -10,7 +10,7 @@ const code=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
 test('every five-stage preschool group has a dedicated wide vertical clearing',()=>{
  const preschool=worldIslands.find(grade=>grade.id==='preschool');
- assert.equal(preschool.stages.length,65);
+ assert.equal(preschool.stages.length,75);
  for(const width of [290,340,390,480,619,620,850,1024]){
    const compact=compactIslandStageMap(width);
    const normal=islandStageLayout(width,65,PRESCHOOL_MAP_TITLE_INSET,false);

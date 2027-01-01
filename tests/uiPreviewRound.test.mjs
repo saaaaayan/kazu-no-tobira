@@ -4,11 +4,13 @@ import { checkMathAnswer } from '../src/domain/mathAnswer.ts';
 import { uiPreviewBank, uiPreviewRound } from '../src/domain/uiPreviewRound.ts';
 import { templateStages as allWorldStages } from '../src/domain/worldCatalog.ts';
 
+// Trial doors 11 to 20 are on the map but have no questions yet (K40).
+const ready=stage=>!/^preschool\.x(1[1-9]|20)$/.test(stage.id);
 const expected = [...allWorldStages.filter(stage=>stage.gradeId==='e1'&&stage.kind==='normal').map(stage=>stage.id),'preschool.n01','preschool.n02','preschool.n03','preschool.n04','preschool.n05',
   'e2.n01','e3.n01','e4.n01','e5.n01','e6.n01','j1.n01','j2.n01','j3.n01',
   'h1.n01','h2.n01','h3.n01','champion.n01','cosmos.n01',
   ...['e2','e3','e4','e5','e6'].flatMap(g=>[2,3,4,5].map(n=>g+'.n0'+n)),
-  ...allWorldStages.filter(stage=>stage.gradeId==='preschool'&&stage.order>=5).map(stage=>stage.id)].sort();
+  ...allWorldStages.filter(stage=>stage.gradeId==='preschool'&&stage.order>=5&&ready(stage)).map(stage=>stage.id)].sort();
 test('public prototype exposes all 65 preschool stages and the original school demos',()=>{
   const playable=allWorldStages.map(stage=>[stage,uiPreviewRound(stage)]).filter(([,round])=>round.length);
   assert.deepEqual(playable.map(([stage])=>stage.id).sort(),expected);

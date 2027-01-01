@@ -15,7 +15,7 @@ test('preschool and grade-one island share identical geometries at phone and des
   const preschool=worldIslands.find(island=>island.id==='preschool');
   const gradeOne=worldIslands.find(island=>island.id==='e1');
   assert.ok(preschool&&gradeOne);
-  assert.equal(preschool.stages.length,65);
+  assert.equal(preschool.stages.length,75);
   assert.equal(gradeOne.stages.length,65);
   assert.ok(isStandardPixelIsland('preschool'));
   assert.ok(isStandardPixelIsland('e1'));
@@ -24,8 +24,9 @@ test('preschool and grade-one island share identical geometries at phone and des
   for(const width of [244,320,375,430,610,620,920,1220]){
     const preschoolMap=islandStageLayout(width,preschool.stages.length,PRESCHOOL_MAP_TITLE_INSET,true);
     const gradeOneMap=islandStageLayout(width,gradeOne.stages.length,PRESCHOOL_MAP_TITLE_INSET,true);
-    assert.deepEqual(gradeOneMap,preschoolMap,'geometry mismatch at '+width);
-    for(const index of [0,4,5,24,49,50,59,60,64])
+    // Preschool has ten more trial doors; the roads before them lie the same.
+    assert.deepEqual(gradeOneMap.positions.slice(0,60),preschoolMap.positions.slice(0,60),'geometry mismatch at '+width);
+    for(const index of [0,4,5,24,49,50,59])
       assert.deepEqual(preschoolStageLabelLayout(width,gradeOneMap.positions[index],52),
         preschoolStageLabelLayout(width,preschoolMap.positions[index],52));
     for(let checkpoint=1;checkpoint<=10;checkpoint++){

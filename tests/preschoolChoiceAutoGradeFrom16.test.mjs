@@ -5,14 +5,16 @@ import {worldIslands} from '../src/domain/worldCatalog.ts';
 import {uiPreviewBank,uiPreviewPreschoolCheckpoint} from '../src/domain/uiPreviewRound.ts';
 import {shouldAutoGradePreschoolChoice} from '../src/domain/preschoolAnswerFlow.ts';
 
+// Trial doors 11 to 20 are on the map but have no questions yet (K40).
+const ready=stage=>!/^preschool\.x(1[1-9]|20)$/.test(stage.id);
 const preschool=worldIslands.find(g=>g.id==='preschool');
 const source=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
 
 test('every choice question from preschool stage 16 through 65 is graded on the tapped choice',()=>{
   assert.ok(preschool);
-  assert.equal(preschool.stages.length,65);
+  assert.equal(preschool.stages.length,75);
   let checked=0;
-  for(const stage of preschool.stages.slice(15)){
+  for(const stage of preschool.stages.slice(15).filter(ready)){
     assert.ok(stage.order>=15,stage.id);
     const bank=uiPreviewBank(stage);
     assert.equal(bank.length,10,stage.id);

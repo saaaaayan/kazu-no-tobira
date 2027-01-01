@@ -9,7 +9,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
 test('16 island curricula cover all distinct stages with exact subject labels and 10 checkpoints',()=>{
   assert.equal(worldIslands.length,16);
-  assert.equal(allWorldStages.length,1350);
+  assert.equal(allWorldStages.length,1360);
   let total=0;
   for(const grade of worldIslands){
     const catalog=islandCurriculum(grade);
@@ -47,7 +47,7 @@ test('16 island curricula cover all distinct stages with exact subject labels an
     }
     total+=mapped.length+catalog.trials.length+catalog.legends.length;
   }
-  assert.equal(total,1350);
+  assert.equal(total,1360);
 });
 
 test('first-grade relocated legacy problems retain their true subject instead of a misleading 5-stage row label',()=>{

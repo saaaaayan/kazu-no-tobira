@@ -11,7 +11,7 @@ const {learnerStageIds,learnerResultAllowed}=runInNewContext(code+';({learnerSta
 const row=(stage_id,best_correct=8,perfect=false)=>({stage_id,best_correct,perfect,updated_at:'2026-12-01T00:00:00Z'});
 test('server route matches canonical client order including relocated first grade landmarks',()=>{
  // Trial doors 11 to 20 join the map when the drafts are on; the templates hold ten.
- const road=id=>Array.from(learnerStageIds(id)).filter(stage=>!/\.x(1[1-9]|20)$/.test(stage));
+ const road=id=>Array.from(learnerStageIds(id)).filter(stage=>stage.startsWith('preschool.')||!/\.x(1[1-9]|20)$/.test(stage));
  for(const island of worldIslands.slice(0,13))assert.deepEqual(road(island.id),island.stages.map(s=>s.id));
  // Every stage the server can record exists on the current map. Stages past
  // n50 and x10 have no questions yet; the server and DB must be widened first.
@@ -82,6 +82,11 @@ test('every five-stage boundary requires all prior checks and eight correct; old
      assert.equal(learnerResultAllowed(grade,next.id,[...rows,row(id,7),row(next.id,10,true)]),false);
      assert.equal(learnerStageAvailable(decodeLearnerProgress([...rows,row(id,7)]),grade,next),false);
      rows.push(row(id,8));
+     // B03 §3: the midterm stands between the 25th place and the 26th.
+     if(grade==='preschool'&&n===5){
+       assert.equal(learnerStageAvailable(decodeLearnerProgress(rows),grade,next),false);
+       rows.push(row(grade+'.midterm',8));
+     }
      const available=learnerStageAvailable(decodeLearnerProgress(rows),grade,next);
      if(n<10)assert.equal(available,true);
      if(n<10||grade==='preschool')assert.equal(learnerResultAllowed(grade,next.id,rows),true);

@@ -1,16 +1,17 @@
 // A round played through the server (DD_SAVE, DD_QUIZ): the server picks the questions and
 // fixes them, takes one answer for each, and decides the result itself.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { presentation, publishedQuestions, judge } from './published-bank.mjs';
+import { presentation, publishedQuestions, examCandidates, versionQuestions, judge } from './published-bank.mjs';
 import { devDraftOrder, pickDevDraftRound } from '../src/domain/roundPick.ts';
-import { serverBank } from '../src/domain/serverStages.ts';
+import { isExamRoad, preparing, roundSize, serverBank } from '../src/domain/serverStages.ts';
+import { pickExam } from '../src/domain/examRound.ts';
 import { pickPreschoolRound } from '../src/domain/preschoolRound.ts';
 import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
 import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
-const stagePattern = /^toc\.[a-z0-9]+\.[ntsc]\d{2,3}$/;
+const stagePattern = /^toc\.[a-z0-9]+\.[ntscmf]\d{2,3}$/;
 const hash = value => createHash('sha256').update(value).digest('hex');
 // New keys a clock hour and a day. Anyone may ask for a key, so the total is what is bounded.
 export const issueLimits = { hour: 500, day: 3000 };
@@ -88,7 +89,10 @@ async function openRound(client, learner) {
   if (!rows.length) return;
   const answered = rows.filter(row => typeof row.is_correct === 'boolean');
   return { attempt: rows[0].id, stageId: rows[0].stage_id, rows, answered,
-    broken: rows.some(row => row.suspended && typeof row.is_correct !== 'boolean') };
+    // A midterm or final is judged at the end and outlives a few stopped questions (see submit).
+    broken: isExamRoad(rows[0].stage_id.split('.')[2]?.[0])
+      ? rows.filter(row => row.suspended).length * 5 > rows.length
+      : rows.some(row => row.suspended && typeof row.is_correct !== 'boolean') };
 }
 
 // A check test draws two questions from each of the five stages before it (DD_QUIZ 4.2).
@@ -98,10 +102,18 @@ async function checkpointQuestions(pool, grade, number) {
     const questions = await publishedQuestions(pool, 'toc.' + grade + '.n' + String(stage).padStart(2, '0'));
     if (questions.length < 2) return [];
     const two = [];
-    for (let i = 0; i < 2; i += 1) two.push(...questions.splice(Math.floor(Math.random() * questions.length), 1));
+    // Five questions on the preschool island, ten elsewhere (SR-G05).
+    for (let i = 0; i < roundSize(grade, 'c') / 5; i += 1) two.push(...questions.splice(Math.floor(Math.random() * questions.length), 1));
     picked.push(...two.sort((a, b) => a.question.difficulty - b.question.difficulty));
   }
   return picked;
+}
+
+// A midterm draws from the first half of the adventure road, a final from all of it (DD_QUIZ 4).
+async function examQuestions(pool, grade, road) {
+  const stages = Array.from({ length: road === 'm' ? 25 : 50 }, (_, i) => 'toc.' + grade + '.n' + String(i + 1).padStart(2, '0'));
+  const picked = pickExam(await examCandidates(pool, stages), roundSize(grade, road));
+  return picked ? versionQuestions(pool, picked.map(item => item.version_id)) : [];
 }
 
 // The same stage goes on where it stopped. Another stage, after any answer, starts only
@@ -117,25 +129,34 @@ async function start(pool, within, { stageId, discardAttempt }) {
   if (!serverBank(grade, letter, number) || road !== letter + String(number).padStart(2, '0')) {
     return [404, { error: '問題を準備中です。' }];
   }
+  const exam = isExamRoad(letter);
   const questions = letter === 'c' ? await checkpointQuestions(pool, grade, number)
+    : exam ? await examQuestions(pool, grade, letter)
     : await publishedQuestions(pool, stageId);
   if (!questions.length) return [404, { error: '問題を準備中です。' }];
   const bank = questions.map(item => item.question);
   // A preschool check test keeps the order of its stages; elsewhere easy comes first (DD_QUIZ 4.3).
   const picked = letter === 'c' ? (grade === 'preschool' ? bank : devDraftOrder(bank))
-    : grade === 'preschool' ? pickPreschoolRound(bank)
-    : pickDevDraftRound(bank, letter === 'n' ? 10 : letter === 't' ? 5 : bank.length);
+    : exam ? devDraftOrder(bank)
+    : grade === 'preschool' ? pickPreschoolRound(bank, roundSize(grade, letter))
+    : pickDevDraftRound(bank, roundSize(grade, letter) || bank.length);
   const versions = new Map(questions.map(item => [item.question.id, item.versionId]));
   return within(async (client, learner) => {
     const open = await openRound(client, learner);
     if (open && !open.broken && open.stageId === stageId) {
+      if (exam) {
+        return [200, { attempt: open.attempt, questions: open.rows.map(row => testQuestion(JSON.parse(row.payload_text))),
+          results: [], usedHint: false, exam: await drafts(client, open.attempt) }];
+      }
       return [200, { attempt: open.attempt,
         questions: open.rows.map(row => presentation(JSON.parse(row.payload_text))),
         results: open.answered.map(row => row.is_correct),
         usedHint: open.answered.some(row => row.used_hint) }];
     }
     // Giving up names the round agreed to, so that a newer one is never lost by it.
-    if (open && !open.broken && open.answered.length && discardAttempt !== open.attempt) {
+    const begun = open && !open.broken && (open.answered.length ||
+      (isExamRoad(open.stageId.split('.')[2][0]) && (await drafts(client, open.attempt)).answers.length));
+    if (begun && discardAttempt !== open.attempt) {
       return [409, { error: 'とちゅうの ぼうけんが あります。', pending: open.stageId, pendingAttempt: open.attempt }];
     }
     const { rows: [today] } = await client.query(`select count(*)::int as started from learning.attempts
@@ -150,8 +171,114 @@ async function start(pool, within, { stageId, discardAttempt }) {
       await client.query(`insert into learning.attempt_items (attempt_id, seq, question_id, version_id)
         values ($1, $2, $3, $4)`, [attempt, seq, question.id, versions.get(question.id)]);
     }
-    return [200, { attempt, questions: picked.map(presentation), results: [], usedHint: false }];
+    return [200, { attempt, questions: picked.map(exam ? testQuestion : presentation), results: [], usedHint: false,
+      ...(exam && { exam: { answers: [], position: 0, rev: 0 } }) }];
   }, stageId);
+}
+
+// A midterm or final gives no hints (SR-G06), so they are not sent at all.
+// The empty list stays: the screen knows a question from the bank by it.
+export function testQuestion(question) {
+  const { hint, hints, guidedHints, ...shown } = presentation(question);
+  return { ...shown, hint: '', hints: [] };
+}
+
+// What the player has put down so far in a test not yet handed in: by place, null for a
+// skipped question, nothing for one not reached.
+async function drafts(client, attempt) {
+  const { rows } = await client.query(
+    'select seq, input, rev from learning.attempt_drafts where attempt_id = $1 order by seq', [attempt]);
+  const { rows: [at] } = await client.query(
+    'select position, position_rev from learning.attempts where id = $1', [attempt]);
+  // The screen goes on counting from the newest change, whatever the clock of this device says.
+  const rev = Math.max(0, Number(at?.position_rev ?? 0), ...rows.map(row => Number(row.rev)));
+  return { answers: rows.map(row => [row.seq, row.input]), position: at?.position ?? 0, rev };
+}
+
+// One attempt of the player with its questions, as they were fixed.
+async function examItems(client, learner, attempt) {
+  const { rows } = await client.query(`select a.stage_id, a.status, i.seq, v.payload_text, d.input, r.is_correct,
+      exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
+        where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
+          and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id
+            or s.stage_id = split_part(i.question_id, ':', 2))) as suspended
+    from learning.attempts a
+    join learning.attempt_items i on i.attempt_id = a.id
+    join question_catalog.versions v on v.version_id = i.version_id
+    left join learning.attempt_drafts d on d.attempt_id = a.id and d.seq = i.seq
+    left join learning.attempt_answers r on r.attempt_id = a.id and r.seq = i.seq
+    where a.id = $1 and a.learner_id = $2 order by i.seq`, [attempt, learner]);
+  return rows.length && isExamRoad(rows[0].stage_id.split('.')[2]?.[0]) ? rows : undefined;
+}
+
+const closedTest = [409, { error: '地図にもどって、もういちど始めてね。' }];
+
+// Keeps one answer of a midterm or final without judging it. It can be changed or taken
+// back (skipped) until the test is handed in.
+async function save(within, { attempt, seq, answer: input, rev, position }) {
+  // No answer field: the player only moved to another question.
+  const skipped = input === null, moved = input === undefined;
+  if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
+      !(skipped || moved || (typeof input === 'string' && input && input.length <= 200)) ||
+      !Number.isSafeInteger(rev) || rev < 1 || !Number.isInteger(position) || position < 0 || position > 199) {
+    return [400, { error: 'こたえを確認してください。' }];
+  }
+  return within(async (client, learner) => {
+    const rows = await examItems(client, learner, attempt);
+    const item = rows?.find(row => row.seq === seq);
+    if (!item || item.status !== 'in_progress') return closedTest;
+    // An answer that could not be read would be lost at the end, so it is refused now.
+    if (!skipped && !moved && !judge(JSON.parse(item.payload_text), input)) return [400, { error: 'こたえを確認してください。' }];
+    if (!moved) {
+      await client.query(`insert into learning.attempt_drafts (attempt_id, seq, input, rev) values ($1, $2, $3, $4)
+        on conflict (attempt_id, seq) do update set input = excluded.input, rev = excluded.rev
+        where learning.attempt_drafts.rev < excluded.rev`, [attempt, seq, input, rev]);
+    }
+    await client.query(
+      'update learning.attempts set position = $2, position_rev = $3 where id = $1 and position_rev < $3',
+      [attempt, Math.min(position, rows.length - 1), rev]);
+    return [200, { saved: true }];
+  });
+}
+
+// Hands in a midterm or final: everything is judged at once and the answers are shown only
+// now. Unanswered and skipped questions count as wrong; sent again, it gives the same result.
+async function submit(within, { attempt }) {
+  if (!uuid.test(attempt ?? '')) return [400, { error: '地図にもどって、もういちど始めてね。' }];
+  return within(async (client, learner) => {
+    const rows = await examItems(client, learner, attempt);
+    if (!rows || !['in_progress', 'confirmed'].includes(rows[0].status)) return closedTest;
+    const first = rows[0].status === 'in_progress';
+    // A stopped question counts as right while they are one in five or fewer (DD_SAVE 4.3).
+    const stopped = first ? rows.filter(row => row.suspended).length : 0;
+    if (stopped * 5 > rows.length) return [409, { error: 'この テストは いま 採点できません。地図にもどってね。' }];
+    let correct = 0;
+    const review = [];
+    for (const row of rows) {
+      const question = JSON.parse(row.payload_text);
+      const given = typeof row.input === 'string';
+      const judged = given ? judge(question, row.input) : undefined;
+      // Once handed in, the recorded judgement stands, whatever is stopped or restored later.
+      const right = first ? row.suspended || judged?.correct === true : row.is_correct === true;
+      if (right) correct += 1;
+      review.push({ seq: row.seq, input: given ? row.input : null, correct: right, answer: question.answer,
+        explanation: question.explanation });
+      // One row for every place, unanswered ones as an empty answer.
+      if (first) {
+        await client.query(`insert into learning.attempt_answers (attempt_id, seq, input, is_correct, used_hint)
+          values ($1, $2, $3, $4, false) on conflict do nothing`, [attempt, row.seq, given ? row.input : '', right]);
+      }
+    }
+    if (first) {
+      await client.query("update learning.attempts set status = 'confirmed', ended_at = now() where id = $1", [attempt]);
+      await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
+        values ($1, $2, $3, $4, $5)`, [attempt, learner, rows[0].stage_id, correct, rows.length]);
+    } else {
+      const { rows: [result] } = await client.query('select correct from learning.results where attempt_id = $1', [attempt]);
+      correct = result?.correct ?? correct;
+    }
+    return [200, { correct, total: rows.length, review }];
+  });
 }
 
 async function answer(within, { attempt, seq, answer: input, usedHint }) {
@@ -172,6 +299,8 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
     if (!item) return [404, { error: '地図にもどって、もういちど始めてね。' }];
     const question = JSON.parse(item.payload_text);
     const legend = item.stage_id?.split('.')[2]?.[0] === 's';
+    // A midterm or final is never judged one question at a time.
+    if (isExamRoad(item.stage_id?.split('.')[2]?.[0])) return closedTest;
     // Sent again (a lost reply): the same answer gets the saved judgement, another is refused.
     const again = item.input !== null && item.input !== undefined;
     if (again && item.input !== input) return [409, { error: 'この問題は、もう答えています。' }];
@@ -208,7 +337,7 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
 // chose is kept and cannot be chosen again.
 async function closed(client, learner, stageId, chosen) {
   // The trial road and the legend doors are not for guests (SR-G11), whatever the island.
-  if (!'nc'.includes(stageId.split('.')[2][0])) {
+  if (!'ncmf'.includes(stageId.split('.')[2][0])) {
     return [403, { code: 'stage_unavailable', error: 'この道は、いまは使えません。' }];
   }
   // Preschool: a guest's earlier clears and check tests are kept on the device only, so the map
@@ -286,6 +415,8 @@ export async function playRound(pool, within, action, body, userAgent) {
   if (action === 'report') return report(within, body, userAgent);
   if (action === 'start') return start(pool, within, body);
   if (action === 'answer') return answer(within, body);
+  if (action === 'save') return save(within, body);
+  if (action === 'submit') return submit(within, body);
   return [404, { error: 'Not found' }];
 }
 

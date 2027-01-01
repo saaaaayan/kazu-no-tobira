@@ -7,6 +7,8 @@ import {uiPreviewBank} from '../src/domain/uiPreviewRound.ts';
 import {displayMathParts} from '../src/domain/mathDisplayParts.ts';
 import {renderMathSvg} from '../src/domain/mathSvg.ts';
 
+// Trial doors 11 to 20 are on the map but have no questions yet (K40).
+const ready=stage=>!/^preschool\.x(1[1-9]|20)$/.test(stage.id);
 const textAt=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
 /** Scan *every* nested textual value of each existing bank question, not just
@@ -69,9 +71,9 @@ test('audit all 4,300 real public-bank questions for consistent visible square p
 test('audit every existing preschool prototype stage for square display, including 16–20',()=>{
   const preschool=worldIslands.find(grade=>grade.id==='preschool');
   assert.ok(preschool);
-  assert.equal(preschool.stages.length,65);
+  assert.equal(preschool.stages.length,75);
   let checked=0,stagesContainingSquares=0;
-  for(const stage of preschool.stages){
+  for(const stage of preschool.stages.filter(ready)){
     const questions=uiPreviewBank(stage);
     assert.ok(questions.length>=10,stage.id);
     let stageHasSquare=false;
