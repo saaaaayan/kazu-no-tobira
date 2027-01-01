@@ -9,12 +9,14 @@ import { playSound } from '../domain/gameSound';
 import VersionNotice from './VersionNotice';
 import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
 import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
+import {showFreshStart,freshStartPress,savedLoginKey,type FreshStartStep} from '../domain/freshStart';
 
 const EULER_HOME_ART = require('../../assets/euler-math-title.png');
 const EULER_PORTRAIT_ART = require('../../assets/kazu-title-portrait-20261203.webp');
 const PUBLIC_HOME_URL = 'https://saaaaayan.github.io/kazu-no-tobira/';
 const OFFICIAL_WEBSITE_URL = 'https://kazu-no-tobira.com/';
-type HomePanel = 'intro' | 'players' | 'settings' | null;
+type HomePanel = 'intro' | 'players' | 'settings' | 'reset' | null;
+function hasSavedLogin(){try{return window.localStorage.getItem(savedLoginKey)!==null;}catch{return false;}}
 const titleFont=Platform.select({web:'"Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif',ios:'Hiragino Sans',android:'sans-serif-medium',default:'sans-serif'});
 // Live SVG frames keep the stepped gold edges sharp at any button size.
 // Labels and accessibility stay in the real Pressable, never in the artwork.
@@ -74,7 +76,9 @@ export function ModeBadge({ mode }: { mode: PlayMode }) {
   </Text>;
 }
 
-export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onDeparture, onGuestContinue, hasAdventureHistory = false }: {
+export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onDeparture, onGuestContinue, hasAdventureHistory = false, guest = false }: {
+  /** Playing without an account: this browser's record can be erased. */
+  guest?: boolean;
   /** A guest who has already chosen an island goes back to the map (SR-G08). */
   onGuestContinue?: () => void;
   hasAdventureHistory?: boolean;
@@ -140,9 +144,24 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
     }
     togglePanel('players');
   }
+  const [resetStep,setResetStep]=useState<FreshStartStep>('closed');
+  const [resetFailed,setResetFailed]=useState(false);
+  const canReset=Platform.OS==='web' && typeof window!=='undefined' && showFreshStart({guest,signedIn,accountName:titleAccountName,savedLogin:hasSavedLogin()});
+  function pressReset(press:'open'|'next'|'erase'|'cancel'){
+    playSound('tap');
+    try{
+      const result=freshStartPress(resetStep,press,()=>window.localStorage);
+      // A new page forgets what is still held in memory.
+      if(result.erased){window.location.reload();return;}
+      setResetStep(result.step);
+      setActivePanel(result.step==='closed'?null:'reset');
+    }catch{setResetFailed(true);}
+  }
+
   function togglePanel(panel: Exclude<HomePanel, null>) {
     playSound('tap');
     setShareMessage('');
+    setResetStep('closed');
     setPickedGrade(undefined);
     setStartChosen(false);
     setActivePanel(current => current === panel ? null : panel);
@@ -162,6 +181,8 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const adventureLabel=hasAdventureHistory?'ぼうけんを つづける':'ぼうけんを はじめる';
 
   function closePanel() {
+    setResetStep('closed');
+    setResetFailed(false);
     setPickedGrade(undefined);
     setStartChosen(false);
     setActivePanel(null);
@@ -254,10 +275,12 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
           <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome}
             style={({pressed})=>[styles.portraitUtility,pressed&&styles.portraitPressed]}><TitleButtonFrame small/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="share" small/><Text style={styles.portraitUtilityText}>きょうゆう</Text></View></Pressable>
         </View>}
+        {canReset && <Pressable testID="title-fresh-start" accessibilityRole="button" accessibilityLabel="さいしょから やりなおす" onPress={()=>pressReset('open')}
+          style={styles.freshStart}><Text style={styles.freshStartLabel}>さいしょから やりなおす</Text></Pressable>}
       </View>
       {(activePanel !== null || shareMessage !== '') && (
         <View style={compact ? styles.portraitOverlayHost : styles.desktopOverlayHost} pointerEvents="box-none">
-          <View style={[styles.overlayPanel, (activePanel === 'settings' || activePanel === 'intro') && styles.settingsOverlay, compact && styles.portraitOverlay]}>
+          <View style={[styles.overlayPanel, (activePanel === 'settings' || activePanel === 'intro' || activePanel === 'reset') && styles.settingsOverlay, compact && styles.portraitOverlay]}>
             <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:7}}>
             <Pressable accessibilityRole="button" accessibilityLabel="メニューを とじる"
               onPress={closePanel} style={styles.closeButton}>
@@ -318,6 +341,23 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               <Pressable accessibilityRole="button" disabled={loading} onPress={onStart} style={styles.panelButton}>
                 <Text style={styles.panelButtonText}>▶ ぼうけんを はじめる</Text>
               </Pressable>
+            </>}
+            {activePanel === 'reset' && canReset && <>
+              <Text accessibilityRole="header" style={styles.noteTitle}>{resetStep==='sure'?'ほんとうに けす？':'さいしょから やりなおす？'}</Text>
+              {resetStep==='sure' ? <>
+                <Text style={styles.noteText}>けすと、もう もどせないよ。すすんだ しまも、あつめた たからものも なくなるよ。あとで とうろくしても、いまの きろくは ひきつげないよ。おうちの ひとと いっしょに きめてね。</Text>
+                <View style={styles.freshRow}>
+                  <Pressable accessibilityRole="button" onPress={()=>pressReset('erase')} style={[styles.modeButton,styles.freshHalf]}><Text style={styles.freshErase}>けして やりなおす</Text></Pressable>
+                  <Pressable accessibilityRole="button" onPress={()=>pressReset('cancel')} style={[styles.panelButton,styles.freshHalf]}><Text style={styles.panelButtonText}>やめる</Text></Pressable>
+                </View>
+              </> : <>
+                <Text style={styles.noteText}>この たんまつの ぼうけんの きろくを けして、はじめて ひらいた ときに もどすよ。</Text>
+                <View style={styles.freshRow}>
+                  <Pressable accessibilityRole="button" onPress={()=>pressReset('cancel')} style={[styles.panelButton,styles.freshHalf]}><Text style={styles.panelButtonText}>やめる</Text></Pressable>
+                  <Pressable accessibilityRole="button" onPress={()=>pressReset('next')} style={[styles.modeButton,styles.freshHalf]}><Text style={styles.modeLabel}>つぎへ</Text></Pressable>
+                </View>
+              </>}
+              {resetFailed && <Text style={styles.noteText}>この ブラウザでは けせなかったよ。</Text>}
             </>}
             {activePanel === 'players' && <>
               <Text style={styles.noteTitle}>プレイヤー</Text>
@@ -430,6 +470,11 @@ const styles = StyleSheet.create({
   portraitUtility:{flex:1,minHeight:44,alignItems:'center',justifyContent:'center'},
   portraitUtilityText:{fontFamily:titleFont,color:'#fff0c8',fontSize:15,fontWeight:'700'},
   portraitPrompt:{fontFamily:titleFont,color:'#fff0c8',fontSize:20,fontWeight:'800',textAlign:'center'},
+  freshStart:{alignSelf:'center',minHeight:44,paddingHorizontal:16,justifyContent:'center'},
+  freshStartLabel:{fontFamily:titleFont,color:'#e7d5ad',fontSize:13,textDecorationLine:'underline'},
+  freshRow:{flexDirection:'row',gap:16,alignItems:'stretch'},
+  freshHalf:{flex:1,minWidth:0},
+  freshErase:{fontFamily:titleFont,color:'#8f2418',fontSize:13,fontWeight:'800',textAlign:'center'},
   portraitDisabled: { opacity:.55 },
   portraitPressed: { opacity:.75 },
   portraitOverlayHost: { position:'absolute', top:0, bottom:0, left:0, right:0, zIndex:10 },

@@ -1,18 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-const {clearGuestDevice,guestDeviceKeys,guestDeviceKeyPrefixes}=await import('../src/domain/freshStart.ts');
+const {clearGuestDevice,guestDeviceKeys,guestDeviceKeyPrefixes,showFreshStart,freshStartPress,savedLoginKey}=await import('../src/domain/freshStart.ts');
 const {stageDeckKey}=await import('../src/domain/stageDeck.ts');
 
 const browser=names=>{
   const saved=new Map(names.map(name=>[name,'x']));
-  return {saved,get length(){return saved.size;},key:index=>[...saved.keys()][index]??null,removeItem:name=>saved.delete(name)};
+  return {saved,getItem:name=>saved.get(name)??null,get length(){return saved.size;},key:index=>[...saved.keys()][index]??null,removeItem:name=>saved.delete(name)};
 };
 const kept=['kazu.learner.login.v1','kazu.learner.last-player.v1','kazu.learner.pending.v1','kazu-admin-login-v1',
-  'kazu.checkBare','kazu.checkSmall','kazu-no-tobira:question-checks:v1','kazu-no-tobira:admin-review:v1','other-site-key'];
+  'kazu:guest-activity-consent-v1','kazu.checkBare','kazu.checkSmall','kazu-no-tobira:question-checks:v1','kazu-no-tobira:admin-review:v1','other-site-key'];
 
-test('a fresh start forgets the guest and keeps logins and admin marks',()=>{
-  const store=browser([...guestDeviceKeys,stageDeckKey('normal','toc.a'),stageDeckKey('test','toc.b')+':balanced',...kept]);
+const guestNames=[...guestDeviceKeys,stageDeckKey('normal','toc.a'),stageDeckKey('test','toc.b')+':balanced'];
+test('a fresh start forgets the guest and keeps logins, admin marks and the parent choice',()=>{
+  const store=browser([...guestNames,...kept]);
   clearGuestDevice(store);
   assert.deepEqual([...store.saved.keys()],kept);
 });
@@ -32,11 +33,38 @@ test('every name the game keeps on a device is either cleared or deliberately ke
   assert.deepEqual(unknown,[]);
 });
 
-test('only a development build carries the fresh-start button',()=>{
-  const build=readFileSync('scripts/export-ui-preview.mjs','utf8');
-  assert.match(build,/EXPO_PUBLIC_KAZU_FRESH_START:local\?'1':'0'/);
-  assert.match(build,/includes\('dev-fresh-start'\)!==Boolean\(local\)/);
-  const app=readFileSync('src/FullAdventure.tsx','utf8');
-  assert.match(app,/process\.env\.EXPO_PUBLIC_KAZU_FRESH_START === '1'\s*\? \(require\('\.\/components\/FreshStartButton'\)/);
-  assert.doesNotMatch(app,/^import .*FreshStartButton/m);
+const guest={guest:true,signedIn:false,accountName:null,savedLogin:false};
+test('the button is for a guest only',()=>{
+  assert.equal(showFreshStart(guest),true);
+  assert.equal(showFreshStart({...guest,guest:false}),false,'an account or admin frame');
+  assert.equal(showFreshStart({...guest,signedIn:true}),false,'a signed-in player');
+  assert.equal(showFreshStart({...guest,accountName:''}),false,'a parent who has not chosen a child yet');
+  assert.equal(showFreshStart({...guest,accountName:'たろう'}),false,'a chosen child');
+  assert.equal(showFreshStart({...guest,savedLogin:true}),false,'a login kept on the device');
+});
+
+const press=(steps,names)=>{
+  const store=browser(names);
+  let step='closed',erased=false;
+  for(const button of steps)({step,erased}=freshStartPress(step,button,()=>store));
+  return {step,erased,left:[...store.saved.keys()]};
+};
+test('nothing is erased until both questions are answered',()=>{
+  for(const steps of [['open'],['open','next'],['open','cancel'],['open','next','cancel'],['erase'],['open','erase'],['open','next','next']]){
+    const result=press(steps,guestNames);
+    assert.equal(result.erased,false,steps.join());
+    assert.deepEqual(result.left,guestNames,steps.join());
+  }
+  assert.deepEqual(press(['open','next','erase'],guestNames),{step:'closed',erased:true,left:[]});
+});
+test('a login made in another tab stops the erasing',()=>{
+  const names=[...guestNames,savedLoginKey];
+  assert.deepEqual(press(['open','next','erase'],names).left,names);
+});
+test('the title screen asks through these rules',()=>{
+  const home=readFileSync('src/components/AdventureHome.tsx','utf8');
+  assert.match(home,/showFreshStart\(\{guest,signedIn,accountName:titleAccountName,savedLogin:hasSavedLogin\(\)\}\)/);
+  assert.match(home,/freshStartPress\(resetStep,press/);
+  assert.doesNotMatch(home,/clearGuestDevice/);
+  assert.match(readFileSync('src/FullAdventure.tsx','utf8'),/<AdventureHome guest=\{guest\}/);
 });
