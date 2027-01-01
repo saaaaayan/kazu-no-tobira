@@ -1,6 +1,6 @@
 {
   "name": "kazu-no-tobira",
-  "version": "0.2.222",
+  "version": "0.2.223",
   "private": true,
   "type": "module",
   "main": "index.ts",
