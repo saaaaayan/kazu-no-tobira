@@ -27,7 +27,7 @@ export default function NumberPad({ disabled, onChange, kana = false, secondGrad
                 accessibilityLabel={key === 'けす' ? (kana ? '1もじ けす' : '1文字削除') : digit ? key : kana ? 'こたえを ぜんぶ けす' : 'こたえを全部消す'}
                 onPress={() => onChange(key)}
                 style={({ pressed }) => [styles.key, low && styles.lowKey, !digit && styles.edit, (pressed || disabled) && styles.dim]}>
-                <Text style={[styles.label, !digit && styles.editLabel]}>{kana && key === '全部消す' ? 'ぜんぶ けす' : secondGrade && key === '全部消す' ? ruby('｜全部《ぜんぶ》｜消《け》す') : key}</Text>
+                <Text style={[styles.label, !digit && styles.editLabel]}>{kana && key === '全部消す' ? compact ? 'ぜんぶ\nけす' : 'ぜんぶ けす' : secondGrade && key === '全部消す' ? ruby('｜全部《ぜんぶ》｜消《け》す') : key}</Text>
               </Pressable>
             );
           })}
@@ -44,6 +44,6 @@ const styles = StyleSheet.create({
   lowKey: { minHeight: 39 },
   edit: { backgroundColor: '#eeebf7' },
   label: { color: '#232b56', fontSize: 22, fontWeight: '700' },
-  editLabel: { fontSize: 12 },
+  editLabel: { fontSize: 11, textAlign: 'center' },
   dim: { opacity: 0.6 },
 });

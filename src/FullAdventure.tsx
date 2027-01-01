@@ -549,7 +549,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const kana=round?.stage.gradeId==='e1';
   // Grade 2 reads kanji with their reading above, on the headings around a question too.
   const secondGrade=round?.stage.gradeId==='e2';
-  const label=(text:string)=>kana?gradeOneKana(text):secondGrade?text.replace('単元・カテゴリ','｜単元《たんげん》・カテゴリ').replace('試練の道','｜試練《しれん》の ｜道《みち》'):text;
+  const label=(text:string)=>kana?gradeOneKana(text):secondGrade?text.replace('単元・カテゴリ','｜単元《たんげん》・カテゴリ').replace('試練の道','｜試練《しれん》の ｜道《みち》').replace('伝説のトビラ','｜伝説《でんせつ》の トビラ'):text;
   // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
   const hideAnswer=Boolean(round?.stage.kind==='secret' && round.feedback==='incorrect');
   const numeralGuide=Boolean(preschoolStage && bankQuestion?.preschoolNumberActivity);

@@ -4,8 +4,9 @@
  * Returns undefined when the formula needs typesetting.
  */
 export function plainArithmetic(source: string, afterOperand = false): string | undefined {
-  const text = source.replaceAll('\\times', '×').replaceAll('\\div', '÷').trim();
-  if (!/^[0-9 +＋\-−=＝×÷？?]+$/.test(text) || !/[0-9]/.test(text)) return undefined;
+  // Lengths and amounts (6cm, 3L 2dL) are written in the same font as the sentence too.
+  const text = source.replaceAll('\\times', '×').replaceAll('\\div', '÷').replace(/\\mathrm\{(mm|cm|m|km|mL|dL|L|g|kg)\}/g, '$1').trim();
+  if (!/^(?:mm|cm|km|mL|dL|kg|[0-9mLg +＋\-−=＝×÷？?])+$/.test(text) || !/[0-9]|cm|mm|dL|mL|^[mLg]$/.test(text)) return undefined;
   const signed = afterOperand ? /[=＝+＋×÷\-−]\s*[\-−]/ : /(^|[=＝+＋×÷\-−])\s*[\-−]/;
   if (signed.test(text)) return undefined;
   return text.replace(/\s*([+＋\-−=＝×÷])\s*/g, (_, sign: string) =>

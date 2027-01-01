@@ -41,6 +41,6 @@ export function ClockFace({ time, caption, read = false }: { time: number; capti
 }
 
 const styles = StyleSheet.create({
-  face: { alignSelf: 'flex-start', alignItems: 'center', padding: 6, backgroundColor: '#fffdf5', borderRadius: 14 },
+  face: { alignSelf: 'center', alignItems: 'center', padding: 6, backgroundColor: '#fffdf5', borderRadius: 14 },
   caption: { fontWeight: '700', color: '#233359', marginBottom: 4 },
 });

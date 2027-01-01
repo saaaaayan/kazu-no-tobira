@@ -91,7 +91,9 @@ function CountingBoard({ diagram, phase, story }: {
     <View testID={sideBySide?'counting-left-right-layout':verticalPosition?'counting-up-down-layout':undefined}
       style={sideBySide ? styles.sideBySideCountingGroups :
         verticalPosition ? styles.verticalPositionCountingGroups : [styles.stackedCountingGroups,
-          stackedRows && diagram.guide && {alignSelf:'center',width:maxColumns*sizes.tile+(maxColumns-1)*sizes.gap}]}>
+          stackedRows && diagram.guide && {alignSelf:'center',width:maxColumns*sizes.tile+(maxColumns-1)*sizes.gap},
+          // The rows keep their common left edge, and the block of them sits in the middle.
+          !diagram.guide && !plated.includes(true) && {alignSelf:'center',maxWidth:'100%'}]}>
     {diagram.rows.map(({label,tokens},row) => <View key={row}
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
