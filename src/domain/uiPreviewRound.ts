@@ -3,6 +3,7 @@ import type { BankQuestion } from './questionBank';
 import { countingTokenArt, preschoolCountingTokens } from './countingTokens.ts';
 import { preschoolSample02to05 } from './preschoolSampleStages.ts';
 import { preschoolPrototypeBank } from './preschoolPlayableStages.ts';
+import { randomCountingRound, shuffled } from './preschoolRound.ts';
 import { gradeOnePreviewBank } from './gradeOnePreviewBank.ts';
 import { elementaryPilotBanks } from './elementaryPilotBanks.ts';
 import { elementaryFollowupBanks } from './elementaryFollowupBanks.ts';
@@ -95,43 +96,6 @@ export function uiPreviewBank(stage: SampleStage): BankQuestion[] {
       mistakes: [], diagram: { kind: 'tenFrame', first, second },
     };
   });
-}
-
-/** 偏りが少ない10問を、毎回ランダムに出す。1回の挑戦では図柄も重複させない。 */
-function shuffled<T>(values: readonly T[], random: () => number): T[] {
-  const result=[...values];
-  for(let i=result.length-1;i>0;i--){
-    const raw=random();
-    const fraction=Number.isFinite(raw) ? Math.max(0,Math.min(0.999999999,raw)) : 0;
-    const j=Math.floor(fraction*(i+1));
-    [result[i],result[j]]=[result[j],result[i]];
-  }
-  return result;
-}
-
-function pictureKey(question: BankQuestion) {
-  return question.diagram?.kind==='countingBoard'
-    ? question.diagram.rows[0]?.tokens[0] ?? question.id
-    : question.id;
-}
-
-function randomCountingRound(bank: readonly BankQuestion[], random: () => number): BankQuestion[] {
-  const picked: BankQuestion[]=[];
-  const pictures=new Set<string>();
-  // 答え1・2・3を各3問ずつ出し、残り1問も無作為に選ぶ。
-  for(const answer of ['1','2','3']){
-    let count=0;
-    for(const question of shuffled(bank.filter(q=>q.answer===answer),random)){
-      const picture=pictureKey(question);
-      if(pictures.has(picture)) continue;
-      picked.push(question);
-      pictures.add(picture);
-      if(++count===3) break;
-    }
-  }
-  const extra=shuffled(bank.filter(q=>!picked.includes(q)&&!pictures.has(pictureKey(q))),random)[0];
-  if(extra) picked.push(extra);
-  return shuffled(picked,random);
 }
 
 /** 一度のプレイは10問。再挑戦時は別の順番・組み合わせを無作為抽出する。 */

@@ -2,13 +2,15 @@
 // fixes them, takes one answer for each, and decides the result itself.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { presentation, publishedQuestions, judge } from './published-bank.mjs';
-import { pickDevDraftRound } from '../src/domain/roundPick.ts';
+import { devDraftOrder, pickDevDraftRound } from '../src/domain/roundPick.ts';
+import { serverBank } from '../src/domain/serverStages.ts';
+import { pickPreschoolRound } from '../src/domain/preschoolRound.ts';
 import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
 import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
-const stagePattern = /^toc\.[a-z0-9]+\.[nts]\d{2,3}$/;
+const stagePattern = /^toc\.[a-z0-9]+\.[ntsc]\d{2,3}$/;
 const hash = value => createHash('sha256').update(value).digest('hex');
 // New keys a clock hour and a day. Anyone may ask for a key, so the total is what is bounded.
 export const issueLimits = { hour: 500, day: 3000 };
@@ -76,7 +78,8 @@ async function openRound(client, learner) {
   const { rows } = await client.query(`select a.id, a.stage_id, i.seq, v.payload_text, r.is_correct, r.used_hint,
       exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
         where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
-          and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id)) as suspended
+          and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id
+            or s.stage_id = split_part(i.question_id, ':', 2))) as suspended
     from learning.attempts a
     join learning.attempt_items i on i.attempt_id = a.id
     join question_catalog.versions v on v.version_id = i.version_id
@@ -88,6 +91,19 @@ async function openRound(client, learner) {
     broken: rows.some(row => row.suspended && typeof row.is_correct !== 'boolean') };
 }
 
+// A check test draws two questions from each of the five stages before it (DD_QUIZ 4.2).
+async function checkpointQuestions(pool, grade, number) {
+  const picked = [];
+  for (let stage = number * 5 - 4; stage <= number * 5; stage += 1) {
+    const questions = await publishedQuestions(pool, 'toc.' + grade + '.n' + String(stage).padStart(2, '0'));
+    if (questions.length < 2) return [];
+    const two = [];
+    for (let i = 0; i < 2; i += 1) two.push(...questions.splice(Math.floor(Math.random() * questions.length), 1));
+    picked.push(...two.sort((a, b) => a.question.difficulty - b.question.difficulty));
+  }
+  return picked;
+}
+
 // The same stage goes on where it stopped. Another stage, after any answer, starts only
 // when the player has agreed to give up the unfinished one.
 async function start(pool, within, { stageId, discardAttempt }) {
@@ -95,11 +111,20 @@ async function start(pool, within, { stageId, discardAttempt }) {
   // The player, and whether the stage is open to them, are checked before anything about it is read.
   const refused = await within(async () => undefined, stageId);
   if (refused) return refused;
-  const questions = await publishedQuestions(pool, stageId);
+  const [, grade, road] = stageId.split('.');
+  const letter = road[0], number = Number(road.slice(1));
+  // One stage has one name: c01, never c001.
+  if (!serverBank(grade, letter, number) || road !== letter + String(number).padStart(2, '0')) {
+    return [404, { error: '問題を準備中です。' }];
+  }
+  const questions = letter === 'c' ? await checkpointQuestions(pool, grade, number)
+    : await publishedQuestions(pool, stageId);
   if (!questions.length) return [404, { error: '問題を準備中です。' }];
-  const letter = stageId.split('.')[2][0];
-  const picked = pickDevDraftRound(questions.map(item => item.question),
-    letter === 'n' ? 10 : letter === 't' ? 5 : questions.length);
+  const bank = questions.map(item => item.question);
+  // A preschool check test keeps the order of its stages; elsewhere easy comes first (DD_QUIZ 4.3).
+  const picked = letter === 'c' ? (grade === 'preschool' ? bank : devDraftOrder(bank))
+    : grade === 'preschool' ? pickPreschoolRound(bank)
+    : pickDevDraftRound(bank, letter === 'n' ? 10 : letter === 't' ? 5 : bank.length);
   const versions = new Map(questions.map(item => [item.question.id, item.versionId]));
   return within(async (client, learner) => {
     const open = await openRound(client, learner);
@@ -137,7 +162,8 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
         r.input, r.is_correct,
         exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
           where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
-            and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id)) as suspended
+            and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id
+            or s.stage_id = split_part(i.question_id, ':', 2))) as suspended
       from learning.attempts a
       join learning.attempt_items i on i.attempt_id = a.id
       join question_catalog.versions v on v.version_id = i.version_id
@@ -145,6 +171,7 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
       where a.id = $1 and a.learner_id = $2 and i.seq = $3`, [attempt, learner, seq]);
     if (!item) return [404, { error: '地図にもどって、もういちど始めてね。' }];
     const question = JSON.parse(item.payload_text);
+    const legend = item.stage_id?.split('.')[2]?.[0] === 's';
     // Sent again (a lost reply): the same answer gets the saved judgement, another is refused.
     const again = item.input !== null && item.input !== undefined;
     if (again && item.input !== input) return [409, { error: 'この問題は、もう答えています。' }];
@@ -171,7 +198,9 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
           values ($1, $2, $3, $4, $5)`, [attempt, learner, item.stage_id, sum.correct, sum.total]);
       }
     }
-    return [200, judged];
+    // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
+    return [200, legend && !judged.correct
+      ? { correct: false, answer: '', explanation: '', steps: [], mistakes: [] } : judged];
   });
 }
 
@@ -179,9 +208,12 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
 // chose is kept and cannot be chosen again.
 async function closed(client, learner, stageId, chosen) {
   // The trial road and the legend doors are not for guests (SR-G11), whatever the island.
-  if (stageId.split('.')[2][0] !== 'n') {
+  if (!'nc'.includes(stageId.split('.')[2][0])) {
     return [403, { code: 'stage_unavailable', error: 'この道は、いまは使えません。' }];
   }
+  // Preschool: a guest's earlier clears and check tests are kept on the device only, so the map
+  // alone keeps their order. Nor is an island fixed here: a guest plays preschool before choosing.
+  if (stageId.split('.')[1] === 'preschool') return;
   const { rows: [row] } = await client.query('select start_grade from learning.learners where id = $1', [learner]);
   let startGrade = row?.start_grade;
   if (!startGrade) {

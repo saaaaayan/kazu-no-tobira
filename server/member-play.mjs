@@ -1,20 +1,28 @@
 // A registered player's round and record (DD_ACCOUNT_IMPL 5 and 6). The round itself is the
 // same as a guest's (play.mjs); what differs is who may reach the learning record.
 import { createHash } from 'node:crypto';
-import { checkpointGrades } from './learner-road.mjs';
-
-// The stages the server serves rounds for (hasDevDraftRound): grade one and two, n01–n50 and
-// the first ten trial roads. Their results are the server's own; a screen cannot report them.
-export const servedStage = id => /^e[12]\.(n(0[1-9]|[1-4]\d|50)|x(0[1-9]|10)|forest|bridge|tower)$/.test(id);
+import { checkpointGrades, learnerStageIds } from './learner-road.mjs';
+import { SERVER_GRADES, serverBank, trialCount } from '../src/domain/serverStages.ts';
 
 // A question stage (toc.e1.n01) is the n-th place on the road; the map has its own ids.
 export function mapStageId(bankId, stageIds) {
   const [, grade, road] = bankId.split('.');
-  // The map holds fifty normal stages, then ten trial roads.
-  const [first, count] = { n: [0, 50], t: [50, 10] }[road?.[0]] ?? [];
-  const number = Number(road?.slice(1));
-  if (!(number >= 1 && number <= count)) return;
+  const letter = road?.[0], number = Number(road?.slice(1));
+  if (!serverBank(grade, letter, number)) return;
+  if (letter === 'c') return checkpointGrades.includes(grade) ? grade + '.checkpoint' + number : undefined;
+  // The map holds fifty normal stages, then the trial roads, then five legends.
+  const first = { n: 0, t: 50, s: 50 + trialCount(grade) }[letter];
   return stageIds(grade)[first + number - 1];
+}
+
+// The stages whose results are the server's own; a screen cannot report them.
+let served;
+export function servedStage(id) {
+  served ??= new Set(SERVER_GRADES.flatMap(grade => [
+    ...['n', 't', 's', 'c'].flatMap(road => Array.from({ length: 50 }, (_, i) =>
+      mapStageId('toc.' + grade + '.' + road + String(i + 1).padStart(2, '0'), learnerStageIds))),
+  ]).filter(Boolean));
+  return served.has(id);
 }
 
 // The record of one registered learner, read from what the server judged. A round of five
@@ -45,8 +53,8 @@ export function mergeProgress(stored, results, stageIds) {
 }
 
 // Whether this stage's road is open, by the same rule as the map (learnerStageAvailable).
-// A guest's checkpoint tests and preschool rounds stay in the browser, so for a guest the
-// server waits only for what it judged itself (`guest`).
+// A guest's checkpoint tests (and preschool rounds played before C62) stay in the browser, so
+// for a guest the server waits only for what it judged itself (`guest`).
 export function roundAllowed(startGrade, stageId, rows, gradeOrder, stageIds, { guest = false } = {}) {
   const [grade] = stageId.split('.');
   const start = gradeOrder.indexOf(startGrade), target = gradeOrder.indexOf(grade);
@@ -58,8 +66,16 @@ export function roundAllowed(startGrade, stageId, rows, gradeOrder, stageIds, { 
   if (target > start && !gradeOrder.slice(start, target)
     .filter(id => !guest || id !== 'preschool')
     .every(id => stageIds(id).slice(0, 50).every(cleared) && checksPassed(id, 50))) return false;
-  const route = stageIds(grade), index = route.indexOf(stageId);
-  return index >= 0 && index < 60 && route.slice(0, index).every(cleared) && checksPassed(grade, index);
+  const route = stageIds(grade);
+  const check = /\.checkpoint(\d+)$/.exec(stageId);
+  if (check) {
+    const end = Number(check[1]) * 5;
+    return checkpointGrades.includes(grade) && route.slice(0, end).every(cleared) && checksPassed(grade, end - 1);
+  }
+  // The legends open together once the road before them is cleared.
+  const index = route.indexOf(stageId), legends = route.findIndex(id => id.includes('.s0'));
+  const main = legends < 0 ? index : Math.min(index, legends);
+  return index >= 0 && route.slice(0, main).every(cleared) && checksPassed(grade, main);
 }
 
 // From here the transaction reaches only the records of this account's players.

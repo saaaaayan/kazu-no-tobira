@@ -334,7 +334,7 @@ test('optional PIN requires guardian, accepts leading zero, never exposes hash, 
  assert.notEqual(h.rows[0].pin_hash,'0123');assert.match(h.rows[0].pin_hash,/^[a-f0-9]{64}$/);
  assert.equal((await h.sendRaw(select)).status,403);
  assert.equal((await h.sendRaw(progress)).status,403);
- assert.equal((await h.sendRaw({...progress,action:'save-progress',stage_id:'preschool.n01',correct:8,perfect:false})).status,403);
+ assert.equal((await h.sendRaw({...progress,action:'save-progress',stage_id:'e3.n01',correct:8,perfect:false})).status,403);
  assert.equal((await h.sendRaw({...select,pin:'9999'})).status,403);
  const unlocked=await h.sendRaw({...select,pin:'0123'});assert.equal(unlocked.status,200);
  const access=(await unlocked.json()).player_grant;assert.match(access,/^\d{10}\.[a-f0-9]{64}$/);

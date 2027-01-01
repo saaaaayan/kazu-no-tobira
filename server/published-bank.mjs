@@ -33,7 +33,10 @@ async function read(pool, sql, values, shape = row => JSON.parse(row.payload_tex
 // What a player may see before answering. Fields are chosen one by one, so that a field
 // added to a question later is not sent until someone decides it may be.
 const visible = ['id', 'skillId', 'type', 'format', 'difficulty', 'prompt', 'question', 'hint', 'hints', 'guidedHints',
-  'diagram', 'figure', 'choices', 'role', 'pattern', 'topic', 'screenVersion', 'reviewVersion'];
+  'diagram', 'figure', 'choices', 'role', 'pattern', 'topic', 'screenVersion', 'reviewVersion',
+  // What the preschool screens draw: the numeral, the line to trace, the things to connect or fill.
+  'preschoolTrace', 'preschoolNumberActivity', 'preschoolNumeral', 'preschoolNumberMatch', 'preschoolTwoRules',
+  'preschoolSequenceFill'];
 export function presentation(question) {
   const shown = Object.fromEntries(visible.filter(name => question[name] !== undefined)
     .map(name => [name, question[name]]));

@@ -4,6 +4,7 @@ import type { BankQuestion } from './questionBank';
 import { devDraftOrder, pickDevDraftRound } from './roundPick.ts';
 
 export { devDraftOrder, pickDevDraftRound };
+import { SERVER_GRADES } from './serverStages.ts';
 
 export const devDraftsEnabled = process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS === '1';
 export const questionDatabaseEnabled = process.env.EXPO_PUBLIC_KAZU_QUESTION_DB === '1';
@@ -125,9 +126,8 @@ export function devDraftUnit(order: number): string {
 }
 
 export function hasDevDraftRound(gradeId: string, kind: string, order: number, enabled = devDraftsEnabled): boolean {
-  if (enabled && gradeId === 'e2') return (kind === 'normal' && order < 50) ||
-    (kind === 'extra' && order >= 50 && order < 70) || (kind === 'secret' && order >= 70 && order < 75);
-  return enabled && gradeId === 'e1' && ((kind === 'normal' && order < 50) ||
+  // Preschool questions are made in code, not in draft files (see FullAdventure).
+  return enabled && gradeId !== 'preschool' && SERVER_GRADES.includes(gradeId) && ((kind === 'normal' && order < 50) ||
     (kind === 'extra' && order >= 50 && order < 70) || (kind === 'secret' && order >= 70 && order < 75));
 }
 
@@ -154,7 +154,9 @@ export async function fetchDevBank(name: string): Promise<{ questions: BankQuest
 
 // The name of the bank behind a map pin: e1.n01, e1.t01, e1.s01.
 export function devBankName(order: number, gradeId = 'e1'): string {
-  const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
+  // Preschool has ten trial roads, so its legends begin at the 61st place.
+  const legend = gradeId === 'preschool' ? 60 : 70;
+  const [road, number] = order < 50 ? ['n', order + 1] : order < legend ? ['t', order - 49] : ['s', order - legend + 1];
   return gradeId + '.' + road + String(number).padStart(2, '0');
 }
 

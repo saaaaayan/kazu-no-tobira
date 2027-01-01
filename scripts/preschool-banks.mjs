@@ -1,0 +1,20 @@
+// The preschool questions as banks for the question database (C62). They are made in code
+// (uiPreviewBank), not in draft files; each is taken as it is, under a number of its stage.
+import { versionOf } from './dev-draft-banks.mjs';
+
+const { worldIslands } = await import('../src/domain/worldCatalog.ts');
+const { uiPreviewBank } = await import('../src/domain/uiPreviewRound.ts');
+const { devBankName } = await import('../src/domain/devDrafts.ts');
+
+export function preschoolBanks() {
+  return worldIslands.find(island => island.id === 'preschool').stages.map(stage => {
+    const stageId = 'toc.' + devBankName(stage.order, 'preschool');
+    const questions = uiPreviewBank(stage).map((source, i) => {
+      const question = { ...source, id: 'draft:' + stageId + ':' + String(i + 1).padStart(3, '0') };
+      const mark = versionOf(question);
+      return { ...question, reviewVersion: mark, screenVersion: mark };
+    });
+    if (!questions.length) throw new Error('No preschool questions: ' + stageId);
+    return { stageId, questions };
+  });
+}

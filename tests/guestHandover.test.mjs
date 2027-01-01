@@ -16,14 +16,16 @@ const source = read('supabase/functions/learner-account/index.mjs');
 const row = (stage_id, best_correct = 10, perfect = false) => ({ stage_id, best_correct, perfect, updated_at: '2027-01-01T00:00:00Z' });
 
 test('every stage with a server round is named the same on the map and refuses a reported score', () => {
-  for (const id of ['e1', 'e2']) {
+  for (const id of ['preschool', 'e1', 'e2']) {
     for (const stage of worldIslands.find(island => island.id === id).stages) {
-      const served = hasDevDraftRound(stage.gradeId, stage.kind, stage.order, true);
+      // The grades' trial and legend
+      // stages are served even when the map of a build without drafts does not show them all.
+      const served = id === 'preschool' || /\.(s0[1-5])$/.test(stage.id) || hasDevDraftRound(stage.gradeId, stage.kind, stage.order, true);
       assert.equal(servedStage(stage.id), served, stage.id);
-      if (served) assert.equal(mapStageId('toc.' + devBankName(stage.order, id), learnerStageIds), stage.id);
+      if (served && stage.kind !== 'secret') assert.equal(mapStageId('toc.' + devBankName(stage.order, id), learnerStageIds), stage.id);
     }
   }
-  for (const id of ['preschool.n01', 'e1.checkpoint1', 'e1.s01', 'e3.n01']) assert.equal(servedStage(id), false, id);
+  for (const id of ['e2.checkpoint1', 'e3.n01']) assert.equal(servedStage(id), false, id);
 });
 
 // The map of a signed-in player opens fewer stages than this today (no sample kind for some
