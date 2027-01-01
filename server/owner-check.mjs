@@ -1,10 +1,12 @@
 // The owner looks at one representative question per kind (C27_OWNER_CHECK_SCREEN, a trial on DEV).
-// A kind is stage + way of answering + kind of figure. Decisions are kept as approval records,
+// A kind is stage + way of answering + kind of figure: the phone looks at one of every kind.
+// The PC looks at one of every type (way of answering + kind of figure), whatever the stage. Decisions are kept as approval records,
 // which are only added: "seen by the owner" is the sample, "approved by the representative" the rest.
-// A phone and a PC are judged apart: a kind is approved only when the same question is OK on both.
+// A phone and a PC are judged apart: a kind is approved when its phone question and its type's PC question are OK.
 import { randomUUID } from 'node:crypto';
 import { sharedRead } from './shared-read.mjs';
 import { reviewState } from './review-state.mjs';
+import { SCREEN_FIXES } from './screen-fixes.mjs';
 
 const ns = 'question_catalog';
 export const PREFIX = '代表確認:';
@@ -13,6 +15,7 @@ export const DEVICES = ['phone', 'pc'];
 const invalid = message => Object.assign(new Error(message), { status: 400 });
 
 export const kindOf = row => [row.stageId, row.type ?? '', row.figure ?? ''].join('|');
+const typeOf = kind => kind.split('|').slice(1).join('|');
 
 // The one most likely to break on screen: long text, large numbers, many choices, a figure with much in it.
 export function weight(row) {
@@ -22,6 +25,11 @@ export function weight(row) {
 }
 const heaviest = rows => [...rows].sort((a, b) => weight(b) - weight(a) || a.id.localeCompare(b.id))[0];
 const same = (row, mark) => row.review === mark.review && row.screen === mark.screen;
+// A press that sent a question back, and a fix of the screen alone made after it on that device.
+const screenFixed = (sent, fixes) => Boolean(sent.at) && fixes.some(fix => fix.id === sent.id
+  && fix.devices.includes(sent.device) && Date.parse(fix.at) > Date.parse(sent.at));
+// Still held: the question is as it was when sent back, and nothing about its screen was fixed since.
+const stillSent = (row, sent, fixes) => row.id === sent.id && same(row, sent) && !screenFixed(sent, fixes);
 
 // The devices on which this very version of the question has been passed.
 const passedOn = (records, row) => Object.fromEntries(DEVICES.map(device => [device, records.some(record => {
@@ -55,40 +63,80 @@ function sinceFix(records) {
   return { sent: at < 0 ? undefined : records[at].sample[0], records: records.slice(at + 1) };
 }
 
+// What the PC has said about a type: sent back last, or passed since then.
+function pcOfType(records) {
+  const sent = effective(records).map(record => record.sample[0]).filter(item => item.device === 'pc');
+  const at = sent.map(item => item.result).lastIndexOf('fix');
+  return { sent: at < 0 ? undefined : sent[at], ok: sent.slice(at + 1).some(item => item.result === 'ok') };
+}
+// The kind's latest phone OK on a question that is still the same, since the kind was last sent back.
+const phoneOk = (records, rows) => [...records].reverse().map(record => record.sample[0])
+  .find(sent => sent.device === 'phone' && sent.result === 'ok' && rows.some(row => row.id === sent.id && same(row, sent)));
+
 /** rows: the questions shown now, with their AI results. records: this screen's decisions, oldest first.
     device: where the owner is looking, so that what is still open there comes first. */
-export function planOwnerCheck(rows, records, device = 'phone') {
+export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_FIXES) {
   const kinds = new Map();
   for (const row of rows) {
     const key = kindOf(row);
     (kinds.get(key) ?? kinds.set(key, { key, rows: [], records: [] }).get(key)).rows.push(row);
   }
   for (const record of records) kinds.get(record.label.slice(PREFIX.length))?.records.push(record);
-  const queue = [], approved = [];
+  const types = new Map();
+  for (const record of records) {
+    const type = typeOf(record.label.slice(PREFIX.length));
+    (types.get(type) ?? types.set(type, { records: [], eligible: [] }).get(type)).records.push(record);
+  }
+  for (const key of kinds.keys()) if (!types.has(typeOf(key))) types.set(typeOf(key), { records: [], eligible: [] });
+  // A send-back on the PC holds the whole type until that question has changed.
+  for (const [key, type] of types) {
+    Object.assign(type, pcOfType(type.records));
+    type.held = Boolean(type.sent) && rows.some(row => typeOf(kindOf(row)) === key && stillSent(row, type.sent, fixes));
+  }
+  const queue = [], approved = [], entries = new Map();
   let held = 0, waiting = 0;
+  // One entry per question: done says on which devices nothing is asked of it.
+  const ask = (kind, row, which, since) => {
+    let entry = entries.get(row.id);
+    if (!entry) {
+      entry = { kind: kind.key, id: row.id, done: { phone: true, pc: true }, state: statesOf(kind.records, row) };
+      entries.set(row.id, entry);
+      queue.push(entry);
+    }
+    entry.done[which] = passedOn(since, row)[which];
+  };
   for (const kind of [...kinds.values()].sort((a, b) => a.key.localeCompare(b.key))) {
     const eligible = kind.rows.filter(row => row.passed);
+    const type = types.get(typeOf(kind.key));
     const since = sinceFix(effective(kind.records));
     // On hold until the question that was sent back has changed, whichever device sent it back.
-    if (since.sent && kind.rows.some(row => row.id === since.sent.id && same(row, since.sent))) { held++; continue; }
+    if (type.held || (since.sent && kind.rows.some(row => stillSent(row, since.sent, fixes)))) { held++; continue; }
+    type.eligible.push(...eligible.map(row => ({ ...row, kind, since })));
+    if (!eligible.length) { waiting++; continue; }
     const listed = new Map();
     for (const record of since.records) for (const item of record.items) listed.set(item.id, item);
-    let next;
-    if (listed.size) {
-      // Approved. A question that was approved and has changed since is asked again.
-      const changed = eligible.filter(row => listed.has(row.id) && !same(row, listed.get(row.id)));
-      if (!changed.length) { for (const row of eligible) approved.push({ kind: kind.key, id: row.id }); continue; }
-      next = heaviest(changed);
-    } else {
-      // The question already passed on one device is the one to look at on the other.
-      next = since.records.map(record => record.sample[0]).reverse()
-        .map(sent => sent && eligible.find(row => row.id === sent.id && same(row, sent))).find(Boolean);
-      // After a send-back another one is shown, if there is one.
-      const others = eligible.filter(row => row.id !== since.sent?.id);
-      next ??= heaviest(others.length ? others : eligible);
+    // Approved. A question that was approved and has changed since is asked again.
+    const changed = eligible.filter(row => listed.has(row.id) && !same(row, listed.get(row.id)));
+    const passed = changed.length ? undefined : listed.size || phoneOk(since.records, eligible);
+    if (passed) {
+      if (type.ok) for (const row of eligible) approved.push({ kind: kind.key, id: row.id });
+      continue;
     }
-    if (next) queue.push({ kind: kind.key, id: next.id, done: passedOn(since.records, next), state: statesOf(kind.records, next) }); else waiting++;
+    // The question already passed on the PC is the one to look at on the phone.
+    let next = changed.length ? heaviest(changed) : since.records.map(record => record.sample[0]).reverse()
+      .map(sent => sent && eligible.find(row => row.id === sent.id && same(row, sent))).find(Boolean);
+    // After a send-back another one is shown, if there is one.
+    const others = eligible.filter(row => row.id !== since.sent?.id);
+    next ??= heaviest(others.length ? others : eligible);
+    ask(kind, next, 'phone', since.records);
   }
+  for (const type of types.values()) {
+    if (type.held || type.ok || !type.eligible.length) continue;
+    const others = type.eligible.filter(row => row.id !== type.sent?.id);
+    const next = heaviest(others.length ? others : type.eligible);
+    ask(next.kind, next, 'pc', next.since.records);
+  }
+  queue.sort((a, b) => a.kind.localeCompare(b.kind));
   // Now and then one more from what was approved without being seen, to test the method.
   const seen = new Set(records.flatMap(record => record.sample.map(item => item.id)));
   const unseen = approved.filter(item => !seen.has(item.id));
@@ -101,12 +149,12 @@ export function planOwnerCheck(rows, records, device = 'phone') {
 }
 
 // Questions the owner sent back that have changed since, and have not been judged again.
-export function fixedSince(rows, records) {
+export function fixedSince(rows, records, fixes = SCREEN_FIXES) {
   const latest = new Map();
   for (const record of records) { const sent = record.sample[0]; if (sent) latest.set(sent.device + '|' + sent.id, sent); }
   const found = {};
   for (const row of rows) {
-    const old = DEVICES.map(device => latest.get(device + '|' + row.id)).filter(sent => sent?.result === 'fix' && !same(row, sent));
+    const old = DEVICES.map(device => latest.get(device + '|' + row.id)).filter(sent => sent?.result === 'fix' && (!same(row, sent) || screenFixed(sent, fixes)));
     if (old.length) found[row.id] = { devices: old.map(sent => sent.device), review: old[0].review };
   }
   return found;
@@ -128,8 +176,10 @@ export function createOwnerCheck(pool) {
       ${from}
       join state st on st.question_id = q.id
       ${body}`, values)).rows;
-  const decisions = async () => (await pool.query(`select label, items, sample from ${ns}.question_approvals
-      where label like $1 order by approved_at, id`, [PREFIX + '%'])).rows;
+  // Each press carries when it was made, to know whether a fix of the screen came after it.
+  const decisions = async () => (await pool.query(`select label, items, sample, approved_at from ${ns}.question_approvals
+      where label like $1 order by approved_at, id`, [PREFIX + '%'])).rows.map(record => ({ ...record,
+    sample: record.sample.map(sent => ({ ...sent, at: record.approved_at && new Date(record.approved_at).toISOString() })) }));
   async function readNow() {
     return { rows: await rowsOf(), records: await decisions() };
   }
@@ -137,14 +187,14 @@ export function createOwnerCheck(pool) {
     const rows = await rowsOf(' and q.id = $1', [id]);
     return { rows, row: rows.find(item => item.id === id), records: await decisions() };
   }
-  // The AI results of one kind only, for the press that approves it.
-  async function kindRows(key) {
+  // The AI results of some kinds only, for the press that approves them.
+  async function kindRows(keys) {
     const all = (await pool.query(`select ${columns}
       ${from}
       ${body}
       where ${active}`)).rows;
-    const ids = all.filter(item => kindOf(item) === key).map(item => item.id);
-    return (await rowsOf(' and q.id = any($1)', [ids])).filter(item => item.passed && kindOf(item) === key);
+    const ids = all.filter(item => keys.includes(kindOf(item))).map(item => item.id);
+    return (await rowsOf(' and q.id = any($1)', [ids])).filter(item => item.passed && keys.includes(kindOf(item)));
   }
   // A save reads for itself: it must not be handed an answer begun before the last press.
   const read = sharedRead(readNow);
@@ -202,17 +252,38 @@ export function createOwnerCheck(pool) {
       }
       const key = kindOf(row), mark = item => ({ id: item.id, review: item.review, screen: item.screen });
       const before = statesOf(records.filter(item => item.label === PREFIX + key), row);
-      // Only the second OK approves the kind.
-      const completed = result === 'ok' && DEVICES.every(item => item === device || before[item] === 'ok');
-      const items = completed && row.passed
-        ? (list ? await kindRows(key) : rows.filter(item => item.passed && kindOf(item) === key)).map(mark) : [];
-      const record = { label: PREFIX + key, items, sample: [{ ...mark(row), result, device }] };
-      await pool.query(`insert into ${ns}.question_approvals
+      const pressed = { label: PREFIX + key, items: [], sample: [{ ...mark(row), result, device }] };
+      const all = [...records, pressed];
+      const own = kind => sinceFix(effective(all.filter(item => item.label === PREFIX + kind))).records;
+      const pcPassed = pcOfType(all.filter(item => typeOf(item.label.slice(PREFIX.length)) === typeOf(key))).ok;
+      const eligible = async keys => list ? kindRows(keys) : rows.filter(item => item.passed && keys.includes(kindOf(item)));
+      // The kind is approved with the phone OK of its own and the PC OK of its type.
+      const completed = result === 'ok' && pcPassed
+        && (device === 'phone' || own(key).some(item => item.sample[0].device === 'phone' && item.sample[0].result === 'ok'));
+      if (completed && row.passed) pressed.items = (await eligible([key])).map(mark);
+      const added = [pressed];
+      // A PC OK also approves the kinds of the same type that were waiting for it.
+      if (result === 'ok' && device === 'pc' && pcPassed) {
+        const waiting = [...new Set(records.map(item => item.label.slice(PREFIX.length)))]
+          .filter(kind => kind !== key && typeOf(kind) === typeOf(key))
+          .filter(kind => own(kind).every(item => !item.items.length) && own(kind).some(item => item.sample[0].device === 'phone' && item.sample[0].result === 'ok'));
+        const found = waiting.length ? await eligible(waiting) : [];
+        for (const kind of waiting) {
+          const members = found.filter(item => kindOf(item) === kind);
+          const sent = phoneOk(own(kind), members);
+          // The phone press is written again, now with what it approves.
+          if (sent) added.push({ label: PREFIX + kind, items: members.map(mark),
+            sample: [{ ...mark(sent), result: sent.result, device: sent.device }], stageId: members[0].stageId });
+        }
+      }
+      for (const record of added) {
+        await pool.query(`insert into ${ns}.question_approvals
           (id, trial, grade_id, label, items, excluded, sample, seconds, approved_by) values ($1,false,$2,$3,$4,'[]',$5,$6,$7)`,
-        [randomUUID(), row.stageId.split('.')[1], record.label, JSON.stringify(items), JSON.stringify(record.sample),
-          Math.min(seconds, 86400), actor]);
+        [randomUUID(), (record.stageId ?? row.stageId).split('.')[1], record.label, JSON.stringify(record.items),
+          JSON.stringify(record.sample), Math.min(seconds, 86400), actor]);
+      }
       const saved = { completed, state: { ...before, [device]: result } };
-      return list ? saved : { ...view(rows, planOwnerCheck(rows, [...records, record], DEVICES.includes(on) ? on : device)), ...saved };
+      return list ? saved : { ...view(rows, planOwnerCheck(rows, [...records, ...added], DEVICES.includes(on) ? on : device)), ...saved };
     },
   };
 }

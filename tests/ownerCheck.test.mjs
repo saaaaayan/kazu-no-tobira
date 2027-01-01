@@ -36,11 +36,43 @@ test('a question sent back holds its kind until it changes, then another one is 
   assert.deepEqual([fixed.next.id, fixed.held], ['a', 0]);
 });
 
-test('a phone and a PC are judged apart, and the same question waits for the other one', () => {
+test('the phone looks at every stage, the PC at one of each type, and a PC send-back holds the type', () => {
+  const rows = [row('a', '1と2で？'), row('b', '123と456で いくつに なりますか？', { stageId: 'toc.e1.n02' })];
+  const first = planOwnerCheck(rows, []);
+  assert.deepEqual([first.remaining, first.queue.map(item => [item.id, item.done.pc])], [{ phone: 2, pc: 1 }, [['a', true], ['b', false]]]);
+  const phone = [decision([rows[0]], 'a', 'ok', 'phone', false), decision([rows[1]], 'b', 'ok', 'phone', false)];
+  // One PC OK approves both stages; the records that were there are kept as they are.
+  const both = planOwnerCheck(rows, [...phone, decision([rows[1]], 'b', 'ok', 'pc', false)]);
+  assert.deepEqual([both.remaining, both.approved], [{ phone: 0, pc: 0 }, 2]);
+  const held = planOwnerCheck(rows, [...phone, decision([rows[1]], 'b', 'fix', 'pc')]);
+  assert.deepEqual([held.held, held.queue.length, held.approved], [2, 0, 0]);
+  const fixed = planOwnerCheck([rows[0], { ...rows[1], screen: 'new' }], [decision([rows[1]], 'b', 'fix', 'pc')]);
+  assert.deepEqual([fixed.held, fixed.remaining], [0, { phone: 2, pc: 1 }]);
+});
+
+test('a PC OK writes the approval of the stages that were waiting for it', async () => {
+  const rows = [row('a', '1と2で？'), row('b', '123と456で いくつに なりますか？', { stageId: 'toc.e1.n02' })];
+  const records = [];
+  const store = createOwnerCheck({ async query(sql, values) {
+    if (sql.includes('select q.id, q.stage_id')) return { rows };
+    if (sql.startsWith('select label')) return { rows: records };
+    records.push({ label: values[2], items: JSON.parse(values[3]), sample: JSON.parse(values[4]) });
+    return { rows: [] };
+  } });
+  const send = (id, device) => store.saveOwnerCheck({ id, result: 'ok', review: 'r' + id, screen: 's' + id, seconds: 1, device, on: device }, 'owner');
+  assert.equal((await send('a', 'phone')).completed, false);
+  const pc = await send('b', 'pc');
+  assert.deepEqual([pc.completed, pc.approved, pc.remaining], [false, 1, { phone: 1, pc: 0 }]);
+  assert.deepEqual(records.at(-1).items.map(item => item.id), ['a']);
+  assert.equal((await send('b', 'phone')).completed, true);
+  assert.deepEqual(records.at(-1).items.map(item => item.id), ['b']);
+});
+
+test('a phone and a PC are judged apart, and the PC is asked the one most likely to break', () => {
   const rows = [row('a', '1と2で？'), row('b', '123と456で いくつに なりますか？')];
   const phone = decision(rows, 'b', 'ok', 'phone', false);
   const plan = planOwnerCheck([...rows, row('d', '1234567と 7654321で いくつに なりますか？')], [phone], 'pc');
-  assert.deepEqual([plan.next.id, plan.next.done, plan.remaining, plan.approved], ['b', { phone: true, pc: false }, { phone: 0, pc: 1 }, 0]);
+  assert.deepEqual([plan.next.id, plan.next.done, plan.remaining, plan.approved], ['d', { phone: true, pc: false }, { phone: 0, pc: 1 }, 0]);
   const both = planOwnerCheck(rows, [phone, decision(rows, 'b', 'ok', 'pc')]);
   assert.deepEqual([both.remaining, both.approved], [{ phone: 0, pc: 0 }, 2]);
   // Sent back on one device: the kind is held although the other had passed it.
@@ -74,3 +106,20 @@ test('a press is taken back with 未確認: the approval and a send-back go with
   const unsent = planOwnerCheck(rows, [decision(rows, 'b', 'ok', 'phone', false), decision(rows, 'b', 'fix', 'pc'), decision(rows, 'b', 'none', 'pc')]);
   assert.deepEqual([unsent.held, unsent.next.state], [0, { phone: 'ok', pc: 'none' }]);
 });
+
+test('a fix of the screen alone brings a sent-back question up again, once', () => {
+  const rows = [row('a', '1と2で？'), row('b', '123と456で いくつに なりますか？')];
+  const sent = decision(rows, 'b', 'fix', 'pc');
+  sent.sample[0].at = '2027-01-01T01:00:00Z';
+  const fixes = [{ id: 'b', devices: ['pc'], at: '2027-01-01T02:00:00Z', version: '0.0.0', note: 'test' }];
+  assert.deepEqual(fixedSince(rows, [sent], []), {});
+  assert.deepEqual(fixedSince(rows, [sent], fixes), { b: { devices: ['pc'], review: 'rb' } });
+  assert.equal(planOwnerCheck(rows, [sent], 'pc', []).held, 1);
+  assert.equal(planOwnerCheck(rows, [sent], 'pc', fixes).held, 0);
+  // Sent back again after the fix: held again.
+  const again = decision(rows, 'b', 'fix', 'pc');
+  again.sample[0].at = '2027-01-01T03:00:00Z';
+  assert.deepEqual(fixedSince(rows, [sent, again], fixes), {});
+  assert.equal(planOwnerCheck(rows, [sent, again], 'pc', fixes).held, 1);
+});
+
