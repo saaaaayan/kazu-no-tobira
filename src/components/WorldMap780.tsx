@@ -150,7 +150,7 @@ export function IslandStageMap({ grade, progress, onBack, onStart, onTitles }: {
                 <Pressable key={stage.id} accessibilityRole="button" disabled={!unlocked}
                   accessibilityState={{disabled:!unlocked}} onPress={() => onStart(stage)}
                   style={({pressed})=>[styles.stageCard,!unlocked&&styles.stageLocked,perfect&&styles.stagePerfect,pressed&&styles.pressed]}>
-                  <Text style={styles.stageIndex}>{stage.kind==='normal' ? 'STAGE '+String(stage.order+1).padStart(2,'0') : stage.kind==='extra'?'EX '+String(stage.order-stageCounts(grade).normal+1).padStart(2,'0'):'SECRET '+String(stage.order-59).padStart(2,'0')}</Text>
+                  <Text style={styles.stageIndex}>{stage.kind==='normal' ? 'STAGE '+String(stage.order+1).padStart(2,'0') : stage.kind==='extra'?'EX '+String(stage.order-stageCounts(grade).normal+1).padStart(2,'0'):'SECRET '+stage.id.slice(-2)}</Text>
                   <Text style={styles.stageIcon}>{!unlocked?'🔒':perfect?'🌟':cleared?'✅':'✦'}</Text>
                   <Text style={styles.stageName}>{stage.title}</Text>
                   <Text style={styles.stageDesc}>{!unlocked?'まえの もんを クリア':perfect?'パーフェクト！':cleared?'クリア！ もういちど あそべる':stage.questions+'もんに ちょうせん'}</Text>

@@ -74,7 +74,7 @@ const byId: ReadonlyMap<string,{title:string;goal:string}> =
   new Map(provisionalPreschoolStageInfo.map(info=>[info.id,info]));
 
 export function preschoolStageMapInfo(stage:Pick<WorldStage,'id'|'title'>) {
-  return byId.get(stage.id) ?? {title:stage.title,goal:''};
+  return byId.get(stage.id) ?? {title:'じゅんびちゅう',goal:'もんだいを つくって いるよ。'};
 }
 
 export const preschoolStageMapNames=provisionalPreschoolStageInfo;

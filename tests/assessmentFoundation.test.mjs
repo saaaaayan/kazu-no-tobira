@@ -14,7 +14,7 @@ test('16島の1,350ステージに、規定どおりの試験位置と出題範�
   assert.equal(assessmentIslands[0].name, 'ぬいぐるみの島');
   assert.deepEqual(assessmentIslands.slice(-3).map(island => island.name), ['魔法使いの島', '王国', '宇宙の島']);
   const all = assessmentIslands.flatMap(island => island.stages);
-  assert.equal(new Set(all.map(stage => stage.id)).size, 1350);
+  assert.equal(new Set(all.map(stage => stage.id)).size, 1360);
   assert.equal(all.filter(stage => stage.assessment?.kind === 'checkpoint').length, 174);
   assert.equal(all.filter(stage => stage.assessment?.kind === 'final').length, 16);
   for (const island of assessmentIslands) {

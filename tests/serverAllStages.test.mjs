@@ -49,9 +49,11 @@ test('a check test asks two questions from each of its five stages, in stage ord
     const pool = fakePool({ results: cleared });
     const [status, body] = await play(pool, 'start', { secret, stageId: 'toc.' + grade + '.c01', start_grade: 'e1' });
     assert.equal(status, 200, grade);
-    assert.equal(body.questions.length, 10);
+    // SR-G02: a preschool check test asks five, a grade-school one ten.
+    const each = grade === 'preschool' ? 1 : 2;
+    assert.equal(body.questions.length, each * 5);
     const sources = body.questions.map(question => question.id.split(':')[0]);
-    for (let i = 1; i <= 5; i += 1) assert.equal(sources.filter(stage => stage === 'toc.' + grade + '.n0' + i).length, 2);
+    for (let i = 1; i <= 5; i += 1) assert.equal(sources.filter(stage => stage === 'toc.' + grade + '.n0' + i).length, each);
     if (grade === 'preschool') assert.deepEqual(sources, [...sources].sort());
     assert.ok(body.questions.every(question => question.answer === ''));
     const made = pool.log.find(entry => entry.sql.startsWith('insert into learning.attempts'));

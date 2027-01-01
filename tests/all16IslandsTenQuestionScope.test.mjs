@@ -5,23 +5,26 @@ import {templateIslands,templateStages} from '../src/domain/worldCatalog.ts';
 import {bankStageIds} from '../src/domain/bankStageIds.ts';
 import {checkpointsFor} from '../src/domain/stageStructure.ts';
 
+// Trial doors 11 to 20 are on the map but have no questions yet (K40).
+const ready=stage=>!/^preschool\.x(1[1-9]|20)$/.test(stage.id);
 test('the original layout of all 16 islands has 50 ordinary + 10 EX + 5 hidden stages and ten independent checkpoints',()=>{
   const worldIslands=templateIslands,allWorldStages=templateStages;
   assert.equal(worldIslands.length,16);
-  assert.equal(allWorldStages.length,1040);
-  assert.equal(new Set(allWorldStages.map(s=>s.id)).size,1040);
+  assert.equal(allWorldStages.length,1050);
+  assert.equal(new Set(allWorldStages.map(s=>s.id)).size,1050);
   let adventures=0,extras=0,hidden=0,checkpoints=0;
   for (const island of worldIslands) {
     assert.equal(island.units.length,10,island.id);
-    assert.equal(island.stages.length,65,island.id);
-    assert.deepEqual(island.stages.map(stage=>stage.order),Array.from({length:65},(_,i)=>i),island.id);
+    const size=island.id==='preschool'?75:65;
+    assert.equal(island.stages.length,size,island.id);
+    assert.deepEqual(island.stages.map(stage=>stage.order),Array.from({length:size},(_,i)=>i),island.id);
     const normal=island.stages.filter(stage=>stage.kind==='normal');
     const extra=island.stages.filter(stage=>stage.kind==='extra');
     const secret=island.stages.filter(stage=>stage.kind==='secret');
     assert.equal(normal.length,50,island.id);
-    assert.equal(extra.length,10,island.id);
+    assert.equal(extra.length,island.id==='preschool'?20:10,island.id);
     assert.equal(secret.length,5,island.id);
-    assert.ok(island.stages.every(stage=>stage.questions===10 && stage.gradeId===island.id),island.id);
+    assert.ok(island.stages.every(stage=>stage.questions===(island.id!=='preschool'?10:stage.kind==='secret'?1:5) && stage.gradeId===island.id),island.id);
     // Each of the 10 curriculum categories owns exactly five ordinary stages.
     for (let i=0;i<10;i++) {
       const unit=island.units[i];
@@ -49,8 +52,8 @@ test('the original layout of all 16 islands has 50 ordinary + 10 EX + 5 hidden s
     }
     adventures+=normal.length;extras+=extra.length;hidden+=secret.length;checkpoints+=tests.length;
   }
-  assert.deepEqual([adventures,extras,hidden,checkpoints],[800,160,80,160]);
-  assert.equal(allWorldStages.reduce((sum,stage)=>sum+stage.questions,0),10400);
+  assert.deepEqual([adventures,extras,hidden,checkpoints],[800,170,80,160]);
+  assert.equal(allWorldStages.reduce((sum,stage)=>sum+stage.questions,0),10105);
 });
 
 test('frozen full-stage production inventory covers exactly the declared curriculum and distinguishes existing 100-question banks from ten-question gaps',()=>{
@@ -64,7 +67,7 @@ test('frozen full-stage production inventory covers exactly the declared curricu
   assert.equal(new Set(records.map(x=>x[column('ステージID')])).size,1040);
   const byId=new Map(records.map(fields=>[fields[column('ステージID')],fields]));
   let shortage=0;
-  for(const stage of templateStages){
+  for(const stage of templateStages.filter(ready)){
     const fields=byId.get(stage.id);
     assert.ok(fields,stage.id);
     assert.equal(fields[column('島ID')],stage.gradeId);

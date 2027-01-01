@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {worldIslands} from '../src/domain/worldCatalog.ts';
 import {uiPreviewRound,uiPreviewPreschoolCheckpoint} from '../src/domain/uiPreviewRound.ts';
 
+// Trial doors 11 to 20 are on the map but have no questions yet (K40).
+const ready=stage=>!/^preschool\.x(1[1-9]|20)$/.test(stage.id);
 const game=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
 
 test('ordinary button-answer problems place large horizontal choices directly under the question',()=>{
@@ -41,8 +43,8 @@ test('all preschool counting and numeral choices have the same side-by-side tapp
   assert.match(game,/testID="preschool-connect-picture-number-panel"/u);
   assert.match(game,/<PreschoolTracePad key=\{question.id\}/u);
   const island=worldIslands.find(g=>g.id==='preschool');
-  assert.equal(island.stages.length,65);
-  for(const stage of island.stages){
+  assert.equal(island.stages.length,75);
+  for(const stage of island.stages.filter(ready)){
     const round=uiPreviewRound(stage);
     assert.equal(round.length,10,stage.id);
     for(const question of round){

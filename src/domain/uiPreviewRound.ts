@@ -26,7 +26,7 @@ export function uiPreviewSampleKind(stage: SampleStage) {
     // Never unlock a fabricated id-only stage: real prototype map objects
     // carry the canonical position and unit index from worldCatalog.
     const number=Number(stage.id.slice(stage.id.lastIndexOf('.')+2));
-    const order=expected==='normal'?number-1:expected==='extra'?49+number:59+number;
+    const order=expected==='normal'?number-1:expected==='extra'?49+number:69+number;
     return stage.kind===expected && stage.family!=='unknown' &&
       full.order===order && Number.isInteger(full.unitIndex)
       ?'preschool-activity':undefined;

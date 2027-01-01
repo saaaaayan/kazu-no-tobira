@@ -3,9 +3,23 @@
 // stage, which holds more than one round, ten varied questions.
 import type { BankQuestion } from './questionBank';
 
-export function pickPreschoolRound(questions: readonly BankQuestion[], random: () => number = Math.random): BankQuestion[] {
+export function pickPreschoolRound(questions: readonly BankQuestion[], size = 10,
+  random: () => number = Math.random): BankQuestion[] {
   const authored = [...questions].sort((a, b) => a.id < b.id ? -1 : 1);
-  return authored.length > 10 ? randomCountingRound(authored, random) : authored;
+  if (authored.length <= size) return authored;
+  // The first stage holds many rounds of the same shape: pictures must not repeat.
+  if (authored.length > 10) return randomCountingRound(authored, random, size);
+  // One of each kind first (each digit to trace, each answer), so a short round stays varied.
+  const kinds = new Map<string, BankQuestion[]>();
+  for (const question of shuffled(authored, random)) {
+    const kind = question.preschoolTrace !== undefined ? 'trace:' + question.preschoolTrace : 'answer:' + question.answer;
+    kinds.set(kind, [...(kinds.get(kind) ?? []), question]);
+  }
+  const groups = shuffled([...kinds.values()], random), picked = new Set<BankQuestion>();
+  for (let i = 0; picked.size < size; i += 1) {
+    for (const group of groups) if (group[i] && picked.size < size) picked.add(group[i]);
+  }
+  return authored.filter(question => picked.has(question));
 }
 
 export function shuffled<T>(values: readonly T[], random: () => number): T[] {
@@ -26,23 +40,28 @@ function pictureKey(question: BankQuestion) {
     : question.id;
 }
 
-export function randomCountingRound(bank: readonly BankQuestion[], random: () => number): BankQuestion[] {
+export function randomCountingRound(bank: readonly BankQuestion[], random: () => number, size = 10): BankQuestion[] {
   const picked: BankQuestion[]=[];
   const pictures=new Set<string>();
-  // 答え1・2・3を各3問ずつ出し、残り1問も無作為に選ぶ。
+  // 答え1・2・3を同じ数ずつ出し、残りは無作為に選ぶ。
   for(const answer of ['1','2','3']){
     let count=0;
     for(const question of shuffled(bank.filter(q=>q.answer===answer),random)){
+      if(count===Math.floor(size/3)) break;
       const picture=pictureKey(question);
       if(pictures.has(picture)) continue;
       picked.push(question);
       pictures.add(picture);
-      if(++count===3) break;
+      count++;
     }
   }
-  const extra=shuffled(bank.filter(q=>!picked.includes(q)&&!pictures.has(pictureKey(q))),random)[0];
-  if(extra) picked.push(extra);
-  // A bank without all three answers, or with questions withdrawn, still makes a full round.
-  if(picked.length<10) picked.push(...shuffled(bank.filter(q=>!picked.includes(q)),random).slice(0,10-picked.length));
+  for(const question of shuffled(bank.filter(q=>!picked.includes(q)),random)){
+    if(picked.length>=size) break;
+    if(pictures.has(pictureKey(question))) continue;
+    picked.push(question);
+    pictures.add(pictureKey(question));
+  }
+  // A bank without enough pictures, or with questions withdrawn, still makes a full round.
+  if(picked.length<size) picked.push(...shuffled(bank.filter(q=>!picked.includes(q)),random).slice(0,size-picked.length));
   return shuffled(picked,random);
 }
