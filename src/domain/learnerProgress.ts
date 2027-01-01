@@ -1,10 +1,12 @@
 import { emptyProgress, type Progress } from './progress.ts';
 import { allWorldStagesById, worldIslands } from './worldCatalog.ts';
 import { checkpointsFor } from './stageStructure.ts';
+import { EXAM_GRADES } from './serverStages.ts';
 import type { FullStageProgress } from './worldProgress.ts';
 
 const channel='kazu-learner-progress-v1';
-const checkpointIds=new Set(worldIslands.flatMap(island=>checkpointsFor(island).map(c=>c.id)));
+const checkpointIds=new Set([...worldIslands.flatMap(island=>checkpointsFor(island).map(c=>c.id)),
+  ...EXAM_GRADES.flatMap(grade=>[grade+'.midterm',grade+'.final'])]);
 type Request = {action:'load'}|{action:'save';stageId:string;correct:number;perfect:boolean};
 
 // `allOpen` comes from the server: the administrator lets this player play everything.
@@ -59,7 +61,7 @@ export function requestLearnerProgress(request:Request):Promise<Progress>{
 
 // A round of the signed-in player goes through the account page, which holds the sign-in.
 const playChannel='kazu-learner-play-v1';
-export function requestLearnerPlay(action:'play-start'|'play-answer'|'play-report'|'play-departure',fields:object):Promise<{status?:number;result?:any}>{
+export function requestLearnerPlay(action:'play-start'|'play-answer'|'play-save'|'play-submit'|'play-report'|'play-departure',fields:object):Promise<{status?:number;result?:any}>{
   if(typeof window==='undefined'||window.parent===window)return Promise.reject(new Error('No account frame'));
   const origin=window.location.origin;
   const id=crypto.randomUUID();

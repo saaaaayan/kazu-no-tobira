@@ -22,7 +22,10 @@ import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
 import { stageLessonFor } from '../domain/stageLessons';
 import { featureAccess } from '../domain/accessPlan';
-import {islandHasQuestions, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable } from '../domain/trialEntry';
+import {islandHasQuestions, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, learnerExamAvailable, checkpointPassed } from '../domain/trialEntry';
+import { EXAM_GRADES, roundSize } from '../domain/serverStages';
+
+const EXAM_GAP=76;
 import {stageMapState,stageMapPalette,stageMapStates,checkpointMapState} from '../domain/stageMapState';
 import { uiPreviewSampleKind } from '../domain/uiPreviewRound';
 import { stageCategoryName, stageRowCategoryName } from '../domain/islandCurriculumView';
@@ -237,11 +240,12 @@ function CheckpointPaper({state,number}:{state:keyof typeof stageMapPalette;numb
   </View>;
 }
 
-export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart:startStage,onTitles,onLearn,onCheckpoint,preview=false,learnerStartGrade,focusStageId,onFocusStagePosition,onMapLayout,hideTitles=false}: {
+export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart:startStage,onTitles,onLearn,onCheckpoint,onExam,preview=false,learnerStartGrade,focusStageId,onFocusStagePosition,onMapLayout,hideTitles=false}: {
   hideTitles?:boolean;
   grade:WorldGrade;progress:Progress;mode:PlayMode;access:Entitlement;onBack:()=>void;onHome:()=>void;onStart:(stage:WorldStage)=>void;onTitles:()=>void;
   onLearn:(lesson:UnitLesson)=>void;
   onCheckpoint:(item:Checkpoint)=>void;
+  onExam?:(kind:'midterm'|'final',island:WorldGrade)=>void;
   preview?:boolean;
   learnerStartGrade?:string;
   focusStageId?:string;
@@ -261,8 +265,9 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   const islandColors=islandPixelPalette(grade.id);
   // The study button under a title would reach the checkpoint sign below; give the rows more room.
   const studyGap=grade.stages.some(stage=>stageLessonFor(stage.id))?(compactStageMap?44:72):0;
+  const hasExams=EXAM_GRADES.includes(grade.id);
   const geometry=islandStageLayout(actual,grade.stages.length,
-    standardPixelMap?PRESCHOOL_MAP_TITLE_INSET:0,standardPixelMap,stageCounts(grade).normal,studyGap);
+    standardPixelMap?PRESCHOOL_MAP_TITLE_INSET:0,standardPixelMap,stageCounts(grade).normal,studyGap,hasExams?EXAM_GAP:0);
   const label=(text:string)=>grade.id==='e1'?gradeOneKana(text):text;
   const detailStage=standardPixelMap ? grade.stages.find(stage=>stage.id===detailStageId) : undefined;
   const focusStage=focusStageId ? grade.stages.find(stage=>stage.id===focusStageId) : undefined;
@@ -571,6 +576,21 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
             {passed&&<StageAchievementBadge perfect={perfect}/>}
           </Pressable>;
         })}
+        {hasExams && (['midterm','final'] as const).map(kind=>{
+          const id=grade.id+'.'+kind;
+          const name=kind==='midterm'?'ちゅうかんテスト':'がくねんまつテスト';
+          const passedTest=checkpointPassed(progress,id);
+          const open=Boolean(learnerStartGrade && learnerExamAvailable(progress,learnerStartGrade,grade,kind));
+          // Midway between the stages before and after it; the final is above the trial road's name.
+          const top=kind==='midterm' ? geometry.positions[25].y-marker/2-EXAM_GAP : geometry.positions[50].y-68-EXAM_GAP;
+          return <Pressable key={id} testID={'island-exam-'+kind} accessibilityRole="button" disabled={!open}
+            accessibilityLabel={name+(passedTest?' クリア':open?'':' まだ とじている')} accessibilityState={{disabled:!open}}
+            onPress={()=>onExam?.(kind,grade)}
+            style={[styles.examSign,!open&&styles.examClosed,passedTest&&styles.examPassed,{top,left:actual*0.2,width:actual*0.6}]}>
+            <Text style={styles.examName}>{(passedTest?'✓ ':open?'▶ ':'🔒 ')+name}</Text>
+            <Text style={styles.examNote}>{roundSize(grade.id,kind==='midterm'?'m':'f')}もん</Text>
+          </Pressable>;
+        })}
         {grade.stages.map((stage,index)=>{
           const position=geometry.positions[index];
           const record=(testing && !learnerStartGrade ? undefined : progress.stages[stage.id]) as {clearedAt?:string;perfectAt?:string}|undefined;
@@ -776,6 +796,12 @@ const styles=StyleSheet.create({
   // The full tappable target stays transparent. Only each title's actual
   // text has a tightly fitted, softly colored frame below its stage pin.
   checkpointPaperTarget:{position:'absolute',overflow:'visible',zIndex:3},
+  examSign:{position:'absolute',height:64,zIndex:4,alignItems:'center',justifyContent:'center',borderRadius:12,
+    borderWidth:3,borderColor:'#7a4b16',backgroundColor:'#ffe3a1'},
+  examClosed:{backgroundColor:'#e6e0d4',borderColor:'#8d8678'},
+  examPassed:{backgroundColor:'#cdeac0',borderColor:'#3f7a2f'},
+  examName:{color:'#43301a',fontSize:16,fontWeight:'900',textAlign:'center'},
+  examNote:{color:'#43301a',fontSize:12,fontWeight:'700'},
   preschoolStageTopic:{position:'absolute',paddingHorizontal:0,paddingVertical:0,
     backgroundColor:'transparent',borderWidth:0,
     alignItems:'center',justifyContent:'flex-start'},

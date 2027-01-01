@@ -11,6 +11,8 @@ import { learnerStageAvailable } from '../src/domain/trialEntry.ts';
 import { decodeLearnerProgress } from '../src/domain/learnerProgress.ts';
 import { devBankName, hasDevDraftRound } from '../src/domain/devDrafts.ts';
 
+// Trial doors 11 to 20 are on the map but have no questions yet (K40).
+const ready=stage=>!/^preschool\.x(1[1-9]|20)$/.test(stage.id);
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const source = read('supabase/functions/learner-account/index.mjs');
 const row = (stage_id, best_correct = 10, perfect = false) => ({ stage_id, best_correct, perfect, updated_at: '2027-01-01T00:00:00Z' });
@@ -22,7 +24,7 @@ test('every stage with a server round is named the same on the map and refuses a
       // stages are served even when the map of a build without drafts does not show them all.
       const served = id === 'preschool' || /\.(s0[1-5])$/.test(stage.id) || hasDevDraftRound(stage.gradeId, stage.kind, stage.order, true);
       assert.equal(servedStage(stage.id), served, stage.id);
-      if (served && stage.kind !== 'secret') assert.equal(mapStageId('toc.' + devBankName(stage.order, id), learnerStageIds), stage.id);
+      if (served && stage.kind !== 'secret' && ready(stage)) assert.equal(mapStageId('toc.' + devBankName(stage.order, id), learnerStageIds), stage.id);
     }
   }
   for (const id of ['e2.checkpoint1', 'e3.n01']) assert.equal(servedStage(id), false, id);

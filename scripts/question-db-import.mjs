@@ -123,7 +123,7 @@ insert into question_catalog.stages (id, island_id, grade_id, curriculum_id, tit
       kind text, number integer, size integer, beta integer, unit_id text)
   on conflict (id) do update set title = excluded.title, child_title = excluded.child_title, unit = excluded.unit,
     skill = excluded.skill, round_size = excluded.round_size, beta_target = excluded.beta_target,
-    unit_id = excluded.unit_id;
+    unit_id = excluded.unit_id, position = excluded.position;
 insert into question_catalog.test_ranges (test_stage_id, version, source_stage_id)
   select test, 1, source from jsonb_to_recordset(d->'ranges') as t(test text, source text) on conflict do nothing;`));
 

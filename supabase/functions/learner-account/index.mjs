@@ -53,8 +53,9 @@ function learnerResultAllowed(startGrade,stageId,rows,allOpen=false){
   const index=route.indexOf(stageId);
   if(index<0||(index>=50&&grade!=='preschool'))return false;
   if(allOpen)return true;
-  // Legends (from the 61st place) open together once the road before them is cleared.
-  return route.slice(0,Math.min(index,60)).every(cleared)&&checksPassed(grade,index);
+  // Legends open together once the road before them is cleared.
+  const legends=route.findIndex(id=>id.includes('.s0'));
+  return route.slice(0,Math.min(index,legends)).every(cleared)&&checksPassed(grade,index);
 }
 
 async function body(req){
@@ -392,13 +393,13 @@ async function memberPlay(identity,data,userAgent){
     });
     return r.body===null?undefined:[r.status,r.body];
   };
-  if(data.action==='play-start'&&!/^toc\.(preschool|e[1-6])\.[ntsc]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
+  if(data.action==='play-start'&&!/^toc\.(preschool|e[1-6])\.[ntscmf]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
   if(data.action==='play-departure'){
     const [status,result]=await departure(pool,within,{op:data.op,block:data.block,answers:data.answers,island:data.island},memberStart);
     return {status,body:result};
   }
   const [status,result]=await playRound(pool,within,data.action.slice('play-'.length),
-    {stageId:data.stage_id,discardAttempt:data.discard_attempt,attempt:data.attempt,seq:data.seq,answer:data.answer,usedHint:data.used_hint,
+    {stageId:data.stage_id,discardAttempt:data.discard_attempt,attempt:data.attempt,seq:data.seq,answer:data.answer,usedHint:data.used_hint,rev:data.rev,position:data.position,
       shown:data.shown,reason:data.reason,note:data.note,app:data.app,screen:data.screen,version:data.version},userAgent);
   return {status,body:result};
 }
@@ -563,11 +564,11 @@ Deno.serve(async req=>{
     // unused guest records are. A failure must not stop the request.
     if(data?.action==='initialize')await transaction(identity,async c=>{await c.query('select learner_accounts.purge_deletions()');return {status:200,body:{}};})
       .catch(e=>console.error('Booked deletions were not carried out',e?.code??e?.name));
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','restore-player','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer','play-report','play-departure'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','restore-player','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer','play-report','play-save','play-submit','play-departure'].includes(data.action)))return json(400,{error:'Invalid request'});
     // Closing: nothing new starts, while a round already being played can still be saved.
     // A quest starts at the first island; a later grade continues one already being played.
     if(gate.mode==='closing'&&data?.action==='preparation-start'&&data.grade===learnerGradeOrder[0])return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい クエストは はじめられないよ。'});
-    if(['play-start','play-answer','play-report','play-departure'].includes(data?.action)){
+    if(['play-start','play-answer','play-report','play-save','play-submit','play-departure'].includes(data?.action)){
       if(!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
       // Closing: a round already being played can still be answered.
       if(gate.mode==='closing'&&(data.action==='play-start'||data.action==='play-departure'&&data.op==='start'))return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい ぼうけんは はじめられないよ。'});

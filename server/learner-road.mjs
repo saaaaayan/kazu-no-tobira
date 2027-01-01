@@ -3,8 +3,8 @@ export const learnerGradeOrder=['preschool','e1','e2','e3','e4','e5','e6','j1','
 // Only these islands have checkpoint tests so far; elsewhere the road cannot wait for one.
 export const checkpointGrades=['preschool','e1'];
 export function learnerStageIds(grade){
-  // Twenty trial doors from grade one to junior high (the same rule as trialCount in serverStages).
-  const trials=/^(e[1-6]|j[1-3])$/.test(grade)?20:10;
+  // Twenty trial doors from preschool to junior high (the same rule as trialCount in serverStages).
+  const trials=/^(preschool|e[1-6]|j[1-3])$/.test(grade)?20:10;
   const normals=Array.from({length:50},(_,i)=>grade+'.n'+String(i+1).padStart(2,'0'));
   if(grade==='e1'){
     normals.splice(0,3);

@@ -49,7 +49,7 @@ async function secret(refused?: string): Promise<string> {
 }
 
 // A signed-in player's round goes to their own record, never to this browser's guest key.
-async function asPlayer(action: 'play-start' | 'play-answer' | 'play-report' | 'play-departure', fields: object) {
+async function asPlayer(action: 'play-start' | 'play-answer' | 'play-save' | 'play-submit' | 'play-report' | 'play-departure', fields: object) {
   const { status, result } = await requestLearnerPlay(action, fields);
   return { status, result, ok: Boolean(status && status < 300 && result),
     error: () => new Error(result?.error ?? 'つながらなかったよ。もういちど おしてね。') };
@@ -72,7 +72,25 @@ export async function startOnServer(name: string, giveUp: () => boolean, signedI
     reply = await send(reply.result.pendingAttempt);
   }
   if (!reply.ok) throw reply.error();
-  return reply.result as { attempt: string; questions: BankQuestion[]; results: boolean[]; usedHint: boolean };
+  return reply.result as { attempt: string; questions: BankQuestion[]; results: boolean[]; usedHint: boolean;
+    // A midterm or final: what was put down so far, by place, and where the player was.
+    exam?: { answers: [number, string | null][]; position: number; rev?: number } };
+}
+
+// A midterm or final: an answer is kept, not judged. `answer` is null for a skipped question
+// and left out when the player only moved.
+export async function saveTestAnswer(attempt: string, seq: number, answer: string | null | undefined,
+  rev: number, position: number, signedIn = false) {
+  const fields = { attempt, seq, answer, rev, position };
+  const reply = signedIn ? await asPlayer('play-save', fields) : await call('save', { secret: await secret(), ...fields });
+  if (!reply.ok) throw reply.error();
+}
+
+export type TestReview = { seq: number; input: string | null; correct: boolean; answer: string; explanation: string };
+export async function submitTest(attempt: string, signedIn = false) {
+  const reply = signedIn ? await asPlayer('play-submit', { attempt }) : await call('submit', { secret: await secret(), attempt });
+  if (!reply.ok) throw reply.error();
+  return reply.result as { correct: number; total: number; review: TestReview[] };
 }
 
 export async function answerOnServer(attempt: string, seq: number, answer: string, usedHint: boolean, signedIn = false) {

@@ -37,7 +37,9 @@ function choose(question:string,answer:string,other:string[],rest:Partial<Task>=
 }
 const numberTask=(question:string,value:number,extra:Partial<Task>={},max=10):Task=>
   choose(question,String(value),numbers(value,max),extra);
-const stageNo=(s:WorldStage)=>s.kind==='normal'?s.order+1:s.kind==='extra'?s.order+1:s.order+1;
+// The content number: stages 1-50, trial doors 51-60, legends 61-65. Legends sit after the
+// twenty trial doors on the map (order 70-74); trial doors 11-20 have no content yet (K40).
+const stageNo=(s:WorldStage)=>s.kind==='secret'?s.order-9:s.kind==='extra'&&s.order>=60?0:s.order+1;
 const t=(i:number)=>toys[(i*7+3)%toys.length];
 const visible=(tokens:CountingToken[])=>tokens.map(image).join(' ');
 const seq=(values:readonly string[])=>values.join('　');
@@ -362,8 +364,9 @@ const specificHints=(q:Task,n:number):[string,string,string]=>{
 };
 /** Generate exactly ten playable prototype tasks for each of stages 06–65. */
 export function preschoolPrototypeBank(stage:Pick<WorldStage,'id'|'gradeId'|'kind'|'order'|'unitIndex'>):BankQuestion[]{
- if(stage.gradeId!=='preschool'||stage.order<5||stage.order>=65)return [];
+ if(stage.gradeId!=='preschool')return [];
  const n=stageNo(stage as WorldStage),group=stage.unitIndex;
+ if(n<6||n>65)return [];
  return Array.from({length:10},(_,i)=>{
    const q=makeTask(n,i);
    const hints=specificHints(q,n);

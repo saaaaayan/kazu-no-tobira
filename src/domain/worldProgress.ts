@@ -1,4 +1,5 @@
 import type { Progress, StageProgress } from './progress.ts';
+import { preparing } from './serverStages.ts';
 import { worldIslands, worldGrades, allWorldStagesById, isPlannedIsland, stageCounts, type WorldStage } from './worldCatalog.ts';
 
 export type FullStageProgress = StageProgress & {
@@ -46,7 +47,8 @@ export function isWorldStageUnlocked(progress: Progress, stage: WorldStage): boo
   if (!isIslandUnlocked(progress, stage.gradeId)) return false;
   if (stage.kind === 'secret') {
     // B03 §4: clearing every trial road opens the legends, and they are chosen freely.
-    return grade.stages.slice(0, stageCounts(grade).main).every(main => Boolean(progress.stages[main.id]?.clearedAt));
+    return grade.stages.slice(0, stageCounts(grade).main).filter(main => !(main.kind === 'extra' &&
+      preparing(grade.id, 't', Number(main.id.slice(-2))))).every(main => Boolean(progress.stages[main.id]?.clearedAt));
   }
   if (stage.order === 0) return true;
   // Moved landmarks may already be cleared in old saves. Keep the other route prerequisite too.

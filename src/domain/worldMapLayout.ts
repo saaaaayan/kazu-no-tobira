@@ -82,7 +82,7 @@ export type IslandStagePoint = MapPoint & {
   column: number;
 };
 
-export function islandStageLayout(width: number, stageCount = 65, topInset = 0, detailedLabels = false, normalCount = 50, extraRowGap = 0): {
+export function islandStageLayout(width: number, stageCount = 65, topInset = 0, detailedLabels = false, normalCount = 50, extraRowGap = 0, examGap = 0): {
   height: number;
   rowHeight: number;
   positions: readonly IslandStagePoint[];
@@ -107,6 +107,8 @@ export function islandStageLayout(width: number, stageCount = 65, topInset = 0, 
       column,
       x: Math.round(safeWidth * (column + 0.5) / 5),
       y: 134 + topInset + row * (rowHeight + groupGap)
+        // Room for the midterm after the 25th stage and the final after the 50th.
+        + (order >= normalCount / 2 ? examGap : 0) + (order >= normalCount ? examGap : 0)
         + (row >= normalCount / 5 ? areaGap : 0) + (row >= Math.max(12, (stageCount - 5) / 5) ? areaGap : 0),
     };
   });

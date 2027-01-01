@@ -18,7 +18,8 @@ test('all four states have distinct backgrounds, borders and legible number colo
  for(const color of Object.values(stageMapPalette))assert.ok((luminance(color.backgroundColor)+.05)/(luminance(color.numberColor)+.05)>=4.5,color.label);
 });
 test('7 correct leaves stage current, 8 or 9 clears it, and unaided 10 is perfect',()=>{
- const grade=worldIslands[0], [first,second,third]=grade.stages;
+ // A ten-question place, so the thresholds are 8 and 10.
+ const grade={...worldIslands[0],stages:worldIslands[0].stages.map(s=>({...s,questions:10}))}, [first,second,third]=grade.stages;
  const states=p=>grade.stages.slice(0,3).map(s=>stageMapState(learnerStageAvailable(p,grade.id,s),p.stages[s.id]));
  assert.deepEqual(states(emptyProgress),['current','locked','locked']);
  const failed=finishWorldStage(emptyProgress,first,7,false,at);

@@ -25,7 +25,7 @@ test('通常の750地点は全学年でEXを攻略せずに進める', () => {
 
 test('有料地点と機能をテストモードや旧クリアで解放できない', () => {
   const all = worldIslands.flatMap(island => island.stages);
-  assert.equal(all.length,1350);
+  assert.equal(all.length,1360);
   assert.equal(all.filter(stage => canAccessStage(freeAccess, stage)).length, 750);
   assert.equal(all.filter(stage => canAccessStage(premium, stage)).length, 1155);
   for (const stage of all.filter(stage => stageAccessPlan(stage) === 'premium')) {
@@ -33,7 +33,7 @@ test('有料地点と機能をテストモードや旧クリアで解放でき�
     for (const mode of ['normal','test']) assert.equal(worldStageAction(mode,progress,stage,freeAccess),'premium',stage.id);
   }
   const pending = all.filter(stage => stageAccessPlan(stage) === 'pending');
-  assert.equal(pending.length, 195);
+  assert.equal(pending.length, 205);
   for (const stage of pending) assert.equal(worldStageAction('test',emptyProgress,stage,premium),'locked',stage.id);
   assert.equal(canAccessFeature(freeAccess,'unitLessons'),true);
   assert.equal(canAccessFeature(freeAccess,'workedSolutions'),false);

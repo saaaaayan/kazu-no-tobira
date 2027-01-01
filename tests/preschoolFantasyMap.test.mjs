@@ -8,12 +8,12 @@ import {checkpointsFor} from '../src/domain/stageStructure.ts';
 
 test('plush town uses separate artwork and preserves every interactive learning point',()=>{
  const grade=worldIslands.find(g=>g.id==='preschool');
- assert.equal(grade.stages.length,65);
+ assert.equal(grade.stages.length,75);
  assert.equal(checkpointsFor(grade).length,10);
  for(const w of [244,360,390,620,1000]){
    const layout=islandStageLayout(w,65,86,true);
    const groups=islandRouteByKind(grade.stages,layout.positions);
-   assert.deepEqual([groups.normal.length,groups.extra.length,groups.secret.length],[50,10,5]);
+   assert.deepEqual([groups.normal.length,groups.extra.length,groups.secret.length],[50,20,5]);
  }
  assert.equal(Object.keys(plushTownScenery).length,8);
  for(const uri of Object.values(plushTownScenery)){

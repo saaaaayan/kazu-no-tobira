@@ -17,18 +17,18 @@ test('beta counts only playable ready questions and calculates shortages per sta
     {id:third.id,island:'wrong-island',kind:third.kind,registered:1,verified:0,ready:1,payloads:[valid]},
   ];
   const totals=await betaReadiness({query:async()=>({rows})});
-  assert.equal(totals.stageCount,1350);
-  assert.equal(totals.target,13500);
+  assert.equal(totals.stageCount,1360);
+  assert.equal(totals.target,13600);
   assert.equal(totals.registered,25);
   assert.equal(totals.verified,1);
   assert.equal(totals.ready,24);
   assert.equal(totals.playable,21);
   assert.equal(totals.complete,1);
-  assert.equal(totals.missing,13481);
+  assert.equal(totals.missing,13581);
   assert.equal(totals.inventoryReady,false);
   assert.equal(totals.stages.find(stage=>stage.stageId===third.id).present,false);
   const production=await betaReadiness({query:async()=>({rows})},{production:true});
-  assert.equal(production.target,135000);
+  assert.equal(production.target,136000);
   assert.equal(production.complete,0);
-  assert.equal(production.missing,134979);
+  assert.equal(production.missing,135979);
 });
