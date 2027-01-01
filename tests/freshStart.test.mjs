@@ -9,7 +9,7 @@ const browser=names=>{
   return {saved,getItem:name=>saved.get(name)??null,get length(){return saved.size;},key:index=>[...saved.keys()][index]??null,removeItem:name=>saved.delete(name)};
 };
 const kept=['kazu.learner.login.v1','kazu.learner.last-player.v1','kazu.learner.pending.v1','kazu-admin-login-v1',
-  'kazu:guest-activity-consent-v1','kazu.ownerDevice','kazu.checkBare','kazu.checkSmall','kazu-no-tobira:question-checks:v1','kazu-no-tobira:admin-review:v1','other-site-key'];
+  'kazu:guest-activity-consent-v1','kazu.ownerDevice','kazu.device.mark.v1','kazu.device.kid.v1','kazu.checkBare','kazu.checkSmall','kazu-no-tobira:question-checks:v1','kazu-no-tobira:admin-review:v1','other-site-key'];
 
 const guestNames=[...guestDeviceKeys,stageDeckKey('normal','toc.a'),stageDeckKey('test','toc.b')+':balanced'];
 test('a fresh start forgets the guest and keeps logins, admin marks and the parent choice',()=>{

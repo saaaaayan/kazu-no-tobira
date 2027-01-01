@@ -1,4 +1,4 @@
-import {previewLearnerDeletion,requestLearnerWithdrawal,cancelLearnerWithdrawal,renewLearnerParent,setLearnerDeviceKind,acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,resetPreparationPasses,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,playLearnerRound,guestRecordKey,forgetGuestKey,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
+import {previewLearnerDeletion,requestLearnerWithdrawal,cancelLearnerWithdrawal,renewLearnerParent,setLearnerDeviceKind,kidDeviceShown,acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,resetPreparationPasses,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,playLearnerRound,guestRecordKey,forgetGuestKey,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -17,7 +17,7 @@ async function sendPending(player,grant){
     if(activePlayer===player)frame.contentWindow?.postMessage({channel:'kazu-learner-progress-v1',refreshed:true,progress,all_open},location.origin);
   }catch{/* The next load shows it. */}
 }
-const ids=['restore-login','login','registration-info','age-child','signup','finish-registration','recover','sent','confirmed','password','change-password','confirm-players','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','delete-account','withdrawing','pin-entry','adventure'];
+const ids=['restore-login','login','registration-info','age-child','signup','finish-registration','recover','sent','confirmed','password','change-password','confirm-players','kid-exit','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','delete-account','withdrawing','pin-entry','adventure'];
 const byId=id=>document.getElementById(id);
 const notice=byId('notice');
 let busy=false;
@@ -165,6 +165,12 @@ function show(id,message=''){
   if(['parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account','withdrawing','confirm-players'].includes(id)&&(!currentAccount||!learnerSignedIn()))id='login';
   // While an account is closing, the date and the way back are all there is.
   if(currentAccount?.account?.delete_at&&learnerSignedIn()&&['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account','confirm-players','player','pin-entry','adventure'].includes(id))id='withdrawing';
+  // A child's device offers nothing of the guardian's. It is remembered for the screens shown
+  // before the server has answered.
+  let kid=currentAccount?.account?.device_kind==='kid';
+  try{kid=kidDeviceShown(currentAccount?.account);}catch{}
+  if(kid&&currentAccount&&learnerSignedIn()&&['parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account','confirm-players','player'].includes(id))id='players';
+  document.body.classList.toggle('kid-device',kid);
   if(id==='withdrawing'){
     byId('withdrawing-date').textContent=dateText(currentAccount.account.delete_at);
   }
@@ -178,16 +184,16 @@ function show(id,message=''){
   if(!['parent-menu','add-player','change-password','edit-player','delete-player','delete-account','player'].includes(id))lockParent();
   if(id!=='pin-entry')pendingPinPlayer=null;
   const authenticated=Boolean(currentAccount&&learnerSignedIn());
-  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&(['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account'].includes(id)||id==='pin-entry');
+  const overlay=authenticated&&adventureReady&&Boolean(activePlayer)&&(['players','kid-exit','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account'].includes(id)||id==='pin-entry');
   // Before a player is chosen, use the actual outer title as the modal background.
   // Never launch a player or load learning records merely to obtain a background.
-  const titleBehind=authenticated&&!overlay&&['players','parent-auth','parent-menu','add-player','change-password','edit-player','delete-player','delete-account','confirm-players','player','pin-entry'].includes(id);
+  const titleBehind=authenticated&&!overlay&&['players','kid-exit','parent-auth','parent-menu','add-player','change-password','edit-player','delete-player','delete-account','confirm-players','player','pin-entry'].includes(id);
   if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();activeGrant=undefined;}
   if(id==='login'){resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;resetEnrollment(byId('player-form'));resetEnrollment(byId('add-player-form'));lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
   byId('resume-player').hidden=!overlay;
-  for(const name of ['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account','confirm-players','pin-entry']){
+  for(const name of ['players','kid-exit','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account','confirm-players','pin-entry']){
     const panel=byId(name);
     if((overlay||titleBehind)&&name===id){panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');}
     else{panel.removeAttribute('role');panel.removeAttribute('aria-modal');}
@@ -680,9 +686,9 @@ async function showAccount(result,autoLaunch=true,answered=false){
   const list=byId('player-list');list.replaceChildren();
   if(result.account.delete_at){show('withdrawing');return;}
   // Nothing can be played until the guardian has said who the players are.
-  if(result.account.needs_confirmation&&!answered&&!result.players.some(playableLearnerPlayer)){renderParent(result);openConfirmPlayers();return;}
+  if(result.account.needs_confirmation&&!answered&&result.account.device_kind!=='kid'&&!result.players.some(playableLearnerPlayer)){renderParent(result);openConfirmPlayers();return;}
   // After a deletion the place is still taken, so this is not a first registration.
-  if(result.players.length===0&&!result.account.removed_children){
+  if(result.players.length===0&&!result.account.removed_children&&result.account.device_kind!=='kid'){
     resetEnrollment(byId('player-form'));
     try{await startEnrollment('first-player',hasParentGrant()?parentGrant:undefined);}
     catch(error){if(error instanceof LearnerEnrollmentReauth){resumeFirstEnrollmentAfterParent=true;show('parent-auth','登録するために、おうちの方に確認してもらってね。');return;}throw error;}
@@ -690,7 +696,7 @@ async function showAccount(result,autoLaunch=true,answered=false){
   }
   renderParent(result);
   if(!result.players.length){
-    const li=document.createElement('li');li.textContent='いま あそべる プレイヤーは いません。おうちの方は、保護者メニューを 開いてください。';list.append(li);
+    const li=document.createElement('li');li.textContent=result.account.device_kind==='kid'?'いま あそべる プレイヤーは いません。おうちの方に きいてね。':'いま あそべる プレイヤーは いません。おうちの方は、保護者メニューを 開いてください。';list.append(li);
   }
   for(const player of result.players){
     const li=document.createElement('li');
@@ -699,7 +705,10 @@ async function showAccount(result,autoLaunch=true,answered=false){
     const waiting=player.relation===null?'（保護者の確認待ち）':player.state==='held'?'（停止中）':'';
     button.textContent=player.nickname+'（'+(player.start_pending?'たびだちの トビラ':(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から')+'）'+waiting+(player.pin_required?' 🔒':'')+' ▶';
     button.addEventListener('click',()=>{
-      if(player.relation===null){if(!busy)openConfirmPlayers();return;}
+      if(player.relation===null){
+        if(currentAccount?.account?.device_kind==='kid'){notice.textContent='いまは あそべないよ。おうちの方に きいてね。';notice.focus();return;}
+        if(!busy)openConfirmPlayers();return;
+      }
       if(player.state==='held'){notice.textContent='このプレイヤーは停止中です。保護者の方が、削除して登録し直してください。';notice.focus();return;}
       void run(()=>launchPlayer(player));
     });
@@ -898,7 +907,30 @@ async function enterParent(grant){
 function showDeviceKind(){
   byId('device-open-switch').checked=Boolean(guardianDevice());
   byId('device-kind-form').hidden=true;
+  byId('kid-device-confirm').hidden=true;
 }
+// The game on screen is told whose adventure it is and whether this is a child's device.
+function tellGame(){
+  const frame=byId('adventure-frame').querySelector('iframe');
+  const player=currentAccount?.players.find(p=>p.id===activePlayer);
+  if(frame&&player&&learnerSignedIn())frame.contentWindow?.postMessage({channel:'kazu-learner-account-v1',action:'player-info',nickname:player.nickname,kid_device:currentAccount.account.device_kind==='kid'},location.origin);
+}
+// A child's device shows no way to the guardian's screens. Holding the title for three seconds
+// asks for the password.
+function openKidExit(){
+  if(!busy&&!progressPending&&currentAccount?.account?.device_kind==='kid'&&learnerSignedIn())show('kid-exit');
+}
+function onLongPress(element,action){
+  if(!element)return;
+  let timer,x,y;
+  Object.assign(element.style,{userSelect:'none',webkitUserSelect:'none',webkitTouchCallout:'none'});
+  const stop=()=>clearTimeout(timer);
+  element.addEventListener('pointerdown',event=>{if(event.button!==0)return;stop();x=event.clientX;y=event.clientY;timer=setTimeout(action,3000);});
+  element.addEventListener('pointermove',event=>{if(Math.hypot(event.clientX-x,event.clientY-y)>12)stop();});
+  for(const type of ['pointerup','pointercancel','pointerleave'])element.addEventListener(type,stop);
+  element.addEventListener('contextmenu',event=>event.preventDefault());
+}
+for(const selector of ['header h1','#players h2'])onLongPress(document.querySelector?.(selector),openKidExit);
 function leaveParent(){
   if(busy||progressPending)return;
   lockParent();
@@ -912,7 +944,7 @@ function leaveParent(){
   else show('login');
 }
 function openParent(){
-  if(!busy&&!progressPending&&currentAccount&&learnerSignedIn()){
+  if(!busy&&!progressPending&&currentAccount&&currentAccount.account?.device_kind!=='kid'&&learnerSignedIn()){
     if(currentAccount.players.length===0&&!currentAccount.account?.removed_children){resetEnrollment(byId('player-form'));resumeFirstEnrollmentAfterParent=true;}
     show('parent-auth');
   }
@@ -965,6 +997,28 @@ async function changeDeviceKind(kind,password){
 bind('device-kind-form',async fields=>{
   if(!hasParentGrant()){show('parent-auth');return;}
   await changeDeviceKind('guardian',String(fields.get('password')??''));
+});
+byId('open-kid-device').addEventListener('click',()=>{if(!busy)byId('kid-device-confirm').hidden=false;});
+byId('cancel-kid-device').addEventListener('click',()=>{byId('kid-device-confirm').hidden=true;});
+byId('confirm-kid-device').addEventListener('click',()=>{
+  if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
+  if(!hasParentGrant()){show('parent-auth');return;}
+  void run(async()=>{
+    currentAccount=await setLearnerDeviceKind(parentGrant,'kid');
+    lockParent();tellGame();
+    if(adventureReady&&activePlayer)show('adventure');
+    else await showAccount(currentAccount,false);
+  });
+});
+byId('cancel-kid-exit').addEventListener('click',()=>{if(busy)return;byId('kid-exit-form').reset();leaveParent();});
+bind('kid-exit-form',async fields=>{
+  if(!currentAccount||!learnerSignedIn())return;
+  const password=String(fields.get('password')??'');
+  const grant=await unlockLearnerParent(password);
+  currentAccount=await setLearnerDeviceKind(grant,'shared',password);
+  byId('kid-exit-form').reset();tellGame();
+  await enterParent(grant);
+  byId('device-kind-status').textContent='ふつうの端末に戻しました。';
 });
 byId('parent-change-password').addEventListener('click',()=>{if(!busy&&!progressPending)show('change-password');});
 byId('open-add-player').addEventListener('click',()=>{
@@ -1232,8 +1286,11 @@ byId('resume-player').addEventListener('click',()=>{
   if(!busy&&!progressPending&&adventureReady&&activePlayer&&learnerSignedIn())show('adventure');
 });
 byId('back-to-players').addEventListener('click',()=>{if(!busy&&!progressPending&&currentAccount)void run(()=>showAccount(currentAccount,false));});
-for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';show(button.dataset.screen);}});
-for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>{if(progressPending)return;void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});});
+for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';
+  // Still signed in (the reset was asked from a child's device): go back to the players.
+  if(button.dataset.screen==='login'&&currentAccount&&learnerSignedIn()){void run(()=>showAccount(currentAccount,false));return;}
+  show(button.dataset.screen);}});
+for(const button of document.querySelectorAll('[data-logout],#cancel-recovery'))button.addEventListener('click',()=>{if(progressPending||(button.id!=='cancel-recovery'&&document.body.classList.contains?.('kid-device')))return;void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});});
 bind('signup-form',async fields=>{
   await requestLearnerRegistration({email:String(fields.get('email')).trim(),adult:fields.has('adult')});
   byId('signup-form').reset();
@@ -1363,7 +1420,7 @@ function closeEmbeddedDialog(){
   if(currentAccount&&learnerSignedIn()){
     const previous=currentAccount.players.find(player=>player.id===lastPlayerId);
     if(previous){void run(()=>launchPlayer(previous));return;}
-    notice.textContent='プレイヤーを えらんでね。ログアウトするには、ログアウトボタンを押してください。';
+    notice.textContent=currentAccount.account?.device_kind==='kid'?'プレイヤーを えらんでね。':'プレイヤーを えらんでね。ログアウトするには、ログアウトボタンを押してください。';
     notice.focus();
     return;
   }
@@ -1391,15 +1448,19 @@ window.addEventListener('message',async event=>{
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='player-info'){
     const player=currentAccount?.players.find(p=>p.id===activePlayer);
-    if(player&&learnerSignedIn())frame.contentWindow?.postMessage({channel:'kazu-learner-account-v1',action:'player-info',nickname:player.nickname},location.origin);
+    if(player&&learnerSignedIn())frame.contentWindow?.postMessage({channel:'kazu-learner-account-v1',action:'player-info',nickname:player.nickname,kid_device:currentAccount.account?.device_kind==='kid'},location.origin);
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='logout'){
-    if(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});
+    if(currentAccount?.account?.device_kind!=='kid'&&!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())void run(async()=>{try{await logoutLearner();}finally{show('login');notifyDialog({action:'close'});}});
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&['parent-menu','change-password'].includes(message.action)){
     if(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())openParent();
+    return;
+  }
+  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='kid-exit'){
+    if(adventureReady&&!byId('adventure').inert)openKidExit();
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='players'){
@@ -1494,4 +1555,15 @@ async function maintainLogin(){
 window.addEventListener('online',()=>void maintainLogin());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void maintainLogin();});
 window.addEventListener('storage',()=>void maintainLogin());
+// Another tab made this a child's device, or took that back: this one follows at once.
+function followKidDevice(){
+  if(!currentAccount||!learnerSignedIn())return;
+  // Something is on its way: follow as soon as it has ended.
+  if(busy||progressPending){setTimeout(followKidDevice,300);return;}
+  void run(async()=>{
+    currentAccount=await initializeLearner();lockParent();tellGame();
+    if(adventureReady&&activePlayer)show('adventure');else await showAccount(currentAccount,false);
+  });
+}
+window.addEventListener('storage',event=>{if(event?.key==='kazu.device.kid.v1')followKidDevice();});
 setInterval(()=>void maintainLogin(),30000);

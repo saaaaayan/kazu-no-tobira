@@ -99,6 +99,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const [startChosen, setStartChosen] = useState(false);
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
+  const [kidDevice,setKidDevice]=useState<boolean|null>(null); // unknown until the account screen says
   const [playerName,setPlayerName]=useState('');
   // Only the authenticated account dialog can supply a title name before PIN entry.
   const [titleAccountName,setTitleName]=useState<string|null>(null);
@@ -118,11 +119,23 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
     const receive=(event:MessageEvent)=>{
       if(event.origin!==window.location.origin||event.source!==window.parent||event.data?.channel!=='kazu-learner-account-v1'||event.data.action!=='player-info')return;
       if(typeof event.data.nickname==='string')setPlayerName(event.data.nickname);
+      setKidDevice(event.data.kid_device===true);
     };
     window.addEventListener('message',receive);
     window.parent.postMessage({channel:'kazu-learner-account-v1',action:'player-info'},window.location.origin);
     return ()=>window.removeEventListener('message',receive);
   },[signedIn]);
+  // On a child's device the guardian holds the title picture for three seconds to get back.
+  function openKidExit(){
+    window.parent.postMessage({channel:'kazu-learner-account-v1',action:'kid-exit'},window.location.origin);
+  }
+  function titleArt(testID:string,style:object,image:React.ReactNode){
+    return signedIn&&kidDevice ? <Pressable testID={testID} style={[style,{cursor:'auto',userSelect:'none',WebkitUserSelect:'none',WebkitTouchCallout:'none'} as object]} focusable={false} delayLongPress={3000} onLongPress={openKidExit}>
+        {/* The picture itself takes no touch, so a phone offers no image menu. */}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>{image}</View>
+      </Pressable>
+      : <View testID={testID} style={style}>{image}</View>;
+  }
   function signOut(){
     if(!signedIn)return;
     playSound('tap');
@@ -247,16 +260,15 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
       </View>}
       {(signedIn || titleAccountName!==null) && <View style={styles.accountBar} testID="title-player-entry">
         <Text style={[styles.accountCaption,styles.playerCaption]}>{signedIn?(playerName ? playerName+' の ぼうけん' : 'ぼうけん'):(titleAccountName?titleAccountName+' の ぼうけん':'プレイヤーを えらんでね')}</Text>
-        {signedIn && <View style={styles.accountActions}>
+        {signedIn && kidDevice===false && <View style={styles.accountActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="保護者メニュー" disabled={!signedIn} onPress={()=>{if(!signedIn)return;playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={styles.accountButton}><Text style={styles.accountLabel}>保護者メニュー</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" disabled={!signedIn} onPress={signOut} style={styles.accountButton}><Text style={styles.accountLabel}>ログアウト</Text></Pressable>
         </View>}
       </View>}
-      {compact ? <View testID="portrait-title-art" style={styles.portraitArtwork}>
-        <Image source={EULER_PORTRAIT_ART} resizeMode="contain" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.illustration}/>
-      </View> : <View testID="landscape-title-art" style={styles.landscapeArtwork}>
-        <Image source={EULER_HOME_ART} resizeMode="stretch" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.landscapeIllustration}/>
-      </View>}
+      {compact ? titleArt('portrait-title-art',styles.portraitArtwork,
+        <Image source={EULER_PORTRAIT_ART} resizeMode="contain" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.illustration}/>)
+      : titleArt('landscape-title-art',styles.landscapeArtwork,
+        <Image source={EULER_HOME_ART} resizeMode="stretch" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.landscapeIllustration}/>)}
       {/* Only the artwork and available width vary by device. The same live
           controls, account state and callbacks are used in every layout. */}
       <View testID="common-title-menu" style={[styles.titleMenu,compact&&styles.compactTitleMenu]}>

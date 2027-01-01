@@ -174,13 +174,20 @@
 <p>アカウントのパスワードを入力してください。</p>
 <form id="parent-auth-form"><label>パスワード<input name="password" type="password" required autocomplete="current-password" aria-describedby="parent-auth-error"></label><p id="parent-auth-error" role="alert" aria-atomic="true"></p><button type="submit">保護者メニューを開く</button></form>
 </section>
+<section id="kid-exit" hidden>
+<div class="player-selector-heading"><h2>ふつうの端末に戻す</h2><button type="button" class="secondary" id="cancel-kid-exit">× とじる</button></div>
+<p>アカウントのパスワードを入力してください。</p>
+<form id="kid-exit-form"><label>パスワード<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">戻す</button></form>
+<button class="text" type="button" data-screen="recover">パスワードを忘れた</button>
+</section>
 <section id="parent-menu" hidden>
 <div class="player-selector-heading"><h2>保護者メニュー</h2><button type="button" class="secondary" id="close-parent-menu">× とじる</button></div>
 <p id="parent-membership"></p>
 <label class="device-switch"><input type="checkbox" id="device-open-switch" role="switch" aria-describedby="device-open-help"><span>この端末では パスワードなしで開く</span></label>
 <p id="device-open-help" class="player-edit-help">お子さんが使わない端末だけオンにしてください</p>
 <form id="device-kind-form" hidden><label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">オンにする</button></form>
-<p id="device-kind-status" role="status"></p><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
+<p id="device-kind-status" role="status"></p><button type="button" class="secondary" id="open-kid-device">この端末を お子さん用にする</button>
+<div id="kid-device-confirm" hidden><p>この端末では、保護者メニューとログアウトが出なくなります。ふつうの端末に戻すには、トップ画面の絵（「数のトビラ」の題）を3秒ほど押し続けて、アカウントのパスワードを入れます。</p><p>「パスワードなしで開く」はオフになります。ブラウザのデータを消すと、この指定は外れます。</p><button type="button" id="confirm-kid-device">お子さん用にする</button><button type="button" class="secondary" id="cancel-kid-device">やめる</button></div><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
 <p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>お子さまは3人まで登録できます。</p>
 <button type="button" class="secondary" id="open-confirm-players" hidden>確認待ちのプレイヤーに答える</button>
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>

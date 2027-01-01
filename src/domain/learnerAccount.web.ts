@@ -11,7 +11,7 @@ export class LearnerRequestError extends Error{
 }
 export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean;
   relation?:'self'|'child'|null;state?:'active'|'held'};
-export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null;removed_children?:number;device_kind?:'guardian'|'shared'}|null;players:LearnerPlayer[]};
+export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null;removed_children?:number;device_kind?:'guardian'|'kid'|'shared'}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string;departure?:boolean};
 // One password re-check for one operation; sent back with that operation.
 export type LearnerProof = {proof_id:string;operation_id:string};
@@ -390,7 +390,7 @@ export async function loginLearner(email:string,password:string):Promise<Learner
     forgetLogin(previous?.generation);
     installLogin(result,globalThis.crypto.randomUUID(),Boolean(storage()));
     // Do not log out for a transient failure fetching the account.
-    const response=await transport('/functions/v1/learner-account',{action:'initialize'},token);
+    const response=await transport('/functions/v1/learner-account',{action:'initialize',...deviceMarkField()},token);
     await dropRevokedLogin(response);
     if(await incompleteRegistration(response)){
       // Nothing can be done with this user, so do not keep it signed in.
@@ -419,9 +419,33 @@ export async function changeLearnerPassword(currentPassword:string,newPassword:s
   return {signedOutEverywhere:result.signed_out_everywhere===true};
 }
 
+// A random value of this browser, kept through logouts. The server decides what it means, and
+// only for the account that is signed in.
+const deviceMarkKey='kazu.device.mark.v1';
+function deviceMarkField():{device_mark?:string}{
+  try{
+    const st=window.localStorage;
+    let mark=st.getItem(deviceMarkKey);
+    if(!mark||!/^[A-Za-z0-9_-]{43}$/.test(mark)){
+      mark=btoa(String.fromCharCode(...globalThis.crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      st.setItem(deviceMarkKey,mark);
+    }
+    return {device_mark:mark};
+  }catch{return {};}
+}
+// Whether to hide the guardian's things. Before the server has answered, as it was last time.
+const kidDeviceKey='kazu.device.kid.v1';
+export function kidDeviceShown(account?:LearnerAccount['account']):boolean{
+  try{
+    const st=window.localStorage;
+    if(!account)return st.getItem(kidDeviceKey)==='1';
+    if(account.device_kind==='kid')st.setItem(kidDeviceKey,'1');else st.removeItem(kidDeviceKey);
+  }catch{}
+  return account?.device_kind==='kid';
+}
 export async function initializeLearner():Promise<LearnerAccount>{
   requireLogin();
-  return (await request('/functions/v1/learner-account',{action:'initialize'},true)).json();
+  return (await request('/functions/v1/learner-account',{action:'initialize',...deviceMarkField()},true)).json();
 }
 export type EnrollmentMode='first-player'|'add-player';
 export async function beginLearnerEnrollment(mode:EnrollmentMode,parentGrant?:string):Promise<string>{
@@ -503,9 +527,10 @@ async function parentGrantFrom(body:object):Promise<string>{
   if(typeof result.grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(result.grant))throw new Error('保護者の認証ができませんでした。');
   return result.grant;
 }
-export async function setLearnerDeviceKind(parentGrant:string,deviceKind:'guardian'|'shared',password?:string):Promise<LearnerAccount>{
-  const proof=deviceKind==='guardian'?await reauthLearner(password??'','set-device-kind','',{device_kind:deviceKind}):{};
-  return playerOperation('set-device-kind',{device_kind:deviceKind,parent_grant:parentGrant,...proof});
+// The password is given to turn the switch on and to leave a child's device.
+export async function setLearnerDeviceKind(parentGrant:string,deviceKind:'guardian'|'shared'|'kid',password?:string):Promise<LearnerAccount>{
+  const proof=deviceKind==='guardian'||password!==undefined?await reauthLearner(password??'','set-device-kind','',{device_kind:deviceKind}):{};
+  return playerOperation('set-device-kind',{device_kind:deviceKind,parent_grant:parentGrant,...proof,...deviceMarkField()});
 }
 export async function updateLearnerPlayer(id:string,player:Pick<NewLearnerPlayer,'nickname'>&Partial<Pick<NewLearnerPlayer,'grade'>>,parentGrant:string):Promise<LearnerAccount>{
   requireLogin();

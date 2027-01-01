@@ -17,7 +17,7 @@ const session='33333333-3333-4333-8333-333333333333';
 function harness(initial=[1],options={}){
  const rows=initial.map(slot=>({user_id:owner,slot,id:'44444444-4444-4444-8444-00000000000'+slot,nickname:'既存',grade:'e1',start_grade:'e1',relation:'child',state:'active'}));
  rows.push({user_id:other,slot:1,id:'55555555-5555-4555-8555-000000000001',nickname:'他人',grade:'e2',start_grade:'e2',relation:'child',state:'active'});
- const calls=[];let handler;let permit=null;const account={delete_requested_at:options.closingSince??null};const devices=new Map();
+ const calls=[];let handler;let permit=null;const account={delete_requested_at:options.closingSince??null};const devices=new Map();const marks=new Map();
  const inTime=at=>!at||Date.now()-new Date(at).getTime()<30*86400000;
  const query=async(sql,args=[])=>{
    calls.push({sql,args});
@@ -35,7 +35,11 @@ function harness(initial=[1],options={}){
    if(sql.startsWith('select 1 from learner_accounts.agreements'))return {rowCount:1,rows:[{}]};
    if(sql.startsWith('select learner_accounts.new_learner()'))return {rows:[{id:'learner'}]};
    // The password re-check itself is covered in accountPlayers.test.mjs.
-   if(sql.startsWith('select device_kind from learner_accounts.sessions'))return {rows:devices.has(args[0])?[{device_kind:devices.get(args[0])}]:[]};
+   if(sql.startsWith('insert into learner_accounts.device_marks')){marks.set(args[0]+':'+args[1],args[2]);return {rowCount:1,rows:[]};}
+  if(sql.startsWith('delete from learner_accounts.device_marks where user_id=$1 and mark_hash=$2')){marks.delete(args[0]+':'+args[1]);return {rowCount:1,rows:[]};}
+  if(sql.startsWith('update learner_accounts.sessions s set device_kind=m.mode')){const mode=marks.get(args[1]+':'+args[2]);if(mode&&!devices.has(args[0]))devices.set(args[0],mode);return {rowCount:mode?1:0,rows:[]};}
+  if(sql.startsWith("update learner_accounts.sessions set device_kind='shared'")){if(!devices.has(args[0]))devices.set(args[0],'shared');return {rowCount:1,rows:[]};}
+  if(sql.startsWith('select device_kind from learner_accounts.sessions'))return {rows:devices.has(args[0])?[{device_kind:devices.get(args[0])}]:[]};
    if(sql.startsWith('insert into learner_accounts.sessions(session_id,user_id,device_kind)')){devices.set(args[0],args[2]);return {rowCount:1,rows:[]};}
    if(sql.startsWith('update learner_accounts.reauth_proofs'))return {rowCount:1,rows:[{}]};
    if(sql.startsWith('select relation from learner_accounts.players')||sql.startsWith('select relation,state from learner_accounts.players')){
@@ -158,7 +162,7 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  assert.match(html,/id="add-player-form"/);
  assert.match(html,/id="cancel-add-player"/);
  assert.match(screen,/byId\('open-add-player'\).hidden=taken>=3&&hasSelf/);
- assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account'\].includes\(id\)/);
+ assert.match(screen,/\['players','kid-exit','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account'\].includes\(id\)/);
  assert.match(screen,/await finishLearnerEnrollment\(mode,/);
  assert.match(screen,/await showAccount\(result,false\);\s*try\{await launchPlayer\(created\)/);
  assert.match(client,/action:mode,\.\.\.player,[^]*?enrollment_grant:grant/);
@@ -606,4 +610,29 @@ test('a still valid grant is renewed, and a closing account is not opened withou
  assert.equal((await h.sendRaw({action:'parent-unlock'})).status,403);
  assert.equal((await h.sendRaw({action:'parent-unlock',password:'guardian-password'})).status,200);
  assert.equal((await h.sendRaw({action:'parent-renew',parent_grant:grant})).status,403,'no renewal while closing');
+});
+
+test('a browser keeps its setting across sign-ins, and a child device is left only with the password',async()=>{
+ const h=harness([1]),device_mark='m'.repeat(43);
+ const kind=async body=>(await(await h.sendRaw(body,true,body.session)).json()).account.device_kind;
+ const again='99999999-9999-4999-8999-999999999999';
+ const init=(session,mark=device_mark)=>h.sendRaw({action:'initialize',device_mark:mark},true,session).then(r=>r.json()).then(b=>b.account.device_kind);
+ const on=await h.sendRaw({action:'set-device-kind',device_kind:'guardian',parent_grant:await h.unlock(),device_mark,...proof});
+ assert.equal(on.status,200);
+ assert.equal(await init(again),'guardian','the next sign-in of the same browser');
+ assert.equal(await init('aaaaaaaa-9999-4999-8999-999999999999','n'.repeat(43)),'shared','another browser');
+ const grant=await h.unlock();
+ const set=await h.sendRaw({action:'set-device-kind',device_kind:'kid',parent_grant:grant,device_mark});
+ assert.equal((await set.json()).account.device_kind,'kid');
+ assert.equal((await h.sendRaw({action:'parent-unlock'})).status,403,'a child device is not a guardian device');
+ for(const device_kind of ['shared','guardian'])assert.equal((await h.sendRaw({action:'set-device-kind',device_kind,parent_grant:grant,device_mark})).status,403,device_kind);
+ assert.equal(await init('cccccccc-9999-4999-8999-999999999999'),'kid','a fresh sign-in of a child device');
+ // Nothing of the guardian's runs here, even with a grant another tab still holds.
+ for(const action of ['parent-renew','update-player','delete-player','set-player-pin','enrollment-begin','revoke-sessions','deletion-preview']){
+   const no=await h.sendRaw({action,player_id:h.rows[0].id,nickname:'変更',mode:'add-player',pin:'1234',confirm:true,parent_grant:grant,...proof});
+   assert.equal(no.status,403,action);assert.equal((await no.json()).code,'kid_device',action);
+ }
+ const off=await h.sendRaw({action:'set-device-kind',device_kind:'shared',parent_grant:grant,device_mark,...proof});
+ assert.equal((await off.json()).account.device_kind,'shared');
+ assert.equal(await init('bbbbbbbb-9999-4999-8999-999999999999'),'shared');
 });
