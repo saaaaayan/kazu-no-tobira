@@ -62,6 +62,7 @@ test('a check test asks two questions from each of its five stages, in stage ord
 test('a guest takes a check test only after its five stages', async () => {
   const ask = (stageId, results) => play(fakePool({ results }), 'start', { secret, stageId, start_grade: 'e1' });
   assert.equal((await ask('toc.e1.c01', cleared.slice(0, 2)))[1].code, 'stage_locked');
+  assert.equal((await ask('toc.e1.c001', cleared))[0], 404);
 });
 
 test('a registered player reaches a check test, every trial door and the legend doors in turn', () => {

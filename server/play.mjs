@@ -78,7 +78,8 @@ async function openRound(client, learner) {
   const { rows } = await client.query(`select a.id, a.stage_id, i.seq, v.payload_text, r.is_correct, r.used_hint,
       exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
         where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
-          and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id)) as suspended
+          and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id
+            or s.stage_id = split_part(i.question_id, ':', 2))) as suspended
     from learning.attempts a
     join learning.attempt_items i on i.attempt_id = a.id
     join question_catalog.versions v on v.version_id = i.version_id
@@ -112,7 +113,10 @@ async function start(pool, within, { stageId, discardAttempt }) {
   if (refused) return refused;
   const [, grade, road] = stageId.split('.');
   const letter = road[0], number = Number(road.slice(1));
-  if (!serverBank(grade, letter, number)) return [404, { error: '問題を準備中です。' }];
+  // One stage has one name: c01, never c001.
+  if (!serverBank(grade, letter, number) || road !== letter + String(number).padStart(2, '0')) {
+    return [404, { error: '問題を準備中です。' }];
+  }
   const questions = letter === 'c' ? await checkpointQuestions(pool, grade, number)
     : await publishedQuestions(pool, stageId);
   if (!questions.length) return [404, { error: '問題を準備中です。' }];
@@ -158,7 +162,8 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
         r.input, r.is_correct,
         exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
           where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
-            and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id)) as suspended
+            and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id
+            or s.stage_id = split_part(i.question_id, ':', 2))) as suspended
       from learning.attempts a
       join learning.attempt_items i on i.attempt_id = a.id
       join question_catalog.versions v on v.version_id = i.version_id
