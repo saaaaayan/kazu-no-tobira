@@ -10,7 +10,6 @@ import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { checkLabels, checkState, WITHDRAWN, deviceLabels, NO_STATES, fingerprint, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import SmallScreenPreview from './SmallScreenPreview';
-import BatchApproval from './BatchApproval.web';
 import DeviceChoices, { DEVICE_NAMES, type Device, type DeviceResult, type DeviceStates } from './DeviceChoices.web';
 import { useStripBottom } from './useStripBottom.web';
 import { QuestionRow, QuestionRowHeader, type RowData } from './QuestionRow.web';
@@ -137,7 +136,6 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [progress, setProgress] = useState<Record<string, Progress>>({});
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [approving, setApproving] = useState(false);
   // 本人の確認: the same screen as a question opened from the list; only which one comes next differs.
   const [owner, setOwner] = useState<{ seen: { stage: WorldStage; question: BankQuestion }[]; at: number; ids?: string[] }>();
   // Questions sent back and changed since, and what one of them said before.
@@ -553,14 +551,6 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     setChecks(current => ({ ...current, [saved.questionId]: saved }));
   }
 
-  // Bundles exist for the draft roads; their questions carry the version marks.
-  const roads = useMemo(() => {
-    const stages = worldGrades.find(item => item.id === gradeId)?.stages ?? [];
-    return (['normal', 'extra', 'secret'] as const).map(value => ({ label: stageLabels[value],
-      stages: stages.filter(item => item.kind === value && hasDevDraftRound(item.gradeId, item.kind, item.order)),
-      perStage: value === 'normal' ? 20 : value === 'extra' ? 10 : 1 })).filter(item => item.stages.length);
-  }, [gradeId]);
-
   const stageCounts = () => {
     const found = new Map<string, number>();
     for (const item of items) {
@@ -655,9 +645,6 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     </div>}
   </section>;
 
-  if (approving && roads.length) return <BatchApproval api={api} gradeId={gradeId} roads={roads} load={load}
-    stageName={target => rubyBase(stageName(target))} saveCheck={recordCheck} onPlaying={onPlaying}
-    reviewsUrl={new URL('dev-drafts/question-reviews.json', gameRoot())} onClose={() => setApproving(false)}/>;
 
   return <section>
     <div style={panel}>
@@ -706,7 +693,6 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
             <button type="button" style={button} disabled={!fixes.length}
               onClick={() => void navigator.clipboard.writeText(fixReport(fixes)).then(() => setNotice('要修正の一覧をコピーしました。'))}>本人検証の要修正をコピー（{fixes.length}件）</button>
             <button type="button" style={button} disabled={!shown.length} onClick={downloadCsv}>表示中の一覧をCSVで保存（{shown.length}件）</button>
-            <button type="button" style={button} disabled={!roads.length} onClick={() => { setNotice(''); setApproving(true); }}>まとめて承認{roads.length ? '' : '（先に学年を選ぶ）'}</button>
             <button type="button" style={button} disabled={!stage} aria-pressed={tiles} onClick={() => setTiles(value => !value)}>{tiles && stage ? '一覧表示に戻す' : '図と問題文を並べて見る' + (stage ? '' : '（先に地点を選ぶ）')}</button>
           </div>
         </details>

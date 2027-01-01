@@ -76,9 +76,7 @@ export function writeDevDrafts(draftsDir, target, { banks = true } = {}) {
         review: question.reviewVersion, screen: question.screenVersion })));
     }
   }
-  // For the reviewers: the marks their results must name, and the results gathered so far.
+  // For the reviewers: the marks their results must name.
   writeFileSync(resolve(target, 'dev-drafts', 'question-versions.json'), JSON.stringify(versions) + '\n');
-  writeFileSync(resolve(target, 'dev-drafts', 'question-reviews.json'),
-    JSON.stringify(optional('question-reviews.json') ?? { schema: 1, reviews: [], responses: [] }) + '\n');
   return count;
 }

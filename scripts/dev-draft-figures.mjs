@@ -88,12 +88,16 @@ function tilePuzzle(d) {
       + line(186 + i * 30, 30, 210 + i * 30, 30, 'style="stroke-width:2"')).join('') + body };
 }
 
+// Where each circle of the triangle sits, clockwise from the top left side. Low and wide, so the
+// circles stay large when the figure is shrunk to fit a phone.
+const TRIANGLE = [[160, 26], [100, 80], [40, 134], [160, 134], [280, 134], [220, 80]];
+
 function magicTriangle(d = {}) {
-  const points = [[160, 34], [105, 116], [50, 198], [160, 198], [270, 198], [215, 116]];
-  const side = d.cards ? '<line x1="160" y1="34" x2="50" y2="198" stroke="#f6d778" stroke-width="54" stroke-linecap="round" opacity="0.75"/>'
-    + text(52, 92, 'ここの れつ', 13) : '';
-  return { height: 232, body: side + line(160, 34, 50, 198) + line(50, 198, 270, 198) + line(270, 198, 160, 34)
-    + points.map(([x, y]) => circle(x, y, 22, PAPER)).join('') };
+  const points = TRIANGLE;
+  const side = d.cards ? '<line x1="160" y1="26" x2="40" y2="134" stroke="#f6d778" stroke-width="54" stroke-linecap="round" opacity="0.75"/>'
+    + text(46, 58, 'ここの れつ', 13) : '';
+  return { height: 162, body: side + line(160, 26, 40, 134) + line(40, 134, 280, 134) + line(280, 134, 160, 26)
+    + points.map(([x, y]) => circle(x, y, 24, PAPER)).join('') };
 }
 
 const ROD_SHAPES = ['twoTriangles', 'house', 'threeSquaresRow', 'window2x2', 'fourSquaresRowPlusOne', 'twoSeparateTriangles', 'threeSquares'];
@@ -663,9 +667,6 @@ function tileSolution(d) {
   return { height: 12 + Math.ceil(d.options.length / 2) * 140, body };
 }
 
-// Where each circle of the triangle sits, clockwise from the top left side.
-const TRIANGLE = [[160, 34], [105, 116], [50, 198], [160, 198], [270, 198], [215, 116]];
-
 const INDIRECT = { 'あか': RED, 'あお': BLUE, 'きいろ': YELLOW, 'みどり': GREEN, 'しろ': PAPER, 'ももいろ': '#f4b9d0', 'みずいろ': '#b8e4f5', 'つくえ': '#c9a27e' };
 
 // Two comparisons side by side. Sizes come from the data; no number is written.
@@ -704,8 +705,7 @@ function hundredChart(d) {
 // Each side adds up to 12 with 4, 5 and 6 in the corners.
 function magicSolution() {
   const { height, body } = magicTriangle();
-  const numbers = [[160, 34, 4], [105, 116, 3], [50, 198, 5], [160, 198, 1], [270, 198, 6], [215, 116, 2]];
-  return { height, body: body + numbers.map(([x, y, n]) => text(x, y + 8, n, 22)).join('') };
+  return { height, body: body + [4, 3, 5, 1, 6, 2].map((n, i) => text(TRIANGLE[i][0], TRIANGLE[i][1] + 8, n, 24)).join('') };
 }
 
 // The equation after the move: the stick that moved is red, its old place dashed.

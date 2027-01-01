@@ -28,7 +28,12 @@ function CountingBoard({ diagram, phase, story }: {
   // A left/right question must stay left/right even on narrow phones. Each
   // half wraps its own toys internally rather than stacking the two groups.
   const availableWidth=Math.min(viewportWidth,boardWidth??320);
-  const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : availableWidth;
+  // A board of many rows is read in two columns, top to bottom, then on the right (owner,
+  // 2027-01-01), so the question and its answers stay on one screen.
+  const split=diagram.rows.length>=6 && !sideBySide && !verticalPosition && !positionRow && !diagram.guide && !diagram.layoutComparison;
+  const firstColumn=Math.ceil(diagram.rows.length/2);
+  const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : split ? (availableWidth-32)/2 : availableWidth;
+  const labelled=diagram.rows.some(row=>row.label);
   const boxedPlaces=diagram.rows.length>2 && diagram.rows.some(row=>row.tokens.includes('empty'));
   const stackedRows=!sideBySide && !verticalPosition && !positionRow && diagram.rows.length>1 && diagram.rows.every(row=>!row.label);
   // Large groups wrap in tens (fives on a phone) so none is left alone on a line.
@@ -41,7 +46,7 @@ function CountingBoard({ diagram, phase, story }: {
   // On a low phone screen, a board of many rows or things is set small, each label beside its row.
   const compact=viewportWidth<600 && viewportHeight<640 && phase==='question' && !diagram.guide && !sideBySide
     && !verticalPosition && !positionRow && (diagram.rows.length>2 || diagram.rows.reduce((sum,row)=>sum+row.tokens.length,0)>=12);
-  const fitted=fitCountingBoardSizes(plated.includes(true)?groupWidth-36:groupWidth,Boolean(diagram.guide)||verticalPosition,
+  const fitted=fitCountingBoardSizes((plated.includes(true)?groupWidth-36:groupWidth)-(split&&compact&&labelled?52:0),Boolean(diagram.guide)||verticalPosition,
     sideBySide?2:perRow??maxColumns);
   const sizes=compact?{...fitted,tile:Math.min(fitted.tile,26),symbol:Math.min(fitted.symbol,18),gap:2}:fitted;
   const looseGap=compact?2:diagram.spacing==='wide'?20:8;
@@ -93,13 +98,15 @@ function CountingBoard({ diagram, phase, story }: {
         verticalPosition ? styles.verticalPositionCountingGroups : [styles.stackedCountingGroups,
           stackedRows && diagram.guide && {alignSelf:'center',width:maxColumns*sizes.tile+(maxColumns-1)*sizes.gap},
           // The rows keep their common left edge, and the block of them sits in the middle.
-          !diagram.guide && !plated.includes(true) && {alignSelf:'center',maxWidth:'100%'}]}>
-    {diagram.rows.map(({label,tokens},row) => <View key={row}
+          !diagram.guide && !plated.includes(true) && {alignSelf:'center',maxWidth:'100%'},
+          split && {flexDirection:'row',justifyContent:'center',alignItems:'flex-start',alignSelf:'stretch',gap:compact?8:32}]}>
+    {(split?[[0,firstColumn],[firstColumn,diagram.rows.length]]:[[0,diagram.rows.length]]).map(([from,to])=>{
+    const rows=diagram.rows.slice(from,to).map(({label,tokens},i) => { const row=from+i; return <View key={row}
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox,
           compact && styles.compactRow]}>
-      {label && <Text style={{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700', ...(compact?{width:76}:null) }}>{ruby(label)}</Text>}
+      {label && <Text style={{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700', ...(compact?{width:split?48:76}:null) }}>{ruby(label)}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : styles.countingNoPlate,
         compact && plated[row] && styles.compactPlate, compact && styles.compactCell]}>
@@ -162,7 +169,10 @@ function CountingBoard({ diagram, phase, story }: {
         })}
       </View>
       </View>
-    </View>)}
+    </View>; });
+    // Each column keeps its rows' common left edge.
+    return split ? <View key={from} style={{flexShrink:1,minWidth:0,gap:compact?2:8}}>{rows}</View> : rows;
+    })}
     </View>
   </View>;
 }
