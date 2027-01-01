@@ -149,6 +149,8 @@ export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_F
     const others = type.eligible.filter(row => row.id !== type.sent?.id);
     const next = heaviest(others.length ? others : type.eligible);
     ask(next.kind, next, 'pc', next.since.records);
+    // Asked because the type has no OK that counts: an earlier press on this question does not stand in.
+    entries.get(next.id).done.pc = false;
   }
   queue.sort((a, b) => a.kind.localeCompare(b.kind));
   // Now and then one more from what was approved without being seen, to test the method.
