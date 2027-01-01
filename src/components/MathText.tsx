@@ -47,10 +47,12 @@ export function MathText({ value, style, prefix = '', format = true, headline = 
   const lead = headline && isFormulaLine(lines[0]);
   const size = StyleSheet.flatten(style)?.fontSize ?? 16;
   const smaller = Math.max(18, Math.round(size * 0.72));
-  return <View style={[styles.lines, lead && styles.aboveFigure]}>
+  // The formula is large, gold and centred; the sentence under it is smaller, pale blue and lighter
+  // (owner, 2027-01-01: the two must be told apart at a glance).
+  return <View style={[styles.lines, lead && styles.leadLines]}>
     {lines.map((line, index) => <MathLine key={index} value={line} prefix={index ? '' : prefix} format={format}
-      style={!lead ? style : [style, index ? { fontSize: smaller, lineHeight: Math.round(smaller * 1.5) }
-        : { fontSize: Math.round(size * 1.15), lineHeight: Math.round(size * 1.6) }]}/>)}
+      style={!lead ? style : [style, index ? [styles.sentence, { fontSize: smaller, lineHeight: Math.round(smaller * 1.5) }]
+        : [styles.formulaLead, { fontSize: Math.round(size * 1.3), lineHeight: Math.round(size * 1.7) }]]}/>)}
   </View>;
 }
 
@@ -124,7 +126,9 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 4, alignSelf: 'stretch', minWidth: 0 },
   centered: { justifyContent: 'center' },
   lines: { alignSelf: 'stretch', minWidth: 0, gap: 4 },
-  aboveFigure: { marginBottom: 10 },
+  leadLines: { gap: 12, marginBottom: 6 },
+  formulaLead: { color: '#ffd866', textAlign: 'center' },
+  sentence: { color: '#cfe0ff', fontWeight: '700', textAlign: 'center' },
   formula: { flexWrap: 'nowrap' },
   group: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, maxWidth: '100%' },
   groupWraps: { flexWrap: 'wrap', flexShrink: 1 },

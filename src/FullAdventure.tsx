@@ -1273,7 +1273,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             <MathText style={styles.explanation} value={question.explanation}/>
                             {preschoolStage && <QuestionReadAloud text={question.explanation}/>}
                             {bankQuestion?.solutionFigure && <QuestionDiagram story={question.question} diagram={bankQuestion.solutionFigure} phase="solution"/>}
-                            {(bankQuestion || question.steps) && <>
+                            {!guest && (bankQuestion || question.steps) && <>
                               <GameButton secondary label={canReadWorkedSolution
                                 ? showWorkedSolution ? 'くわしい かいせつを とじる' : 'くわしい かいせつを みる'
                                 : 'くわしい かいせつ（プレミアム）'}
