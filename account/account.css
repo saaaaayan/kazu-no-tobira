@@ -176,3 +176,23 @@ input[type=radio]{width:22px;height:22px;flex-shrink:0;margin:0;accent-color:#cf
 #open-confirm-players[hidden],#skip-confirm-players[hidden]{display:none}
 .account-mail{font-size:1.25rem;font-weight:700;overflow-wrap:anywhere;margin:.5rem 0 1rem}
 .enrollment-preparing[hidden]{display:none}
+/* The small card before login (login, registration, under 18, passwords): everything
+   in view without scrolling, down to a 360x620 phone. Text stays 12.8px or larger. */
+body.in-dialog:not(.in-adventure):not(.authenticated-account) main{padding:10px clamp(14px,4vw,24px);line-height:1.45}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) .account-intro,body.in-dialog:not(.in-adventure):not(.authenticated-account) footer>a{display:none}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) .eyebrow{margin:0 0 2px;font-size:.8rem}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) h2{margin:0 0 4px;font-size:1.15rem}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) p{margin:0 0 6px;font-size:.9rem}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) label{margin-bottom:6px;font-size:.95rem}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) label:has(+.password-field){margin-bottom:3px}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) input:not([type=checkbox]):not([type=radio]){margin-top:2px;padding:8px 10px;min-height:44px}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) .password-field{min-height:44px;margin-bottom:6px}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) .password-field input{min-height:44px}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) button:not(.password-visibility){min-height:44px;margin:0 0 6px;padding:6px 12px}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) section{text-align:center}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) section>:not(button){text-align:left}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) section>button.text:not([hidden]){display:inline-block;width:auto;margin:0;padding:4px 8px;font-size:.9rem}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) footer{margin-top:6px;padding-top:6px;font-size:.8rem;text-align:center}
+body.in-dialog:not(.in-adventure):not(.authenticated-account) footer p{margin:0;font-size:inherit}
+/* The registration form already links the three documents above its check boxes. */
+body.in-dialog:not(.in-adventure):not(.authenticated-account) main:has(#finish-registration:not([hidden])) footer p:not(.account-version){display:none}
