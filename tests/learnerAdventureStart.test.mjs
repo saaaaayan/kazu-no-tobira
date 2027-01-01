@@ -47,7 +47,7 @@ test('signed-in sample opens on title and unlocks only after a clear',async()=>{
   assert.equal(learnerStageAvailable(cleared,'e1',third),false);
   const app=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
   assert.match(app,/useState<Screen>\('home'\)/);
-  assert.match(app,/learnerStart && !learnerStageAvailable/);
+  assert.match(app,/from && !learnerStageAvailable/);
   assert.match(app,/learnerStart && last && !round.checkpoint/);
 });
 
@@ -75,8 +75,8 @@ test('new player can open earlier islands but cannot open later islands or jump 
   assert.equal(learnerIslandAvailable(all,'e1','e3'),false);
   const app=readFileSync(new URL('../src/FullAdventure.tsx',import.meta.url),'utf8');
   const map=readFileSync(new URL('../src/components/WorldScenes780.tsx',import.meta.url),'utf8');
-  assert.match(app,/learnerStart && !learnerIslandAvailable\(progress,learnerStart.grade.id,next.id\)/);
-  assert.match(app,/preview=\{uiPreview\} learnerStartGrade=\{learnerStart\?\.grade.id\}/);
+  assert.match(app,/mapStart && !learnerIslandAvailable\(progress,mapStart,next.id\)/);
+  assert.match(app,/preview=\{uiPreview\} learnerStartGrade=\{mapStart\}/);
   assert.match(map,/disabled=\{Boolean\(learnerStartGrade\)&&!available\[index\]\}/);
   assert.match(map,/disabled=\{Boolean\(learnerStartGrade\)&&!learnerReady\(stage\)\}/);
 });
@@ -94,7 +94,7 @@ test('account launch checks actual release and does not fall back to unrestricte
  assert.match(read('account/index.html'),/connect-src 'self' https:/);
 });
 
-test('e2 enrollment initially opens preschool, e1, e2; only e2 clears are required for e3',async()=>{
+test('e2 enrollment initially opens preschool, e1, e2; only e2 clears are required for e3 (grade two has no checkpoint tests yet)',async()=>{
  const {emptyProgress}=await import('../src/domain/progress.ts');
  const {finishWorldStage}=await import('../src/domain/worldProgress.ts');
  const {worldIslands}=await import('../src/domain/worldCatalog.ts');
@@ -108,9 +108,7 @@ test('e2 enrollment initially opens preschool, e1, e2; only e2 clears are requir
  }
  const clear=id=>by(id).stages.slice(0,50).reduce((p,s)=>finishWorldStage(p,s,8,false,'2026-12-01T00:00:00Z'),emptyProgress);
  assert.equal(learnerIslandAvailable(clear('e1'),'e2','e3'),false);
- assert.equal(learnerIslandAvailable(clear('e2'),'e2','e3'),false);
- const passed={...clear('e2'),checkpoints:Object.fromEntries(Array.from({length:10},(_,i)=>['e2.checkpoint'+(i+1),{correct:8,total:10,completedAt:'2026-12-01T00:00:00Z'}]))};
- assert.equal(learnerIslandAvailable(passed,'e2','e3'),true);
+ assert.equal(learnerIslandAvailable(clear('e2'),'e2','e3'),true);
  assert.equal(learnerIslandAvailable(clear('e2'),'e2','e4'),false);
 });
 

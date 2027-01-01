@@ -1,6 +1,7 @@
 // A registered player's round and record (DD_ACCOUNT_IMPL 5 and 6). The round itself is the
 // same as a guest's (play.mjs); what differs is who may reach the learning record.
 import { createHash } from 'node:crypto';
+import { checkpointGrades } from './learner-road.mjs';
 
 // The stages the server serves rounds for (hasDevDraftRound): grade one and two, n01–n50 and
 // the first ten trial roads. Their results are the server's own; a screen cannot report them.
@@ -44,15 +45,18 @@ export function mergeProgress(stored, results, stageIds) {
 }
 
 // Whether this stage's road is open, by the same rule as the map (learnerStageAvailable).
-export function roundAllowed(startGrade, stageId, rows, gradeOrder, stageIds) {
+// A guest's checkpoint tests and preschool rounds stay in the browser, so for a guest the
+// server waits only for what it judged itself (`guest`).
+export function roundAllowed(startGrade, stageId, rows, gradeOrder, stageIds, { guest = false } = {}) {
   const [grade] = stageId.split('.');
   const start = gradeOrder.indexOf(startGrade), target = gradeOrder.indexOf(grade);
   if (start < 0 || target < 0) return false;
   const scores = new Map(rows.map(row => [row.stage_id, row]));
   const cleared = id => (scores.get(id)?.best_correct ?? 0) >= 8;
-  const checksPassed = (id, order) => Array.from({ length: Math.min(10, Math.floor(order / 5)) },
+  const checksPassed = (id, order) => guest || !checkpointGrades.includes(id) || Array.from({ length: Math.min(10, Math.floor(order / 5)) },
     (_, i) => id + '.checkpoint' + (i + 1)).every(cleared);
   if (target > start && !gradeOrder.slice(start, target)
+    .filter(id => !guest || id !== 'preschool')
     .every(id => stageIds(id).slice(0, 50).every(cleared) && checksPassed(id, 50))) return false;
   const route = stageIds(grade), index = route.indexOf(stageId);
   return index >= 0 && index < 60 && route.slice(0, index).every(cleared) && checksPassed(grade, index);

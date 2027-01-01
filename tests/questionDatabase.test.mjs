@@ -74,28 +74,49 @@ test('sends no field that is not on the list of visible ones', async () => {
 
 const secret = 'A'.repeat(43);
 const player = { id: '11111111-1111-4111-8111-111111111111' };
-function roundPool(open) {
+function roundPool(open, results = [{ stage_id: 'toc.e1.n01', best_correct: 10, perfect: false }]) {
   const log = [];
   return { log, connect: async () => ({ release() {}, query: async sql => {
     log.push({ sql });
     if (sql.includes('from learning.learners\n')) return { rows: [player] };
+    if (sql.startsWith('select r.stage_id')) return { rows: results };
     if (sql.startsWith('select a.id')) return { rows: open };
     if (sql.includes('v.version_id from question_catalog.publications')) return { rows: [{ ...row, version_id: '1' }] };
     return { rows: [] };
   } }) };
 }
 
+test('a guest opens stages in order and only from the island first chosen', async () => {
+  const ask = (stageId, start_grade, results) => play(roundPool([], results), 'start', { secret, stageId, start_grade });
+  assert.equal((await ask('toc.e1.n01'))[0], 400);
+  assert.deepEqual([(await ask('toc.e1.n02', 'e1', []))[1].code, (await ask('toc.e2.n01', 'e1', []))[1].code], ['stage_locked', 'stage_locked']);
+  assert.equal((await ask('toc.e1.n02', 'e1'))[0], 200);
+  // A past island is open at its first stage.
+  assert.equal((await ask('toc.e1.n01', 'e2', []))[0], 200);
+});
+
+test('a guest is refused the trial road and the legend doors, and gets no worked steps', async () => {
+  for (const stageId of ['toc.e1.t01', 'toc.e1.s01']) {
+    const [status, body] = await play(roundPool([]), 'start', { secret, stageId, start_grade: 'e2' });
+    assert.deepEqual([status, body.code], [403, 'stage_unavailable']);
+  }
+  const attempt = '11111111-1111-4111-8111-111111111111';
+  const pool = fakePool([{ id: attempt, status: 'in_progress', input: '2', is_correct: false, suspended: false, ...row }]);
+  const [status, body] = await play(pool, 'answer', { secret, attempt, seq: 0, answer: '2' });
+  assert.deepEqual([status, body.steps, body.mistakes, body.explanation], [200, [], [], 'かぞえる']);
+});
+
 test('goes on with the unfinished round and asks before giving it up', async () => {
   const open = [{ id: 'kept', stage_id: 'toc.e1.n01', seq: 0, ...row, is_correct: true, used_hint: true, suspended: false }];
-  const [status, body] = await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n01' });
+  const [status, body] = await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n01', start_grade: 'e1' });
   assert.deepEqual([status, body.attempt, body.results, body.usedHint], [200, 'kept', [true], true]);
   assert.equal(body.questions[0].answer, '');
   const other = roundPool(open);
-  const [refused, reason] = await play(other, 'start', { secret, stageId: 'toc.e1.n02' });
+  const [refused, reason] = await play(other, 'start', { secret, stageId: 'toc.e1.n02', start_grade: 'e1' });
   assert.deepEqual([refused, reason.pending], [409, 'toc.e1.n01']);
   assert.ok(!other.log.some(entry => entry.sql.startsWith('update learning.attempts')));
-  assert.equal((await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n02', discardAttempt: 'kept' }))[0], 200);
-  assert.equal((await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n02', discardAttempt: 'older' }))[0], 409);
+  assert.equal((await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n02', discardAttempt: 'kept', start_grade: 'e1' }))[0], 200);
+  assert.equal((await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n02', discardAttempt: 'older', start_grade: 'e1' }))[0], 409);
   assert.equal((await play(roundPool(open), 'start', null))[0], 400);
 });
 

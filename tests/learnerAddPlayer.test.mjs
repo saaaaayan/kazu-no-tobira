@@ -1,3 +1,4 @@
+import * as road from '../server/learner-road.mjs';
 import * as memberPlayRules from '../server/member-play.mjs';
 import { playRound } from '../server/play.mjs';
 import { allowedOrigins } from '../server/environment.mjs';
@@ -112,7 +113,7 @@ function harness(initial=[1],options={}){
    return new Response(JSON.stringify({id:owner,email:'guardian@example.test',email_confirmed_at:'confirmed',is_anonymous:false}));
  },Response,TextDecoder,TextEncoder,crypto:globalThis.crypto,AbortSignal,atob,console};
  context.allowedOrigins = allowedOrigins;
- Object.assign(context,{isStatusRequest,maintenanceGate,URL,...registration,...players,...memberPlayRules,playRound});
+ Object.assign(context,{isStatusRequest,maintenanceGate,URL,...registration,...players,...memberPlayRules,...road,playRound});
  runInNewContext(server.replace(/^(?:import |assertOwnProject)[^\n]*\n/gm,''),context);
  const bearer=(sid=session)=>'header.'+Buffer.from(JSON.stringify({sub:owner,session_id:sid,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)-(options.recent?0:3600)}]})).toString('base64url')+'.signature';
  const sendRaw=(data,authenticated=true,sid=session)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer(sid)}:{})},body:JSON.stringify(data)}));
@@ -221,7 +222,7 @@ test('database role cannot update the fixed start grade after enrollment',()=>{
 });
 
 test('school promotion uses April 1 JST, catches missed years and does not alter start grades',()=>{
- const code=server.slice(server.indexOf('const learnerGradeOrder='),server.indexOf('function learnerResultAllowed'));
+ const code=readFileSync(new URL('../server/learner-road.mjs',import.meta.url),'utf8').replace(/^export /gm,'')+server.slice(server.indexOf('function schoolYear'),server.indexOf('function learnerResultAllowed'));
  const grade=runInNewContext(code+';currentLearnerGrade',{Date,Number});
  const enrollment='2026-12-02T09:00:00Z';
  assert.equal(grade('e1',enrollment,'2027-03-31T14:59:59Z'),'e1');
@@ -236,7 +237,7 @@ test('school promotion uses April 1 JST, catches missed years and does not alter
 });
 
 test('manual correction resets only the school-grade baseline',()=>{
- const code=server.slice(server.indexOf('const learnerGradeOrder='),server.indexOf('function learnerResultAllowed'));
+ const code=readFileSync(new URL('../server/learner-road.mjs',import.meta.url),'utf8').replace(/^export /gm,'')+server.slice(server.indexOf('function schoolYear'),server.indexOf('function learnerResultAllowed'));
  const grade=runInNewContext(code+';currentLearnerGrade',{Date,Number});
  const correction='2027-04-01T00:00:00Z';
  assert.equal(grade('h1',correction,'2027-12-02T00:00:00Z'),'h1');

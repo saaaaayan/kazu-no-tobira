@@ -1,3 +1,4 @@
+import { learnerGradeOrder, learnerStageIds, checkpointGrades } from '../../../server/learner-road.mjs';
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
@@ -13,18 +14,6 @@ const pool=new pg.Pool({connectionString:Deno.env.get('SUPABASE_DB_URL'),max:2,c
 pool.on('error',()=>console.error('Learner DB idle connection closed'));
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const school=/^(preschool|e[1-6]|j[1-3]|h[1-3])$/;
-// Canonical progression order matches worldCatalog, including the three moved e1 landmarks.
-const learnerGradeOrder=['preschool','e1','e2','e3','e4','e5','e6','j1','j2','j3','h1','h2','h3'];
-function learnerStageIds(grade){
-  const normals=Array.from({length:50},(_,i)=>grade+'.n'+String(i+1).padStart(2,'0'));
-  if(grade==='e1'){
-    normals.splice(0,3);
-    normals.splice(2,0,'e1.forest');
-    normals.splice(13,0,'e1.bridge');
-    normals.splice(24,0,'e1.tower');
-  }
-  return [...normals,...Array.from({length:10},(_,i)=>grade+'.x'+String(i+1).padStart(2,'0')),...Array.from({length:5},(_,i)=>grade+'.s'+String(i+1).padStart(2,'0'))];
-}
 // Japan's school year changes at midnight JST on April 1. Compute on read
 // from the enrollment or manual correction baseline, so skipped years and inactive users catch up
 // without a batch job or changes to adventure progress.
@@ -48,17 +37,16 @@ function learnerResultAllowed(startGrade,stageId,rows){
   if(start<0||target<0)return false;
   const scores=new Map(rows.map(row=>[row.stage_id,row]));
   const cleared=id=>(scores.get(id)?.best_correct??0)>=8;
-  const checksPassed=(id,order)=>Array.from({length:Math.min(10,Math.floor(order/5))},(_,i)=>id+'.checkpoint'+(i+1)).every(cleared);
+  const checksPassed=(id,order)=>!checkpointGrades.includes(id)||Array.from({length:Math.min(10,Math.floor(order/5))},(_,i)=>id+'.checkpoint'+(i+1)).every(cleared);
   if(target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)&&checksPassed(id,50)))return false;
   const route=learnerStageIds(grade);
   if(/^checkpoint(?:[1-9]|10)$/.test(part)){
-    if(!['preschool','e1'].includes(grade))return false;
+    if(!checkpointGrades.includes(grade))return false;
     const end=Number(part.slice(10))*5;
     return route.slice(0,end).every(cleared)&&checksPassed(grade,end-1);
   }
   const index=route.indexOf(stageId);
   if(index<0||(index>=50&&grade!=='preschool'))return false;
-  if(index>=60&&!route.slice(0,60).every(id=>scores.get(id)?.perfect===true&&scores.get(id)?.best_correct===10))return false;
   return route.slice(0,index).every(cleared)&&checksPassed(grade,index);
 }
 
