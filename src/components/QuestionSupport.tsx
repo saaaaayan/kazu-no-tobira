@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
   emptyPlateInner:{width:'72%',height:60,borderWidth:3,borderRadius:50,
     borderColor:'#b2c5d9',backgroundColor:'#fff8e8'},
   emptyPlateCaption:{fontSize:17,lineHeight:23,color:'#293f61',fontWeight:'900',textAlign:'center',...({wordBreak:'keep-all',overflowWrap:'anywhere'} as object)},
-  transfer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  transfer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   group: { minWidth: 108, padding: 6, gap: 5, backgroundColor: '#eef3ff', borderRadius: 8 },
   bundles: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, maxWidth: 160 },
   bundle: { backgroundColor: '#244b97', borderRadius: 4, alignItems: 'center', width: 28, paddingVertical: 4 },
