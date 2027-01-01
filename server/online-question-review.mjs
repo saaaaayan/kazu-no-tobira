@@ -133,6 +133,7 @@ export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
           await auth.logout({ providerToken: token });
           return json(200, { signedOut: true });
         }
+        if (path === 'report-state') return json(200, await store.setReportState(await readJson(request)));
         if (path === 'checks') return json(200, await store.saveCheck(await readJson(request), identity.subject));
         if (path === 'owner-check') return json(200, await store.saveOwnerCheck(await readJson(request), identity.subject));
         if (path === 'learner-all-open') return json(200, await store.setAllOpen(await readJson(request), identity.subject));

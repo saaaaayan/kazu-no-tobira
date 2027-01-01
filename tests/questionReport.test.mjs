@@ -57,3 +57,17 @@ test('reports are read by the administrator only', async () => {
   const store = createAdminReports({ query: async () => ({ rows: [{ id: 1, payload_text: '{"question":"1+1","prompt":"こたえ"}' }] }) });
   assert.deepEqual(await store.listReports(), [{ id: 1, question: '1+1 こたえ' }]);
 });
+
+test('only the administrator changes how far a report has got, to one of the five states', async () => {
+  const asked = [];
+  const store = createAdminReports({ query: async (sql, values) => { asked.push(values); return { rows: values[0] === 7 ? [{ state: values[1] }] : [] }; } });
+  const handler = onlineQuestionReview({ store, auth: { async authenticate(t) { return { subject: t, isAdministrator: t === 'owner' }; } } });
+  const post = (token, body) => handler(new Request('https://example.com/question-admin/report-state', { method: 'POST',
+    headers: { Origin: 'https://saaaaayan.github.io', Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+  assert.equal((await post('user', { id: 7, state: 'fixed' })).status, 403);
+  for (const body of [{ id: 7, state: 'done' }, { id: '7', state: 'fix' }, { id: 0, state: 'fix' }, {}]) assert.equal((await post('owner', body)).status, 400);
+  assert.equal(asked.length, 0);
+  assert.equal((await post('owner', { id: 8, state: 'fix' })).status, 404);
+  assert.deepEqual(await (await post('owner', { id: 7, state: 'checking' })).json(), { state: 'checking' });
+  assert.match(read('supabase/migrations/20270101600000_question_report_states.sql'), /grant update \(state, closed_at\)/);
+});
