@@ -106,7 +106,9 @@ test('a press is taken back with 未確認: the approval and a send-back go with
   const undone = planOwnerCheck(rows, [...both, decision(rows, 'b', 'none', 'phone')]);
   assert.deepEqual([undone.approved, undone.next.id, undone.next.state], [0, 'b', { phone: 'none', pc: 'ok' }]);
   const unsent = planOwnerCheck(rows, [decision(rows, 'b', 'ok', 'phone', false), decision(rows, 'b', 'fix', 'pc'), decision(rows, 'b', 'none', 'pc')]);
-  assert.deepEqual([unsent.held, unsent.next.state], [0, { phone: 'ok', pc: 'none' }]);
+  assert.equal(unsent.next, undefined);
+  assert.deepEqual([unsent.held, planOwnerCheck(rows, [decision(rows, 'b', 'ok', 'phone', false), decision(rows, 'b', 'fix', 'pc'), decision(rows, 'b', 'none', 'pc')], 'pc').next.state],
+    [0, { phone: 'ok', pc: 'none' }]);
 });
 
 test('a fix of the screen alone brings a sent-back question up again, once', () => {
@@ -135,12 +137,24 @@ test('drawn figures are PC types of their own, and one not in the list shares no
 });
 
 test('a question to be made later holds nothing, is not approved, and does not pass its type by itself', () => {
-  const rows = [row('draft:toc.e1.t13:009', 'カードを ならべて、いちばん 大きい かずは？', { stageId: 'toc.e1.t13' }), row('b', '123と456で？')];
+  const rows = [row('draft:toc.e1.t13:009', 'カードを ならべて、いちばん 大きい かずは？', { stageId: 'toc.e1.t13' }), row('b', '123と456で？'), row('c', '12と34で？')];
   const before = [decision([rows[1]], 'b', 'ok', 'pc', false), decision([rows[0]], 'draft:toc.e1.t13:009', 'fix', 'pc')];
   const plan = planOwnerCheck(rows, before);
   assert.deepEqual([plan.held, plan.heldTypes, plan.later, plan.approved, plan.remaining], [0, 0, 1, 0, { phone: 1, pc: 1 }]);
-  assert.equal(plan.next.id, 'b');
-  const after = planOwnerCheck(rows, [...before, decision([rows[1]], 'b', 'ok', 'phone', false), decision([rows[1]], 'b', 'ok', 'pc', false)]);
-  assert.deepEqual([after.approved, after.remaining], [1, { phone: 0, pc: 0 }]);
+  // Another one than the one passed before.
+  assert.equal(planOwnerCheck(rows, before, 'pc').next.id, 'c');
+  const after = planOwnerCheck(rows, [...before, decision([rows[1]], 'b', 'ok', 'phone', false), decision([rows[2]], 'c', 'ok', 'pc', false)]);
+  assert.deepEqual([after.approved, after.remaining], [2, { phone: 0, pc: 0 }]);
+});
+
+test('a question already OK on the device in hand is not asked for again', () => {
+  const rows = [row('a', '1と2で？'), row('b', '123と456で いくつに なりますか？'), row('c', 'x', { stageId: 'toc.e1.n02' })];
+  const presses = [decision(rows, 'b', 'ok', 'phone', false), decision(rows, 'b', 'ok', 'pc'),
+    decision([rows[2]], 'c', 'fix', 'pc'), decision([{ ...rows[2], screen: 'old' }], 'c', 'fix', 'pc')];
+  // The PC send-back took the type's OK: another question is asked, never the one already passed.
+  const plan = planOwnerCheck(rows, presses, 'pc');
+  assert.equal(plan.queue.filter(entry => !entry.done.pc && entry.state.pc === 'ok').length, 0);
+  assert.notEqual(plan.next?.id, 'b');
+  assert.equal(planOwnerCheck([rows[0]], [decision(rows, 'a', 'ok', 'pc', false)], 'pc').next, undefined);
 });
 

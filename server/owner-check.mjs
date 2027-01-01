@@ -136,21 +136,23 @@ export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_F
       }
       continue;
     }
+    // A question already OK on a device is never asked for on that device again.
+    const unpassed = eligible.filter(row => statesOf(kind.records, row).phone !== 'ok');
     // The question already passed on the PC is the one to look at on the phone.
     let next = changed.length ? heaviest(changed) : since.records.map(record => record.sample[0]).reverse()
-      .map(sent => sent && eligible.find(row => row.id === sent.id && same(row, sent))).find(Boolean);
+      .map(sent => sent && unpassed.find(row => row.id === sent.id && same(row, sent))).find(Boolean);
     // After a send-back another one is shown, if there is one.
-    const others = eligible.filter(row => row.id !== since.sent?.id);
-    next ??= heaviest(others.length ? others : eligible);
-    ask(kind, next, 'phone', since.records);
+    const others = unpassed.filter(row => row.id !== since.sent?.id);
+    next = next && unpassed.includes(next) ? next : heaviest(others.length ? others : unpassed);
+    if (next) ask(kind, next, 'phone', since.records); else waiting++;
   }
   for (const type of types.values()) {
-    if (type.held || type.ok || !type.eligible.length) continue;
-    const others = type.eligible.filter(row => row.id !== type.sent?.id);
-    const next = heaviest(others.length ? others : type.eligible);
-    ask(next.kind, next, 'pc', next.since.records);
-    // Asked because the type has no OK that counts: an earlier press on this question does not stand in.
-    entries.get(next.id).done.pc = false;
+    if (type.held || type.ok) continue;
+    // Another one than those already passed on the PC, also when a send-back took their OK from the type.
+    const unpassed = type.eligible.filter(row => statesOf(row.kind.records, row).pc !== 'ok');
+    const others = unpassed.filter(row => row.id !== type.sent?.id);
+    const next = heaviest(others.length ? others : unpassed);
+    if (next) ask(next.kind, next, 'pc', next.since.records);
   }
   queue.sort((a, b) => a.kind.localeCompare(b.kind));
   // Now and then one more from what was approved without being seen, to test the method.
@@ -158,8 +160,8 @@ export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_F
   const unseen = approved.filter(item => !seen.has(item.id));
   const spot = records.length % 20 === 19 && unseen.length
     ? { ...unseen[(records.length * 7919) % unseen.length], done: { phone: false, pc: false }, state: { phone: 'none', pc: 'none' } } : undefined;
-  const other = DEVICES.find(item => item !== device);
-  return { queue, next: spot ?? queue.find(item => !item.done[device]) ?? queue.find(item => !item.done[other]),
+  // Only what is still open on the device in hand: one already judged on it is not shown again.
+  return { queue, next: spot ?? queue.find(item => !item.done[device]),
     spot: Boolean(spot), kinds: kinds.size, held, heldTypes: [...types.values()].filter(type => type.held).length,
     types: types.size, later: rows.filter(row => LATER.has(row.id)).length, waiting, approved: approved.length,
     remaining: Object.fromEntries(DEVICES.map(item => [item, queue.filter(entry => !entry.done[item]).length])) };

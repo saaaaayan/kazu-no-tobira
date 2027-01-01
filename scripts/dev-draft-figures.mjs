@@ -692,20 +692,25 @@ function indirectComparePair(d) {
     const color = INDIRECT[label] || BLUE;
     if (d.metric === 'area') { const side = 14 * value; return rect(cx - side / 2, 110 - side, side, side, color); }
     const level = Math.min(value / full, 1) * 66;
-    return rect(cx - 22, 40, 44, 70, PAPER) + `<rect x="${cx - 20}" y="${108 - level}" width="40" height="${level}" fill="${WATER}"/>`
-      + (value > full ? text(cx - 30, 52, '💧', 14) + text(cx + 30, 52, '💧', 14) : '') + rect(cx - 22, 30, 44, 8, color);
+    // An open cup of the same shape for each; its colour is a band at the foot, not a lid.
+    return `<path d="M${cx - 22} 40V110H${cx + 22}V40" fill="${PAPER}" stroke="${INK}" stroke-width="2"/>`
+      + `<rect x="${cx - 20}" y="${108 - level}" width="40" height="${level}" fill="${WATER}"/>`
+      + (value > full ? text(cx - 30, 52, '💧', 14) + text(cx + 30, 52, '💧', 14) : '') + rect(cx - 22, 110, 44, 8, color);
   };
+  // Each comparison is headed, so that the thing shown twice is read as two tries.
+  const head = (x, y, i) => text(x, y, `${i + 1}かいめ`, 12);
   if (d.metric === 'length') {
-    return { height: 196, body: d.panels.map((p, i) => [[p.leftLabel, p.leftValue], [p.rightLabel, p.rightValue]].map(([label, value], k) => {
-      const y = 20 + i * 92 + k * 34;
-      return `<text x="12" y="${y + 13}" font-size="12" font-weight="700" fill="${INK}">${esc(label)}</text>`
-        + rect(80, y, value * 40, 18, INDIRECT[label] || BLUE);
-    }).join('') + line(80, 12 + i * 92, 80, 80 + i * 92, 'style="stroke-width:1"')).join('') + line(8, 96, WIDTH - 8, 96, 'style="stroke-width:1"') };
+    return { height: 204, body: d.panels.map((p, i) => head(40, 16 + i * 102, i)
+      + [[p.leftLabel, p.leftValue], [p.rightLabel, p.rightValue]].map(([label, value], k) => {
+        const y = 24 + i * 102 + k * 34;
+        return `<text x="12" y="${y + 13}" font-size="12" font-weight="700" fill="${INK}">${esc(label)}</text>`
+          + rect(80, y, value * 40, 18, INDIRECT[label] || BLUE);
+      }).join('') + line(80, 18 + i * 102, 80, 84 + i * 102, 'style="stroke-width:1"')).join('') + line(8, 100, WIDTH - 8, 100, 'style="stroke-width:1"') };
   }
-  return { height: 140, body: line(160, 10, 160, 130, 'style="stroke-width:1"') + d.panels.map((p, i) => {
+  return { height: 158, body: line(160, 10, 160, 150, 'style="stroke-width:1"') + d.panels.map((p, i) => {
     const left = 45 + i * 160, right = 115 + i * 160;
-    return item(left, p.leftLabel, p.leftValue) + item(right, p.rightLabel, p.rightValue)
-      + text(left, 130, p.leftLabel, 12) + text(right, 130, p.rightLabel, 12);
+    return head(80 + i * 160, 18, i) + `<g transform="translate(0 16)">` + item(left, p.leftLabel, p.leftValue) + item(right, p.rightLabel, p.rightValue)
+      + text(left, 134, p.leftLabel, 12) + text(right, 134, p.rightLabel, 12) + '</g>';
   }).join('') };
 }
 
