@@ -127,6 +127,7 @@ const THINGS = {
     + `<circle cx="${x + 44}" cy="${y + 44}" r="5" fill="none" stroke="#fff" stroke-width="1.5"/>` + shine(x + 40, y + 46, 17),
 };
 Object.assign(THINGS, {
+  'ティッシュ': THINGS['ティッシュのはこ'],
   'とうふ': (x, y) => block(x + 8, y + 32, 50, 30, { top: '#fffefa', front: '#fdf8e6', side: '#e6dcc0' })
     + path(`M${x + 16} ${y + 42}h2M${x + 30} ${y + 52}h2M${x + 45} ${y + 39}h2M${x + 50} ${y + 55}h2`, 'none', '#d8cca6', 2.5),
   'レンガ': (x, y) => block(x + 2, y + 36, 60, 26, { top: '#e08a66', front: '#c4623f', side: '#98452a' })
