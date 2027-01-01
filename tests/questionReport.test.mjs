@@ -36,7 +36,7 @@ test('a report carries the round, the place, a reason and at most 200 characters
 });
 
 test('only the game roles may add a report, and only through the function', () => {
-  const sql = read('supabase/migrations/20270101400000_question_reports.sql');
+  const sql = read('supabase/migrations/20270101500000_question_reports.sql');
   assert.match(sql, /from public, anon, authenticated, service_role;/);
   assert.match(sql, /to kazu_play, kazu_member_play;/);
   assert.doesNotMatch(sql, /grant (select|insert|update|delete)/i);
