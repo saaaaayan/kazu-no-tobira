@@ -31,7 +31,7 @@ const holder=(label?:string)=>{
     : /かご/.test(name) ? {borderBottomLeftRadius:18,borderBottomRightRadius:18,borderTopWidth:0} : undefined;
   // Only a rim is added: the width and the size of the things stay as they are.
   return shape ? [{paddingVertical:2,
-    backgroundColor:'#fff4de',borderColor:'#a8763a',borderWidth:2,marginTop:10},shape,colorRim(label)] : undefined;
+    backgroundColor:'#fff4de',borderColor:'#a8763a',borderWidth:2,marginTop:5},shape,colorRim(label)] : undefined;
 };
 
 // What makes the rim a bag, a box or a basket: a tied neck, open flaps, a handle.
@@ -592,7 +592,7 @@ function CandyMark({ size, color }: { size: number; color: string }) {
 
 export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false, oneColor = false, thing }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean; oneColor?: boolean; thing?: string }) {
   const count = first + second + third;
-  const dot = useWindowDimensions().width >= 700 ? (thing ? 34 : 28) : (thing ? 27 : 21);
+  const dot = useWindowDimensions().width >= 700 ? (thing ? 34 : 28) : (thing ? (count > 10 ? 21 : 25) : 21);
   const label = oneColor ? `まる ${count}こ。そのうち ${second}こに ✕。1つの わくは 10こ。` : third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
     : second > 0
     ? 'あおの まる ' + first + 'こ、きいろの まる ' + second + 'こ。1つの わくは 10こ。'
@@ -664,11 +664,11 @@ export function WorkedSolution({ question, wrongAnswer, kana }: { question: Bank
 
 const styles = StyleSheet.create({
   countingNoPlate:{width:'100%'},
-  bagNeck:{position:'absolute',top:-13,alignSelf:'center',flexDirection:'row',alignItems:'center'},
+  bagNeck:{position:'absolute',top:-9,alignSelf:'center',flexDirection:'row',alignItems:'center'},
   bagEar:{width:14,height:9,borderRadius:4,backgroundColor:'#c99456'},
-  bagKnot:{width:10,height:10,borderRadius:5,backgroundColor:'#8a5a2b'},
-  boxFlap:{position:'absolute',top:-8,width:'26%',height:6,borderRadius:2,backgroundColor:'#c99456'},
-  basketHandle:{position:'absolute',top:-12,alignSelf:'center',width:'46%',height:12,borderColor:'#8a5a2b',borderWidth:3,borderBottomWidth:0,borderTopLeftRadius:40,borderTopRightRadius:40},
+  bagKnot:{width:9,height:9,borderRadius:5,backgroundColor:'#8a5a2b'},
+  boxFlap:{position:'absolute',top:-6,width:'26%',height:5,borderRadius:2,backgroundColor:'#c99456'},
+  basketHandle:{position:'absolute',top:-8,alignSelf:'center',width:'46%',height:8,borderColor:'#8a5a2b',borderWidth:3,borderBottomWidth:0,borderTopLeftRadius:40,borderTopRightRadius:40},
   skewer:{position:'absolute',left:0,right:0,top:'50%',marginTop:-2,height:4,borderRadius:2,backgroundColor:'#c9a27e'},
   sharePlates:{flexDirection:'row',justifyContent:'center',gap:12,flexWrap:'wrap'},
   sharePlate:{width:76,height:30,borderRadius:38,backgroundColor:'#ffffff',borderWidth:3,borderBottomWidth:7,borderColor:'#a9bbd8'},
