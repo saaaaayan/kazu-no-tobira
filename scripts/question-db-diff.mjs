@@ -9,7 +9,7 @@ export const stateQuery = (curriculumId, release) => `select jsonb_build_object(
   'curriculum', exists (select 1 from ${ns}.curricula where id = '${curriculumId}'),
   'islands', ${list('id, title, name, position, curriculum_id', `${ns}.islands`)},
   'units', ${list('id, name, position', `${ns}.units`)},
-  'stages', ${list('id, title, child_title, unit, skill, round_size, beta_target, unit_id', `${ns}.stages`)},
+  'stages', ${list('id, title, child_title, unit, skill, round_size, beta_target, unit_id, position', `${ns}.stages`)},
   'ranges', ${list('test_stage_id, source_stage_id', `${ns}.test_ranges where version = 1`)},
   'questions', ${list('q.id, q.fingerprint, q.stage_id, q.active, v.whole_number, v.exposed',
     `${ns}.questions q left join ${ns}.versions v on v.fingerprint = q.fingerprint`)},
@@ -32,7 +32,7 @@ export function diffImport({ curriculumId, islands, units, stages, ranges, quest
   const info = {
     islands: changed(islands, have.islands, i => [i.id, i.title, i.name, i.position, curriculumId]),
     units: changed(units, have.units, u => [u.id, u.name, u.position]),
-    stages: changed(stages, have.stages, s => [s.id, s.title, s.title, s.unit, s.skill, s.size, s.beta, s.unit_id]),
+    stages: changed(stages, have.stages, s => [s.id, s.title, s.title, s.unit, s.skill, s.size, s.beta, s.unit_id, s.position]),
   };
   const haveRanges = keys(have.ranges);
   info.ranges = ranges.filter(r => !haveRanges.has(key([r.test, r.source])));
