@@ -1928,7 +1928,7 @@ const styles = StyleSheet.create({
   wrongTitle: { color: '#b02f44' },
   yourAnswer: { color: '#4f5c72', fontSize: 15 },
   answerHint: { color: '#a72e41', fontSize: 18, fontWeight: '900' },
-  explanation: { color: '#3c4b61', lineHeight: 22, fontSize: 14 },
+  explanation: { color: '#3c4b61', lineHeight: 22, fontSize: 14, ...wholeWords },
   finish: { gap: 14 },
   finishHero: { position: 'relative', backgroundColor: '#333864', borderRadius: 17, padding: 19, alignItems: 'center', gap: 7, overflow: 'hidden' },
   finishEmoji: { fontSize: 56 },

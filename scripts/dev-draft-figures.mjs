@@ -151,7 +151,9 @@ Object.assign(THINGS, {
 const woodBlock = (x, y, face) => block(x + 12, y + 24, 42, 36, { top: face ? RED : WOOD.top, front: WOOD.front, side: WOOD.side })
   + path(`M${x + 17} ${y + 35}q14 -5 32 1M${x + 17} ${y + 47}q18 6 32 0M${x + 24} ${y + 20}q16 -4 36 -5`, 'none', WOOD.grain, 1.5);
 // A thing by its name; a name that asks for the shape itself (はこ, つつ, ボール) keeps the plain solid.
-const thing = (item, x, y, face) => THINGS[item.objectName]?.(x, y, face) ?? solid(item.solidType, x, y, face);
+// 「はこの かたち」 asks which shapes a box can trace, long ones too: drawn with faces of different sizes.
+const thing = (item, x, y, face) => THINGS[item.objectName]?.(x, y, face)
+  ?? solid(item.objectName === 'はこの かたち' ? 'cuboid' : item.solidType, x, y, face);
 const named = (item, x, y, face) => thing(item, x, y, face) + text(x + 40, y + 84, item.objectName, 12);
 
 function showcase(d) {
@@ -163,8 +165,9 @@ function showcase(d) {
       ? poly('132,30 190,32 190,64 132,62', '#f2b766') : '';
     const shape = item.solidType === 'box' && !/サイコロ/.test(item.objectName) ? 'cuboid' : item.solidType;
     const drawn = THINGS[item.objectName] ? thing(item, 120, 4, item.highlightFace) : solid(shape, 120, 4, item.highlightFace);
-    return { height: 130, body: drawn + sides
-      + rect(104, 82, 112, 44, PAPER) + text(160, 109, 'かみ', 12) + text(268, 40, item.objectName, 12) };
+    // The name stands above the thing, so that the picture stays in the middle.
+    return { height: 148, body: text(160, 14, item.objectName, 12) + `<g transform="translate(0 18)">` + drawn + sides
+      + rect(104, 82, 112, 44, PAPER) + text(160, 109, 'かみ', 12) + '</g>' };
   }
   if (d.scene === 'rollTest') {
     if (items.length === 1) return { height: 100, body: thing(items[0], 50, 4) + text(90, 92, 'たてに おく', 12)
@@ -349,11 +352,11 @@ function coinTray(d) {
   const coin = (x, y, value) => circle(x, y, value === 1 ? 10 : 13, value === 100 ? '#d9dde6' : value === 10 ? '#d99a62' : '#eef0f4')
     + text(x, y + 4, value, value === 100 ? 9 : 11);
   const wide = d.groups.length === 1;
-  const perRow = wide ? 10 : 5, width = wide ? 312 : 150;
+  const perRow = wide ? 10 : 5, width = wide ? 312 : 146;
   let bottom = 0;
   const panels = d.groups.map((group, g) => {
     // Two purses stand apart (owner, 2027-01-02: 「図どうしがひっついている」).
-    const left = 4 + g * 162;
+    const left = (wide ? 4 : 8) + g * 158;
     const coins = [...Array(group.coins100 ?? 0).fill(100), ...Array(group.coins10 ?? 0).fill(10), ...Array(group.coins1 ?? 0).fill(1)];
     // Ten-yen and one-yen coins start on separate rows.
     let row = 0, col = 0;
@@ -380,12 +383,16 @@ function clock(cx, cy, r, hour, minute) {
 
 function clockShowcase(d) {
   const columns = d.clocks.length === 1 ? 1 : d.clocks.length === 3 ? 3 : 2;
-  const cell = 312 / columns, r = columns === 3 ? 48 : 58, rowHeight = r * 2 + 30;
+  const cell = 312 / columns, r = columns === 3 ? 48 : 58;
+  // Three clocks leave no room for a long name beside the time of day: it goes on its own line.
+  const two = columns === 3 && d.clocks.some(item => item.period && `${item.label ?? ''}（${item.period}）`.length > 7);
+  const rowHeight = r * 2 + (two ? 48 : 30);
   return { height: Math.ceil(d.clocks.length / columns) * rowHeight + 8, body: d.clocks.map((item, i) => {
     const cx = 4 + cell * (i % columns) + cell / 2, top = 6 + Math.floor(i / columns) * rowHeight;
     return clock(cx, top + r, r, item.hour, item.minute)
       // Morning, noon or night is part of the time, so it is written with it.
-      + text(cx, top + r * 2 + 18, [item.label, item.period && `（${item.period}）`].filter(Boolean).join(''), 13);
+      + (two ? text(cx, top + r * 2 + 18, item.label ?? '', 13) + text(cx, top + r * 2 + 36, item.period ? `（${item.period}）` : '', 13)
+        : text(cx, top + r * 2 + 18, [item.label, item.period && `（${item.period}）`].filter(Boolean).join(''), 13));
   }).join('') };
 }
 
@@ -484,14 +491,14 @@ function townMap(d) {
   // A shelf of things (owner, 2027-01-02: 「棚と身の回りの物」): each is drawn as itself, on a board.
   const things = d.cells.every(cell => THINGS[cell.label]);
   const boards = things ? Array.from({ length: d.rows }, (_, row) =>
-    rect(4, 6 + row * 92 + 66, d.cols * 101 + 7, 5, '#c99a55')).join('') : '';
+    rect(4, 6 + row * 92 + 58, d.cols * 101 + 7, 5, '#c99a55')).join('') : '';
   return { height: d.rows * 92 + 8, body: d.cells.map(cell => {
     const x = 10 + (cell.col - 1) * 101, y = 6 + (cell.row - 1) * 92;
     const marked = ref && ref.row === cell.row && ref.col === cell.col;
     return rect(x, y, 96, 88, marked ? YELLOW : PAPER)
-      + (things ? '' : `<g transform="translate(${x + 20} ${y + 2}) scale(0.7)">${solid(cell.shape, 0, 0)}</g>`) + text(x + 48, y + 83, cell.label, cell.label.length > 7 ? 10 : 12);
+      + (things ? '' : `<g transform="translate(${x + 20} ${y + 2}) scale(0.7)">${solid(cell.shape, 0, 0)}</g>`) + text(x + 48, y + (things ? 82 : 83), cell.label, things ? 16 : 12);
   }).join('') + boards + (things ? d.cells.map(cell =>
-    `<g transform="translate(${10 + (cell.col - 1) * 101 + 20} ${6 + (cell.row - 1) * 92 + 21}) scale(0.72)">${THINGS[cell.label](0, 0)}</g>`).join('') : '') };
+    `<g transform="translate(${10 + (cell.col - 1) * 101 + 20} ${6 + (cell.row - 1) * 92 + 13}) scale(0.72)">${THINGS[cell.label](0, 0)}</g>`).join('') : '') };
 }
 
 // Units of the same size share one length, so longer strings really look longer.

@@ -1,3 +1,4 @@
+import { wholeWords } from './FitBox';
 import { ruby } from './Ruby';
 import { rubyBase, rubyReading } from '../domain/ruby';
 import { FillableFigure } from './FillableFigure';
@@ -450,12 +451,12 @@ function PictureGraph({diagram,numbered,compact}:{diagram:Extract<BankDiagram,{k
           const tint=tintedCountingMark(row.label,row.token);
           const Mark=row.token==='candy'?CandyMark:row.token==='star'?StarMark:undefined;
           if(tint && Mark) return <View key={i} style={{alignItems:'center'}}><Mark size={size} color={tint.color}/>
-            {numbered && <Text style={{fontSize:Math.max(10,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}</View>;
+            {numbered && <Text style={{fontSize:Math.max(12,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}</View>;
           const picture=<Text style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tint?.color}}>
             {tint?.glyph ?? tokenArt[row.token][0]}</Text>;
           return <View key={i} style={{alignItems:'center'}}>
             {picture}
-            {numbered && <Text style={{fontSize:Math.max(10,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}
+            {numbered && <Text style={{fontSize:Math.max(12,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}
           </View>;
         })}
       </View>
@@ -522,7 +523,7 @@ export function WrittenSolution({ steps, kana }: { steps: readonly SolutionStep[
     {steps.map((step, index) => (
     <View key={step.title} style={styles.step}>
       <Text accessibilityRole="header" style={styles.title}>{index + 1}．{ruby(step.title)}</Text>
-      <MathText value={step.body} style={styles.body} />
+      <MathText value={step.body} style={[styles.body,wholeWords]} />
       {!!step.equations?.length && <View style={styles.equations}>
         {step.equations.map((latex, i) => <MathDisplay key={i} latex={latex} />)}
       </View>}
@@ -534,7 +535,7 @@ export function WorkedSolution({ question, wrongAnswer, kana }: { question: Bank
   const reason = wrongAnswer === undefined ? undefined : mistakenReason(question, wrongAnswer);
   return (
     <View style={styles.details}>
-      {reason && <MathText value={reason} style={styles.reason} />}
+      {reason && <MathText value={reason} style={[styles.reason,wholeWords]} />}
       {question.diagram && !(question.diagram.kind==='countingBoard' && question.diagram.guide) &&
         <QuestionDiagram diagram={question.diagram} phase="solution" story={question.question} />}
       <WrittenSolution kana={kana} steps={question.steps} />

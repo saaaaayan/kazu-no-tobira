@@ -76,7 +76,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     for (let cm = 0; cm <= d.maxCm; cm++) body += thin(x(cm * 10), 40, x(cm * 10), 50)
       + text(x(cm * 10), 64, cm, d.maxCm > 20 ? 7 : 9);
     const from = Math.floor(d.endMm / 10) - 2, to = from + 4, z = v => 24 + (v - from * 10) / 40 * 272;
-    body += `<path d="M${x(from * 10)} 72L12 92M${x(to * 10)} 72L308 92" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="4 3"/>`
+    body += `<path d="M${x(from * 10)} 72L12 92M${Math.min(x(to * 10), WIDTH - 6)} 72L308 92" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="4 3"/>`
       + text(160, 88, 'おおきく した ず', 11)
       + rect(12, 98, z(d.endMm) - 12, 20, YELLOW) + thin(z(d.endMm), 118, z(d.endMm), 128) + rect(12, 128, 296, 50, PAPER);
     for (let i = from * 10; i <= to * 10; i++) body += thin(z(i), 128, z(i), i % 10 === 0 ? 156 : i % 5 === 0 ? 149 : 142, 'stroke-width="1.2"')
@@ -419,7 +419,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       const picture = OBJECTS[f.id];
       if (picture) {
         body += picture({ l: X(minX), r: X(maxX), t: Y(maxY), b: Y(minY) })
-          + text(4 + (i % perRow) * cellW + Math.max(34, f.id.length * 7 + 4), rowTop + 16, f.id, 14);
+          + text(4 + (i % perRow) * cellW + Math.max(40, f.id.length * 8 + 4), rowTop + 17, f.id, 16);
         return;
       }
       for (const t of f.tiles ?? []) body += poly(t.points.map(P).join(' '), FILL[t.color] ?? BLUE);
