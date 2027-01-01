@@ -377,7 +377,7 @@ function clock(cx, cy, r, hour, minute) {
   const [hx, hy] = at((hour % 12) * 30 + minute / 2, r * 0.45);
   const [mx, my] = at(minute * 6, r * 0.66);
   return circle(cx, cy, r, PAPER)
-    + Array.from({ length: 12 }, (_, i) => { const [x, y] = at((i + 1) * 30, r - 9); return text(x, y + 4, i + 1, 10); }).join('')
+    + Array.from({ length: 12 }, (_, i) => { const [x, y] = at((i + 1) * 30, r - 11); return text(x, y + 5, i + 1, 13); }).join('')
     + line(cx, cy, hx, hy, 'style="stroke-width:5"') + line(cx, cy, mx, my, 'style="stroke:#c8452f;stroke-width:3"') + circle(cx, cy, 3, INK);
 }
 

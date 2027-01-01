@@ -189,7 +189,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     }
     if (d.mode === 'tableRow') {
       const w = 260 / d.multipliers.length;
-      return { height: 80, body: text(26, 30, 'かける', 10) + text(26, 62, 'こたえ', 10) + d.multipliers.map((m, i) =>
+      return { height: 80, body: text(26, 30, 'かける', 13) + text(26, 62, 'こたえ', 13) + d.multipliers.map((m, i) =>
         rect(50 + i * w, 10, w, 30, '#cfe0f8') + text(50 + i * w + w / 2, 30, m, 13)
         + rect(50 + i * w, 42, w, 30, PAPER) + text(50 + i * w + w / 2, 62, q(d.values[i]), 13)).join('') };
     }
@@ -273,9 +273,9 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     let body = '', n = 0;
     const litres = c.fullLiters ?? (unit === 'L' ? c.value ?? 0 : 0);
     const small = c.partialDeciliters ?? c.fullDeciliters ?? (unit === 'dL' ? c.value ?? 0 : 0);
-    for (let i = 0; i < litres; i++, n++) body += rect(x + (i % 5) * 30, y + Math.floor(i / 5) * 34, 26, 30, namedColor(c.label) ?? '#9fd0f5') + text(x + (i % 5) * 30 + 13, y + Math.floor(i / 5) * 34 + 20, '1L', 10);
+    for (let i = 0; i < litres; i++, n++) body += rect(x + (i % 5) * 30, y + Math.floor(i / 5) * 34, 26, 30, namedColor(c.label) ?? '#9fd0f5') + text(x + (i % 5) * 30 + 13, y + Math.floor(i / 5) * 34 + 20, '1L', 14);
     const top = y + Math.ceil(litres / 5) * 34;
-    for (let i = 0; i < small; i++) body += rect(x + (i % 10) * 24, top, 20, 22, namedColor(c.label) ?? '#cfe8fb') + text(x + (i % 10) * 24 + 10, top + 15, '1dL', 7);
+    for (let i = 0; i < small; i++) body += rect(x + (i % 10) * 24, top, 20, 22, namedColor(c.label) ?? '#cfe8fb') + text(x + (i % 10) * 24 + 10, top + 15, '1dL', 10);
     return { body, height: Math.ceil(litres / 5) * 34 + (small ? 28 : 0) };
   }
   function graduated(c, cx, max, step, unit, value) {
@@ -285,7 +285,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     // A full measure asks for the conversion itself, so its ticks carry no numbers.
     const full = value === max;
     for (let i = 1; i <= count; i++) body += thin(cx - 28, y(i * step), cx - (i * 2 === count ? 2 : 14), y(i * step))
-      + (!full && (count <= 10 || i % 5 === 0) ? text(cx - 42, y(i * step) + 4, i * step, 9) : '');
+      + (!full && (count <= 10 || i % 5 === 0) ? text(cx - 42, y(i * step) + 4, i * step, 12) : '');
     return body + text(cx, top + h + 16, c.label, 12) + text(cx + 42, top + 10, unit, 11);
   }
 
@@ -314,7 +314,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
         if (!c.maxScale && unit === 'dL' && c.fullDeciliters) {
           let cups = '';
           for (let n = 0; n < c.fullDeciliters; n++) cups += rect(cx - 62 + (n % 5) * 26, 90 + Math.floor(n / 5) * 28, 22, 24, namedColor(c.label) ?? '#cfe8fb')
-            + text(cx - 51 + (n % 5) * 26, 90 + Math.floor(n / 5) * 28 + 16, '1dL', 7);
+            + text(cx - 51 + (n % 5) * 26, 90 + Math.floor(n / 5) * 28 + 16, '1dL', 10);
           return cups + text(cx, 190, c.label, 12);
         }
         return graduated(c, cx, c.maxScale ?? max, step, unit, c.value ?? 0)
@@ -627,7 +627,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       return Array.from({ length: c.drawnCount ?? c.count }, (_, n) => circle(cx, base - size / 2 - n * size - lift * gap, size * 0.4, paintFor(c.label, BLUE))).join('')
         + text(cx, base + nameSize + 3, c.label, Math.min(nameSize, Math.floor(column / c.label.length)));
     }).join('') + thin(x, base, x + width, base);
-    if (guide) for (let g = guide; g <= most; g += guide) body += thin(x, base - g * gap, x + width, base - g * gap, 'stroke-dasharray="3 3"') + text(x - 8, base - g * gap + 4, g, nameSize > 11 ? 12 : 9);
+    if (guide) for (let g = guide; g <= most; g += guide) body += thin(x, base - g * gap, x + width, base - g * gap, 'stroke-dasharray="3 3"') + text(x - 8, base - g * gap + 4, g, nameSize > 11 ? 13 : 12);
     return { body, height: base + 20 };
   }
 
@@ -639,7 +639,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     let body = categories.map((c, i) => text(42, i * row + 18, c.label, 11)
       + Array.from({ length: c.count }, (_, n) => circle(left + gap / 2 + n * gap, i * row + 14, gap * 0.4, paintFor(c.label, BLUE))).join('')).join('')
       + thin(left, 0, left, end);
-    if (guide) for (let g = guide; g <= most; g += guide) body += thin(left + g * gap, 0, left + g * gap, end, 'stroke-dasharray="3 3"') + text(left + g * gap, end + 14, g, 10);
+    if (guide) for (let g = guide; g <= most; g += guide) body += thin(left + g * gap, 0, left + g * gap, end, 'stroke-dasharray="3 3"') + text(left + g * gap, end + 14, g, 13);
     return { body, height: end + 20 };
   }
 
