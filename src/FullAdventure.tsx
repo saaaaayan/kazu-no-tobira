@@ -1095,7 +1095,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
-                onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} guestActivity={activity.available?activity:undefined} />
+                onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} guest={guest} guestActivity={activity.available?activity:undefined} />
 
             </>
           ) : !standardIslandChildView ? (
