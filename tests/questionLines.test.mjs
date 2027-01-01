@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { formulaSegments, hasFormula, isFormulaLine, isLeadLine, questionLines } from '../src/domain/questionLines.ts';
 
 test('a formula and the question that follows it go on separate lines', () => {
@@ -37,4 +38,29 @@ test('fractions and kana for unknown numbers are expressions too', () => {
 
 test('equations side by side become lines of one size', () => {
   assert.deepEqual(questionLines('●＋▲＝10　●−▲＝4　● は？'), ['●＋▲＝10', '●−▲＝4', '● は？']);
+});
+
+test('a formula with kana for numbers is never cut, in any question', () => {
+  const sign = '[＋−×÷＝=+\\-]';
+  const cut = [];
+  const walk = folder => readdirSync(folder, { withFileTypes: true }).forEach(entry => {
+    const path = folder + '/' + entry.name;
+    if (entry.isDirectory()) return walk(path);
+    for (const question of JSON.parse(readFileSync(path, 'utf8')).questions ?? []) {
+      for (const text of [question.question, question.explanation, ...(question.hints ?? []), ...(question.steps ?? []).map(step => step.body)]) {
+        for (const line of questionLines(text ?? '')) {
+          const parts = formulaSegments(line);
+          parts.forEach((part, i) => {
+            if (!part.formula) return;
+            if (new RegExp(`^[ 　]*${sign}[ 　]*[あいうアイウ]`).test(parts[i + 1]?.text ?? '')
+              || new RegExp(`[あいうアイウ][ 　]*${sign}[ 　]*$`).test(parts[i - 1]?.text ?? '')) cut.push(question.id + ' ' + line);
+          });
+        }
+      }
+    }
+  });
+  walk('content/drafts');
+  assert.deepEqual(cut, []);
+  assert.deepEqual(questionLines('あ×い＝24、い×う＝18、う×あ＝12。あ＋い＋うは いくつ？'), ['あ×い＝24', 'い×う＝18', 'う×あ＝12', 'あ＋い＋うは いくつ？']);
+  assert.equal(formulaSegments('あ＋い＋うは いくつ？')[0].text, 'あ＋い＋う');
 });

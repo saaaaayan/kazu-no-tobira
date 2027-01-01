@@ -14,7 +14,7 @@ export const isFormulaLine = (line: string) => COMPARISON.test(line) || FORMULA_
 
 // An expression anywhere in a text: 「7 × 6」「2 × □ ＝ 14」「3cm＋4cm」「□ ＞ 5」, or LaTeX between $.
 // 「あ＋い」「7ア − 28 ＝ イ5」: a kana standing for a number, on its own.
-const OPERAND = String.raw`(?:[（(]*(?:(?<![ぁ-ゖァ-ヺ])[0-9０-９]*[あいうアイウ][0-9０-９]*(?![ぁ-ゖァ-ヺ])|[0-9０-９]+(?:[.．/][0-9０-９]+)?(?:cm|mm|km|mL|dL|kg|m|L|g|円|こ|本|人|まい|時|分|秒)?|[□○△●▲■？])[）)]*)`;
+const OPERAND = String.raw`(?:[（(]*(?:(?<![ぁ-ゖァ-ヺ])[0-9０-９]*[あいうアイウ][0-9０-９]*(?![ぁ-ゖァ-ヺ])|(?<=[＋−×÷＝=+\\-][ 　]*)[0-9０-９]*[あいうアイウ][0-9０-９]*(?=[はのをとにがでも])|[0-9０-９]+(?:[.．/][0-9０-９]+)?(?:cm|mm|km|mL|dL|kg|m|L|g|円|こ|本|人|まい|時|分|秒)?|[□○△●▲■？])[）)]*)`;
 const EXPRESSION = String.raw`(?:\$[^$]+\$|${OPERAND}(?:[ 　]*[＋−×÷＝=+\-＜＞<>□△](?:[ 　]*${OPERAND})?)+|[0-9０-９]+/[0-9０-９]+)`;
 const WHOLE = new RegExp(`^[ 　]*${EXPRESSION}[ 　]*$`, 'u');
 // 「2 × □ ＝ 14。□に…」: the formula ends its own sentence, so it goes on a line of its own.
@@ -32,9 +32,9 @@ export const hasFormula = (value: string) => formulaSegments(value).some(part =>
 // 「●＋▲＝10　●−▲＝4　● は？」: equations set side by side are each a line, of one size, and what follows
 // them is a line of its own (owner, 2027-01-01).
 function equationLines(line: string): string[] | undefined {
-  const parts = line.split(/　+/).filter(part => part.trim());
+  const parts = line.split(/[、。]|　+/).filter(part => part.trim()).map(part => part.trim());
   let count = 0;
-  while (count < parts.length && isFormulaLine(parts[count]) && /[＝=]/.test(parts[count])) count++;
+  while (count < parts.length && isLeadLine(parts[count]) && /[＝=]/.test(parts[count])) count++;
   if (count < 2) return undefined;
   return [...parts.slice(0, count), ...(count < parts.length ? [parts.slice(count).join('　')] : [])];
 }
