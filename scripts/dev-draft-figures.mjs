@@ -424,10 +424,10 @@ function ordinalAddition(d) {
   if (d.frontCount) {
     // 「まえに 4にん、うしろに 4にん」 does not count the person in between.
     const line = people(d.frontCount + 1 + d.behindCount, d.frontCount + 1, 36);
-    return { height: 76, body: line.body + text(line.x(d.frontCount), 66, 'ゆうさん', 12) };
+    return { height: 76, body: line.body + text(line.x(d.frontCount), 66, d.name ?? 'ゆうさん', 12) };
   }
   const row = people(d.frontInclusive + d.behind, d.frontInclusive, 36);
-  return { height: 76, body: row.body + text(row.x(d.frontInclusive - 1), 66, 'はなさん', 12) };
+  return { height: 76, body: row.body + text(row.x(d.frontInclusive - 1), 66, d.name ?? 'はなさん', 12) };
 }
 
 function ringToss(d) {

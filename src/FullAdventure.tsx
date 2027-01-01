@@ -2,6 +2,7 @@ import { ruby } from './components/Ruby';
 import { questionIdLabel } from './domain/questionIdLabel';
 import { rubyBase, rubyReading } from './domain/ruby';
 import FitBox from './components/FitBox';
+import SolidChoice, { isSolidChoices } from './components/SolidChoice';
 import { questionLines } from './domain/questionLines';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { createTapGuard } from './domain/tapGuard';
@@ -573,6 +574,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // Toy-identity questions should show the SAME toy picture as the scene,
   // whether it is laid out vertically or left-to-right.
   const youngest=round?.stage.gradeId==='e1' || round?.stage.gradeId==='preschool';
+  // Shape names stay side by side under their pictures.
+  const solidChoices=!diagram&&!question?.figure&&isSolidChoices(question?.choices);
   const longestChoice=Math.max(0,...(question?.choices??[]).map(choice=>rubyBase(choice).length));
   const spatialPictureChoices=Boolean(diagram?.kind==='countingBoard' &&
     (diagram.arrangement==='vertical-position' || diagram.arrangement==='position-row'));
@@ -1135,6 +1138,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                 phoneFit&&!shortRow&&question.choices?.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7))&&styles.phoneChoiceButtonLong,
                                 lowScreen&&styles.lowChoiceButton,
                                 lowScreen&&!shortRow&&longestChoice>4&&styles.lowLongChoiceButton,
+                                solidChoices&&styles.solidChoiceButton,
+                                solidChoices&&question.choices&&question.choices.length>3&&styles.solidChoiceHalf,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
                                 <View style={styles.verticalPictureChoice}>
@@ -1142,6 +1147,11 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                     {preschoolSpatialChoiceEmoji(diagram,option)}
                                   </Text>
                                   <Text style={styles.verticalPictureChoiceName}>{option}</Text>
+                                </View>
+                              ) : solidChoices ? (
+                                <View style={styles.verticalPictureChoice}>
+                                  <SolidChoice name={option}/>
+                                  <Text style={styles.solidChoiceName}>{option}</Text>
                                 </View>
                               ) : (
                                 <MathText value={option} style={[styles.preschoolNumberText,
@@ -1580,6 +1590,9 @@ const styles = StyleSheet.create({
   inlineChoiceButton:{paddingHorizontal:4,paddingVertical:10},
   inlineChoiceWrap:{flexBasis:'40%'},
   inlineChoiceRowEach:{flexBasis:'100%'},
+  solidChoiceButton: {flexBasis:'30%',flexGrow:1,minWidth:0,paddingHorizontal:2,paddingVertical:4},
+  solidChoiceHalf: {flexBasis:'45%'},
+  solidChoiceName: {fontSize:16,lineHeight:22,fontWeight:'900',color:'#223052',textAlign:'center'},
   inlineChoiceMedium:{fontSize:26},
   inlineChoiceLong:{fontSize:20},
   inlineChoiceVeryLong:{fontSize:13},

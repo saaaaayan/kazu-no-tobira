@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { createTapGuard } from '../domain/tapGuard';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { MathText } from './MathText';
 import { TenFrame } from './QuestionSupport';
@@ -150,16 +150,21 @@ type LessonProps = {
   onChallenge?: () => void;
 };
 
+// A phone that cannot show a whole page at the usual sizes tightens the heading and the gaps
+// (owner, 2026-12-31: fit the screen).
+const useLowPhone = () => { const { width, height } = useWindowDimensions(); return width < 600 && height < 700; };
+
 export function UnitLearning(props: LessonProps) {
+  const low = useLowPhone();
   const { lesson, progress, busy, error, onBack } = props;
   const end = lessonEnd(lesson);
-  return <View style={styles.panel}>
-    <View style={styles.hero}>
+  return <View style={[styles.panel, low && styles.lowGap]}>
+    <View style={[styles.hero, low && styles.lowHero]}>
       <Pressable accessibilityRole="button" disabled={busy} onPress={onBack} style={styles.back}>
         <Text style={styles.backText}>{lesson.grade==='e1'?'‹ しまの マップへ':'‹ 島の マップへ'}</Text>
       </Pressable>
-      <Text style={styles.eyebrow}>✦ オイラーの まなびの とびら</Text>
-      <Text accessibilityRole="header" style={styles.title}>{lesson.title}</Text>
+      {!low && <Text style={styles.eyebrow}>✦ オイラーの まなびの とびら</Text>}
+      <Text accessibilityRole="header" style={[styles.title, low && styles.lowTitle]}>{lesson.title}</Text>
       <Text style={styles.progressText}>{props.practice ? 'おためし・きろくなし　' : ''}{Math.min(progress.page + 1, end + 1)} / {end + 1}</Text>
       <View style={styles.meter} accessible={false}><View style={[styles.meterFill, { width: ((progress.page + 1) / (end + 1) * 100) + '%' as `${number}%` }]} /></View>
     </View>
@@ -172,6 +177,7 @@ export function UnitLearning(props: LessonProps) {
 }
 
 function LessonContent({ lesson, progress, busy, onChange, onChallenge }: LessonProps) {
+  const low = useLowPhone();
   const [revealed, setRevealed] = useState(0);
   const [tapGuard] = useState(createTapGuard);
   const goNext = () => { if (tapGuard.blocks()) return; tapGuard.mark(); onChange(advanceLesson(lesson, progress)); };
@@ -181,37 +187,37 @@ function LessonContent({ lesson, progress, busy, onChange, onChallenge }: Lesson
   const check = lesson.checks[page - lessonCheckStart(lesson)];
   if (page >= lessonEnd(lesson)) return <View style={[styles.card, styles.completeCard]}>
     <SparkleBurst />
-    <Text accessibilityRole="header" style={styles.heading}>がくしゅう クリア！</Text>
+    <Text accessibilityRole="header" style={[styles.heading, low && styles.lowHeading]}>がくしゅう クリア！</Text>
     <Text style={styles.text}>たしかめ もんだいに ぜんぶ せいかいしたね。</Text>
     <CompanionMoment mood="clear" speech={lesson.completionMessage} />
     {onChallenge && <Action label="ステージもんだいに チャレンジ" disabled={busy} onPress={onChallenge} />}
   </View>;
-  return <View style={styles.card}>
+  return <View style={[styles.card, low && styles.lowCard]}>
     {page === 0 && <>
-      <Text accessibilityRole="header" style={styles.heading}>きょうの めあて</Text>
-      {lesson.goals.map(goal => <MathText key={goal} style={styles.text} value={goal}/>)}
+      <Text accessibilityRole="header" style={[styles.heading, low && styles.lowHeading]}>きょうの めあて</Text>
+      {lesson.goals.map(goal => <MathText key={goal} style={[styles.text, low && styles.lowText]} value={goal}/>)}
       <CompanionMoment mood="ready" variation={page} />
       <Text style={styles.text}>{lesson.readiness}</Text>
       <Action label="いっしょに はじめる" disabled={busy} onPress={goNext} />
     </>}
     {chapter && <>
-      <Text accessibilityRole="header" style={styles.heading}>{chapter.title}</Text>
-      <MathText style={styles.text} value={chapter.text}/>
+      <Text accessibilityRole="header" style={[styles.heading, low && styles.lowHeading]}>{chapter.title}</Text>
+      <MathText style={[styles.text, low && styles.lowText]} value={chapter.text}/>
       {chapter.diagram && <Diagram diagram={chapter.diagram} revealed={0} action={chapter.action} />}
       <Action label="つぎへ" disabled={busy} onPress={goNext} />
     </>}
     {example && <>
-      <Text accessibilityRole="header" style={styles.heading}>{example.title}</Text>
-      <MathText style={styles.text} value={example.text}/>
+      <Text accessibilityRole="header" style={[styles.heading, low && styles.lowHeading]}>{example.title}</Text>
+      <MathText style={[styles.text, low && styles.lowText]} value={example.text}/>
       <Diagram diagram={example.diagram} revealed={revealed} />
-      {example.reveal.slice(0, revealed).map((text, i) => <View key={i} style={styles.reveal}><MathText style={styles.text} value={text} prefix={(i + 1) + '. '}/></View>)}
+      {example.reveal.slice(0, revealed).map((text, i) => <View key={i} style={[styles.reveal, low && styles.lowReveal]}><MathText style={[styles.text, low && styles.lowText]} value={text} prefix={(i + 1) + '. '}/></View>)}
       {revealed < example.reveal.length
         ? <Action secondary label={revealed ? 'つぎの かんがえかたを みる' : 'かんがえかたを みる'} disabled={busy} onPress={() => setRevealed(revealed + 1)} />
         : <Action label={page + 1 === lessonCheckStart(lesson) ? 'たしかめ もんだいへ' : 'つぎへ'} disabled={busy} onPress={goNext} />}
     </>}
     {check && <>
-      <Text accessibilityRole="header" style={styles.heading}>たしかめ {page - lessonCheckStart(lesson) + 1} / {lesson.checks.length}</Text>
-      <MathText style={styles.text} value={check.prompt}/>
+      <Text accessibilityRole="header" style={[styles.heading, low && styles.lowHeading]}>たしかめ {page - lessonCheckStart(lesson) + 1} / {lesson.checks.length}</Text>
+      <MathText style={[styles.text, low && styles.lowText]} value={check.prompt}/>
       {check.diagram && <Diagram diagram={check.diagram} revealed={0} />}
       <View style={styles.options}>{check.choices.map(choice => <Pressable key={choice} accessibilityRole="button"
         accessibilityLabel={choice + ' を えらぶ'} disabled={busy || progress.checks[check.id]?.correct}
@@ -239,6 +245,12 @@ const styles = StyleSheet.create({
   meter: { height: 6, borderRadius: 6, backgroundColor: '#56638d', overflow: 'hidden' },
   meterFill: { height: 6, borderRadius: 6, backgroundColor: '#ffce77' },
   card: { backgroundColor: '#fffaf0', padding: 16, gap: 14, borderRadius: 20, borderWidth: 1, borderColor: '#e6d9b4' },
+  lowGap: { gap: 6 },
+  lowHero: { padding: 8, gap: 2, borderRadius: 14 },
+  lowTitle: { fontSize: 21 },
+  lowCard: { padding: 10, gap: 6 },
+  lowHeading: { fontSize: 19, lineHeight: 26 },
+  lowText: { fontSize: 16, lineHeight: 22 },
   completeCard: { position: 'relative', overflow: 'hidden', backgroundColor: '#fff3cd' },
   heading: { fontWeight: '900', fontSize: 23, lineHeight: 32, color: '#273558' },
   text: { fontSize: 17, lineHeight: 27, color: '#283750', fontWeight: '600' },
@@ -281,6 +293,7 @@ const styles = StyleSheet.create({
   choiceText: { fontSize: 26, fontWeight: '900', color: '#283658' },
   reveal: { fontSize: 16, lineHeight: 26, color: '#283750', backgroundColor: '#f6ebcc', borderRadius: 9, padding: 10 },
   right: { backgroundColor: '#e0f3de', borderRadius: 9, padding: 10 },
+  lowReveal: { padding: 5 },
   retry: { backgroundColor: '#fff0cd', borderRadius: 9, padding: 10 },
   button: { backgroundColor: '#3e5597', minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 12, padding: 10 },
   secondary: { backgroundColor: '#fff2cc', borderWidth: 1, borderColor: '#d6b56b' },
