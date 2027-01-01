@@ -43,7 +43,94 @@ function solid(type, x, y, face) {
     + poly(`${x + 54},${y + 24} ${x + 70},${y + 10} ${x + 70},${y + 46} ${x + 54},${y + 60}`, '#6f98d0')
     + poly(`${x + 12},${y + 24} ${x + 54},${y + 24} ${x + 54},${y + 60} ${x + 12},${y + 60}`, BLUE);
 }
-const named = (item, x, y, face) => solid(item.solidType, x, y, face) + text(x + 40, y + 84, item.objectName, 12);
+// The things named in the solid questions, drawn so that each is known at a glance while its shape (box, tube,
+// ball) stays plain. Made-up patterns only: no real product or logo. Drawn in the same 80x70 cell as solid().
+const WOOD = { top: '#f6dcae', front: '#e9c27d', side: '#c99a55', grain: '#a87a3c' };
+const path = (d, fill = 'none', stroke = INK, width = 2, extra = '') =>
+  `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+const oval = (cx, cy, rx, ry, fill, stroke = INK, width = 2) =>
+  `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+
+// Front face left, top, width, height; the depth goes up and to the right.
+function block(left, top, width, height, fill) {
+  const right = left + width, bottom = top + height;
+  return poly(`${left},${top} ${left + 16},${top - 14} ${right + 16},${top - 14} ${right},${top}`, fill.top)
+    + poly(`${right},${top} ${right + 16},${top - 14} ${right + 16},${bottom - 14} ${right},${bottom}`, fill.side)
+    + poly(`${left},${top} ${right},${top} ${right},${bottom} ${left},${bottom}`, fill.front);
+}
+
+// An upright tube: centre x, top and bottom of its side, and its half width.
+function tube(cx, top, bottom, rx, fill, shade, lid) {
+  const ry = Math.round(rx * 0.4);
+  return path(`M${cx - rx} ${top}V${bottom}a${rx} ${ry} 0 0 0 ${rx * 2} 0V${top}`, fill)
+    + `<path d="M${cx + rx * 0.35} ${top + ry}V${bottom + ry - 1}q${rx * 0.45} -2 ${rx * 0.65} -${ry}V${top}q-${rx * 0.2} ${ry * 0.7} -${rx * 0.65} ${ry}z" fill="${shade}" opacity="0.5"/>`
+    + oval(cx, top, rx, ry, lid);
+}
+
+const round = (cx, cy, r, fill) => `<ellipse cx="${cx}" cy="${cy + r - 1}" rx="${r * 0.85}" ry="5" fill="#b9c2d8"/>` + circle(cx, cy, r, fill);
+const shine = (cx, cy, r) => `<ellipse cx="${cx - r * 0.38}" cy="${cy - r * 0.42}" rx="${r * 0.24}" ry="${r * 0.17}" fill="#fff" opacity="0.9"/>`;
+
+const THINGS = {
+  'ティッシュのはこ': (x, y, face) => block(x + 2, y + 34, 60, 26, { top: face ? RED : '#f7d3dd', front: '#f2a9bd', side: '#d9809a' })
+    + path(`M${x + 2} ${y + 46}q15 -7 30 0t30 0`, 'none', '#fff', 3)
+    + oval(x + 40, y + 27, 17, 4.5, '#5d3b55', INK, 1.5)
+    + path(`M${x + 30} ${y + 27}q2 -10 -3 -17q9 1 13 7q4 -9 14 -10q-6 9 -3 20q-10 4 -21 0z`, '#fff', INK, 1.5),
+  'サイコロ': (x, y, face) => block(x + 14, y + 22, 38, 38, { top: face ? RED : '#fff', front: '#fffdf5', side: '#d9dde8' })
+    + [[22, 30], [33, 41], [44, 52]].map(([px, py]) => `<circle cx="${x + px}" cy="${y + py}" r="4" fill="${INK}"/>`).join('')
+    + `<ellipse cx="${x + 41}" cy="${y + 15}" rx="6" ry="3.5" fill="${face ? '#fff' : '#d63a2f'}"/>`
+    + [[57, 40], [65, 23]].map(([px, py]) => `<ellipse cx="${x + px}" cy="${y + py}" rx="2.6" ry="3.6" fill="${INK}"/>`).join(''),
+  'おかしのはこ': (x, y, face) => {
+    const cookie = (cx, cy, r) => circle(cx, cy, r, '#c98b45') + [[-3, -3], [4, -1], [-1, 4]].map(([dx, dy]) =>
+      `<circle cx="${cx + dx * r / 10}" cy="${cy + dy * r / 10}" r="${r / 6}" fill="#5a3418"/>`).join('');
+    // Lies flat when one of its faces is pointed out, so that face is wide enough to see.
+    if (face) return block(x + 2, y + 34, 60, 26, { top: RED, front: '#f7a440', side: '#c9751c' }) + cookie(x + 32, y + 47, 10);
+    return block(x + 14, y + 20, 38, 44, { top: '#ffd9a0', front: '#f7a440', side: '#c9751c' })
+      + rect(x + 18, y + 25, 30, 7, '#fff') + cookie(x + 33, y + 48, 12);
+  },
+  'けしゴム': (x, y, face) => block(x + 6, y + 38, 54, 22, { top: face ? RED : '#fff', front: '#fffdf5', side: '#d9dde8' })
+    + poly(`${x + 24},${y + 38} ${x + 40},${y + 24} ${x + 76},${y + 24} ${x + 60},${y + 38}`, face ? RED : '#6fa0e0')
+    + poly(`${x + 60},${y + 38} ${x + 76},${y + 24} ${x + 76},${y + 46} ${x + 60},${y + 60}`, '#3f6cae')
+    + poly(`${x + 24},${y + 38} ${x + 60},${y + 38} ${x + 60},${y + 60} ${x + 24},${y + 60}`, '#5b8bd0')
+    + path(`M${x + 30} ${y + 46}h24M${x + 30} ${y + 52}h24`, 'none', '#fff', 3),
+  'つみきの はこ': (x, y, face) => woodBlock(x, y, face),
+  'しかくい つみき': (x, y, face) => woodBlock(x, y, face),
+  'さんかくの つみき': (x, y, face) => solid('triangularPrism', x, y, face)
+    + poly(`${x + 12},${y + 26} ${x + 40},${y + 8} ${x + 70},${y + 28}`, face === 'triangle' ? RED : WOOD.top)
+    + poly(`${x + 12},${y + 26} ${x + 70},${y + 28} ${x + 70},${y + 60} ${x + 12},${y + 58}`, WOOD.front)
+    + path(`M${x + 18} ${y + 38}q20 -5 46 3M${x + 18} ${y + 49}q24 5 46 1`, 'none', WOOD.grain, 1.5),
+  'ジュースのかん': (x, y, face) => tube(x + 40, y + 13, y + 59, 20, '#f59a32', '#a8540c', face ? RED : '#dfe4ee')
+    + path(`M${x + 21} ${y + 27}q19 8 38 0M${x + 21} ${y + 58}q19 8 38 0`, 'none', '#dfe4ee', 4)
+    + circle(x + 37, y + 44, 10, '#ffd257') + path(`M${x + 37} ${y + 34}v20M${x + 27} ${y + 44}h20M${x + 30} ${y + 37}l14 14M${x + 44} ${y + 37}l-14 14`, 'none', '#fff', 1.2)
+    + oval(x + 40, y + 13, 14, 5, 'none', '#7d869c', 1.2) + oval(x + 43, y + 13, 5, 2.4, '#9aa3b8', INK, 1),
+  'トイレットペーパー': (x, y) => tube(x + 40, y + 18, y + 56, 24, '#fff', '#aab2c6', '#f4f5f9')
+    + oval(x + 40, y + 18, 9, 3.6, '#b98a55', INK, 1.5) + oval(x + 40, y + 18.5, 5, 2, '#5a3a1c', 'none', 0)
+    + path(`M${x + 24} ${y + 26}v37l-14 -3v-34z`, '#fff', INK, 1.5) + path(`M${x + 12} ${y + 44}l11 2`, 'none', '#aab2c6', 1.5, 'stroke-dasharray="2 2"'),
+  'たいこ': (x, y, face) => tube(x + 40, y + 22, y + 52, 28, '#d8523f', '#7c2013', face ? RED : '#f6e7c4')
+    + path(`M${x + 12} ${y + 22}a28 11 0 0 0 56 0M${x + 12} ${y + 52}a28 11 0 0 0 56 0`, 'none', '#6b3d1e', 5)
+    + [0, 1, 2, 3, 4].map(i => { const px = 18 + i * 11, dip = 10 - Math.abs(i - 2) * 2;
+      return `<circle cx="${x + px}" cy="${y + 23 + dip}" r="2.2" fill="#f6d778"/><circle cx="${x + px}" cy="${y + 52 + dip}" r="2.2" fill="#f6d778"/>`; }).join(''),
+  'のりの つつ': (x, y, face) => tube(x + 40, y + 24, y + 60, 15, '#ffe27a', '#b08a00', '#ffe27a')
+    + rect(x + 27, y + 36, 24, 18, '#fff') + path(`M${x + 39} ${y + 40}q8 9 0 11q-8 -2 0 -11z`, '#8fb8ee', INK, 1.2)
+    + tube(x + 40, y + 13, y + 25, 15, '#d8523f', '#7c2013', face ? RED : '#f08a78'),
+  'サッカーボール': (x, y) => round(x + 40, y + 36, 29, '#fff')
+    + poly(`${x + 40},${y + 26} ${x + 50},${y + 33} ${x + 46},${y + 45} ${x + 34},${y + 45} ${x + 30},${y + 33}`, INK)
+    + path(`M${x + 40} ${y + 26}V${y + 13}M${x + 50} ${y + 33}l12 -5M${x + 46} ${y + 45}l8 11M${x + 34} ${y + 45}l-8 11M${x + 30} ${y + 33}l-12 -5`, 'none', INK, 2)
+    + [[40, 10, 0], [65, 27, 72], [56, 59, 144], [24, 59, 216], [15, 27, 288]].map(([px, py, turn]) =>
+      `<path transform="rotate(${turn} ${x + px} ${y + py})" d="M${x + px - 7} ${y + py - 2}q7 -3 14 0l-3 7h-8z" fill="${INK}"/>`).join(''),
+  'テニスボール': (x, y) => round(x + 40, y + 38, 25, '#cfe548')
+    + path(`M${x + 22} ${y + 20}q22 18 0 36M${x + 58} ${y + 20}q-22 18 0 36`, 'none', '#fff', 3.5) + shine(x + 40, y + 38, 25),
+  'ビーだま': (x, y) => round(x + 40, y + 46, 17, '#7fd6d2')
+    + path(`M${x + 28} ${y + 52}q6 -18 22 -14q-14 2 -8 14q-6 6 -14 0z`, '#1f8f8a', 'none', 0)
+    + path(`M${x + 36} ${y + 58}q16 0 17 -14q-2 10 -17 14z`, '#f08a78', 'none', 0) + shine(x + 40, y + 46, 17) + `<circle cx="${x + 47}" cy="${y + 53}" r="2" fill="#fff"/>`,
+  'ピンポンだま': (x, y) => round(x + 40, y + 46, 17, '#ffb02e')
+    + path(`M${x + 27} ${y + 51}q13 9 27 -1`, 'none', '#c77700', 1.5)
+    + `<circle cx="${x + 44}" cy="${y + 44}" r="5" fill="none" stroke="#fff" stroke-width="1.5"/>` + shine(x + 40, y + 46, 17),
+};
+const woodBlock = (x, y, face) => block(x + 12, y + 24, 42, 36, { top: face ? RED : WOOD.top, front: WOOD.front, side: WOOD.side })
+  + path(`M${x + 17} ${y + 35}q14 -5 32 1M${x + 17} ${y + 47}q18 6 32 0M${x + 24} ${y + 20}q16 -4 36 -5`, 'none', WOOD.grain, 1.5);
+// A thing by its name; a name that asks for the shape itself (はこ, つつ, ボール) keeps the plain solid.
+const thing = (item, x, y, face) => THINGS[item.objectName]?.(x, y, face) ?? solid(item.solidType, x, y, face);
+const named = (item, x, y, face) => thing(item, x, y, face) + text(x + 40, y + 84, item.objectName, 12);
 
 function showcase(d) {
   const items = d.items;
@@ -53,15 +140,16 @@ function showcase(d) {
     const sides = item.solidType === 'triangularPrism' && /側面/.test(d.description)
       ? poly('132,30 190,32 190,64 132,62', '#f2b766') : '';
     const shape = item.solidType === 'box' && !/サイコロ/.test(item.objectName) ? 'cuboid' : item.solidType;
-    return { height: 130, body: solid(shape, 120, 4, item.highlightFace) + sides
+    const drawn = THINGS[item.objectName] ? thing(item, 120, 4, item.highlightFace) : solid(shape, 120, 4, item.highlightFace);
+    return { height: 130, body: drawn + sides
       + rect(104, 82, 112, 44, PAPER) + text(160, 109, 'かみ', 12) + text(268, 40, item.objectName, 12) };
   }
   if (d.scene === 'rollTest') {
-    if (items.length === 1) return { height: 100, body: solid('cylinder', 50, 4) + text(90, 92, 'たてに おく', 12)
-      + `<g transform="rotate(90 230 40)">${solid('cylinder', 190, 4)}</g>` + text(230, 92, 'よこに おく', 12) };
+    if (items.length === 1) return { height: 100, body: thing(items[0], 50, 4) + text(90, 92, 'たてに おく', 12)
+      + `<g transform="rotate(90 230 40)">${thing(items[0], 190, 4)}</g>` + text(230, 92, 'よこに おく', 12) };
     const list = /四角い積み木/.test(d.description) ? [...items, { solidType: 'box', objectName: 'しかくい つみき' }] : items;
     return { height: 180, body: poly('10,60 310,150 10,150', '#d9c7a0')
-      + list.map((item, i) => `<g transform="translate(${14 + i * 96} ${22 + i * 29}) scale(0.8)">${solid(item.solidType, 0, 0)}</g>`
+      + list.map((item, i) => `<g transform="translate(${14 + i * 96} ${22 + i * 29}) scale(0.8)">${thing(item, 0, 0)}</g>`
         + text(46 + i * 96, 168, item.objectName, 12)).join('') };
   }
   if (/枠/.test(d.description)) {
