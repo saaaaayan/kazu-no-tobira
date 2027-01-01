@@ -131,6 +131,10 @@ type PreparationPlay = Omit<PreparationPresentation,'grade'|'island'|'gradeLabel
 // `onAdminExit` marks the administrator's "play everything" screen: every stage is open
 // and nothing at all is recorded.
 type LessonLook={lesson:UnitLesson;page:number;onPage:(page:number)=>void};
+// Written as a require so that test and production builds do not carry the file.
+const FreshStartButton = process.env.EXPO_PUBLIC_KAZU_FRESH_START === '1'
+  ? (require('./components/FreshStartButton') as typeof import('./components/FreshStartButton')).FreshStartButton : null;
+
 function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?: ReviewPreview;preparation?:PreparationPlay;onAdminExit?:()=>void;lessonLook?:LessonLook }) {
   // The study page frame of the admin screen is treated the same way (C63).
   const adminPlay = Boolean(onAdminExit) || Boolean(lessonLook);
@@ -1096,6 +1100,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
                 onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} guestActivity={activity.available?activity:undefined} />
+              {FreshStartButton && guest && <FreshStartButton/>}
 
             </>
           ) : !standardIslandChildView ? (
