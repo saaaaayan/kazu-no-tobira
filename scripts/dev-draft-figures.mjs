@@ -844,14 +844,16 @@ function indirectComparePair(d) {
       + (value > full ? text(cx - 30, 52, '💧', 14) + text(cx + 30, 52, '💧', 14) : '') + rect(cx - 22, 110, 44, 8, color);
   };
   // Each comparison is headed, so that the thing shown twice is read as two tries.
-  const head = (x, y, i) => text(x, y, `${i + 1}かいめ`, 12);
+  const head = (x, y, i) => text(x, y, `${i + 1}かいめ`, d.metric === 'length' ? 16 : 12);
   if (d.metric === 'length') {
-    return { height: 204, body: d.panels.map((p, i) => head(40, 16 + i * 102, i)
+    // The two tries stand side by side: a low picture is not made small to fit a phone (e1.t19).
+    const unit = 92 / Math.max(...d.panels.flatMap(p => [p.leftValue, p.rightValue]));
+    return { height: 104, body: d.panels.map((p, i) => head(80 + i * 160, 18, i)
       + [[p.leftLabel, p.leftValue], [p.rightLabel, p.rightValue]].map(([label, value], k) => {
-        const y = 24 + i * 102 + k * 34;
-        return `<text x="12" y="${y + 13}" font-size="12" font-weight="700" fill="${INK}">${esc(label)}</text>`
-          + rect(80, y, value * 40, 18, INDIRECT[label] || BLUE);
-      }).join('') + line(80, 18 + i * 102, 80, 84 + i * 102, 'style="stroke-width:1"')).join('') + line(8, 100, WIDTH - 8, 100, 'style="stroke-width:1"') };
+        const y = 32 + k * 36, x = i * 160 + 6;
+        return `<text x="${x}" y="${y + 17}" font-size="16" font-weight="700" fill="${INK}">${esc(label)}</text>`
+          + rect(x + 56, y, value * unit, 24, INDIRECT[label] || BLUE);
+      }).join('') + line(i * 160 + 62, 26, i * 160 + 62, 100, 'style="stroke-width:1"')).join('') + line(160, 8, 160, 100, 'style="stroke-width:1"') };
   }
   return { height: 158, body: line(160, 10, 160, 150, 'style="stroke-width:1"') + d.panels.map((p, i) => {
     const left = 45 + i * 160, right = 115 + i * 160;

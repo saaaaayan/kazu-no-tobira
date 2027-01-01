@@ -60,7 +60,12 @@ function CountingBoard({ diagram, phase, story }: {
   const boxedPlaces=diagram.rows.length>2 && diagram.rows.some(row=>row.tokens.includes('empty'));
   const stackedRows=!sideBySide && !verticalPosition && !positionRow && diagram.rows.length>1 && diagram.rows.every(row=>!row.label);
   // Large groups wrap in tens (fives on a phone) so none is left alone on a line.
-  const perRow=!diagram.guide && !sideBySide && !positionRow && !verticalPosition && maxColumns>10
+  // What one bag or box holds stands in two short lines (9 in three), so that it reads as one group:
+  // not as 8 and 1, and not as small dots in one long line (screen check items 30 and 110).
+  const held=!diagram.guide && !sideBySide && !positionRow && !verticalPosition && viewportWidth<600
+    && maxColumns>=6 && maxColumns<=10 && diagram.rows.length<=2 && diagram.rows.every(row=>holder(row.label));
+  const perRow=held ? (maxColumns===9?3:Math.ceil(maxColumns/2))
+    : !diagram.guide && !sideBySide && !positionRow && !verticalPosition && maxColumns>10
     ? (availableWidth>=600?10:5) : undefined;
   const filled=diagram.rows.map(row=>!positionRow && !verticalPosition && rowOnPlate(story,row.label,row.tokens));
   // Among boxed places the empty one is drawn like the others: a plate with nothing on it.

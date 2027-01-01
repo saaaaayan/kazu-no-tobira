@@ -21,6 +21,9 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function placeValueBlocks(d) {
     const groups = d.groups ?? [d];
     let y = 4, body = '';
+    // Numbers set one under another: the ones stand in one column, right of the longest tens.
+    const before = g => (g.thousands ?? 0) * 53 + (g.hundreds ?? 0) * 35 + (g.tens ?? 0) * 16;
+    const lead = groups.length > 1 ? Math.max(...groups.map(before)) : 0;
     for (const g of groups) {
       if (g.label) { body += text(WIDTH / 2, y + 14, g.label, 13); y += 20; }
       // Blocks of a named color are that color (owner, 2027-01-01).
@@ -33,6 +36,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       for (let i = 0; i < (g.thousands ?? 0); i++) place(48, 46, (a, b) => rect(a, b, 44, 44, '#c9b3ee') + text(a + 22, b + 27, '1000', 12));
       for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => rect(a, b, 30, 34, own ?? GREEN) + text(a + 15, b + 21, '100', 11));
       for (let i = 0; i < (g.tens ?? 0); i++) place(11, 46, (a, b) => rect(a, b, 11, 44, own ?? BLUE) + Array.from({ length: 9 }, (_, n) => thin(a, b + 4.4 * (n + 1), a + 11, b + 4.4 * (n + 1))).join(''));
+      if (lead && 10 + lead + (g.ones ?? 0) * 14 <= WIDTH - 8) x = Math.max(x, 10 + lead);
       for (let i = 0; i < (g.ones ?? 0); i++) place(9, 10, (a, b) => rect(a, b, 9, 9, own ?? YELLOW));
       y = rowTop + rowHeight + 10;
     }
@@ -116,7 +120,9 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const given = sum(parts.filter(p => known(p.value)).map(p => p.value));
     const rest = known(total?.value) ? total.value - given : given / Math.max(1, parts.length);
     const missing = parts.filter(p => !known(p.value)).length || 1;
-    const sizes = parts.map(p => known(p.value) ? p.value : Math.max(rest / missing, 1));
+    // A □ whose whole is not given is drawn as long as it really is: a long part never looks short.
+    const box = !known(total?.value) && missing === 1 && d.answerNumber > 0 ? d.answerNumber : undefined;
+    const sizes = parts.map(p => known(p.value) ? p.value : p.value === '□' && box ? box : Math.max(rest / missing, 1));
     const all = sum(sizes);
     const widths = sizes.map(v => Math.max(46, v / all * 290));
     const scale = 290 / sum(widths);
@@ -625,7 +631,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       const cx = x + i * column + column / 2, lift = baseOffsets ? (c.startOffset ?? 0) : 0;
       const size = gap * (c.dotScale ?? 1);
       return Array.from({ length: c.drawnCount ?? c.count }, (_, n) => circle(cx, base - size / 2 - n * size - lift * gap, size * 0.4, paintFor(c.label, BLUE))).join('')
-        + text(cx, base + nameSize + 3, c.label, Math.min(nameSize, Math.floor(column / c.label.length)));
+        + text(cx, base + nameSize + 3, c.label, Math.min(nameSize, Math.floor((column - 6) / c.label.length)));
     }).join('') + thin(x, base, x + width, base);
     if (guide) for (let g = guide; g <= most; g += guide) body += thin(x, base - g * gap, x + width, base - g * gap, 'stroke-dasharray="3 3"') + text(x - 8, base - g * gap + 4, g, nameSize > 11 ? 13 : 12);
     return { body, height: base + 20 };
