@@ -224,6 +224,17 @@ export function createOwnerCheck(pool) {
       sameKind: rows.filter(item => item.passed && kindOf(item) === plan.next.kind).length, spot: plan.spot, done: plan.next.done, state: plan.next.state } : null,
     remaining: plan.remaining, kinds: plan.kinds, held: plan.held, waiting: plan.waiting, approved: plan.approved };
   };
+  // The next question, and what would be asked once that one is OK on this device: worked out from the
+  // same read, so the screen can show it at the press without waiting for another one.
+  const ahead = (rows, records, device) => {
+    const plan = planOwnerCheck(rows, records, device);
+    const shown = view(rows, plan);
+    if (!shown.next) return shown;
+    const { id, review, screen } = shown.next;
+    const pressed = { label: PREFIX + plan.next.kind, items: [], sample: [{ id, review, screen, result: 'ok', device }] };
+    const { next, remaining } = view(rows, planOwnerCheck(rows, [...records, pressed], device));
+    return { ...shown, after: { next, remaining } };
+  };
   return {
     // One question looked at from the list: which devices have passed this version of it.
     async ownerCheckQuestion(id) {
@@ -256,7 +267,7 @@ export function createOwnerCheck(pool) {
     },
     async ownerCheck(device) {
       const { rows, records } = await read();
-      return view(rows, planOwnerCheck(rows, records, DEVICES.includes(device) ? device : 'phone'));
+      return ahead(rows, records, DEVICES.includes(device) ? device : 'phone');
     },
     async saveOwnerCheck(body, actor) {
       const { id, result, review, screen, seconds, device, on, list } = body ?? {};

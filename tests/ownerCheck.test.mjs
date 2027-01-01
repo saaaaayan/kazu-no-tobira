@@ -158,3 +158,29 @@ test('a question already OK on the device in hand is not asked for again', () =>
   assert.equal(planOwnerCheck([rows[0]], [decision(rows, 'a', 'ok', 'pc', false)], 'pc').next, undefined);
 });
 
+
+// The screen shows the next question at the press from what it was told beforehand, so that has to be
+// what a reading after the press says, on either device and also with the other device pressed too.
+test('what is told to come after an OK is what is asked once it is pressed', async () => {
+  const rows = [row('a', '1と2で？'), row('b', '123と456で いくつに なりますか？', { stageId: 'toc.e1.n02' }),
+    row('c', 'x', { stageId: 'toc.e1.n03', type: 'choice' }), row('d', 'やや ながい もんだい 12と34', { stageId: 'toc.e1.n04', type: 'choice' })];
+  for (const device of ['phone', 'pc']) for (const both of [false, true]) {
+    const records = [];
+    const store = createOwnerCheck({ async query(sql, values) {
+      if (sql.includes('select q.id, q.stage_id')) return { rows };
+      if (sql.startsWith('select label')) return { rows: records };
+      records.push({ label: values[2], items: JSON.parse(values[3]), sample: JSON.parse(values[4]) });
+      return { rows: [] };
+    } });
+    for (let shown = await store.ownerCheck(device), turns = 0; shown.next; turns++) {
+      assert.ok(turns < 10);
+      const { id, review, screen } = shown.next;
+      for (const pressed of both ? [device, device === 'pc' ? 'phone' : 'pc'] : [device]) {
+        await store.saveOwnerCheck({ id, result: 'ok', review, screen, seconds: 1, device: pressed, on: pressed, list: true }, 'owner');
+      }
+      const then = await store.ownerCheck(device);
+      assert.deepEqual([then.next?.id, then.remaining[device]], [shown.after.next?.id, shown.after.remaining[device]], device + both + id);
+      shown = then;
+    }
+  }
+});
