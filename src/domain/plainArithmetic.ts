@@ -5,9 +5,14 @@
  */
 export function plainArithmetic(source: string, afterOperand = false): string | undefined {
   // Lengths and amounts (6cm, 3L 2dL) are written in the same font as the sentence too.
-  const text = source.replaceAll('\\times', '×').replaceAll('\\div', '÷').replace(/\\mathrm\{(mm|cm|m|km|mL|dL|L|g|kg)\}/g, '$1').trim();
-  if (!/^(?:mm|cm|km|mL|dL|kg|[0-9mLg +＋\-−=＝×÷？?])+$/.test(text) || !/[0-9]|cm|mm|dL|mL|^[mLg]$/.test(text)) return undefined;
-  const signed = afterOperand ? /[=＝+＋×÷\-−]\s*[\-−]/ : /(^|[=＝+＋×÷\-−])\s*[\-−]/;
+  // Lists (7cm・5cm), arrows, clock times and names (ベンチ A) are words, not mathematics: set in the
+  // sentence's font too (owner, 2027-01-01). Variables (x, y) and fractions stay typeset.
+  const text = source.replaceAll('\\times', '×').replaceAll('\\div', '÷')
+    .replace(/\\cdot ?/g, '・').replace(/\\to ?/g, '→').replace(/\\ldots ?/g, '…').replace(/\\mathrm\{(mm|cm|m|km|mL|dL|L|g|kg)\}/g, '$1').trim();
+  if (!/^(?:mm|cm|km|mL|dL|kg|OK|[A-Z0-9mg +＋\-−=＝×÷？?・→…:()])+$/.test(text) || !/[0-9A-Z]|cm|mm|dL|mL|^[mg]$/.test(text)) return undefined;
+  // A minus written against a number at the start is a negative number. 「− 5 ＋ 9」 and 「−18＝32」 go on
+  // from the words before them.
+  const signed = afterOperand || /[=＝]/.test(text) ? /[=＝+＋×÷\-−]\s*[\-−]/ : /[=＝+＋×÷\-−]\s*[\-−]|^[\-−](?=\d)/;
   if (signed.test(text)) return undefined;
   return text.replace(/\s*([+＋\-−=＝×÷])\s*/g, (_, sign: string) =>
     ' ' + ({ '+': '＋', '-': '−', '=': '＝' }[sign] ?? sign) + ' ').trim();

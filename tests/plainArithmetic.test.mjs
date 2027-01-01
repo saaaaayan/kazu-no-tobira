@@ -40,3 +40,9 @@ test('shapes used as unknowns are drawn at one size, with plain signs between th
   });
   assert.equal(plainLine(parts), undefined);
 });
+
+test('names, lists and times are set in the font of the sentence', () => {
+  assert.equal(plainArithmetic('A'), 'A');
+  assert.equal(plainArithmetic('7\\mathrm{cm}\\cdot 5\\mathrm{cm}'), '7cm・5cm');
+  assert.equal(plainArithmetic('9:50'), '9:50');
+});

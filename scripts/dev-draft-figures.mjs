@@ -598,14 +598,23 @@ function areaGridCompare(d) {
 
 function pictureGraphLayout(d) {
   const layouts = d.layouts || [{ rows: d.rows }];
+  // Pictures are drawn as large as the card allows (owner, 2027-01-01). A bigger picture is one and a
+  // half times the usual one and takes that much more room, so its row looks longer.
+  const size = row => (row.iconScale || 1) > 1 ? 1.5 : 1;
+  const rows = layouts.flatMap(layout => layout.rows);
+  const gap = row => row.gap || 1;
+  const unit = Math.min(40, ...rows.map(row => 204 / ((((row.startOffset || 0) + (row.count - 1) * gap(row)) + 0.5) * size(row))));
+  // Rows of the same picture size share it; only the spacing may then differ.
+  const base = row => Math.floor(Math.min(30, ...rows.filter(other => size(other) === size(row)).map(other => gap(other) * unit / 1.22)));
   let y = 8, body = '';
   for (const layout of layouts) {
     if (layout.id) { body += text(16, y + 14, layout.id, 16); y += 4; }
     for (const row of layout.rows) {
-      body += `<text x="32" y="${y + 24}" font-size="12" font-weight="700" fill="${INK}">${esc(row.label)}</text>`
-        + Array.from({ length: row.count }, (_, i) => text(96 + ((row.startOffset || 0) + i * (row.gap || 1)) * 24,
-          y + 26, EMOJI[row.token] || '●', Math.round(18 * (row.iconScale || 1)))).join('');
-      y += 36;
+      const px = Math.round(base(row) * size(row)), height = Math.max(36, Math.round(px * 1.35)), pitch = unit * size(row);
+      body += `<text x="32" y="${y + height / 2 + 5}" font-size="14" font-weight="700" fill="${INK}">${esc(row.label)}</text>`
+        + Array.from({ length: row.count }, (_, i) => text(76 + px * 0.6 + ((row.startOffset || 0) + i * gap(row)) * pitch,
+          y + height / 2 + px * 0.36, EMOJI[row.token] || '●', px)).join('');
+      y += height;
     }
     y += 6;
     if (layout.id && layout !== layouts.at(-1)) body += line(8, y - 3, WIDTH - 8, y - 3, 'style="stroke-width:1"');
