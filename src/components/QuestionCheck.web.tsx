@@ -3,7 +3,8 @@ import { rubyBase } from '../domain/ruby';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BankQuestion } from '../domain/questionBank';
 import { hasStageBank } from '../domain/questionBank';
-import { worldGrades, type WorldStage } from '../domain/worldCatalog';
+import { worldGrades, worldIslands, type WorldStage } from '../domain/worldCatalog';
+import { preparing } from '../domain/serverStages';
 import { hasDevDraftRound, devDraftTitle, devDraftOrder, fetchDevBank, questionDatabaseEnabled } from '../domain/devDrafts';
 import { uiPreviewBank, uiPreviewRound } from '../domain/uiPreviewRound';
 import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
@@ -52,7 +53,7 @@ const cached = (id: string) => { const hit = bankCache.get(id); return hit && Da
 const keep = (id: string, list: BankQuestion[]) => bankCache.set(id, { at: Date.now(), list });
 // The database banks of several stages in one request.
 async function fetchTogether(stages: WorldStage[]) {
-  const wanted = stages.filter(stage => !cached(stage.id) && hasDevDraftRound(stage.gradeId, stage.kind, stage.order));
+  const wanted = stages.filter(stage => !cached(stage.id) && inDatabase(stage));
   if (!questionDatabaseEnabled || wanted.length < 2) return;
   const response = await onlineBankFetch(wanted.map(draftName).join(',toc.'));
   if (!response.ok) return;
@@ -60,9 +61,18 @@ async function fetchTogether(stages: WorldStage[]) {
   for (const stage of wanted) { const list = banks?.['toc.' + draftName(stage)]; if (list) keep(stage.id, list); }
 }
 
+// The preschool island, then the school grades.
+const grades = [worldIslands.find(item => item.id === 'preschool')!, ...worldGrades];
+// Preschool questions are made in code and loaded into the database (C62): the list reads them from there,
+// as what the server asks a child. A place still being made has none.
+const inDatabase = (stage: WorldStage) => hasDevDraftRound(stage.gradeId, stage.kind, stage.order) ||
+  (questionDatabaseEnabled && stage.gradeId === 'preschool' && !preparing(stage.gradeId, stage.kind === 'extra' ? 't' : 'n', stage.order - 49));
+
 /** The questions the game in this environment serves for a stage. */
 async function stageQuestions(stage: WorldStage): Promise<BankQuestion[]> {
-  if (hasDevDraftRound(stage.gradeId, stage.kind, stage.order)) return draftBank(draftName(stage));
+  if (inDatabase(stage)) return draftBank(draftName(stage));
+  // A preschool place still being made.
+  if (questionDatabaseEnabled && stage.gradeId === 'preschool') return [];
   if (stage.gradeId === 'e1' && stage.kind === 'normal') return uiPreviewRound(stage, () => 0);
   if (hasStageBank(stage.id)) return file('question-banks/' + stage.id + '.v1.json');
   return uiPreviewBank(stage);
@@ -81,7 +91,7 @@ function pinOf(name: string) {
   const [, gradeId, road, number] = /toc\.(\w+)\.([nts])(\d\d)(?::\d+)?$/.exec(name) ?? [];
   if (!gradeId) return undefined;
   const order = Number(number) + (road === 'n' ? -1 : road === 't' ? 49 : 69);
-  const stage = worldGrades.find(item => item.id === gradeId)?.stages[order];
+  const stage = grades.find(item => item.id === gradeId)?.stages[order];
   return stage && { gradeId, stage };
 }
 
@@ -111,7 +121,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const [gradeId, setGradeId] = useState(link?.gradeId ?? 'e1');
   const [kind, setKind] = useState<'' | WorldStage['kind']>('');
   // '' means every grade, or every stage of the chosen range.
-  const [stageId, setStageId] = useState<string>(() => link?.stage.id ?? worldGrades.find(item => item.id === 'e1')!.stages[0].id);
+  const [stageId, setStageId] = useState<string>(() => link?.stage.id ?? grades.find(item => item.id === 'e1')!.stages[0].id);
   const [allAtOnce, setAllAtOnce] = useState(false);
   const [tiles, setTiles] = useState(false);
   const [pcFilter, setPcFilter] = useState<'' | DeviceResult>('');
@@ -204,11 +214,11 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // Measured after the line above has hidden or restored the strip.
   const stripBottom = useStripBottom(noStrip, Boolean(playing));
 
-  const scope = useMemo(() => worldGrades.filter(item => !gradeId || item.id === gradeId)
+  const scope = useMemo(() => grades.filter(item => !gradeId || item.id === gradeId)
     .flatMap(item => item.stages).filter(item => !kind || item.kind === kind), [gradeId, kind]);
   const stage = scope.find(item => item.id === stageId);
   const range = useMemo(() => stage ? [stage] : scope, [stage, scope]);
-  const gradeTitle = (id: string) => worldGrades.find(item => item.id === id)!.title;
+  const gradeTitle = (id: string) => grades.find(item => item.id === id)!.title;
   const fullName = (target: WorldStage) => (gradeId ? '' : gradeTitle(target.gradeId) + ' ') + stageName(target);
 
   const load = async (target: WorldStage) => {
@@ -341,7 +351,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   // A random question is one I have not checked, unless the screen filter asks for another state.
-  const randomPick = (question: BankQuestion) => matches(question) && forRandom(statesFor(question), Boolean(pcFilter || phoneFilter));
+  const randomPick = (question: BankQuestion) => matches(question) && forRandom(statesFor(question), Boolean(pcFilter || phoneFilter)) &&
+    // A preschool question cannot be recorded, so it comes up only when the preschool island is chosen.
+    (gradeId === 'preschool' || !oldPreschool(question.id));
   const randomLabel = [contentFilter && 'AI内容検証：' + contentLabels[contentFilter], aiFilter && 'AI画面検証：' + aiLabels[aiFilter], pcFilter && '本人検証PC：' + deviceLabels[pcFilter], phoneFilter ? '本人検証スマホ：' + deviceLabels[phoneFilter] : !pcFilter && '本人検証が未確認', stageFilter]
     .filter(Boolean).join('・');
   const chips = (question: BankQuestion) => <>
@@ -696,7 +708,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'stretch' }}>
         {unread || marks === null ? <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <strong>{unread ? '本人検証の記録を読み込めませんでした。まだ記録できません。' : 'この問題はデータベースに無いので、本人検証を記録できません。'}</strong>
+          <strong>{unread ? '本人検証の記録を読み込めませんでした。まだ記録できません。' : oldPreschool(playing.question.id) ? '幼児の問題は、本人検証をまだ記録できません。' : 'この問題はデータベースに無いので、本人検証を記録できません。'}</strong>
           <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} onClick={readAgain}>読み直す</button>
         </div> : <DeviceChoices state={ready?.id === playing.question.id ? ready.state : statesFor(playing.question)} busy={!shared} onPick={(device, value) => void judge(device, value)}/>}
         <textarea aria-label="直してほしいこと・メモ" placeholder="直してほしいこと・メモ" value={comment} maxLength={2000} rows={wide ? 6 : 2}
@@ -729,7 +741,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         onClear={clearFilters}
         first={<>
           <label>学年・島<br/><select value={gradeId} onChange={event => { setGradeId(event.target.value); setStageId(''); setPage(0); }}>
-            <option value="">すべての学年</option>{worldGrades.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+            <option value="">すべての学年</option>{grades.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
           <label>道<br/><select value={kind} onChange={event => { setKind(event.target.value as typeof kind); setStageId(''); setPage(0); }}>
             <option value="">すべて</option>{(['normal', 'extra', 'secret'] as const).map(value => <option key={value} value={value}>{stageLabels[value]}</option>)}</select></label>
           <label>地点<br/><select value={stage?.id ?? ''} onChange={event => { setStageId(event.target.value); setPage(0); }}>

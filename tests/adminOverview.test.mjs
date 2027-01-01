@@ -43,3 +43,9 @@ test('every admin page shows the screen name then the page, and the menu keeps t
   assert.deepEqual([...admin.matchAll(/tab\('\w+','([^']+)'\)/g)].map(match=>match[1]),
     ['全体概要','問題制作・確認','学習','問題の報告','全部開いて遊ぶ','利用者情報・利用履歴','2段階認証']);
 });
+test('the check screen offers the preschool island and reads it from the database',()=>{
+  const check=source('../src/components/QuestionCheck.web.tsx');
+  assert.ok(check.includes("const grades = [worldIslands.find(item => item.id === 'preschool')!, ...worldGrades];"));
+  assert.ok(check.includes('{grades.map(item => <option'));
+  assert.ok(check.includes('if (inDatabase(stage)) return draftBank(draftName(stage));'));
+});
