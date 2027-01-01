@@ -31,6 +31,8 @@ function currentLearnerGrade(grade,createdAt,now=new Date()){
   if(enrolled===null||current===null)return grade;
   return grades[index+Math.max(0,current-enrolled)]??'graduated';
 }
+// A player the administrator lets play everything (only an administrator can set it).
+const allOpenPlayer=async(c,playerId)=>(await c.query('select 1 from learner_accounts.all_open_players where player_id=$1',[playerId])).rowCount>0;
 function learnerResultAllowed(startGrade,stageId,rows){
   const [grade,part]=stageId.split('.');
   const start=learnerGradeOrder.indexOf(startGrade),target=learnerGradeOrder.indexOf(grade);
@@ -350,11 +352,12 @@ async function memberPlay(identity,data){
       if(own.pin_hash&&!await validPlayerGrant(identity,data.player_id,own.pin_version,data.player_grant))return done(refusal(403,'pin_required','ひみつのパスワードを いれてね。'));
       const current=(await c.query('select player_id from learner_accounts.sessions where session_id=$1 and user_id=$2',[identity.session,identity.id])).rows[0];
       if(current?.player_id!==data.player_id)return done(refusal(409,'player_changed','もういちど プレイヤーを えらんでね。'));
+      const allOpen=stageId?await allOpenPlayer(c,data.player_id):false;
       const stored=stageId?(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows:[];
       await asMember(c,own.learner_id);
       const learner=(await c.query('select id from learning.learners where id=$1 for update',[own.learner_id])).rows[0];
       if(!learner)throw new Error('Learning record missing');
-      if(stageId){
+      if(stageId&&!allOpen){
         const rows=mergeProgress(stored,await serverResults(c,own.learner_id),learnerStageIds);
         const mapId=mapStageId(stageId,learnerStageIds);
         if(!mapId||!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
@@ -646,6 +649,7 @@ Deno.serve(async req=>{
         const refused=playRefusal(own.rows[0]);
         if(refused)return refused;
         if(own.rows[0].pin_hash&&!await validPlayerGrant(identity,data.player_id,own.rows[0].pin_version,data.player_grant))return {status:403,body:{code:'pin_required',error:'ひみつのパスワードを いれてね。'}};
+        const allOpen=await allOpenPlayer(c,data.player_id);
         if(data.action==='save-progress'){
           const existing=(await c.query('select stage_id,best_correct,perfect from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows;
           let seen=existing;
@@ -654,16 +658,16 @@ Deno.serve(async req=>{
             seen=mergeProgress(existing,await serverResults(c,own.rows[0].learner_id),learnerStageIds);
             await c.query('set local role kazu_learner_api');
           }
-          if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,seen))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
+          if(!allOpen&&!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,seen))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
           await c.query(`insert into learner_accounts.stage_progress as p(user_id,player_id,stage_id,best_correct,perfect)
             values($1,$2,$3,$4,$5) on conflict(player_id,stage_id) do update
             set best_correct=greatest(p.best_correct,excluded.best_correct),perfect=p.perfect or excluded.perfect,updated_at=now()`,
             [identity.id,data.player_id,data.stage_id,data.correct,data.perfect]);
         }
         const rows=(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2 order by stage_id',[identity.id,data.player_id])).rows;
-        if(!own.rows[0].learner_id)return {status:200,body:{progress:rows}};
+        if(!own.rows[0].learner_id)return {status:200,body:{progress:rows,all_open:allOpen}};
         await asMember(c,own.rows[0].learner_id);
-        return {status:200,body:{progress:mergeProgress(rows,await serverResults(c,own.rows[0].learner_id),learnerStageIds)}};
+        return {status:200,body:{progress:mergeProgress(rows,await serverResults(c,own.rows[0].learner_id),learnerStageIds),all_open:allOpen}};
       }
       if(data?.action==='confirm-players')await confirmPlayers(c,identity,data);
       if(data?.action==='correct-birth-date'){

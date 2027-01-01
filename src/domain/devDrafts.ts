@@ -140,8 +140,12 @@ export function devDraftTitle(gradeId: string, kind: string, order: number, enab
 
 // The web sites read what is published in their question database (C47). Builds without it
 // (the apps, for now) read the drafts carried as files.
+// The administrator's "play everything" screen reads whole banks with the administrator's sign-in.
+let bankReader: ((name: string) => Promise<Response>) | undefined;
+export function readBanksAs(reader: typeof bankReader) { bankReader = reader; }
+
 export async function fetchDevBank(name: string): Promise<{ questions: BankQuestion[] }> {
-  const response = questionDatabaseEnabled
+  const response = bankReader ? await bankReader(name) : questionDatabaseEnabled
     ? await fetch(backend + '/functions/v1/guest-activity?bank=toc.' + name, { headers: { apikey: publicKey }, cache: 'no-store' })
     : await fetch(new URL('dev-drafts/' + name + '.json', new URL('.', window.location.href)), { cache: 'no-cache' });
   if (!response.ok) throw new Error('問題を読み込めませんでした。');

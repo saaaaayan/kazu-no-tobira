@@ -13,8 +13,8 @@ async function sendPending(player,grant){
   const frame=byId('adventure-frame').querySelector('iframe');
   if(!sent||!frame||activePlayer!==player)return;
   try{
-    const {progress}=await loadLearnerProgress(player,grant);
-    if(activePlayer===player)frame.contentWindow?.postMessage({channel:'kazu-learner-progress-v1',refreshed:true,progress},location.origin);
+    const {progress,all_open}=await loadLearnerProgress(player,grant);
+    if(activePlayer===player)frame.contentWindow?.postMessage({channel:'kazu-learner-progress-v1',refreshed:true,progress,all_open},location.origin);
   }catch{/* The next load shows it. */}
 }
 const ids=['restore-login','login','registration-info','age-child','signup','finish-registration','recover','sent','confirmed','password','change-password','confirm-players','player','players','parent-auth','parent-menu','add-player','edit-player','delete-player','delete-account','withdrawing','pin-entry','adventure'];
@@ -1319,7 +1319,7 @@ window.addEventListener('message',async event=>{
   try{
     const result=message.action==='load'?await loadLearnerProgress(player,activeGrant):
       await saveLearnerResult({user:currentAccount.account.user_id,player,stage:message.stageId,correct:message.correct,perfect:message.perfect},activeGrant);
-    reply({ok:true,progress:result.progress});
+    reply({ok:true,progress:result.progress,all_open:result.all_open});
   }catch(error){reply({ok:false});if(message.action==='save'&&learnerResultWasRefused(error))announceMaintenance(refusedResultMessage);if(error instanceof LearnerPinRequired&&currentAccount){
       activeGrant=undefined;adventureReady=false;
       const p=currentAccount.players.find(row=>row.id===player);

@@ -49,7 +49,7 @@ test('the account embeds the original game and uses an isolated nonce-bound brid
  assert.ok(game.includes("preparation.island+'（'+preparation.gradeLabel+'）'"));
  assert.match(game,/if \(preparation \|\| !round \|\| !question \|\| round.feedback/);
  assert.match(game,/!\s*preparation&&<MagicMeter/);
- assert.match(game,/const activity=useGuestActivity\(!review && !learnerStart && !__DEV__ && !preparation\)/);
+ assert.match(game,/const activity=useGuestActivity\(!review && !learnerStart && !__DEV__ && !preparation && !adminPlay\)/);
  assert.match(game,/event.source!==window.parent\|\|data\?\.channel!==preparationGameChannel\|\|data.launch!==launch/);
  assert.match(game,/next.turn<=currentTurn.current/);
 });

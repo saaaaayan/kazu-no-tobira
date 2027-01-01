@@ -29,6 +29,8 @@ export interface Progress {
   lessons?: Partial<Record<string, LessonProgress>>;
   study?: StudyRecords;
   checkpoints?: Record<string,{correct:number;total:number;completedAt:string}>;
+  // Set only from the server's answer: the administrator lets this player play everything.
+  allOpen?: boolean;
 }
 
 export const emptyProgress: Progress = { version: 1, attempts: [], stages: {}, skills: {} };

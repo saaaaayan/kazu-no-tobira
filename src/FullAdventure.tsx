@@ -117,17 +117,20 @@ type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: bool
 type PreparationPlay = PreparationPresentation & {
   round:Round;pending:boolean;error:string;onAnswer:(answer:string|null)=>void;onStop:()=>void;
 };
-function AdventureWorld({ review,preparation }: { review?: ReviewPreview;preparation?:PreparationPlay }) {
-  const [learnerStart] = useState(()=>!review && !preparation && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.location.pathname==='/' ? learnerTrialStart(window.location.search,process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1') : undefined);
+// `onAdminExit` marks the administrator's "play everything" screen: every stage is open
+// and nothing at all is recorded.
+function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPreview;preparation?:PreparationPlay;onAdminExit?:()=>void }) {
+  const adminPlay = Boolean(onAdminExit);
+  const [learnerStart] = useState(()=>!review && !preparation && !onAdminExit && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.location.pathname==='/' ? learnerTrialStart(window.location.search,process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1') : undefined);
   const accountProgress=Boolean(learnerStart && typeof window!=='undefined' && window.parent!==window);
-  const invalidLearnerFrame=!review && !preparation && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
+  const invalidLearnerFrame=!review && !preparation && !adminPlay && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
     (!learnerStart || (new URLSearchParams(window.location.search).has('learner_release') && new URLSearchParams(window.location.search).get('learner_release')!==process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA));
   const uiPreview = publicPreview || Boolean(learnerStart);
   const [tapGuard] = useState(createTapGuard);
-  const isolated = uiPreview || Boolean(review) || Boolean(preparation);
+  const isolated = uiPreview || Boolean(review) || Boolean(preparation) || Boolean(onAdminExit);
   // A visitor playing the public build without signing in. The account and
   // preparation frames keep their own records and never read these.
-  const guest = publicPreview && !learnerStart && !review && !preparation && !invalidLearnerFrame &&
+  const guest = publicPreview && !learnerStart && !review && !preparation && !invalidLearnerFrame && !adminPlay &&
     (typeof window==='undefined' || !window.parent || window.parent===window);
   const [progress, setProgress] = useState<Progress | undefined>(isolated && !guest && !accountProgress && !invalidLearnerFrame ? emptyProgress : undefined);
   const [guestSaveFailed, setGuestSaveFailed] = useState(false);
@@ -192,7 +195,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
   const {width:viewport,height:viewportHeight}=useWindowDimensions();
   const wide = !review?.phone && viewport > 800;
-  const activity=useGuestActivity(!review && !learnerStart && !__DEV__ && !preparation);
+  const activity=useGuestActivity(!review && !learnerStart && !__DEV__ && !preparation && !adminPlay);
   const activityRound=useRef<{id:string;complete:boolean}|undefined>(undefined);
   useEffect(()=>{
     if(preparation||!round){activityRound.current=undefined;return;}
@@ -236,6 +239,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     window.addEventListener('message',receive);
     return ()=>{window.removeEventListener('message',receive);};
   },[accountProgress]);
+  // The administrator's screen has no title page: it starts on the map, and going to the
+  // title goes back to the dashboard.
+  const onMap=useRef(false);
+  useEffect(()=>{
+    if(!onAdminExit)return;
+    if(screen!=='home'){onMap.current=true;return;}
+    if(onMap.current)onAdminExit();else setScreen('world');
+  },[screen,onAdminExit]);
   const musicScene = round || screen === 'lesson' ? 'study' : screen === 'home' ? 'title' : screen === 'admin' ? undefined : 'world';
   useEffect(() => {
     if (!review) setMusicScene(musicScene);
@@ -453,9 +464,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         setLoadingRound(true);
         setStartError('');
         try {
-          const played=questionDatabaseEnabled ? await startOnServer(devBankName(stage.order,stage.gradeId),
+          const played=questionDatabaseEnabled && !adminPlay ? await startOnServer(devBankName(stage.order,stage.gradeId),
             () => window.confirm('とちゅうの ぼうけんが あります。やめて、この ステージを はじめますか？'), accountProgress, from) : undefined;
-          if (questionDatabaseEnabled && !played) return;
+          if (questionDatabaseEnabled && !adminPlay && !played) return;
           const problems=played?.questions ?? await loadDevDraftRound(stage.order,stage.gradeId);
           // A round left part of the way goes on from the next question.
           const results:Feedback[]=(played?.results ?? []).map(right=>right?'correct':'incorrect');
@@ -1460,6 +1471,10 @@ function PreparationGame({launch}:{launch:string}){
 export default function FullAdventure() {
   const [launch]=useState(preparationFrameLaunch);
   return <SafeAreaProvider>{launch?<PreparationGame launch={launch}/>:<AdventureWorld/>}</SafeAreaProvider>;
+}
+
+export function AdminPlay({ onExit }: { onExit: () => void }) {
+  return <SafeAreaProvider><AdventureWorld onAdminExit={onExit}/></SafeAreaProvider>;
 }
 
 export function ReviewQuestionPreview(props: ReviewPreview) {
