@@ -1,7 +1,7 @@
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
-import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove, islandAbove, questPassed } from '../../../server/account-registration.mjs';
+import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
 import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
@@ -140,8 +140,8 @@ async function enrollmentRequest(c,identity,account,data){
     if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先に保護者の確認をしてください。'}};
     const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
     if(data.action==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
-    if(islandAbove(data.start_grade,data.grade,data.relation,data.birth_date)&&!await preparationVerify(identity,['passed',hash,data.start_grade],data.preparation_pass))
-      return {status:400,body:{code:'island_above',error:'上の学年の島は、じゅんびクエストに合格すると選べます。'}};
+    if(needsQuest(data.start_grade,data.grade)&&!await preparationVerify(identity,['passed',hash,data.start_grade],data.preparation_pass))
+      return {status:400,body:{code:'island_above',error:'はじめる島は、今の学年の島か、じゅんびクエストの おすすめの島を えらんでください。'}};
     created=await createPlayer(c,identity,data,occupied);
     const consumed=await c.query('update learner_accounts.enrollment_permits set consumed_player_id=$4 where user_id=$1 and session_id=$2 and token_hash=$3 and consumed_player_id is null',[identity.id,identity.session,hash,created]);
     if(consumed.rowCount!==1)throw new Error('Enrollment consume failed');

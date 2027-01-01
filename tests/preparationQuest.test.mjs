@@ -47,7 +47,9 @@ test('both enrollment flows use explicit final confirmation; unavailable prepara
  for(const id of ['player-form','add-player-form']){
   const form=html.slice(html.indexOf('<form id="'+id+'"'),html.indexOf('</form>',html.indexOf('<form id="'+id+'"')));
   assert.match(form,/data-enrollment-step="profile"/);
-  for(const step of ['profile','method','quest','recommend','island','confirm'])assert.ok(form.includes('data-step="'+step+'"'));
+  for(const step of ['profile','method','quest','recommend','confirm'])assert.ok(form.includes('data-step="'+step+'"'));
+  assert.doesNotMatch(form,/data-step="island"/); // REQ-0180: two ways in, no island to pick
+  assert.equal([...form.matchAll(/data-enrollment-action="own"/g)].length,2);
   assert.equal([...form.matchAll(/type="submit"/g)].length,1);
   assert.ok(form.indexOf('type="submit"')>form.indexOf('data-step="confirm"'));
   assert.match(form,/ただいま じゅんびちゅう/);
@@ -70,7 +72,7 @@ test('preparation UI only enables server-approved decks, supports pass/stop, and
  assert.match(screen,/const correct=await gradePreparationAnswer\(card,answer\)/);
  assert.match(screen,/const next=preparationNext\(state.grade,answers\)/);
  assert.match(screen,/preparationRuns.set\(form,\{recommended:next.grade\}\)/);
- assert.match(screen,/radio.checked=true;delete form.dataset.autoIsland;preparationRuns.delete\(form\);enrollmentStep\(form,'confirm'\)/);
+ assert.match(screen,/chooseIsland\(form,recommended\)/);
  assert.match(screen,/resumeFirstEnrollmentAfterParent=true;show\('parent-auth'/);
  assert.match(screen,/resumeEnrollmentAfterParent=true;show\('parent-auth'/);
  assert.match(build,/\['preparationQuest.ts','countingTokens.ts'\]/);

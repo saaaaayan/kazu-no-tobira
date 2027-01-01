@@ -56,13 +56,14 @@ export function gradeAbove(grade, birthDate, now = new Date()) {
   return standard !== null && gradeOrder.indexOf(grade) > gradeOrder.indexOf(standard);
 }
 
-// REQ-0180: an island above the player's school grade cannot be picked; it opens only
-// by passing the preparation quest. Adults and 'other' adults have no school grade, so
-// nothing is above theirs. A child marked 'other' is limited by the date of birth.
-export function islandAbove(startGrade, grade, relation, birthDate, now = new Date()) {
-  const limit = relation === 'child' && grade === 'other' ? standardGrade(birthDate, now) : grade;
-  const index = gradeOrder.indexOf(limit);
-  return index >= 0 && limit !== 'adult' && gradeOrder.indexOf(startGrade) > index;
+// REQ-0180: a new player starts on the island of the present school grade, or where the
+// preparation quest recommends. Without a school grade (adults) that is the first island.
+export function ownIsland(grade) {
+  return gradeOrder.indexOf(grade) >= 0 && grade !== 'adult' ? grade : 'preschool';
+}
+// The first island is also what the quest recommends to someone who passes none.
+export function needsQuest(startGrade, grade) {
+  return startGrade !== 'preschool' && startGrade !== ownIsland(grade);
 }
 
 // The same pass rule as preparationOutcome on the screen (a test holds them together):

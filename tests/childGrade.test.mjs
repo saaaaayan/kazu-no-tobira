@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {runInNewContext} from 'node:vm';
-import {standardGrade,gradeAbove,islandAbove} from '../server/account-registration.mjs';
+import {standardGrade,gradeAbove,ownIsland,needsQuest} from '../server/account-registration.mjs';
 
 const now=new Date('2027-01-01T00:00:00+09:00');
 const cases=[['2020-04-01','e1'],['2020-04-02','preschool'],['2014-04-02','e6'],['2014-04-01','j1'],['2008-04-02','h3'],['2008-04-01','adult'],['1990-05-05','adult']];
@@ -43,15 +43,16 @@ test('a grade that stops being allowed does not stay chosen on the screen',()=>{
  fields.relation.value='self';limit(form);assert.equal(grade.options.some(o=>o.disabled),false);
 });
 
-test('islands above the school grade are closed; adults have no school grade',()=>{
- assert.equal(islandAbove('e3','e2','self',undefined,now),true);
- assert.equal(islandAbove('e2','e2','self',undefined,now),false);
- assert.equal(islandAbove('preschool','e2','child','2018-05-01',now),false);
- assert.equal(islandAbove('h3','adult','self',undefined,now),false);
- assert.equal(islandAbove('h3','other','self',undefined,now),false);
- assert.equal(islandAbove('h3','other','child','2018-05-01',now),true);
- assert.equal(islandAbove('h3','other','child','1990-05-01',now),false);
- assert.equal(islandAbove('e1','preschool','child','2022-05-01',now),true);
+test('a player starts on the island of the school grade; any other island needs the quest',()=>{
+ assert.equal(needsQuest('e2','e2'),false);
+ assert.equal(needsQuest('preschool','e2'),false);
+ assert.equal(needsQuest('e1','e2'),true);
+ assert.equal(needsQuest('e3','e2'),true);
+ assert.equal(ownIsland('adult'),'preschool');
+ assert.equal(needsQuest('h3','adult'),true);
+ // A child whose grade is 'other' has no school grade, whatever the date of birth.
+ assert.equal(ownIsland('other'),'preschool');
+ assert.equal(needsQuest('e2','other'),true);
 });
 
 test('the server passes a deck exactly when the screen does',async()=>{
@@ -63,5 +64,16 @@ test('the server passes a deck exactly when the screen does',async()=>{
   let expected=false;
   try{expected=outcome(answers)==='advance';}catch{}
   assert.equal(questPassed(answers),expected,answers.join());
+ }
+});
+
+test('every part the screen looks for inside an enrollment form is in both forms',()=>{
+ const screen=readFileSync(new URL('../account/screen.mjs',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../account/index.html',import.meta.url),'utf8');
+ const parts=new Set([...screen.matchAll(/form\.querySelector(?:All)?\('\[(data-[a-z-]+)[\]=]/g)].map(m=>m[1]));
+ assert.ok(parts.size>5);
+ for(const id of ['player-form','add-player-form']){
+  const start=html.indexOf('<form id="'+id+'"'),form=html.slice(start,html.indexOf('</form>',start));
+  for(const part of parts)assert.ok(form.includes(part),id+' lacks '+part);
  }
 });

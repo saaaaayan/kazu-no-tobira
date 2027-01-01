@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,preparationPassed,resetPreparationPasses,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,resetPreparationPasses,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -190,7 +190,7 @@ function setBusy(value){
   busy=value;
   document.body.classList.toggle('account-busy',value);
   // The stop screen keeps its own controls while the page behind it is busy.
-  for(const el of document.querySelectorAll('button,input,select'))if(!el.closest?.('[data-testid^="kazu-maintenance"]'))el.disabled=value||el.dataset?.closed==='1';
+  for(const el of document.querySelectorAll('button,input,select'))if(!el.closest?.('[data-testid^="kazu-maintenance"]'))el.disabled=value;
   notifyDialog({action:'busy',busy:value});
 }
 function report(error){
@@ -252,20 +252,16 @@ for(const form of [...enrollmentForms,byId('edit-player-form')]){
 function enrollmentStep(form,step){
   const profile=form.elements.namedItem('nickname');
   const grade=form.elements.namedItem('grade');
-  if(step==='confirm')limitIslands(form);
   if(step!=='profile'&&(!profile.value.trim()||!profile.checkValidity()||!grade.checkValidity()||profileProblem(form))){
     step='profile';
   }
-  if(step==='island'){limitIslands(form);preselectIsland(form,grade.value);}
   const selected=form.querySelector('input[name=start_grade]:checked');
-  if(step==='confirm'&&!selected){
-    form.querySelector('[data-enrollment-error]').textContent='はじめる島を ひとつ えらんでね。';
-    return;
-  }
+  if(step==='confirm'&&!selected)return;
   if(step!=='quest'&&preparationGame?.form===form)closePreparationGame();
   form.dataset.enrollmentStep=step;
+  if(step==='method'||step==='recommend')offerOwnIsland(form);
   for(const panel of form.querySelectorAll('[data-step]'))panel.hidden=panel.dataset.step!==step;
-  const titles={profile:'1 / 3　プレイヤー情報',method:'2 / 3　冒険の入り口',island:'2 / 3　冒険の入り口',quest:'2 / 3　じゅんびクエスト',recommend:'2 / 3　おすすめの島',confirm:'3 / 3　最終確認'};
+  const titles={profile:'1 / 3　プレイヤー情報',method:'2 / 3　冒険の入り口',quest:'2 / 3　じゅんびクエスト',recommend:'2 / 3　おすすめの島',confirm:'3 / 3　最終確認'};
   form.querySelector('[data-enrollment-progress]').textContent=titles[step];
   if(step==='confirm'){
     const index=grades.findIndex(([id])=>id===selected.value);
@@ -280,29 +276,30 @@ function enrollmentStep(form,step){
   if(step==='profile')profile.focus();
   else form.querySelector('[data-step="'+step+'"] button')?.focus();
 }
-// The island of the player's school grade starts out chosen. A choice made by
-// hand is kept; adults and others have no grade, so nothing is chosen for them.
-function preselectIsland(form,grade){
-  const radios=[...form.querySelectorAll('input[name=start_grade]')];
-  const checked=radios.find(r=>r.checked);
-  if(checked&&checked.value!==form.dataset.autoIsland)return;
-  if(checked)checked.checked=false;
-  const own=radios.find(r=>r.value===grade);
-  if(own){own.checked=true;form.dataset.autoIsland=grade;form.querySelector('[data-enrollment-error]').textContent='';}
-  else delete form.dataset.autoIsland;
+// The island of the present school grade; without one (adults), the first island.
+// Without a school grade (adult or other) the way in is the first island (B03 §2).
+function ownIsland(grade){
+  return childGradeOrder.indexOf(grade)>=0&&grade!=='adult'?grade:'preschool';
 }
-// Islands above the school grade stay closed until the preparation quest is passed.
-function limitIslands(form){
-  const value=form.elements.namedItem('grade').value;
-  const child=form.elements.namedItem('relation').value==='child';
-  const limit=child&&value==='other'?standardGrade(String(form.elements.namedItem('birth_date').value)):value;
-  const top=limit==='adult'?-1:childGradeOrder.indexOf(limit);
-  for(const radio of form.querySelectorAll('input[name=start_grade]')){
-    radio.disabled=top>=0&&childGradeOrder.indexOf(radio.value)>top&&!preparationPassed(radio.value);
-    // Kept on the element: the busy state re-enables every control when it ends.
-    radio.dataset.closed=radio.disabled?'1':'';
-    if(radio.disabled)radio.checked=false;
+function formIsland(form){
+  return ownIsland(String(form.elements.namedItem('grade').value));
+}
+function chooseIsland(form,value){
+  const radio=[...form.querySelectorAll('input[name=start_grade]')].find(r=>r.value===value);
+  if(!radio)return;
+  radio.checked=true;preparationRuns.delete(form);enrollmentStep(form,'confirm');
+}
+// The way in without the quest says which island it is. Where the recommendation is
+// the same island, only one button is offered.
+function offerOwnIsland(form){
+  const own=formIsland(form),index=grades.findIndex(([id])=>id===own);
+  const text=form.elements.namedItem('grade').value===own?'今の学年の島':'さいしょの島';
+  for(const button of form.querySelectorAll('[data-enrollment-action=own]')){
+    button.textContent=text+'（'+enrollmentIslandNames[index]+'）から はじめる';
   }
+  const recommended=preparationRuns.get(form)?.recommended;
+  const same=form.querySelector('[data-step=recommend] [data-enrollment-action=own]');
+  if(same)same.hidden=recommended===own;
 }
 // What still has to be answered about who is playing, or '' when complete.
 function profileProblem(form){
@@ -347,7 +344,6 @@ function offerRelations(form){
   showChildFields(form);
 }
 function resetEnrollment(form){
-  if(form.dataset)delete form.dataset.autoIsland;
   resetPreparationPasses();
   preparationRuns.delete(form);
   if(preparationGame?.form===form)closePreparationGame();
@@ -356,7 +352,7 @@ function resetEnrollment(form){
   form.querySelector('[data-prep-start]').hidden=true;
   form.querySelector('[data-prep-preview]').hidden=true;
   form.querySelector('[data-preparation-status]').hidden=false;
-  form.querySelector('[data-preparation-message]').textContent='ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。';
+  form.querySelector('[data-preparation-message]').textContent='ただいま じゅんびちゅう。下のボタンから はじめてね。';
   form.reset();
   offerRelations(form);
   form.querySelector('[data-enrollment-error]').textContent='';
@@ -370,9 +366,9 @@ async function checkPreparation(form){
     const {available,preview}=await preparationReady();
     start.hidden=!available;status.hidden=available;
     previewLabel.hidden=!(available&&preview);
-    message.textContent='ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。';
+    message.textContent='ただいま じゅんびちゅう。下のボタンから はじめてね。';
   }catch{
-    message.textContent='いまは クエストを はじめられないよ。じぶんで 島を えらべるよ。';
+    message.textContent='いまは クエストを はじめられないよ。下のボタンから はじめてね。';
   }
 }
 function preparationMessage(game,payload){
@@ -440,18 +436,18 @@ function prepError(form,error){
     form.querySelector('[data-prep-start]').hidden=true;
     form.querySelector('[data-prep-preview]').hidden=true;
     form.querySelector('[data-preparation-status]').hidden=false;
-    form.querySelector('[data-preparation-message]').textContent='もんだいを じゅんびちゅうだよ。じぶんで 島を えらんでね。';
+    form.querySelector('[data-preparation-message]').textContent='もんだいを じゅんびちゅうだよ。下のボタンから はじめてね。';
   }else if(preparationGame?.form===form){
     preparationMessage(preparationGame,{action:'error',turn:preparationGame.turn,message:'こたえを かくにんできなかったよ。もういちど ためしてね。'});
   }else{
     preparationRuns.delete(form);
     enrollmentStep(form,'method');
     form.querySelector('[data-preparation-status]').hidden=false;
-    form.querySelector('[data-preparation-message]').textContent='つながらなかったよ。もういちど ためすか、島を えらんでね。';
+    form.querySelector('[data-preparation-message]').textContent='つながらなかったよ。もういちど ためすか、下のボタンから はじめてね。';
   }
 }
 function stopPreparation(form){
-  preparationRuns.delete(form);enrollmentStep(form,'island');
+  preparationRuns.delete(form);enrollmentStep(form,'method');
 }
 function receivePreparationGame(event){
   const game=preparationGame,data=event.data;
@@ -527,7 +523,6 @@ for(const form of enrollmentForms){
     const title=document.createElement('strong');title.textContent=label;
     const name=document.createElement('span');name.textContent=enrollmentIslandNames[index];
     caption.append(title,name);tile.append(radio,caption);list.append(tile);
-    radio.addEventListener('change',()=>{delete form.dataset.autoIsland;form.querySelector('[data-enrollment-error]').textContent='';});
   });
   for(const button of form.querySelectorAll('[data-enrollment-action]'))button.addEventListener('click',()=>{
     if(busy)return;
@@ -539,6 +534,7 @@ for(const form of enrollmentForms){
       if(problem){notice.textContent=problem;notice.focus();return;}
       notice.textContent='';
     }
+    if(step==='own'){chooseIsland(form,formIsland(form));return;}
     if(step!=='confirm'&&step!=='quest')preparationRuns.delete(form);
     enrollmentStep(form,step);
     if(form.dataset.enrollmentStep==='method')void run(()=>checkPreparation(form));
@@ -548,8 +544,7 @@ for(const form of enrollmentForms){
     if(busy||form.dataset.enrollmentStep!=='recommend')return;
     const recommended=preparationRuns.get(form)?.recommended;
     if(!preparationGrades.includes(recommended))return;
-    const radio=[...form.querySelectorAll('input[name=start_grade]')].find(r=>r.value===recommended);
-    if(!radio)return;radio.disabled=false;radio.dataset.closed='';radio.checked=true;delete form.dataset.autoIsland;preparationRuns.delete(form);enrollmentStep(form,'confirm');
+    chooseIsland(form,recommended);
   });
   for(const radio of form.querySelectorAll('input[name=relation]'))radio.addEventListener('change',()=>{showChildFields(form);fillChildGrade(form);notice.textContent='';});
   form.elements.namedItem('birth_date').addEventListener('input',()=>fillChildGrade(form));
@@ -688,8 +683,12 @@ async function startEnrollment(mode,grant){
   // A new permit forgets the quest passes: a confirm screen must not keep a closed island.
   const form=byId(mode==='first-player'?'player-form':'add-player-form');
   if(form?.dataset?.enrollmentStep==='confirm'){
-    limitIslands(form);
-    if(!form.querySelector('input[name=start_grade]:checked'))enrollmentStep(form,'island');
+    const chosen=form.querySelector('input[name=start_grade]:checked')?.value;
+    if(chosen&&chosen!=='preschool'&&chosen!==formIsland(form)){
+      enrollmentStep(form,'method');
+      form.querySelector('[data-enrollment-error]').textContent='もういちど、はじめ方を えらんでね。';
+      void checkPreparation(form);
+    }
   }
 }
 async function completeEnrollment(mode,fields){

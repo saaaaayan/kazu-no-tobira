@@ -113,7 +113,7 @@ function harness(initial=[1],options={}){
    ?enroll(data,authenticated&&!options.revoked&&!options.noAccount?await unlock():undefined,authenticated):sendRaw(data,authenticated);
  return {send,sendRaw,enroll,unlock,rows,calls};
 }
-const input={action:'add-player',nickname:'二人目',grade:'e2',start_grade:'e1'};
+const input={action:'add-player',nickname:'二人目',grade:'e2',start_grade:'e2'};
 const proof={proof_id:'77777777-7777-4777-8777-777777777777',operation_id:'88888888-8888-4888-8888-888888888888'};
 const asChild=data=>({relation:'child',birth_date:'2018-05-01',consent_version:players.CONSENT_VERSION,...proof,...data});
 test('parent-verified family may add two players; fourth is rejected',async()=>{
@@ -350,11 +350,11 @@ test('approved preparation decks contain no solutions, grade server-side, and ne
 
 test('long enrollment can obtain a fresh guardian grant without weakening first-player or add-player authorization',async()=>{
  const h=harness([]);
- const first={action:'first-player',nickname:'初回',grade:'e2',start_grade:'e1'};
+ const first={action:'first-player',nickname:'初回',grade:'e2',start_grade:'e2'};
  const stale=await h.enroll(first);assert.equal(stale.status,403);assert.equal((await stale.json()).code,'enrollment_parent_required');
  const grant=await h.unlock();
  const registered=await h.enroll(first,grant);assert.equal(registered.status,200);
- assert.equal((await registered.json()).players[0].start_grade,'e1');
+ assert.equal((await registered.json()).players[0].start_grade,'e2');
  assert.equal((await h.enroll(first,grant)).status,409);
  const added={action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2'};
  for(const direct of [added,{...added,parent_grant:grant}]){

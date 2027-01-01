@@ -439,7 +439,6 @@ type QuestTrail={results:[string,boolean][];signature:string};
 let questGrant='',questTrail:QuestTrail|undefined;
 const questPasses=new Map<string,string>();
 export function resetPreparationPasses(){questPasses.clear();questTrail=undefined;}
-export function preparationPassed(grade:string){return questPasses.has(grade);}
 export async function finishLearnerEnrollment(mode:EnrollmentMode,player:NewLearnerPlayer,grant:string):Promise<LearnerAccount&{created_player_id:string}>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:mode,...player,...(questPasses.has(player.start_grade)?{preparation_pass:questPasses.get(player.start_grade)}:{}),enrollment_grant:grant},true)).json();
