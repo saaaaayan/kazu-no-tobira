@@ -235,8 +235,9 @@ export async function correctBirthDate(c, identity, data) {
   await c.query('update learner_accounts.players set birth_date=$3 where user_id=$1 and id=$2', [identity.id, data.player_id, data.birth_date]);
 }
 
-// Deleting is booked, not done: learner_accounts.purge_deletions removes the rows
-// DELETE_DAYS later. The guardian's own player goes only with the whole account.
+// Deleting is final for the guardian: the player leaves every screen at once and cannot be
+// taken back. The rows are removed by learner_accounts.purge_deletions DELETE_DAYS later, and
+// the place of a child stays taken until then. The guardian's own player goes only with the account.
 export async function deletePlayer(c, identity, data) {
   const found = await c.query('select relation from learner_accounts.players where user_id=$1 and id=$2', [identity.id, data.player_id]);
   if (found.rows[0]?.relation === 'self') refuse(400, 'self_player', '保護者のプレイヤーは削除できません。');
@@ -246,17 +247,8 @@ export async function deletePlayer(c, identity, data) {
   await c.query('update learner_accounts.players set delete_requested_at=coalesce(delete_requested_at,now()) where user_id=$1 and id=$2', [identity.id, data.player_id]);
 }
 
-// From the date shown on, there is no taking it back.
+// A withdrawal can be taken back until its date.
 const tooLate = () => refuse(409, 'deletion_due', '元に戻せる期限を過ぎました。');
-
-export async function restorePlayer(c, identity, data) {
-  const restored = await c.query(`update learner_accounts.players set delete_requested_at=null
-    where user_id=$1 and id=$2 and (delete_requested_at is null or delete_requested_at>now()-make_interval(days => $3)) returning id`,
-    [identity.id, data.player_id, DELETE_DAYS]);
-  if (restored.rowCount) return;
-  await ownPlayer(c, identity, data.player_id);
-  tooLate();
-}
 
 export async function requestWithdrawal(c, identity, data) {
   if (await useProof(c, identity, 'delete-account', '', data) === 'replayed') return;

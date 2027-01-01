@@ -157,7 +157,7 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  const html=read('account/index.html'),screen=read('account/screen.mjs'),client=read('src/domain/learnerAccount.web.ts');
  assert.match(html,/id="add-player-form"/);
  assert.match(html,/id="cancel-add-player"/);
- assert.match(screen,/byId\('open-add-player'\).hidden=children>=3&&hasSelf/);
+ assert.match(screen,/byId\('open-add-player'\).hidden=taken>=3&&hasSelf/);
  assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account'\].includes\(id\)/);
  assert.match(screen,/await finishLearnerEnrollment\(mode,/);
  assert.match(screen,/await showAccount\(result,false\);\s*try\{await launchPlayer\(created\)/);
@@ -249,7 +249,7 @@ test('manual correction resets only the school-grade baseline',()=>{
  assert.match(server,/grade_updated_at\?\?player.created_at/);
 });
 
-test('deleting a child is only booked: it stops playing, keeps its place and can be taken back',async()=>{
+test('deleting a child is only booked: it stops playing, keeps its place and cannot be taken back',async()=>{
  const h=harness([1,2,3]),grant=await h.unlock(),id=h.rows[1].id;
  const input={action:'delete-player',player_id:id,confirm:true,...proof};
  assert.equal((await h.sendRaw(input)).status,403);
@@ -258,11 +258,10 @@ test('deleting a child is only booked: it stops playing, keeps its place and can
  assert.equal((await h.sendRaw({...input,parent_grant:grant,player_id:h.rows.at(-1).id})).status,404);
  const r=await h.sendRaw({...input,parent_grant:grant,user_id:other});
  assert.equal(r.status,200);
- const booked=(await r.json()).players.find(p=>p.id===id);
- const days=(new Date(booked.delete_at)-Date.now())/86400000;assert.ok(days>29.9&&days<=30,String(days));
- assert.equal(h.rows.length,4);
+ // Gone from the screen at once, while its row and its place stay for 30 days.
+ const body=await r.json();assert.ok(!body.players.some(p=>p.id===id));assert.equal(body.account.removed_children,1);
+ assert.equal(h.rows.length,4);assert.ok(h.rows.find(x=>x.id===id).delete_requested_at);
  assert.ok(!h.calls.some(c=>/delete from learner_accounts.players/.test(c.sql)));
- // It cannot play or be changed, and its place is still taken.
  const refused=await h.sendRaw({action:'select-player',player_id:id});
  assert.equal(refused.status,403);assert.equal((await refused.json()).code,'player_deleting');
  assert.equal((await h.sendRaw({action:'load-progress',player_id:id})).status,403);
@@ -271,16 +270,9 @@ test('deleting a child is only booked: it stops playing, keeps its place and can
  assert.equal((await h.send({action:'add-player',nickname:'四人目',grade:'e2',start_grade:'e2'})).status,409);
  // A brother or sister plays on.
  assert.equal((await h.sendRaw({action:'select-player',player_id:h.rows[0].id})).status,200);
- assert.equal((await h.sendRaw({action:'restore-player',player_id:id})).status,403);
+ // Nobody can take a deletion back.
  const back=await h.sendRaw({action:'restore-player',player_id:id,parent_grant:grant});
- assert.equal(back.status,200);assert.equal((await back.json()).players.find(p=>p.id===id).delete_at,null);
- assert.equal((await h.sendRaw({action:'select-player',player_id:id})).status,200);
-});
-test('a booked deletion cannot be taken back once its date has come',async()=>{
- const h=harness([1]),grant=await h.unlock(),id=h.rows[0].id;
- h.rows[0].delete_requested_at=new Date(Date.now()-30*86400000-1000).toISOString();
- const r=await h.sendRaw({action:'restore-player',player_id:id,parent_grant:grant});
- assert.equal(r.status,409);assert.equal((await r.json()).code,'deletion_due');
+ assert.equal(back.status,400);assert.ok(h.rows.find(x=>x.id===id).delete_requested_at);
 });
 test('a closing account shows its date and can be taken back, and does nothing else',async()=>{
  const h=harness([1]),grant=await h.unlock(),id=h.rows[0].id;
@@ -310,7 +302,7 @@ test('what would be lost is listed before the password is asked for',async()=>{
 });
 test('the deletion screens show the date and the way back and stop only the deleted player',()=>{
  const html=read('account/index.html'),screen=read('account/screen.mjs'),client=read('src/domain/learnerAccount.web.ts');
- for(const id of ['delete-player-date','delete-player-summary','delete-account-list','delete-account-date','withdrawing-date'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const id of ['delete-player-summary','delete-account-list','delete-account-date','withdrawing-date'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(html,/id="delete-player-form">\s*<label>アカウントのパスワード/);
  assert.match(screen,/function openDeletePlayer\(id\)[\s\S]*?if\(!hasParentGrant\(\)\)[\s\S]*?previewLearnerDeletion[\s\S]*?show\('delete-player'\)/);
  assert.match(screen,/function detachDeletedPlayer\(id\)[\s\S]*?if\(activePlayer===id\)[\s\S]*?replaceChildren\(\)/);
