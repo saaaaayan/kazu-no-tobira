@@ -126,8 +126,16 @@ async function newLearner(c) {
   return (await c.query('select learner_accounts.new_learner() as id')).rows[0].id;
 }
 
+// The guest record this device's key opens, made the new player's own. Nothing changes
+// when it cannot be taken: the whole registration is undone and the guest plays on.
+async function claimedLearner(c, keyHash) {
+  const id = (await c.query('select learner_accounts.claim_guest_learner($1) as id', [keyHash])).rows[0]?.id;
+  if (!id) refuse(409, 'handover_unavailable', 'ゲストの記録は引き継げませんでした（90日以上使っていないか、引き継ぎ済みです）。「引き継がない」を選んで登録してください。');
+  return id;
+}
+
 // Creates the player, its learning record and (for a child) the consent together.
-export async function createPlayer(c, identity, data, occupied) {
+export async function createPlayer(c, identity, data, occupied, guestKey) {
   if (!['self', 'child'].includes(data.relation)) refuse(400, 'relation_required', 'だれが遊ぶかを選んでください。');
   let slot = 0;
   if (data.relation === 'self') {
@@ -141,7 +149,7 @@ export async function createPlayer(c, identity, data, occupied) {
   const child = data.relation === 'child';
   const inserted = await c.query(`insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade,relation,birth_date,state,learner_id)
     values($1,$2,$3,$4,$5,$6,$7,'active',$8) returning id`,
-    [identity.id, slot, data.nickname, data.grade, data.start_grade, data.relation, child ? data.birth_date : null, await newLearner(c)]);
+    [identity.id, slot, data.nickname, data.grade, data.start_grade, data.relation, child ? data.birth_date : null, guestKey ? await claimedLearner(c, guestKey) : await newLearner(c)]);
   const id = inserted.rows[0]?.id;
   if (!id) throw new Error('Enrollment insert failed');
   if (child) {

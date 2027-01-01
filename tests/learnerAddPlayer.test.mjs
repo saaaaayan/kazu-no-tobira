@@ -1,3 +1,5 @@
+import * as memberPlayRules from '../server/member-play.mjs';
+import { playRound } from '../server/play.mjs';
 import { allowedOrigins } from '../server/environment.mjs';
 import { isStatusRequest, maintenanceGate } from '../server/maintenance.mjs';
 import * as registration from '../server/account-registration.mjs';
@@ -57,7 +59,7 @@ function harness(initial=[1],options={}){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
      return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at,relation:player.relation,birth_date:player.birth_date}]:[]};
    }
-   if(sql.startsWith('select start_grade,pin_hash,pin_version,relation,state from learner_accounts.players')){
+   if(sql.startsWith('select start_grade,pin_hash,pin_version,relation,state,learner_id from learner_accounts.players')){
      const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};
    }
    if(sql.startsWith('update learner_accounts.players set pin_hash=')){
@@ -98,7 +100,7 @@ function harness(initial=[1],options={}){
    return new Response(JSON.stringify({id:owner,email:'guardian@example.test',email_confirmed_at:'confirmed',is_anonymous:false}));
  },Response,TextDecoder,TextEncoder,crypto:globalThis.crypto,AbortSignal,atob,console};
  context.allowedOrigins = allowedOrigins;
- Object.assign(context,{isStatusRequest,maintenanceGate,URL,...registration,...players});
+ Object.assign(context,{isStatusRequest,maintenanceGate,URL,...registration,...players,...memberPlayRules,playRound});
  runInNewContext(server.replace(/^(?:import |assertOwnProject)[^\n]*\n/gm,''),context);
  const bearer=(sid=session)=>'header.'+Buffer.from(JSON.stringify({sub:owner,session_id:sid,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)-(options.recent?0:3600)}]})).toString('base64url')+'.signature';
  const sendRaw=(data,authenticated=true,sid=session)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer(sid)}:{})},body:JSON.stringify(data)}));
@@ -281,7 +283,7 @@ test('optional PIN requires guardian, accepts leading zero, never exposes hash, 
  assert.notEqual(h.rows[0].pin_hash,'0123');assert.match(h.rows[0].pin_hash,/^[a-f0-9]{64}$/);
  assert.equal((await h.sendRaw(select)).status,403);
  assert.equal((await h.sendRaw(progress)).status,403);
- assert.equal((await h.sendRaw({...progress,action:'save-progress',stage_id:'e1.n04',correct:8,perfect:false})).status,403);
+ assert.equal((await h.sendRaw({...progress,action:'save-progress',stage_id:'preschool.n01',correct:8,perfect:false})).status,403);
  assert.equal((await h.sendRaw({...select,pin:'9999'})).status,403);
  const unlocked=await h.sendRaw({...select,pin:'0123'});assert.equal(unlocked.status,200);
  const access=(await unlocked.json()).player_grant;assert.match(access,/^\d{10}\.[a-f0-9]{64}$/);

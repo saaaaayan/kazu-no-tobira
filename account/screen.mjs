@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,resetPreparationPasses,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,resetPreparationPasses,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,playLearnerRound,guestRecordKey,forgetGuestKey,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -268,6 +268,7 @@ function enrollmentStep(form,step){
     if(index<0)return;
     const child=form.elements.namedItem('relation').value==='child';
     showChildFields(form);
+    if(form.id==='player-form')byId('handover-choice').hidden=!guestRecordKey();
     form.querySelector('[data-summary=relation]').textContent=child?'お子さま':'自分（保護者）';
     form.querySelector('[data-summary=nickname]').textContent=profile.value.trim();
     form.querySelector('[data-summary=grade]').textContent=currentGradeLabel(grade.value);
@@ -713,6 +714,18 @@ async function completeEnrollment(mode,fields){
     if(fields.get('child_consent')!=='on')throw new Error('同意の欄を確認してください。');
     Object.assign(player,{birth_date:String(fields.get('birth_date')),consent_version:consentVersion});
   }
+  // Only a new account's first player is asked, and only where a guest has played.
+  let handed;
+  if(mode==='first-player'&&!byId('handover-choice').hidden){
+    const choice=fields.get('handover');
+    if(choice!=='yes'&&choice!=='no')throw new Error('ゲストの記録を引き継ぐかどうかを選んでください。');
+    if(choice==='yes'){
+      handed=guestRecordKey();
+      // Gone since the question was asked: never register without what was asked for.
+      if(!handed){byId('handover-choice').hidden=true;throw new Error('ゲストの記録が見つかりません。引き継がずに登録するときは、もういちど押してください。');}
+      player.guest_secret=handed;
+    }
+  }
   let result;
   try{
     result=await finishLearnerEnrollment(mode,player,enrollmentPermit.grant);
@@ -727,6 +740,7 @@ async function completeEnrollment(mode,fields){
   }
   const created=result.players?.find(p=>p.id===result.created_player_id);
   if(!created)throw new Error('とうろくを かくにんできなかったよ。もういちど おしてね。');
+  if(handed)forgetGuestKey(handed);
   enrollmentPermit=null;
   resetEnrollment(form);lockParent();
   // Never resume a previously active player or reopen the guardian menu.
@@ -1209,6 +1223,11 @@ window.addEventListener('message',async event=>{
     if(!busy&&!progressPending&&currentAccount&&!byId('adventure').inert)void run(()=>showAccount(currentAccount,false));
     return;
   }
+  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-play-v1'&&
+    typeof message.id==='string'&&['play-start','play-answer'].includes(message.action)){
+    void relayPlay(frame,activePlayer,message);
+    return;
+  }
   if(event.origin!==location.origin||event.source!==frame?.contentWindow||!activePlayer||
     message?.channel!=='kazu-learner-progress-v1'||typeof message.id!=='string'||
     !['load','save'].includes(message.action))return;
@@ -1236,6 +1255,34 @@ window.addEventListener('message',async event=>{
     for(const button of byId('adventure').querySelectorAll('[data-logout]'))button.disabled=false;
   }
 });
+
+// The game cannot reach the server as the signed-in person; this page does it for the chosen player.
+async function relayPlay(frame,player,message){
+  const reply=payload=>{
+    if(activePlayer===player&&frame===byId('adventure-frame').querySelector('iframe'))
+      frame.contentWindow?.postMessage({channel:'kazu-learner-play-v1',id:message.id,...payload},location.origin);
+  };
+  try{
+    const fields=message.action==='play-start'?{stage_id:message.fields?.stageId,discard_attempt:message.fields?.discardAttempt}
+      :{attempt:message.fields?.attempt,seq:message.fields?.seq,answer:message.fields?.answer,used_hint:message.fields?.usedHint};
+    const result=await playLearnerRound(message.action,player,fields,activeGrant);
+    reply({status:result.status,result:result.body});
+    // A reply that comes after another player or screen took over changes nothing here.
+    if(activePlayer!==player||frame!==byId('adventure-frame').querySelector('iframe'))return;
+    if(result.body?.code==='player_changed'&&currentAccount&&!busy&&!progressPending){
+      void run(async()=>{await showAccount(currentAccount,false);notice.textContent='もういちど プレイヤーを えらんでね。';});
+      return;
+    }
+    if(result.body?.code==='pin_required'&&currentAccount){
+      activeGrant=undefined;adventureReady=false;
+      const p=currentAccount.players.find(row=>row.id===player);
+      if(p){pendingPinPlayer=p.id;byId('pin-entry-name').textContent=p.nickname+' の ひみつのパスワード';show('pin-entry','ひみつのパスワードを いれなおしてね。');}
+    }
+  }catch{
+    reply({});
+    if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。保護者の方がログインしてください。');}
+  }
+}
 
 let renewing=false;
 async function maintainLogin(){
