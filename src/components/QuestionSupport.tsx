@@ -13,6 +13,9 @@ import { countingTapNumber, countingTapNumberInRow, toggleCountingTap } from '..
 import { countingTokenArt as tokenArt, tintedCountingMark } from '../domain/countingTokens';
 import { countingNumbers, countsEachRow, firstMarkIsRed, rowOnPlate, takenMustShow } from '../domain/countingMarks';
 
+const stacksPlates=(diagram:Extract<BankDiagram,{kind:'countingBoard'}>,plated:boolean[])=>!diagram.guide && !diagram.arrangement
+  && diagram.rows.length>0 && diagram.rows.every((row,i)=>Boolean(row.label) && plated[i]);
+
 function CountingBoard({ diagram, phase, story }: {
   diagram: Extract<BankDiagram,{ kind:'countingBoard' }>; phase: 'question' | 'hint' | 'solution'; story: string;
 }) {
@@ -50,6 +53,9 @@ function CountingBoard({ diagram, phase, story }: {
     sideBySide?2:perRow??maxColumns);
   const sizes=compact?{...fitted,tile:Math.min(fitted.tile,26),symbol:Math.min(fitted.symbol,18),gap:2}:fitted;
   const looseGap=compact?2:diagram.spacing==='wide'?20:8;
+  // Named plates stand in the middle, their names beside them; all are as wide as the fullest one.
+  const namedPlates=stacksPlates(diagram,plated);
+  const widestPlate=Math.min(maxColumns,perRow??maxColumns)*(sizes.tile+looseGap)+36;
   // Counting by touch stays available while a hint is open.
   const interactive=!positionRow && !verticalPosition && phase!=='solution';
   // Every explanation picture is counted out, except where the place matters, not the number.
@@ -105,11 +111,12 @@ function CountingBoard({ diagram, phase, story }: {
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox,
-          compact && styles.compactRow]}>
+          compact && styles.compactRow, namedPlates && styles.namedPlateRow]}>
       {label && <Text style={{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700', ...(compact?{width:split?48:76}:null) }}>{ruby(label)}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : styles.countingNoPlate,
-        compact && plated[row] && styles.compactPlate, compact && styles.compactCell]}>
+        compact && plated[row] && styles.compactPlate, compact && styles.compactCell,
+        namedPlates && {flexGrow:0,flexBasis:'auto',width:widestPlate,maxWidth:'100%',flexShrink:1,alignSelf:'center'}]}>
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
         width:'100%', minWidth:0, alignSelf:'center',
         maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : '100%',
@@ -517,6 +524,7 @@ export function WorkedSolution({ question, wrongAnswer, kana }: { question: Bank
 
 const styles = StyleSheet.create({
   countingNoPlate:{width:'100%'},
+  namedPlateRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},
   compactRow:{flexDirection:'row',alignItems:'center',gap:4,paddingVertical:1,minHeight:0},
   compactCell:{flex:1,width:'auto'},
   compactPlate:{paddingVertical:0,borderBottomWidth:4},

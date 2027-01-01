@@ -404,7 +404,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     if (!frame && d.highlight?.type === 'face' && faces[d.highlight.target]) body += poly(P(faces[d.highlight.target]), FILL[d.highlight.color] ?? RED);
     if (frame || d.showHiddenEdges) {
       const hidden = [[B[3], B[0]], [B[3], B[2]], [B[3], F[3]]];
-      for (const [a, b] of hidden) body += thin(a[0], a[1], b[0], b[1], frame ? 'stroke-width="3"' : 'stroke-dasharray="4 4"');
+      for (const [a, b] of hidden) body += thin(a[0], a[1], b[0], b[1], frame ? 'stroke-width="3" stroke-dasharray="8 5"' : 'stroke-dasharray="4 4"');
     }
     if (frame) {
       for (let i = 0; i < 4; i++) body += line(...F[i], ...F[(i + 1) % 4]) + line(...F[i], ...B[i]);
@@ -412,7 +412,9 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       if (d.highlight?.type === 'vertices') for (const p of [...F, ...B]) body += circle(p[0], p[1], 6, '#d9381e');
     }
     if (d.highlight?.type === 'vertex') body += circle(F[1][0], F[1][1], 7, '#d9381e');
-    const paint = (a, b) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#d9381e" stroke-width="6" stroke-linecap="round"/>`;
+    // An edge that cannot be seen is dashed even when it is picked out in color (owner, 2027-01-01).
+    const dashed = (a, b) => (a === B[3] || b === B[3]) && (frame || d.showHiddenEdges) ? ' stroke-dasharray="10 9"' : '';
+    const paint = (a, b) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#d9381e" stroke-width="6" stroke-linecap="round"${dashed(a, b)}/>`;
     if (d.highlight?.type === 'edge' && d.highlight.target === 'topFront') body += paint(F[0], F[1]);
     if (d.highlight?.type === 'edgeGroup') {
       const pairs = d.highlight.axis === 'width' ? [[F[0], F[1]], [F[3], F[2]], [B[0], B[1]], [B[3], B[2]]]
@@ -423,7 +425,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     if (d.highlight?.type === 'oppositeFaces') for (const points of [faces.top, [F[3], B[3], B[2], F[2]]]) body += poly(P(points), 'rgba(37,99,200,0.45)');
     if (d.highlight?.type === 'vertices' && !frame) for (const p of [...F, ...B]) body += circle(p[0], p[1], 6, '#d9381e');
     if (d.highlight?.type === 'edgeLength') {
-      const long = (a, b, size) => size === d.highlight.length ? `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1f6fd0" stroke-width="6" stroke-linecap="round"/>` : '';
+      const long = (a, b, size) => size === d.highlight.length ? `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1f6fd0" stroke-width="6" stroke-linecap="round"${dashed(a, b)}/>` : '';
       for (const [a, b] of [[F[0], F[1]], [F[3], F[2]], [B[0], B[1]], [B[3], B[2]]]) body += long(a, b, w);
       for (const [a, b] of [[F[0], F[3]], [F[1], F[2]], [B[0], B[3]], [B[1], B[2]]]) body += long(a, b, h);
       for (let i = 0; i < 4; i++) body += long(F[i], B[i], depth);
