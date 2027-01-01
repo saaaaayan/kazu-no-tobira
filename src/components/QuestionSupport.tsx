@@ -174,6 +174,7 @@ function CountingBoard({ diagram, phase, story }: {
         compact && plated[row] && styles.compactPlate,
         // A box or plate called by a color has a rim of that color.
         plated[row] && colorRim(label), compact && styles.compactCell,
+        compact && holder(label) && {marginTop:3},
         namedPlates && {flexGrow:0,flexBasis:'auto',width:widestPlate,maxWidth:'100%',flexShrink:1,alignSelf:'center'}]}>
       {!plated[row] && <HolderParts label={label}/>}
       {/* Dumplings stand on a skewer. */}
