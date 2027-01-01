@@ -73,5 +73,5 @@ export function learnerStageAvailable(progress: import('./progress.ts').Progress
   if(! /^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(stage.gradeId)||!learnerIslandAvailable(progress,startGrade,stage.gradeId)||!stageHasQuestions(stage))return false;
   const island=worldIslands.find(g=>g.id===stage.gradeId);
   if(!island||island.stages[stage.order]?.id!==stage.id)return false;
-  return priorCheckpointsPassed(progress,island,stage.order)&&island.stages.slice(0,stage.order).every(s=>Boolean(progress.stages[s.id]?.clearedAt));
+  return priorCheckpointsPassed(progress,island,stage.order)&&island.stages.slice(0,Math.min(stage.order,stageCounts(island).main)).every(s=>Boolean(progress.stages[s.id]?.clearedAt));
 }

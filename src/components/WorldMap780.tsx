@@ -130,14 +130,11 @@ export function IslandStageMap({ grade, progress, onBack, onStart, onTitles }: {
           </Pressable>
         ))}
       </View>
-      {tab === 'secret' && !stats.mainPerfect && (
+      {tab === 'secret' && stats.regularCleared + stats.extrasCleared < stageCounts(grade).main && (
         <View style={styles.secretNotice}>
           <Text style={styles.secretTitle}>🔒 ひみつのトビラ</Text>
-          <Text style={styles.secretBody}>通常{stageCounts(grade).normal}＋EX{stageCounts(grade).extra}の 全{stageCounts(grade).main}ステージを パーフェクトにすると ひらくよ！</Text>
-          <Text style={styles.secretProgress}>いまのパーフェクト：{grade.stages.slice(0,stageCounts(grade).main).filter(stage => {
-            const record = progress.stages[stage.id] as {perfectAt?:string;clearedAt?:string}|undefined;
-            return Boolean(record?.perfectAt || (grade.id==='e1' && ['e1.forest','e1.bridge','e1.tower'].includes(stage.id) && record?.clearedAt));
-          }).length} / {stageCounts(grade).main}</Text>
+          <Text style={styles.secretBody}>通常{stageCounts(grade).normal}＋EX{stageCounts(grade).extra}の 全{stageCounts(grade).main}ステージを クリアすると ひらくよ！</Text>
+          <Text style={styles.secretProgress}>いまのクリア：{stats.regularCleared + stats.extrasCleared} / {stageCounts(grade).main}</Text>
         </View>
       )}
       {stageGroups.map(group => (

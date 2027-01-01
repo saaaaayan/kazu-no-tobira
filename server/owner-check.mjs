@@ -113,19 +113,38 @@ export function fixedSince(rows, records) {
 }
 
 export function createOwnerCheck(pool) {
-  async function readNow() {
-    const rows = (await pool.query(`${reviewState("q.active and q.id like 'draft:%'")}
-      select q.id, q.stage_id as "stageId", v.review_mark as review, v.screen_mark as screen,
+  const columns = `q.id, q.stage_id as "stageId", v.review_mark as review, v.screen_mark as screen,
         p.body ->> 'question' as question, p.body ->> 'choices' as choices, p.body ->> 'type' as type,
-        p.body -> 'diagram' ->> 'kind' as figure, length(coalesce(p.body ->> 'diagram', '')) as "figureSize",
+        p.body -> 'diagram' ->> 'kind' as figure, length(coalesce(p.body ->> 'diagram', '')) as "figureSize"`;
+  const from = `from ${ns}.questions q
+      join ${ns}.versions v on v.fingerprint = q.fingerprint`;
+  const body = 'cross join lateral (select v.payload_text::jsonb as body) p';
+  const active = "q.active and q.id like 'draft:%'";
+  // The rows with their AI results. Reading every one walks all the reviews, which can pass the
+  // time limit while the database is busy, so one question is read by itself.
+  const rowsOf = async (which = '', values) => (await pool.query(`${reviewState(active + which)}
+      select ${columns},
         st.content_passed and st.screen_pass and not st.screen_fail as passed
-      from ${ns}.questions q
-      join ${ns}.versions v on v.fingerprint = q.fingerprint
+      ${from}
       join state st on st.question_id = q.id
-      cross join lateral (select v.payload_text::jsonb as body) p`)).rows;
-    const records = (await pool.query(`select label, items, sample from ${ns}.question_approvals
+      ${body}`, values)).rows;
+  const decisions = async () => (await pool.query(`select label, items, sample from ${ns}.question_approvals
       where label like $1 order by approved_at, id`, [PREFIX + '%'])).rows;
-    return { rows, records };
+  async function readNow() {
+    return { rows: await rowsOf(), records: await decisions() };
+  }
+  async function readOne(id) {
+    const rows = await rowsOf(' and q.id = $1', [id]);
+    return { rows, row: rows.find(item => item.id === id), records: await decisions() };
+  }
+  // The AI results of one kind only, for the press that approves it.
+  async function kindRows(key) {
+    const all = (await pool.query(`select ${columns}
+      ${from}
+      ${body}
+      where ${active}`)).rows;
+    const ids = all.filter(item => kindOf(item) === key).map(item => item.id);
+    return (await rowsOf(' and q.id = any($1)', [ids])).filter(item => item.passed && kindOf(item) === key);
   }
   // A save reads for itself: it must not be handed an answer begun before the last press.
   const read = sharedRead(readNow);
@@ -138,8 +157,7 @@ export function createOwnerCheck(pool) {
   return {
     // One question looked at from the list: which devices have passed this version of it.
     async ownerCheckQuestion(id) {
-      const { rows, records } = await read();
-      const row = rows.find(item => item.id === id);
+      const { row, records } = await readOne(id);
       if (!row) return { question: null };
       return { question: { review: row.review, screen: row.screen,
         state: statesOf(records.filter(item => item.label === PREFIX + kindOf(row)), row) } };
@@ -160,7 +178,7 @@ export function createOwnerCheck(pool) {
     },
     // What the question said when the owner sent it back.
     async ownerCheckBefore(id) {
-      const { rows, records } = await read();
+      const { rows, records } = await readOne(id);
       const sent = fixedSince(rows.filter(row => row.id === id), records)[id];
       if (!sent) return { before: null };
       const found = await pool.query(`select payload_text from ${ns}.versions where review_mark = $1 limit 1`, [sent.review]);
@@ -175,8 +193,9 @@ export function createOwnerCheck(pool) {
       if (typeof id !== 'string' || !['ok', 'fix', 'none'].includes(result) || !DEVICES.includes(device) || !Number.isInteger(seconds) || seconds < 0) {
         throw invalid('確認の内容を確かめてください。');
       }
-      const { rows, records } = await readNow();
-      const row = rows.find(item => item.id === id);
+      // A press from the list needs only its own question; the owner's check also asks what is next.
+      const { rows, row, records } = list ? await readOne(id)
+        : await readNow().then(read => ({ ...read, row: read.rows.find(item => item.id === id) }));
       // From the list the owner may judge a question the AI checks have not passed; it approves no other one.
       if (!row || (!row.passed && !list) || row.review !== review || row.screen !== screen) {
         throw Object.assign(new Error('この問題は変わりました。開き直してください。'), { status: 409 });
@@ -185,14 +204,15 @@ export function createOwnerCheck(pool) {
       const before = statesOf(records.filter(item => item.label === PREFIX + key), row);
       // Only the second OK approves the kind.
       const completed = result === 'ok' && DEVICES.every(item => item === device || before[item] === 'ok');
-      const items = completed && row.passed ? rows.filter(item => item.passed && kindOf(item) === key).map(mark) : [];
+      const items = completed && row.passed
+        ? (list ? await kindRows(key) : rows.filter(item => item.passed && kindOf(item) === key)).map(mark) : [];
       const record = { label: PREFIX + key, items, sample: [{ ...mark(row), result, device }] };
       await pool.query(`insert into ${ns}.question_approvals
           (id, trial, grade_id, label, items, excluded, sample, seconds, approved_by) values ($1,false,$2,$3,$4,'[]',$5,$6,$7)`,
         [randomUUID(), row.stageId.split('.')[1], record.label, JSON.stringify(items), JSON.stringify(record.sample),
           Math.min(seconds, 86400), actor]);
-      return { ...view(rows, planOwnerCheck(rows, [...records, record], DEVICES.includes(on) ? on : device)), completed,
-        state: { ...before, [device]: result } };
+      const saved = { completed, state: { ...before, [device]: result } };
+      return list ? saved : { ...view(rows, planOwnerCheck(rows, [...records, record], DEVICES.includes(on) ? on : device)), ...saved };
     },
   };
 }
