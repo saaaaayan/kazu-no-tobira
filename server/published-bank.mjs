@@ -88,6 +88,17 @@ export async function examCandidates(pool, stageIds) {
     where p.stage_id = any($1) and v.difficulty between 2 and 4
       and not (v.payload_text::jsonb ? 'preschoolTrace') and ${notSuspended}`, [stageIds], row => row);
 }
+// The questions a departure may ask, likewise without their text: one query for every stage of
+// every grade that can be reached, instead of reading stage after stage (C66).
+export async function departureCandidates(pool, stageIds) {
+  return read(pool, `select v.question_id as id, p.stage_id as stage, v.difficulty, v.version_id
+    from unnest($1::text[]) wanted (stage)
+    join question_catalog.publications p on p.stage_id = wanted.stage
+    join question_catalog.versions v on v.version_id = p.version_id
+    join question_catalog.stages t on t.id = p.stage_id
+    where not (v.payload_text::jsonb ? 'preschoolTrace') and ${notSuspended}`,
+    [stageIds], row => row);
+}
 export async function versionQuestions(pool, versionIds) {
   return read(pool, `select v.payload_text, v.version_id from question_catalog.versions v
     where v.version_id = any($1::bigint[])`, [versionIds],

@@ -1,14 +1,14 @@
 // The departure door for a guest and a registered player alike (DD_QUIZ 6, DD_PROGRESS 4).
 // The server fixes the questions of every grade that can be asked when the door is opened,
 // judges a block of five at a time, and shows what was right only after the last block.
-import { judge, presentation, publishedQuestions } from './published-bank.mjs';
+import { departureCandidates, judge, presentation } from './published-bank.mjs';
 import { serverBank } from '../src/domain/serverStages.ts';
 import { afterBlock, blockSize, departureCap, departureGrades, ownIsland, reachableIslands, startSearch }
   from '../src/domain/departure.ts';
 
 const gradePattern = /^(preschool|e[1-6]|j[1-3]|h[1-3]|general)$/;
 const isGrade = grade => typeof grade === 'string' && gradePattern.test(grade);
-// One record cannot have questions fixed for it without end (each opening reads many).
+// One record cannot have questions fixed for it without end (each opening writes many rows).
 const openLimit = 300;
 const notReady = [404, { code: 'departure_not_ready', error: 'たびだちの トビラは じゅんびちゅうだよ。' }];
 const voided = [200, { state: 'void', error: 'もんだいを なおすことに なったよ。もういちど はじめから うけてね。' }];
@@ -21,41 +21,44 @@ const shuffled = list => {
   return out;
 };
 
+const stageIdOf = (grade, number) => 'toc.' + grade + '.n' + String(number).padStart(2, '0');
+// Tracing is judged on the device, so it is never part of a placement.
+const asks = (grade, number) => serverBank(grade, 'n', number) && !(grade === 'preschool' && number >= 11 && number <= 15);
+const stagesOf = grade => Array.from({ length: 50 }, (_, i) => i + 1).filter(number => asks(grade, number))
+  .map(number => stageIdOf(grade, number));
+
 // Five questions of one grade: one from each quarter of the first forty stages, so that the
 // units are spread, and the fifth from the last ten (SR-G09). Nothing when there are too few.
-async function blockOf(pool, grade) {
+function blockOf(candidates, grade) {
   const picked = [], used = new Set();
-  const take = async (from, to) => {
+  const take = (from, to) => {
     for (const number of shuffled(Array.from({ length: to - from + 1 }, (_, i) => from + i))) {
-      // Tracing is judged on the device, so it is never part of a placement.
-      if (used.has(number) || !serverBank(grade, 'n', number) || (grade === 'preschool' && number >= 11 && number <= 15)) continue;
-      const stageId = 'toc.' + grade + '.n' + String(number).padStart(2, '0');
-      const all = (await publishedQuestions(pool, stageId)).filter(item => !item.question.preschoolTrace);
-      if (!all.length) continue;
-      const middle = all.filter(item => item.question.difficulty >= 2 && item.question.difficulty <= 4);
+      const all = candidates.get(stageIdOf(grade, number));
+      if (used.has(number) || !asks(grade, number) || !all) continue;
+      const middle = all.filter(item => item.difficulty >= 2 && item.difficulty <= 4);
       used.add(number);
-      picked.push({ stageId, ...shuffled(middle.length ? middle : all)[0] });
+      picked.push(shuffled(middle.length ? middle : all)[0]);
       return true;
     }
     return false;
   };
-  for (const from of [1, 11, 21, 31]) if (!await take(from, from + 9) && !await take(1, 40)) return;
-  if (!await take(41, 50)) return;
+  for (const from of [1, 11, 21, 31]) if (!take(from, from + 9) && !take(1, 40)) return;
+  if (!take(41, 50)) return;
   return picked;
 }
 
 const row = async (client, learner) => (await client.query(
   'select grade, status, state from learning.departures where learner_id = $1', [learner])).rows[0];
 
-// The questions fixed for one grade, with whether any has been stopped since.
-async function items(client, learner, grade) {
-  return (await client.query(`select i.seq, i.stage_id, v.payload_text,
+// The questions fixed for the grades asked, with whether any has been stopped since.
+async function items(client, learner, grades) {
+  return (await client.query(`select i.grade, i.seq, i.stage_id, v.payload_text,
       exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = i.stage_id
         where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
           and (s.question_id = i.question_id or s.stage_id = i.stage_id or s.island_id = t.island_id)) as suspended
     from learning.departure_items i
     join question_catalog.versions v on v.version_id = i.version_id
-    where i.learner_id = $1 and i.grade = $2 order by i.seq`, [learner, grade])).rows;
+    where i.learner_id = $1 and i.grade = any($2) order by i.grade, i.seq`, [learner, grades])).rows;
 }
 
 // A question as it is asked: a departure has no hints. The empty list stays, as the screen
@@ -73,8 +76,9 @@ async function view(client, learner, saved) {
   const base = { grade: saved.grade, own: ownIsland(saved.grade) };
   if (saved.status === 'recommended') {
     const review = [];
+    const fixed = await items(client, learner, blocks.map(block => block.grade));
     for (const block of blocks) {
-      for (const [index, item] of (await items(client, learner, block.grade)).entries()) {
+      for (const [index, item] of fixed.filter(item => item.grade === block.grade).entries()) {
         const question = JSON.parse(item.payload_text), answer = block.answers[index];
         review.push({ grade: block.grade, stageId: item.stage_id, question: asked(question), input: answer,
           correct: block.correct[index], answer: question.answer, explanation: question.explanation });
@@ -83,7 +87,7 @@ async function view(client, learner, saved) {
     return [200, { ...base, state: 'result', recommended: departureGrades[search.recommended - 1], review }];
   }
   const grade = departureGrades[search.next - 1];
-  const fixed = await items(client, learner, grade);
+  const fixed = await items(client, learner, [grade]);
   if (fixed.length !== blockSize || fixed.some(item => item.suspended)) {
     await remove(client, learner);
     return voided;
@@ -161,9 +165,15 @@ async function open(pool, within, body, who) {
     search.upper = search.top;
     search.next = Math.min(search.next, search.top);
   }
+  const names = reachableIslands(search).map(island => departureGrades[island - 1]);
+  const candidates = new Map();
+  for (const item of await departureCandidates(pool, names.flatMap(stagesOf))) {
+    if (!candidates.has(item.stage)) candidates.set(item.stage, []);
+    candidates.get(item.stage).push(item);
+  }
   const blocks = [];
-  for (const island of reachableIslands(search)) {
-    const name = departureGrades[island - 1], questions = await blockOf(pool, name);
+  for (const name of names) {
+    const questions = blockOf(candidates, name);
     if (!questions) return notReady;
     blocks.push([name, questions]);
   }
@@ -178,12 +188,10 @@ async function open(pool, within, body, who) {
     const state = { search, blocks: [], first: { top: first?.top ?? search.top, cap: first?.cap ?? search.cap, opened } };
     await client.query('insert into learning.departures (learner_id, grade, state) values ($1, $2, $3)',
       [learner, grade, JSON.stringify(state)]);
-    for (const [name, questions] of blocks) {
-      for (const [seq, item] of questions.entries()) {
-        await client.query(`insert into learning.departure_items (learner_id, grade, seq, stage_id, question_id, version_id)
-          values ($1, $2, $3, $4, $5, $6)`, [learner, name, seq, item.stageId, item.question.id, item.versionId]);
-      }
-    }
+    const chosen = blocks.flatMap(([name, questions]) => questions.map((item, seq) => ({ name, seq, ...item })));
+    await client.query(`insert into learning.departure_items (learner_id, grade, seq, stage_id, question_id, version_id)
+      select $1, * from unnest($2::text[], $3::int[], $4::text[], $5::text[], $6::bigint[])`, [learner,
+      ...['name', 'seq', 'stage', 'id', 'version_id'].map(key => chosen.map(item => item[key]))]);
     return view(client, learner, { grade, status: 'open', state });
   });
 }
@@ -206,7 +214,7 @@ async function submit(within, { block, answers }, who) {
     }
     if (saved.status !== 'open' || block !== blocks.length) return [409, { error: 'もういちど はじめてね。' }];
     const grade = departureGrades[search.next - 1];
-    const fixed = await items(client, learner, grade);
+    const fixed = await items(client, learner, [grade]);
     if (fixed.length !== blockSize || fixed.some(item => item.suspended)) {
       await remove(client, learner);
       return voided;
