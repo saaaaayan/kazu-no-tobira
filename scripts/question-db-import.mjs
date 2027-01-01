@@ -1,12 +1,15 @@
 // Writes SQL that loads the curriculum and the drafts into the question database of one environment
 // and publishes the drafts there. Running it again changes nothing that is unchanged.
-//   node scripts/question-db-import.mjs <output folder> [commit] [test|prod]
+// With the state of the database (the answer of the query written to <output folder>/state.query), only
+// what differs is written, and no file at all when nothing does.
+//   node scripts/question-db-import.mjs <output folder> [commit] [dev|test|prod] [state.json]
 //   supabase db query --remote=<ref> --file <output folder>/NNN.sql   (in order)
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { carrySql } from './question-db-carry.mjs';
+import { diffImport, stateQuery } from './question-db-diff.mjs';
 
 process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS = '1'; // grade-one and grade-two titles
 const { worldIslands } = await import('../src/domain/worldCatalog.ts');
@@ -18,6 +21,7 @@ const { preschoolBanks } = await import('./preschool-banks.mjs');
 const out = process.argv[2];
 const commit = process.argv[3] ?? '';
 const site = { test: { id: 'test', name: 'テスト' }, prod: { id: 'prod', name: '本番' } }[process.argv[4]] ?? { id: 'dev', name: '開発' };
+const have = process.argv[5] ? JSON.parse(readFileSync(process.argv[5], 'utf8')) : null;
 if (!out) throw new Error('Give an output folder.');
 mkdirSync(out, { recursive: true });
 const temp = mkdtempSync(join(tmpdir(), 'question-db-'));
@@ -105,7 +109,11 @@ const write = sql => {
   files.push(name);
 };
 
-write(block({ islands, stages, units, ranges }, `
+const release = site.id + '-v03-' + sha(questions.map(q => q.fp).join()).slice(0, 12);
+const diff = have && diffImport({ curriculumId, islands, units, stages, ranges, questions }, have);
+writeFileSync(join(out, 'state.query'), stateQuery(curriculumId, release));
+const info = diff ? diff.info : { islands, stages, units, ranges };
+if (info) write(block(info, `
 insert into question_catalog.curricula (id, guideline) values ('${curriculumId}', '2026-12-30 承認のカリキュラム')
   on conflict (id) do nothing;
 insert into question_catalog.islands (id, title, name, position, grade_id, curriculum_id)
@@ -127,8 +135,9 @@ insert into question_catalog.stages (id, island_id, grade_id, curriculum_id, tit
 insert into question_catalog.test_ranges (test_stage_id, version, source_stage_id)
   select test, 1, source from jsonb_to_recordset(d->'ranges') as t(test text, source text) on conflict do nothing;`));
 
-for (let start = 0; start < questions.length; start += 200) {
-  write(block(questions.slice(start, start + 200), `
+const send = diff ? diff.send : questions;
+for (let start = 0; start < send.length; start += 200) {
+  write(block(send.slice(start, start + 200), `
 create temporary table incoming on commit drop as
   select * from jsonb_to_recordset(d) as t(id text, stage text, "order" integer, payload text, fp text, stem text,
     format text, answer_format text, difficulty smallint, whole boolean, figure boolean, skill text, pattern text, role text,
@@ -171,11 +180,12 @@ insert into question_catalog.stage_questions (question_id, stage_id) select id, 
 drop table incoming;`));
 }
 
-const release = site.id + '-v03-' + sha(questions.map(q => q.fp).join()).slice(0, 12);
-const items = questions.map(q => ({ stage_id: q.stage, question_id: q.id, fingerprint: q.fp }));
-write(block(items, `
-perform question_catalog.publish('${release}', 'K30', '${site.name}環境だけ', '${commit.replace(/[^0-9a-f]/g, '')}', d,
-  '2026-12-30 本人の指示。試作版の間、未審査の下書きを${site.name}で出す');
+const itemOf = q => ({ stage_id: q.stage, question_id: q.id, fingerprint: q.fp });
+const publish = from => `
+perform question_catalog.publish('${release}', 'K30', '${site.name}環境だけ', '${commit.replace(/[^0-9a-f]/g, '')}', ${from},
+  '2026-12-30 本人の指示。試作版の間、未審査の下書きを${site.name}で出す');`;
+// The whole list says which drafts moved or left. A difference does not hold the whole list, so those are named.
+if (!diff) write(block(send.map(itemOf), `${publish('d')}
 -- A draft that moved or left the drafts is no longer shown at its old stage. Its records are kept.
 delete from question_catalog.publications p
   where p.question_id like 'draft:toc.%' and p.stage_id in (select stage_id from jsonb_to_recordset(d) as i(stage_id text))
@@ -184,8 +194,29 @@ delete from question_catalog.publications p
 update question_catalog.questions q set active = false, updated_at = now()
   where q.active and q.id like 'draft:toc.%'
     and not exists (select 1 from jsonb_to_recordset(d) as i(question_id text) where i.question_id = q.id);`));
+else if (diff.publish) write(block({ items: send.map(itemOf), stale: diff.stale, skip: diff.skip, off: diff.off, show: diff.show }, `${publish("d->'items'")}
+delete from question_catalog.publications p using jsonb_to_recordset(d->'stale') as i(stage_id text, question_id text)
+  where p.stage_id = i.stage_id and p.question_id = i.question_id;
+update question_catalog.questions q set active = false, updated_at = now()
+  where q.active and q.id in (select jsonb_array_elements_text(d->'off'));
+-- The record of a release lists everything it shows, as after a full import. Copied here, not sent.
+insert into question_catalog.release_items (release_id, stage_id, question_id, version_id)
+  select '${release}', p.stage_id, p.question_id, p.version_id from question_catalog.publications p
+    where p.question_id like 'draft:toc.%' and not exists (select 1 from jsonb_to_recordset(d->'skip')
+      as i(stage_id text, question_id text) where i.stage_id = p.stage_id and i.question_id = p.question_id)
+  on conflict do nothing;
+update question_catalog.releases set question_count = ${questions.length} where id = '${release}';
+-- A stage with drafts is shown, also when none of its questions changed.
+insert into question_catalog.publication_states (stage_id, state)
+  select jsonb_array_elements_text(d->'show'), 'published'
+  on conflict (stage_id) do update set state = 'published', changed_at = now()
+    where question_catalog.publication_states.state = 'hidden';
+-- In the same transaction, so that a failure leaves the release to be sent again.
+execute $run$${carrySql()}$run$;`));
 
-// A version that only looks different keeps the AI content pass it had.
-write(carrySql());
+// A version that only looks different keeps the AI content pass it had. A difference carries it with the
+// publishing above; it looks at every question, so a run that publishes nothing leaves it to the next one.
+if (!diff) write(carrySql());
 
-console.log(JSON.stringify({ islands: islands.length, stages: stages.length, questions: questions.length, files: files.length, release }));
+console.log(JSON.stringify({ islands: islands.length, stages: stages.length, questions: questions.length, files: files.length, release,
+  diff: diff ? { questions: send.length, removed: diff.off.length, info: Boolean(diff.info) } : true }));
