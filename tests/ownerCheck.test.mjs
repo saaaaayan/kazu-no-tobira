@@ -134,3 +134,13 @@ test('drawn figures are PC types of their own, and one not in the list shares no
   assert.deepEqual([plan.approved, plan.remaining], [1, { phone: 0, pc: 1 }]);
 });
 
+test('a question to be made later holds nothing, is not approved, and does not pass its type by itself', () => {
+  const rows = [row('draft:toc.e1.t13:009', 'カードを ならべて、いちばん 大きい かずは？', { stageId: 'toc.e1.t13' }), row('b', '123と456で？')];
+  const before = [decision([rows[1]], 'b', 'ok', 'pc', false), decision([rows[0]], 'draft:toc.e1.t13:009', 'fix', 'pc')];
+  const plan = planOwnerCheck(rows, before);
+  assert.deepEqual([plan.held, plan.heldTypes, plan.later, plan.approved, plan.remaining], [0, 0, 1, 0, { phone: 1, pc: 1 }]);
+  assert.equal(plan.next.id, 'b');
+  const after = planOwnerCheck(rows, [...before, decision([rows[1]], 'b', 'ok', 'phone', false), decision([rows[1]], 'b', 'ok', 'pc', false)]);
+  assert.deepEqual([after.approved, after.remaining], [1, { phone: 0, pc: 0 }]);
+});
+

@@ -34,12 +34,16 @@ export function weight(row) {
   return text.length + digits * 10 + Math.min(Number(row.figureSize) || 0, 2000) / 40;
 }
 const heaviest = rows => [...rows].sort((a, b) => weight(b) - weight(a) || a.id.localeCompare(b.id))[0];
+// Sent back for something to be made later, for this question alone (K00-018, 2027-01-01): it holds no
+// kind and no type, and is neither asked nor approved until it is taken off this list. The send-back stays,
+// so what was passed before it does not count and the owner looks at another question.
+export const LATER = new Map([['draft:toc.e1.t13:009', 'カードを動かして答える形にする']]);
 const same = (row, mark) => row.review === mark.review && row.screen === mark.screen;
 // A press that sent a question back, and a fix of the screen alone made after it on that device.
 const screenFixed = (sent, fixes) => Boolean(sent.at) && fixes.some(fix => fix.id === sent.id
   && fix.devices.includes(sent.device) && Date.parse(fix.at) > Date.parse(sent.at));
 // Still held: the question is as it was when sent back, and nothing about its screen was fixed since.
-const stillSent = (row, sent, fixes) => row.id === sent.id && same(row, sent) && !screenFixed(sent, fixes);
+const stillSent = (row, sent, fixes) => row.id === sent.id && !LATER.has(row.id) && same(row, sent) && !screenFixed(sent, fixes);
 
 // The devices on which this very version of the question has been passed.
 const passedOn = (records, row) => Object.fromEntries(DEVICES.map(device => [device, records.some(record => {
@@ -114,7 +118,7 @@ export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_F
     entry.done[which] = passedOn(since, row)[which];
   };
   for (const kind of [...kinds.values()].sort((a, b) => a.key.localeCompare(b.key))) {
-    const eligible = kind.rows.filter(row => row.passed);
+    const eligible = kind.rows.filter(row => row.passed && !LATER.has(row.id));
     const since = sinceFix(effective(kind.records), 'phone');
     // On hold until the question that was sent back on the phone has changed.
     if (since.sent && kind.rows.some(row => stillSent(row, since.sent, fixes))) { held++; continue; }
@@ -155,7 +159,7 @@ export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_F
   const other = DEVICES.find(item => item !== device);
   return { queue, next: spot ?? queue.find(item => !item.done[device]) ?? queue.find(item => !item.done[other]),
     spot: Boolean(spot), kinds: kinds.size, held, heldTypes: [...types.values()].filter(type => type.held).length,
-    types: types.size, waiting, approved: approved.length,
+    types: types.size, later: rows.filter(row => LATER.has(row.id)).length, waiting, approved: approved.length,
     remaining: Object.fromEntries(DEVICES.map(item => [item, queue.filter(entry => !entry.done[item]).length])) };
 }
 
@@ -268,10 +272,11 @@ export function createOwnerCheck(pool) {
       const own = kind => sinceFix(effective(all.filter(item => item.label === PREFIX + kind)), 'phone').records;
       const type = typeOfRow(row);
       const pcPassed = pcOfType(all.filter(item => typeOfRecord(item) === type)).ok;
-      const eligible = async keys => list ? kindRows(keys) : rows.filter(item => item.passed && keys.includes(kindOf(item)));
+      const eligible = async keys => (list ? await kindRows(keys) : rows.filter(item => item.passed && keys.includes(kindOf(item))))
+        .filter(item => !LATER.has(item.id));
       const phonePassed = kind => own(kind).some(item => item.sample[0].device === 'phone' && item.sample[0].result === 'ok');
       // Approved with the phone OK of its kind and the PC OK of its type.
-      const completed = result === 'ok' && pcPassed && (device === 'phone' || phonePassed(key));
+      const completed = result === 'ok' && !LATER.has(id) && pcPassed && (device === 'phone' || phonePassed(key));
       if (completed && row.passed) pressed.items = (await eligible([key])).map(mark);
       const added = [pressed];
       // A PC OK also approves the kinds of the same type that were waiting for it.
