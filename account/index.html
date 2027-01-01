@@ -179,6 +179,7 @@
 <button type="button" class="secondary" id="open-confirm-players" hidden>確認待ちのプレイヤーに答える</button>
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
 <button type="button" class="secondary" id="parent-revoke-sessions">ほかの端末をログアウトする</button>
+<button type="button" class="secondary" id="open-delete-account">退会する</button>
 <p>保護者の操作は5分間で再認証が必要になります。</p>
 </section>
 <section id="add-player" hidden>
@@ -258,14 +259,37 @@
 <section id="delete-player" hidden>
 <div class="player-selector-heading"><h2>プレイヤーの削除</h2><button type="button" class="secondary" id="cancel-delete-player">× とじる</button></div>
 <p id="delete-player-name" class="delete-player-name"></p>
-<p>このプレイヤーの学習記録・攻略実績・称号がすべて消えます。元に戻せません。他のプレイヤーやアカウントは削除されません。</p>
+<p id="delete-player-summary"></p>
+<p>このプレイヤーの学習記録・攻略実績・称号が消えます。ほかのプレイヤーやアカウントは消えません。</p>
+<p><strong id="delete-player-date"></strong> に消えます。それまでは保護者メニューで元に戻せます。</p>
 <form id="delete-player-form">
-<label class="delete-confirm-label"><input type="checkbox" name="confirm" value="yes" required>記録が消えることを確認しました。</label>
 <label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label>
 <p id="delete-player-error" role="alert"></p>
 <button type="submit" class="danger-button">このプレイヤーを削除する</button>
 <button type="button" class="secondary" id="keep-player">削除せずに戻る</button>
 </form>
+</section>
+<section id="delete-account" hidden>
+<div class="player-selector-heading"><h2>退会</h2><button type="button" class="secondary" id="cancel-delete-account">× とじる</button></div>
+<p>アカウントと、下のプレイヤーの学習記録・攻略実績・称号が全部消えます。</p>
+<ul id="delete-account-list"></ul>
+<p><strong id="delete-account-date"></strong> に消えます。それまでは元に戻せます。消えるまで、ぼうけんはできません。</p>
+<form id="delete-account-form">
+<label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label>
+<p id="delete-account-error" role="alert"></p>
+<button type="submit" class="danger-button">退会する</button>
+<button type="button" class="secondary" id="keep-account">退会せずに戻る</button>
+</form>
+</section>
+<section id="withdrawing" hidden>
+<h2>退会の手続き中です</h2>
+<p><strong id="withdrawing-date"></strong> に、アカウントと学習記録が消えます。</p>
+<ul id="withdrawing-earlier"></ul>
+<form id="withdrawing-form">
+<label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label>
+<button type="submit">元に戻す</button>
+</form>
+<button type="button" class="secondary" data-logout>ログアウト</button>
 </section>
 <section id="adventure" hidden>
 <div class="adventure-toolbar">
