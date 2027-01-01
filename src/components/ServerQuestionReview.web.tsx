@@ -104,7 +104,8 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
 function AdminPlayScreen({onExit}:{onExit:()=>void}){
   const [ready,setReady]=useState(false);
   useEffect(()=>{readBanksAs(onlineBankFetch);setReady(true);return()=>readBanksAs(undefined);},[]);
-  return <div style={{display:'flex',flexDirection:'column',height:'100dvh'}}>
+  // The web root lays its children in a row, so without a width this shrinks to its content.
+  return <div style={{display:'flex',flexDirection:'column',width:'100%',minWidth:0,height:'100dvh'}}>
     <div style={{display:'flex',flexWrap:'wrap',gap:12,alignItems:'center',justifyContent:'space-between',padding:'6px 10px',background:'#17354e',color:'#fff'}}>
       <strong>全部開いて遊ぶ（管理者）：記録は残りません</strong>
       <button type="button" style={button} onClick={onExit}>管理者の画面へもどる</button>
