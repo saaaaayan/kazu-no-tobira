@@ -52,6 +52,7 @@ test('the map shows the better of the saved score and the judged rounds', () => 
   const merged = mergeProgress([row('e1.n04', 9, false)], results, learnerStageIds);
   assert.deepEqual(merged.map(({ stage_id, best_correct, perfect }) => [stage_id, best_correct, perfect]),
     [['e1.n04', 9, false], ['e1.n05', 10, true], ['e1.x01', 8, false]]);
+  assert.equal(mapStageId('toc.e1.n51', learnerStageIds), undefined);
   assert.equal(decodeLearnerProgress(merged).stages['e1.n05'].bestCorrect, 10);
 });
 

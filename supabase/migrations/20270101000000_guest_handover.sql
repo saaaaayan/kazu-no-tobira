@@ -105,7 +105,8 @@ as $$
           from learner_accounts.stage_progress where player_id = p.id
         union all
         -- Rounds the server judged, under the question stage id.
-        select r.stage_id, max(r.correct * 10 / r.total)::int, bool_or(r.correct = r.total), max(r.confirmed_at)
+        select r.stage_id, max(r.correct * 10 / r.total)::int, bool_or(r.correct = r.total and not exists
+          (select 1 from learning.attempt_answers a where a.attempt_id = r.attempt_id and a.used_hint)), max(r.confirmed_at)
           from learning.results r where r.learner_id = p.learner_id group by r.stage_id) s), '[]'::jsonb))
   from learner_accounts.players p
   join learner_accounts.accounts a on a.user_id = p.user_id

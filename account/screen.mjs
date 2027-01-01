@@ -714,7 +714,12 @@ async function completeEnrollment(mode,fields){
   if(mode==='first-player'&&!byId('handover-choice').hidden){
     const choice=fields.get('handover');
     if(choice!=='yes'&&choice!=='no')throw new Error('ゲストの記録を引き継ぐかどうかを選んでください。');
-    if(choice==='yes'){handed=guestRecordKey();if(handed)player.guest_secret=handed;}
+    if(choice==='yes'){
+      handed=guestRecordKey();
+      // Gone since the question was asked: never register without what was asked for.
+      if(!handed){byId('handover-choice').hidden=true;throw new Error('ゲストの記録が見つかりません。引き継がずに登録するときは、もういちど押してください。');}
+      player.guest_secret=handed;
+    }
   }
   let result;
   try{
@@ -1257,6 +1262,12 @@ async function relayPlay(frame,player,message){
       :{attempt:message.fields?.attempt,seq:message.fields?.seq,answer:message.fields?.answer,used_hint:message.fields?.usedHint};
     const result=await playLearnerRound(message.action,player,fields,activeGrant);
     reply({status:result.status,result:result.body});
+    // A reply that comes after another player or screen took over changes nothing here.
+    if(activePlayer!==player||frame!==byId('adventure-frame').querySelector('iframe'))return;
+    if(result.body?.code==='player_changed'&&currentAccount&&!busy&&!progressPending){
+      void run(async()=>{await showAccount(currentAccount,false);notice.textContent='もういちど プレイヤーを えらんでね。';});
+      return;
+    }
     if(result.body?.code==='pin_required'&&currentAccount){
       activeGrant=undefined;adventureReady=false;
       const p=currentAccount.players.find(row=>row.id===player);

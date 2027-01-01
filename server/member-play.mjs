@@ -9,9 +9,11 @@ export const servedStage = id => /^e[12]\.(n(0[1-9]|[1-4]\d|50)|x(0[1-9]|10)|for
 // A question stage (toc.e1.n01) is the n-th place on the road; the map has its own ids.
 export function mapStageId(bankId, stageIds) {
   const [, grade, road] = bankId.split('.');
-  const first = { n: 0, t: 50, s: 70 }[road?.[0]];
-  if (first === undefined) return;
-  return stageIds(grade)[first + Number(road.slice(1)) - 1];
+  // The map holds fifty normal stages, then ten trial roads.
+  const [first, count] = { n: [0, 50], t: [50, 10] }[road?.[0]] ?? [];
+  const number = Number(road?.slice(1));
+  if (!(number >= 1 && number <= count)) return;
+  return stageIds(grade)[first + number - 1];
 }
 
 // The record of one registered learner, read from what the server judged. A round of five

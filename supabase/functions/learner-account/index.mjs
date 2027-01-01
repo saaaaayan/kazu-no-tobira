@@ -349,12 +349,12 @@ async function memberPlay(identity,data){
       await asMember(c,own.learner_id);
       const learner=(await c.query('select id from learning.learners where id=$1 for update',[own.learner_id])).rows[0];
       if(!learner)throw new Error('Learning record missing');
-      await c.query('update learning.learners set last_used_at=now() where id=$1',[own.learner_id]);
       if(stageId){
         const rows=mergeProgress(stored,await serverResults(c,own.learner_id),learnerStageIds);
         const mapId=mapStageId(stageId,learnerStageIds);
         if(!mapId||!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
       }
+      await c.query('update learning.learners set last_used_at=now() where id=$1',[own.learner_id]);
       return done(await run(c,own.learner_id))??{status:200,body:null};
     });
     return r.body===null?undefined:[r.status,r.body];

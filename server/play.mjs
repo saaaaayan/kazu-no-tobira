@@ -124,7 +124,7 @@ async function start(pool, within, { stageId, discardAttempt }) {
         values ($1, $2, $3, $4)`, [attempt, seq, question.id, versions.get(question.id)]);
     }
     return [200, { attempt, questions: picked.map(presentation), results: [], usedHint: false }];
-  });
+  }, stageId);
 }
 
 async function answer(within, { attempt, seq, answer: input, usedHint }) {
