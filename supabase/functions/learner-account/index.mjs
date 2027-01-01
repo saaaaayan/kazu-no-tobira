@@ -31,22 +31,27 @@ function currentLearnerGrade(grade,createdAt,now=new Date()){
   if(enrolled===null||current===null)return grade;
   return grades[index+Math.max(0,current-enrolled)]??'graduated';
 }
-function learnerResultAllowed(startGrade,stageId,rows){
+// A player the administrator lets play everything (only an administrator can set it).
+const allOpenPlayer=async(c,playerId)=>(await c.query('select 1 from learner_accounts.all_open_players where player_id=$1',[playerId])).rowCount>0;
+// allOpen skips only the order of the road: which places can be recorded at all stays the same.
+function learnerResultAllowed(startGrade,stageId,rows,allOpen=false){
   const [grade,part]=stageId.split('.');
   const start=learnerGradeOrder.indexOf(startGrade),target=learnerGradeOrder.indexOf(grade);
   if(start<0||target<0)return false;
   const scores=new Map(rows.map(row=>[row.stage_id,row]));
   const cleared=id=>(scores.get(id)?.best_correct??0)>=8;
   const checksPassed=(id,order)=>!checkpointGrades.includes(id)||Array.from({length:Math.min(10,Math.floor(order/5))},(_,i)=>id+'.checkpoint'+(i+1)).every(cleared);
-  if(target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)&&checksPassed(id,50)))return false;
+  if(!allOpen&&target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)&&checksPassed(id,50)))return false;
   const route=learnerStageIds(grade);
   if(/^checkpoint(?:[1-9]|10)$/.test(part)){
     if(!checkpointGrades.includes(grade))return false;
+    if(allOpen)return true;
     const end=Number(part.slice(10))*5;
     return route.slice(0,end).every(cleared)&&checksPassed(grade,end-1);
   }
   const index=route.indexOf(stageId);
   if(index<0||(index>=50&&grade!=='preschool'))return false;
+  if(allOpen)return true;
   // Legends (from the 61st place) open together once the road before them is cleared.
   return route.slice(0,Math.min(index,60)).every(cleared)&&checksPassed(grade,index);
 }
@@ -350,14 +355,16 @@ async function memberPlay(identity,data){
       if(own.pin_hash&&!await validPlayerGrant(identity,data.player_id,own.pin_version,data.player_grant))return done(refusal(403,'pin_required','ひみつのパスワードを いれてね。'));
       const current=(await c.query('select player_id from learner_accounts.sessions where session_id=$1 and user_id=$2',[identity.session,identity.id])).rows[0];
       if(current?.player_id!==data.player_id)return done(refusal(409,'player_changed','もういちど プレイヤーを えらんでね。'));
+      const allOpen=stageId?await allOpenPlayer(c,data.player_id):false;
       const stored=stageId?(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows:[];
       await asMember(c,own.learner_id);
       const learner=(await c.query('select id from learning.learners where id=$1 for update',[own.learner_id])).rows[0];
       if(!learner)throw new Error('Learning record missing');
       if(stageId){
         const rows=mergeProgress(stored,await serverResults(c,own.learner_id),learnerStageIds);
+        // A bank with no place on the map is refused for everyone; allOpen skips only the order.
         const mapId=mapStageId(stageId,learnerStageIds);
-        if(!mapId||!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
+        if(!mapId||(!allOpen&&!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds)))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
       }
       await c.query('update learning.learners set last_used_at=now() where id=$1',[own.learner_id]);
       return done(await run(c,own.learner_id))??{status:200,body:null};
@@ -646,6 +653,7 @@ Deno.serve(async req=>{
         const refused=playRefusal(own.rows[0]);
         if(refused)return refused;
         if(own.rows[0].pin_hash&&!await validPlayerGrant(identity,data.player_id,own.rows[0].pin_version,data.player_grant))return {status:403,body:{code:'pin_required',error:'ひみつのパスワードを いれてね。'}};
+        const allOpen=await allOpenPlayer(c,data.player_id);
         if(data.action==='save-progress'){
           const existing=(await c.query('select stage_id,best_correct,perfect from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows;
           let seen=existing;
@@ -654,16 +662,16 @@ Deno.serve(async req=>{
             seen=mergeProgress(existing,await serverResults(c,own.rows[0].learner_id),learnerStageIds);
             await c.query('set local role kazu_learner_api');
           }
-          if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,seen))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
+          if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,seen,allOpen))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
           await c.query(`insert into learner_accounts.stage_progress as p(user_id,player_id,stage_id,best_correct,perfect)
             values($1,$2,$3,$4,$5) on conflict(player_id,stage_id) do update
             set best_correct=greatest(p.best_correct,excluded.best_correct),perfect=p.perfect or excluded.perfect,updated_at=now()`,
             [identity.id,data.player_id,data.stage_id,data.correct,data.perfect]);
         }
         const rows=(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2 order by stage_id',[identity.id,data.player_id])).rows;
-        if(!own.rows[0].learner_id)return {status:200,body:{progress:rows}};
+        if(!own.rows[0].learner_id)return {status:200,body:{progress:rows,all_open:allOpen}};
         await asMember(c,own.rows[0].learner_id);
-        return {status:200,body:{progress:mergeProgress(rows,await serverResults(c,own.rows[0].learner_id),learnerStageIds)}};
+        return {status:200,body:{progress:mergeProgress(rows,await serverResults(c,own.rows[0].learner_id),learnerStageIds),all_open:allOpen}};
       }
       if(data?.action==='confirm-players')await confirmPlayers(c,identity,data);
       if(data?.action==='correct-birth-date'){

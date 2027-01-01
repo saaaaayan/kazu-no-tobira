@@ -7,7 +7,8 @@ const channel='kazu-learner-progress-v1';
 const checkpointIds=new Set(worldIslands.flatMap(island=>checkpointsFor(island).map(c=>c.id)));
 type Request = {action:'load'}|{action:'save';stageId:string;correct:number;perfect:boolean};
 
-export function decodeLearnerProgress(rows:unknown):Progress{
+// `allOpen` comes from the server: the administrator lets this player play everything.
+export function decodeLearnerProgress(rows:unknown,allOpen:unknown=false):Progress{
   if(!Array.isArray(rows)||rows.length>2000)throw new Error('Invalid player progress');
   const stages:Progress['stages']={};
   const checkpoints:NonNullable<Progress['checkpoints']>={};
@@ -25,7 +26,7 @@ export function decodeLearnerProgress(rows:unknown):Progress{
       stages[stage.id]=record;
     }
   }
-  return {...emptyProgress,stages,checkpoints};
+  return {...emptyProgress,stages,checkpoints,...(allOpen===true?{allOpen:true}:{})};
 }
 
 // The account page sends the record again after it saved results left from a stop.
@@ -33,7 +34,7 @@ export function onLearnerProgressRefreshed(listener:(progress:Progress)=>void):(
   if(typeof window==='undefined'||window.parent===window)return ()=>{};
   const receive=(event:MessageEvent)=>{
     if(event.origin!==window.location.origin||event.source!==window.parent||event.data?.channel!==channel||event.data.refreshed!==true)return;
-    try{listener(decodeLearnerProgress(event.data.progress));}catch{}
+    try{listener(decodeLearnerProgress(event.data.progress,event.data.all_open));}catch{}
   };
   window.addEventListener('message',receive);
   return ()=>window.removeEventListener('message',receive);
@@ -48,7 +49,7 @@ export function requestLearnerProgress(request:Request):Promise<Progress>{
     const receive=(event:MessageEvent)=>{
       if(event.origin!==origin||event.source!==window.parent||event.data?.channel!==channel||event.data.id!==id)return;
       cleanup();
-      try{if(!event.data.ok)throw new Error('Save unavailable');resolve(decodeLearnerProgress(event.data.progress));}catch(error){reject(error);}
+      try{if(!event.data.ok)throw new Error('Save unavailable');resolve(decodeLearnerProgress(event.data.progress,event.data.all_open));}catch(error){reject(error);}
     };
     const timeout=setTimeout(()=>{cleanup();reject(new Error('Save timeout'));},20000);
     window.addEventListener('message',receive);

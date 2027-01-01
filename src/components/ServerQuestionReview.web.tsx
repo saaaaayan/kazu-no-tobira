@@ -3,10 +3,12 @@ import AdminOverview from './AdminOverview.web';
 import QuestionCheck from './QuestionCheck.web';
 import LearnerList from './LearnerList.web';
 import AdminMfa from './AdminMfa.web';
+import { AdminPlay } from '../FullAdventure';
+import { readBanksAs } from '../domain/devDrafts';
 import { environmentOf } from '../domain/questionChecks';
 import {Image} from 'react-native';
 import {adminAdventureTheme} from './adminAdventureTheme';
-import { onlineReview, onlineReviewLogin, onlineReviewFetch, acceptMfaTokens, cancelCodeStep, clearOnlineSession, keepsLogin, restoreOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
+import { onlineReview, onlineBankFetch, onlineReviewLogin, onlineReviewFetch, acceptMfaTokens, cancelCodeStep, clearOnlineSession, keepsLogin, restoreOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
 const ADMIN_HERO_ART = require('../../assets/euler-math-title.png');
 function AdminBannerArt(){return <div className="kazu-admin-banner-art" aria-hidden="true"><Image source={ADMIN_HERO_ART} resizeMode="cover" style={{width:'100%',height:'100%'}}/></div>;}
 function AdminTheme(){return <style>{adminAdventureTheme}</style>;}
@@ -44,7 +46,7 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
 }
 
 function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
-  const [section,setSection]=useState<'overview'|'activity'|'check'|'security'>(
+  const [section,setSection]=useState<'overview'|'activity'|'check'|'security'|'play'>(
     // ?q=<question ID> is a link to one question.
     () => new URLSearchParams(window.location.search).has('q') ? 'check' : 'overview');
   const [checking,setChecking]=useState(false);
@@ -57,6 +59,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     <strong style={{background:here.color,color:'#fff',borderRadius:8,padding:'10px 16px',fontSize:18}}>{here.label}</strong>
     {tab('overview','全体概要')}
     {tab('check','問題制作・確認')}
+    {onlineReview && tab('play','全部開いて遊ぶ')}
     {onlineReview && tab('activity','利用者情報・利用履歴')}
     {onlineReview && tab('security','2段階認証')}
     <span style={{marginLeft:'auto',display:'flex',gap:12}}>
@@ -64,6 +67,9 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
       <a href="https://kazu-no-tobira.pages.dev/" style={{...button,boxSizing:'border-box',textDecoration:'none'}}>公式HP</a>
     </span>
   </nav>;
+  // The game itself with every stage open. Nothing is recorded; the questions are read
+  // with this sign-in, which the server checks.
+  if (section==='play') return <AdminPlayScreen onExit={()=>setSection('overview')}/>;
   // While a question is shown the admin colors are off, so it looks exactly as in the app.
   if (section==='check') return <main className={checking?undefined:'kazu-admin-shell'} style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 問題制作・確認</h1>{logout}</header>
@@ -86,6 +92,18 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     {menu}<AdminOverview api={api} online={onlineReview} onOpen={setSection}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
+}
+
+function AdminPlayScreen({onExit}:{onExit:()=>void}){
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{readBanksAs(onlineBankFetch);setReady(true);return()=>readBanksAs(undefined);},[]);
+  return <div style={{display:'flex',flexDirection:'column',height:'100dvh'}}>
+    <div style={{display:'flex',flexWrap:'wrap',gap:12,alignItems:'center',justifyContent:'space-between',padding:'6px 10px',background:'#17354e',color:'#fff'}}>
+      <strong>全部開いて遊ぶ（管理者）：記録は残りません</strong>
+      <button type="button" style={button} onClick={onExit}>管理者の画面へもどる</button>
+    </div>
+    <div style={{flex:1,minHeight:0,display:'flex',flexDirection:'column'}}>{ready&&<AdminPlay onExit={onExit}/>}</div>
+  </div>;
 }
 
 function MfaSettings(){

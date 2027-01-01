@@ -36,7 +36,12 @@ test('server accepts earlier islands but rejects skipped stages, locked future g
  assert.equal(learnerResultAllowed('e1','sage.n01',[]),false);
  const rows=[row(first)];
  for(const stage of worldIslands.find(g=>g.id==='e1').stages)assert.equal(learnerResultAllowed('e1',stage.id,rows),learnerStageAvailable(decodeLearnerProgress(rows),'e1',stage));
- assert.match(source,/learnerResultAllowed\(own.rows\[0\].start_grade,data.stage_id,seen\)/);
+ assert.match(source,/learnerResultAllowed\(own.rows\[0\].start_grade,data.stage_id,seen,allOpen\)/);
+ // Opening everything for one player skips the order, not which places can be recorded.
+ assert.equal(learnerResultAllowed('e1','e3.n40',[],true),true);
+ assert.equal(learnerResultAllowed('e1','preschool.s01',[],true),true);
+ assert.equal(learnerResultAllowed('e1','e1.checkpoint1',[],true),true);
+ for(const id of ['sage.n01','champion.n01','cosmos.n01','e2.checkpoint1','e1.s01','e3.x01'])assert.equal(learnerResultAllowed('e1',id,[],true),false,id);
 });
 
 test('school-level starting range and sequential clears agree on client and server',()=>{

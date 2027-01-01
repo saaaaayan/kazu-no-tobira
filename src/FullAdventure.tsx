@@ -117,17 +117,20 @@ type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: bool
 type PreparationPlay = PreparationPresentation & {
   round:Round;pending:boolean;error:string;onAnswer:(answer:string|null)=>void;onStop:()=>void;
 };
-function AdventureWorld({ review,preparation }: { review?: ReviewPreview;preparation?:PreparationPlay }) {
-  const [learnerStart] = useState(()=>!review && !preparation && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.location.pathname==='/' ? learnerTrialStart(window.location.search,process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1') : undefined);
+// `onAdminExit` marks the administrator's "play everything" screen: every stage is open
+// and nothing at all is recorded.
+function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPreview;preparation?:PreparationPlay;onAdminExit?:()=>void }) {
+  const adminPlay = Boolean(onAdminExit);
+  const [learnerStart] = useState(()=>!review && !preparation && !onAdminExit && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.location.pathname==='/' ? learnerTrialStart(window.location.search,process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1') : undefined);
   const accountProgress=Boolean(learnerStart && typeof window!=='undefined' && window.parent!==window);
-  const invalidLearnerFrame=!review && !preparation && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
+  const invalidLearnerFrame=!review && !preparation && !adminPlay && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com' && window.parent!==window &&
     (!learnerStart || (new URLSearchParams(window.location.search).has('learner_release') && new URLSearchParams(window.location.search).get('learner_release')!==process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA));
   const uiPreview = publicPreview || Boolean(learnerStart);
   const [tapGuard] = useState(createTapGuard);
-  const isolated = uiPreview || Boolean(review) || Boolean(preparation);
+  const isolated = uiPreview || Boolean(review) || Boolean(preparation) || Boolean(onAdminExit);
   // A visitor playing the public build without signing in. The account and
   // preparation frames keep their own records and never read these.
-  const guest = publicPreview && !learnerStart && !review && !preparation && !invalidLearnerFrame &&
+  const guest = publicPreview && !learnerStart && !review && !preparation && !invalidLearnerFrame && !adminPlay &&
     (typeof window==='undefined' || !window.parent || window.parent===window);
   const [progress, setProgress] = useState<Progress | undefined>(isolated && !guest && !accountProgress && !invalidLearnerFrame ? emptyProgress : undefined);
   const [guestSaveFailed, setGuestSaveFailed] = useState(false);
@@ -141,7 +144,6 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const [musicOn, setMusicOn] = useState(musicEnabled);
   const [musicLevel, setMusicLevel] = useState(musicVolume);
   const [screen, setScreen] = useState<Screen>('home');
-  const [trialRound, setTrialRound] = useState(false);
   const [playMode, setPlayMode] = useState<PlayMode>(isolated && !guest ? 'test' : 'normal');
   const [access, setAccess] = useState<Entitlement>(freeAccess);
   const [showPlanInfo, setShowPlanInfo] = useState(false);
@@ -192,7 +194,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
   const {width:viewport,height:viewportHeight}=useWindowDimensions();
   const wide = !review?.phone && viewport > 800;
-  const activity=useGuestActivity(!review && !learnerStart && !__DEV__ && !preparation);
+  const activity=useGuestActivity(!review && !learnerStart && !__DEV__ && !preparation && !adminPlay);
   const activityRound=useRef<{id:string;complete:boolean}|undefined>(undefined);
   useEffect(()=>{
     if(preparation||!round){activityRound.current=undefined;return;}
@@ -236,6 +238,14 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     window.addEventListener('message',receive);
     return ()=>{window.removeEventListener('message',receive);};
   },[accountProgress]);
+  // The administrator's screen has no title page: it starts on the map, and going to the
+  // title goes back to the dashboard.
+  const onMap=useRef(false);
+  useEffect(()=>{
+    if(!onAdminExit)return;
+    if(screen!=='home'){onMap.current=true;return;}
+    if(onMap.current)onAdminExit();else setScreen('world');
+  },[screen,onAdminExit]);
   const musicScene = round || screen === 'lesson' ? 'study' : screen === 'home' ? 'title' : screen === 'admin' ? undefined : 'world';
   useEffect(() => {
     if (!review) setMusicScene(musicScene);
@@ -453,9 +463,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         setLoadingRound(true);
         setStartError('');
         try {
-          const played=questionDatabaseEnabled ? await startOnServer(devBankName(stage.order,stage.gradeId),
+          const played=questionDatabaseEnabled && !adminPlay ? await startOnServer(devBankName(stage.order,stage.gradeId),
             () => window.confirm('とちゅうの ぼうけんが あります。やめて、この ステージを はじめますか？'), accountProgress, from) : undefined;
-          if (questionDatabaseEnabled && !played) return;
+          if (questionDatabaseEnabled && !adminPlay && !played) return;
           const problems=played?.questions ?? await loadDevDraftRound(stage.order,stage.gradeId);
           // A round left part of the way goes on from the next question.
           const results:Feedback[]=(played?.results ?? []).map(right=>right?'correct':'incorrect');
@@ -738,30 +748,22 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // Digit recognition grades the tracing automatically. Moving to the next
   // question is always an explicit tap on the feedback screen's button.
 
+  // The guest confirmed where to start (DD_PROGRESS 4): fix it and show that island's map.
+  // No stage is started for them.
   async function startTrial(next: WorldGrade) {
     if (tapGuard.blocks()) return;
     if (!uiPreview || learnerStart || review || starting.current || submitting.current || !progress) return;
     if (!await passMaintenance('stage')) return;
-    const stage = trialStageForGrade(next);
-    if (!stage) return;
+    if (!trialStageForGrade(next)) return;
     if (guest) {
       setGuestStart(next.id);
       await saveGuestStart(next.id).catch(()=>setGuestSaveFailed(true));
     }
-    // The grade-one entry must show the same drafts as the map pin.
-    if (hasDevDraftRound(stage.gradeId,stage.kind,stage.order)) { setGrade(next); void start(stage, next.id); return; }
-    const problems = uiPreviewRound(stage);
-    if (problems.length !== 10) {
-      setStartError('この がくねんは じゅんびちゅうだよ。');
-      return;
-    }
     resetAnswer();
+    setRound(undefined);
     setStartError('');
     setGrade(next);
-    setTrialRound(true);
-    if (!guest) setPlayMode('test');
     setScreen('island');
-    setRound({stage,problems,index:0,correct:0,results:[],dialogueOffset:0,usedHint:false,hintLevel:0});
     playSound('walk');
   }
 
@@ -770,9 +772,6 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     if (starting.current || submitting.current || lessonWrite.current) return;
     if(preparation){if(!saving)preparation.onStop();return;}
     if (review) { review.onClose(); return; }
-    if (trialRound) {
-      resetAnswer();setRound(undefined);setTrialRound(false);setStartError('');setScreen('island');return;
-    }
     const returningToIsland = !round?.live || ['stage', 'test'].includes(round.live.mode);
     setReturnStageId(returningToIsland ? round?.stage.id ?? learning?.target?.id : undefined);
     setMapTop(undefined);
@@ -801,7 +800,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const specialRound=Boolean(round?.checkpoint || (round?.live && !['stage','test'].includes(round.live.mode)));
   const cleared = Boolean(round && !specialRound && round.correct >= Math.ceil(Math.min(round.stage.questions,round.problems.length) * 0.8));
   const nextStage = round && !round.checkpoint && (!round.live || ['stage','test'].includes(round.live.mode)) && worldIslands.find(g=>g.id===round.stage.gradeId)?.stages[round.stage.order + 1];
-  const canContinue = !trialRound && !review && nextStage && progress && (uiPreview
+  const canContinue = !review && nextStage && progress && (uiPreview
     ? (mapStart ? learnerStageAvailable(progress,mapStart,nextStage) : (hasDevDraftRound(nextStage.gradeId,nextStage.kind,nextStage.order)||hasStageBank(nextStage.id)||Boolean(uiPreviewRound(nextStage).length)))
     : ['play', 'learn'].includes(worldStageAction(playMode, progress, nextStage, access)));
   const roundCheckpoint=round&&checkpointsFor(worldIslands.find(g=>g.id===round.stage.gradeId)??grade).find(c=>c.after.id===round.stage.id);
@@ -931,7 +930,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {round && question && (isolated || canAccessStage(access, round.stage)) && (
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel,phoneFit&&styles.phonePlayPanel]}>
               <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack,lowScreen&&question?.type==='number'&&styles.lowBack]}>
-                <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : trialRound && learnerStart ? label('‹ 島のマップへ') : label('‹ '+grade.island+'のマップへ')}</Text>
+                <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : label('‹ '+grade.island+'のマップへ')}</Text>
               </Pressable>
               {round.complete ? (
                 <View style={styles.finish}>
@@ -945,7 +944,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                     <Text style={styles.finishCount}>{round.problems.length}もんのうち {round.correct}もん せいかい</Text>
                   </View>
                   <CompanionMoment mood={!testing && cleared?'clear':'encourage'} variation={round.dialogueOffset + round.index}/>
-                  {testing ? <Text style={styles.hintNote}>{trialRound?(learnerStart?'たいけん おしまい！ この きろくは のこらないよ。':kana?'たいけん おしまい！ この きろくは のこらないよ。とうろくは じゅんびちゅうだよ。':'たいけん おしまい！ この きろくは のこらないよ。無料登録は準備中です。'):learnerStart?(accountProgress?'ぼうけんの きろくを ほぞんしたよ。':'この ぼうけんの あいだだけ きろくが のこるよ。'):kana?'テストの けっかは のこりません。':'テストの結果は 記録されません。'}</Text> : !specialRound && <WorldChest opened={cleared} perfect={perfect} stage={round.stage}/>}
+                  {testing ? <Text style={styles.hintNote}>{learnerStart?(accountProgress?'ぼうけんの きろくを ほぞんしたよ。':'この ぼうけんの あいだだけ きろくが のこるよ。'):kana?'テストの けっかは のこりません。':'テストの結果は 記録されません。'}</Text> : !specialRound && <WorldChest opened={cleared} perfect={perfect} stage={round.stage}/>}
                   {!testing && !specialRound && cleared && round.usedHint && (
                     <Text style={styles.hintNote}>{round.correct<round.problems.length?'まちがいと ヒントが あったので':'ヒントを つかったので'}、パーフェクトは つぎの チャレンジで めざそう！</Text>
                   )}
@@ -954,10 +953,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                   {round.checkpoint&&learnerStart&&!checkpointCleared&&roundCheckpoint&&<><Text style={styles.hintNote}>8もん せいかいすると つぎに すすめるよ。</Text><GameButton label="もういちど ちょうせん" onPress={()=>startCheckpoint(roundCheckpoint)} gold/></>}
                   {canContinueCheckpoint&&afterCheckpoint&&<GameButton label="つぎの ステージへ" onPress={()=>start(afterCheckpoint)} gold/>}
                   {canContinue && <GameButton label="つぎの ステージへ" onPress={()=>start(nextStage)} gold={cleared} secondary={!cleared}/>}
-                  {!review && !specialRound && <GameButton label="この ステージに もういちど ちょうせん" onPress={()=>trialRound?startTrial(grade):start(round.stage)} gold={!cleared && !specialRound} secondary={cleared}/>}
+                  {!review && !specialRound && <GameButton label="この ステージに もういちど ちょうせん" onPress={()=>start(round.stage)} gold={!cleared && !specialRound} secondary={cleared}/>}
                   {!isolated && !specialRound && lessonForStage(round.stage.id) && <GameButton label="がくしゅうを みなおす" secondary
                     onPress={() => { const lesson = lessonForStage(round.stage.id); if (lesson) openLesson(lesson); }}/>}
-                  <GameButton label={review ? '審査に戻る' : trialRound && learnerStart ? label('島のマップへ') : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
+                  <GameButton label={review ? '審査に戻る' : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
                 </View>
               ) : (
                 <View style={[styles.questionFlow,phoneFit&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
@@ -1460,6 +1459,10 @@ function PreparationGame({launch}:{launch:string}){
 export default function FullAdventure() {
   const [launch]=useState(preparationFrameLaunch);
   return <SafeAreaProvider>{launch?<PreparationGame launch={launch}/>:<AdventureWorld/>}</SafeAreaProvider>;
+}
+
+export function AdminPlay({ onExit }: { onExit: () => void }) {
+  return <SafeAreaProvider><AdventureWorld onAdminExit={onExit}/></SafeAreaProvider>;
 }
 
 export function ReviewQuestionPreview(props: ReviewPreview) {

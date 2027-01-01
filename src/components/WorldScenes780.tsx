@@ -21,7 +21,7 @@ import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
 import { stageLessonFor } from '../domain/stageLessons';
 import { featureAccess } from '../domain/accessPlan';
-import { learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable } from '../domain/trialEntry';
+import {islandHasQuestions, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable } from '../domain/trialEntry';
 import {stageMapState,stageMapPalette,stageMapStates,checkpointMapState} from '../domain/stageMapState';
 import { uiPreviewSampleKind } from '../domain/uiPreviewRound';
 import { stageCategoryName, stageRowCategoryName } from '../domain/islandCurriculumView';
@@ -396,6 +396,9 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
         <CompanionAvatar size={88} mood={stats.mainPerfect?'clear':'ready'}/>
       </View>}
       {!standardPixelMap && supplementalPanels}
+      {learnerStartGrade!==undefined && !islandHasQuestions(grade.id) && <View accessibilityRole="alert" testID="island-no-questions" style={styles.mapHeading}>
+        <Text style={styles.hintText}>この しまの もんだいは じゅんびちゅうだよ。せかいちずから、まえの しまで あそべるよ。</Text>
+      </View>}
       {standardPixelMap && <Text testID={grade.id==='preschool'?'preschool-map-quick-hint':'toy-map-quick-hint'} style={styles.preschoolMapHint}>ステージを えらんでね</Text>}
       {!standardPixelMap && <View style={styles.mapHeading}>
         <Text style={styles.mapTitle}>島のぼうけんルート</Text>
