@@ -1,12 +1,15 @@
 // The owner looks at one representative question per kind (C27_OWNER_CHECK_SCREEN, a trial on DEV).
 // A kind is stage + way of answering + kind of figure: the phone looks at one of every kind.
-// The PC looks at one of every type (way of answering + kind of figure), whatever the stage. Decisions are kept as approval records,
+// The PC looks at one of every type (way of answering + kind of figure), whatever the stage. The figures
+// drawn on DEV are told apart by what they draw (figure-types.mjs). Decisions are kept as approval records,
 // which are only added: "seen by the owner" is the sample, "approved by the representative" the rest.
-// A phone and a PC are judged apart: a kind is approved when its phone question and its type's PC question are OK.
+// A phone and a PC are judged apart: a question is approved when its kind's phone question and its
+// type's PC question are OK. A send-back on the phone stops its kind; on the PC, the PC check of its type.
 import { randomUUID } from 'node:crypto';
 import { sharedRead } from './shared-read.mjs';
 import { reviewState } from './review-state.mjs';
 import { SCREEN_FIXES } from './screen-fixes.mjs';
+import { FIGURE_TYPES } from './figure-types.mjs';
 
 const ns = 'question_catalog';
 export const PREFIX = '代表確認:';
@@ -15,7 +18,14 @@ export const DEVICES = ['phone', 'pc'];
 const invalid = message => Object.assign(new Error(message), { status: 400 });
 
 export const kindOf = row => [row.stageId, row.type ?? '', row.figure ?? ''].join('|');
-const typeOf = kind => kind.split('|').slice(1).join('|');
+// A drawn figure that is not in the list is a type of its own, rather than share one unseen.
+const typeFrom = (type, figure, id) => type + '|' + (figure === 'devFigure' ? 'devFigure:' + (FIGURE_TYPES[id] ?? id) : figure);
+const typeOfRow = row => typeFrom(row.type ?? '', row.figure ?? '', row.id);
+// The PC type of the question a press was made on.
+const typeOfRecord = record => {
+  const [, type, figure] = record.label.slice(PREFIX.length).split('|');
+  return typeFrom(type, figure, record.sample[0]?.id);
+};
 
 // The one most likely to break on screen: long text, large numbers, many choices, a figure with much in it.
 export function weight(row) {
@@ -57,9 +67,9 @@ function effective(records) {
 const statesOf = (records, row) => Object.fromEntries(DEVICES.map(device => [device, effective(records)
   .map(record => record.sample[0]).find(sent => sent.device === device && sent.id === row.id && same(row, sent))?.result ?? 'none']));
 
-// The records of one kind since the last time it was sent back, and that decision.
-function sinceFix(records) {
-  const at = records.map(record => record.sample[0]?.result).lastIndexOf('fix');
+// The records of one kind since the last time it was sent back on that device, and that decision.
+function sinceFix(records, device) {
+  const at = records.map(record => record.sample[0]?.device === device && record.sample[0].result).lastIndexOf('fix');
   return { sent: at < 0 ? undefined : records[at].sample[0], records: records.slice(at + 1) };
 }
 
@@ -83,15 +93,13 @@ export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_F
   }
   for (const record of records) kinds.get(record.label.slice(PREFIX.length))?.records.push(record);
   const types = new Map();
-  for (const record of records) {
-    const type = typeOf(record.label.slice(PREFIX.length));
-    (types.get(type) ?? types.set(type, { records: [], eligible: [] }).get(type)).records.push(record);
-  }
-  for (const key of kinds.keys()) if (!types.has(typeOf(key))) types.set(typeOf(key), { records: [], eligible: [] });
-  // A send-back on the PC holds the whole type until that question has changed.
+  const typeFor = key => types.get(key) ?? types.set(key, { records: [], eligible: [] }).get(key);
+  for (const record of records) typeFor(typeOfRecord(record)).records.push(record);
+  for (const row of rows) typeFor(typeOfRow(row));
+  // A send-back on the PC stops the PC check of that type until that question has changed.
   for (const [key, type] of types) {
     Object.assign(type, pcOfType(type.records));
-    type.held = Boolean(type.sent) && rows.some(row => typeOf(kindOf(row)) === key && stillSent(row, type.sent, fixes));
+    type.held = Boolean(type.sent) && rows.some(row => typeOfRow(row) === key && stillSent(row, type.sent, fixes));
   }
   const queue = [], approved = [], entries = new Map();
   let held = 0, waiting = 0;
@@ -107,11 +115,10 @@ export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_F
   };
   for (const kind of [...kinds.values()].sort((a, b) => a.key.localeCompare(b.key))) {
     const eligible = kind.rows.filter(row => row.passed);
-    const type = types.get(typeOf(kind.key));
-    const since = sinceFix(effective(kind.records));
-    // On hold until the question that was sent back has changed, whichever device sent it back.
-    if (type.held || (since.sent && kind.rows.some(row => stillSent(row, since.sent, fixes)))) { held++; continue; }
-    type.eligible.push(...eligible.map(row => ({ ...row, kind, since })));
+    const since = sinceFix(effective(kind.records), 'phone');
+    // On hold until the question that was sent back on the phone has changed.
+    if (since.sent && kind.rows.some(row => stillSent(row, since.sent, fixes))) { held++; continue; }
+    for (const row of eligible) typeFor(typeOfRow(row)).eligible.push({ ...row, kind, since });
     if (!eligible.length) { waiting++; continue; }
     const listed = new Map();
     for (const record of since.records) for (const item of record.items) listed.set(item.id, item);
@@ -119,7 +126,10 @@ export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_F
     const changed = eligible.filter(row => listed.has(row.id) && !same(row, listed.get(row.id)));
     const passed = changed.length ? undefined : listed.size || phoneOk(since.records, eligible);
     if (passed) {
-      if (type.ok) for (const row of eligible) approved.push({ kind: kind.key, id: row.id });
+      for (const row of eligible) {
+        const type = types.get(typeOfRow(row));
+        if (type.ok && !type.held) approved.push({ kind: kind.key, id: row.id });
+      }
       continue;
     }
     // The question already passed on the PC is the one to look at on the phone.
@@ -144,7 +154,8 @@ export function planOwnerCheck(rows, records, device = 'phone', fixes = SCREEN_F
     ? { ...unseen[(records.length * 7919) % unseen.length], done: { phone: false, pc: false }, state: { phone: 'none', pc: 'none' } } : undefined;
   const other = DEVICES.find(item => item !== device);
   return { queue, next: spot ?? queue.find(item => !item.done[device]) ?? queue.find(item => !item.done[other]),
-    spot: Boolean(spot), kinds: kinds.size, held, waiting, approved: approved.length,
+    spot: Boolean(spot), kinds: kinds.size, held, heldTypes: [...types.values()].filter(type => type.held).length,
+    types: types.size, waiting, approved: approved.length,
     remaining: Object.fromEntries(DEVICES.map(item => [item, queue.filter(entry => !entry.done[item]).length])) };
 }
 
@@ -254,23 +265,25 @@ export function createOwnerCheck(pool) {
       const before = statesOf(records.filter(item => item.label === PREFIX + key), row);
       const pressed = { label: PREFIX + key, items: [], sample: [{ ...mark(row), result, device }] };
       const all = [...records, pressed];
-      const own = kind => sinceFix(effective(all.filter(item => item.label === PREFIX + kind))).records;
-      const pcPassed = pcOfType(all.filter(item => typeOf(item.label.slice(PREFIX.length)) === typeOf(key))).ok;
+      const own = kind => sinceFix(effective(all.filter(item => item.label === PREFIX + kind)), 'phone').records;
+      const type = typeOfRow(row);
+      const pcPassed = pcOfType(all.filter(item => typeOfRecord(item) === type)).ok;
       const eligible = async keys => list ? kindRows(keys) : rows.filter(item => item.passed && keys.includes(kindOf(item)));
-      // The kind is approved with the phone OK of its own and the PC OK of its type.
-      const completed = result === 'ok' && pcPassed
-        && (device === 'phone' || own(key).some(item => item.sample[0].device === 'phone' && item.sample[0].result === 'ok'));
+      const phonePassed = kind => own(kind).some(item => item.sample[0].device === 'phone' && item.sample[0].result === 'ok');
+      // Approved with the phone OK of its kind and the PC OK of its type.
+      const completed = result === 'ok' && pcPassed && (device === 'phone' || phonePassed(key));
       if (completed && row.passed) pressed.items = (await eligible([key])).map(mark);
       const added = [pressed];
       // A PC OK also approves the kinds of the same type that were waiting for it.
       if (result === 'ok' && device === 'pc' && pcPassed) {
+        // Kinds that can hold questions of this type: the same way of answering and kind of figure.
         const waiting = [...new Set(records.map(item => item.label.slice(PREFIX.length)))]
-          .filter(kind => kind !== key && typeOf(kind) === typeOf(key))
-          .filter(kind => own(kind).every(item => !item.items.length) && own(kind).some(item => item.sample[0].device === 'phone' && item.sample[0].result === 'ok'));
+          .filter(kind => kind !== key && kind.slice(kind.indexOf('|')) === key.slice(key.indexOf('|')))
+          .filter(kind => own(kind).every(item => !item.items.length) && phonePassed(kind));
         const found = waiting.length ? await eligible(waiting) : [];
         for (const kind of waiting) {
           const members = found.filter(item => kindOf(item) === kind);
-          const sent = phoneOk(own(kind), members);
+          const sent = members.some(item => typeOfRow(item) === type) && phoneOk(own(kind), members);
           // The phone press is written again, now with what it approves.
           if (sent) added.push({ label: PREFIX + kind, items: members.map(mark),
             sample: [{ ...mark(sent), result: sent.result, device: sent.device }], stageId: members[0].stageId });
