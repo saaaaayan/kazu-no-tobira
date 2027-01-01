@@ -46,8 +46,13 @@ export function MathText({ value, style, prefix = '', format = true, headline = 
   const lines = questionLines(value);
   const marked = headline && hasFormula(value);
   if (!marked && lines.length < 2) return <MathLine value={value} style={style} prefix={prefix} format={format}/>;
-  const size = StyleSheet.flatten(style)?.fontSize ?? 16;
-  const smaller = Math.max(18, Math.round(size * 0.75));
+  // A question written one step or condition to a line: numbered lines share their left edge, and
+  // many lines are set a little smaller so that they stay on a low screen (owner, 2027-01-01).
+  const many = headline && lines.length > 3 && !lines.some(line => /^[①-⑳]/.test(line)) && textEm(value) > 70;
+  const listed = headline && lines.some(line => /^[①-⑳]/.test(line));
+  const size = Math.round((StyleSheet.flatten(style)?.fontSize ?? 16) * (many ? 0.85 : 1));
+  if (many) style = [style, { fontSize: size, lineHeight: Math.round(size * 1.35) }];
+  const smaller = Math.max(many ? 16 : 18, Math.round(size * 0.75));
   const inline = Math.round(size * 1.05);
   // Equations under one another share a left edge, so that their ＝ signs line up.
   const leads = marked ? lines.filter(isLeadLine) : [];
@@ -59,11 +64,12 @@ export function MathText({ value, style, prefix = '', format = true, headline = 
       const lead = marked && isLeadLine(line);
       return <MathLine key={index} value={line} prefix={index ? '' : prefix} format={format}
         formulaSize={marked && !lead ? inline : undefined}
-        style={!marked ? style : [style, lead
+        style={!marked ? [style, listed && /^[①-⑳]/.test(line) && styles.aligned] : [style, listed && /^[①-⑳]/.test(line) && styles.aligned, lead
           ? [styles.formulaLead, { fontSize: Math.round(size * leadScale), lineHeight: Math.round(size * leadScale * 1.25) }, together && styles.aligned]
-          : [styles.sentence, { fontSize: smaller, lineHeight: Math.round(inline * 1.4) }]]}/>;
+          : [styles.sentence, { fontSize: smaller, lineHeight: Math.round(inline * (many ? 1.25 : 1.4)) },
+            listed && /^[①-⑳]/.test(line) && styles.aligned]]}/>;
     });
-  return <View style={[styles.lines, marked && styles.markedLines, leads.length > 2 && styles.manyLines]}>
+  return <View style={[styles.lines, marked && styles.markedLines, leads.length > 2 && styles.manyLines, many && styles.manyLines]}>
     {together ? <>
       <View style={[styles.equations, { width: togetherWidth }]}>{rows.filter((_, i) => isLeadLine(lines[i]))}</View>
       {rows.filter((_, i) => !isLeadLine(lines[i]))}
