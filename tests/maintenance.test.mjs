@@ -62,7 +62,7 @@ function deploy(name,values,userId=other){
   const call=(method,path,body)=>handler(new Request('https://auth.test/functions/v1/'+name+path,{method,headers:{origin,apikey:'public-test',authorization:'Bearer '+bearer,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}));
   return {call,queries,preflight:()=>handler(new Request('https://auth.test/functions/v1/'+name,{method:'OPTIONS',headers:{origin}}))};
 }
-const save={action:'save-progress',player_id:other,stage_id:'preschool.n01',correct:9,perfect:false};
+const save={action:'save-progress',player_id:other,stage_id:'e3.n01',correct:9,perfect:false};
 
 test('stopped: reads and writes of the learner and guest functions answer 503 without touching the database',async()=>{
   for(const name of ['learner-account','guest-activity']){

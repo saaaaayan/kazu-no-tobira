@@ -13,6 +13,7 @@ const { worldIslands } = await import('../src/domain/worldCatalog.ts');
 const { gradeCurricula } = await import('../src/domain/curriculumStages.ts');
 const { checkpointsFor } = await import('../src/domain/stageStructure.ts');
 const { writeDevDrafts } = await import('./dev-draft-banks.mjs');
+const { preschoolBanks } = await import('./preschool-banks.mjs');
 
 const out = process.argv[2];
 const commit = process.argv[3] ?? '';
@@ -25,6 +26,7 @@ const banks = new Map(readdirSync(join(temp, 'dev-drafts'))
   .filter(name => /^[a-z]\d\.[nts]\d\d\.json$/.test(name))
   .map(name => JSON.parse(readFileSync(join(temp, 'dev-drafts', name), 'utf8')))
   .map(bank => [bank.stageId, bank]));
+for (const bank of preschoolBanks()) banks.set(bank.stageId, bank);
 
 const road = { normal: 'n', extra: 't', secret: 's' };
 const curriculumId = 'jp-2026';

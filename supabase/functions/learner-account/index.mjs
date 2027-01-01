@@ -371,7 +371,7 @@ async function memberPlay(identity,data,userAgent){
     });
     return r.body===null?undefined:[r.status,r.body];
   };
-  if(data.action==='play-start'&&!/^toc\.e[1-6]\.[nts]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
+  if(data.action==='play-start'&&!/^toc\.(preschool|e[1-6])\.[nts]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
   const [status,result]=await playRound(pool,within,data.action.slice('play-'.length),
     {stageId:data.stage_id,discardAttempt:data.discard_attempt,attempt:data.attempt,seq:data.seq,answer:data.answer,usedHint:data.used_hint,
       shown:data.shown,reason:data.reason,note:data.note,app:data.app,screen:data.screen,version:data.version},userAgent);

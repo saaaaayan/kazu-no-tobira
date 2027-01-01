@@ -3,6 +3,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { presentation, publishedQuestions, judge } from './published-bank.mjs';
 import { pickDevDraftRound } from '../src/domain/roundPick.ts';
+import { pickPreschoolRound } from '../src/domain/preschoolRound.ts';
 import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
 import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
 
@@ -98,8 +99,9 @@ async function start(pool, within, { stageId, discardAttempt }) {
   const questions = await publishedQuestions(pool, stageId);
   if (!questions.length) return [404, { error: '問題を準備中です。' }];
   const letter = stageId.split('.')[2][0];
-  const picked = pickDevDraftRound(questions.map(item => item.question),
-    letter === 'n' ? 10 : letter === 't' ? 5 : questions.length);
+  const bank = questions.map(item => item.question);
+  const picked = stageId.split('.')[1] === 'preschool' ? pickPreschoolRound(bank)
+    : pickDevDraftRound(bank, letter === 'n' ? 10 : letter === 't' ? 5 : questions.length);
   const versions = new Map(questions.map(item => [item.question.id, item.versionId]));
   return within(async (client, learner) => {
     const open = await openRound(client, learner);
@@ -182,6 +184,9 @@ async function closed(client, learner, stageId, chosen) {
   if (stageId.split('.')[2][0] !== 'n') {
     return [403, { code: 'stage_unavailable', error: 'この道は、いまは使えません。' }];
   }
+  // Preschool: a guest's earlier clears and check tests are kept on the device only, so the map
+  // alone keeps their order. Nor is an island fixed here: a guest plays preschool before choosing.
+  if (stageId.split('.')[1] === 'preschool') return;
   const { rows: [row] } = await client.query('select start_grade from learning.learners where id = $1', [learner]);
   let startGrade = row?.start_grade;
   if (!startGrade) {

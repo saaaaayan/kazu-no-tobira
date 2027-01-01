@@ -154,7 +154,9 @@ export async function fetchDevBank(name: string): Promise<{ questions: BankQuest
 
 // The name of the bank behind a map pin: e1.n01, e1.t01, e1.s01.
 export function devBankName(order: number, gradeId = 'e1'): string {
-  const [road, number] = order < 50 ? ['n', order + 1] : order < 70 ? ['t', order - 49] : ['s', order - 69];
+  // Preschool has ten trial roads, so its legends begin at the 61st place.
+  const legend = gradeId === 'preschool' ? 60 : 70;
+  const [road, number] = order < 50 ? ['n', order + 1] : order < legend ? ['t', order - 49] : ['s', order - legend + 1];
   return gradeId + '.' + road + String(number).padStart(2, '0');
 }
 

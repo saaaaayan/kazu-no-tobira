@@ -461,7 +461,10 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
     if (!await passMaintenance('stage')) return;
     if (!review) playSound('walk');
     if (uiPreview) {
-      if (hasDevDraftRound(stage.gradeId,stage.kind,stage.order)) {
+      // Preschool is asked and judged by the server too (C62). The administrator's free play and
+      // builds without the question database keep picking on the device.
+      const preschoolOnServer = stage.gradeId==='preschool' && questionDatabaseEnabled && !adminPlay;
+      if (preschoolOnServer || hasDevDraftRound(stage.gradeId,stage.kind,stage.order)) {
         starting.current=true;
         setLoadingRound(true);
         setStartError('');

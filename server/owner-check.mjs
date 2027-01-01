@@ -186,7 +186,8 @@ export function createOwnerCheck(pool) {
   const from = `from ${ns}.questions q
       join ${ns}.versions v on v.fingerprint = q.fingerprint`;
   const body = 'cross join lateral (select v.payload_text::jsonb as body) p';
-  const active = "q.active and q.id like 'draft:%'";
+  // Preschool questions are served from the database (C62) but are not in this check yet.
+  const active = "q.active and q.id like 'draft:%' and q.id not like 'draft:toc.preschool.%'";
   // The rows with their AI results. Reading every one walks all the reviews, which can pass the
   // time limit while the database is busy, so one question is read by itself.
   const rowsOf = async (which = '', values) => (await pool.query(`${reviewState(active + which)}
