@@ -406,6 +406,9 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       try {
         const saved = await api<{ completed: boolean; state: DeviceStates; remaining?: { phone: number; pc: number } }>('owner-check', sent);
         await recordDevice(target, question, value, saved, value === 'fix' ? '[本人検証・' + name + '] ' + note : note);
+        // The counts are read afterwards: the press does not wait for them, and keeps if they fail.
+        void api<{ remaining: { phone: number; pc: number } }>('owner-check?all=1')
+          .then(counts => setOwnerLeft(counts.remaining)).catch(() => {});
         setFixed(current => {
           const left = current[id]?.devices.filter(item => item !== device);
           if (!left) return current;
