@@ -27,9 +27,14 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
       element.style.alignSelf = '';
       // Two passes: a picture does not always shrink exactly in proportion.
       for (let pass = 0; pass < 2; pass++) {
-        const optional = view.querySelector<HTMLElement>('[data-testid="question-optional-tool"]')?.offsetHeight ?? 0;
+        const memo = view.querySelector<HTMLElement>('[data-testid="question-optional-tool"]');
+        const optional = memo?.offsetHeight ?? 0;
+        // On a phone the memo is the last thing and may stay below the fold (owner): only what is
+        // above it has to fit. The room under it must not make the picture smaller.
+        const above = memo && window.innerWidth < 600
+          ? memo.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop : undefined;
         const around = wholeWindow ? Math.max(0, window.innerHeight - (view.parentElement?.clientHeight ?? window.innerHeight)) : 0;
-        const excess = view.scrollHeight - optional - view.clientHeight - around;
+        const excess = (above ?? view.scrollHeight - optional) - view.clientHeight - around;
         const height = element.getBoundingClientRect().height;
         if (excess <= 0 || !height) return;
         scale = Math.max(smallest, scale * (height - excess) / height);

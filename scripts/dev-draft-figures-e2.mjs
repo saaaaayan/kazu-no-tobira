@@ -91,17 +91,19 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     let body = '', y = 4;
     for (const row of d.rows) {
       const from = 15 + (row.offset ?? 0) * unit, to = from + sum(row.parts.map(p => p.size)) * unit;
-      if (row.over) { body += brace(from, to, y + 26, row.over, true); y += 32; }
+      if (row.over) { body += brace(from, to, y + 20, row.over, true); y += 24; }
       let x = from;
       row.parts.forEach(p => {
         const w = p.size * unit;
-        body += rect(x, y, w, 30, p.text === '★' ? PAPER : BLUE) + text(x + w / 2, y + 20, p.text, 14)
-          + (p.label ? text(x + w / 2, y + 45, p.label, 11) : '');
+        // Number and name stand inside the bar, large enough to read.
+        body += rect(x, y, w, 38, p.text === '★' ? PAPER : BLUE)
+          + text(x + w / 2, y + (p.label ? 18 : 25), p.text, 17)
+          + (p.label ? text(x + w / 2, y + 33, p.label, Math.max(9, Math.min(13, Math.floor((w - 4) / p.label.length)))) : '');
         x += w;
       });
-      y += row.parts.some(p => p.label) ? 52 : 34;
-      if (row.under) { body += brace(from, to, y, row.under, false); y += 30; }
-      y += 6;
+      y += 40;
+      if (row.under) { body += brace(from, to, y, row.under, false); y += 24; }
+      y += 4;
     }
     return { height: y, body };
   }
@@ -552,19 +554,19 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const all = total === undefined ? categories : [...categories, { label: 'ごうけい', count: total }];
     const w = width / all.length;
     return all.map((c, i) => rect(x + i * w, y, w, 30, '#cfe0f8') + text(x + i * w + w / 2, y + 19, c.label, Math.min(11, Math.floor(w / c.label.length)))
-      + rect(x + i * w, y + 30, w, 30, PAPER) + text(x + i * w + w / 2, y + 50, c.hidden ? '？' : c.count, 14)).join('') + text(x + width - 30, y + 76, `（${unit}）`, 11);
+      + rect(x + i * w, y + 30, w, 30, PAPER) + text(x + i * w + w / 2, y + 50, c.hidden ? '？' : c.count, 14)).join('') + (unit ? text(x + width - 30, y + 76, `（${unit}）`, 11) : '');
   }
   // Circles stacked from a common base line, with a guide line every few.
-  function stacks(categories, x, width, guide, baseOffsets = true) {
+  function stacks(categories, x, width, guide, baseOffsets = true, step, nameSize = 11) {
     const most = Math.max(...categories.map(c => (c.drawnCount ?? c.count) + (c.startOffset ?? 0)), guide ?? 0);
-    const gap = Math.min(13, 150 / most), column = width / categories.length, base = 8 + most * gap;
+    const gap = step ?? Math.min(13, 150 / most), column = width / categories.length, base = 8 + most * gap;
     let body = categories.map((c, i) => {
       const cx = x + i * column + column / 2, lift = baseOffsets ? (c.startOffset ?? 0) : 0;
       const size = gap * (c.dotScale ?? 1);
       return Array.from({ length: c.drawnCount ?? c.count }, (_, n) => circle(cx, base - size / 2 - n * size - lift * gap, size * 0.4, BLUE)).join('')
-        + text(cx, base + 14, c.label, Math.min(11, Math.floor(column / c.label.length)));
+        + text(cx, base + nameSize + 3, c.label, Math.min(nameSize, Math.floor(column / c.label.length)));
     }).join('') + thin(x, base, x + width, base);
-    if (guide) for (let g = guide; g <= most; g += guide) body += thin(x, base - g * gap, x + width, base - g * gap, 'stroke-dasharray="3 3"') + text(x - 8, base - g * gap + 4, g, 9);
+    if (guide) for (let g = guide; g <= most; g += guide) body += thin(x, base - g * gap, x + width, base - g * gap, 'stroke-dasharray="3 3"') + text(x - 8, base - g * gap + 4, g, nameSize > 11 ? 12 : 9);
     return { body, height: base + 20 };
   }
 
@@ -584,12 +586,14 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function folding() {
     const step = (x, w, h, caption) => rect(x, 20 + (70 - h) / 2, w, h, PAPER) + text(x + w / 2, 110, caption, 12);
     return { height: 120, body: step(14, 70, 70, 'はじめ') + arrow(108, 55) + step(134, 35, 70, '1かい おる')
-      + arrow(196, 55) + rect(228, 30, 76, 50, '#e7eef8') + text(266, 63, '？', 22) + text(266, 110, 'あと 2かい おる', 12) };
+      + arrow(196, 55) + text(266, 66, '？', 34) + text(266, 110, 'あと 2かい おる', 12) };
   }
   function dataTableGraph(d) {
     if (d.mode === 'folding') return folding();
     const total = categories => d.totalHidden ? '？' : sum(categories.map(c => c.count));
-    if (d.mode === 'table') return { height: 110, body: text(160, 18, d.title, 14) + table(d.categories, 6, 26, 308, d.unit, d.showTotal ? total(d.categories) : undefined) };
+    // The unit goes into the title, so the table is low and is shown large on a phone.
+    if (d.mode === 'table') return { height: 90, body: text(160, 18, `${d.title}（${d.unit}）`, 15)
+      + table(d.categories, 2, 26, 316, '', d.showTotal ? total(d.categories) : undefined) };
     if (d.mode === 'codeGuide') return { height: 40 + (d.examples.length + 1) * 30, body: text(160, 18, d.title, 14)
       + [...d.examples, d.target].map((e, i) => rect(30, 28 + i * 30, 260, 28, i === d.examples.length ? '#ffeaa0' : PAPER)
         + text(160, 47 + i * 30, `${e.group}の ${e.item} → ${e.code}`, 13)).join('') };
@@ -600,7 +604,8 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     }
     if (d.mode === 'twoViewGraphs') {
       let body = '', y = 0;
-      for (const v of d.views) { const s = stacks(v.categories, 24, 286, d.guideStep); body += text(160, y + 16, `${v.id} ${v.title}`, 13) + `<g transform="translate(0 ${y + 20})">${s.body}</g>`; y += s.height + 28; }
+      // The first graph is only for comparison: it is drawn lower, and both have large names.
+      for (const [i, v] of d.views.entries()) { const s = stacks(v.categories, 24, 286, d.guideStep, true, i ? 10 : 7, 14); body += text(160, y + 14, `${v.id} ${v.title}`, 15) + `<g transform="translate(0 ${y + 18})">${s.body}</g>`; y += s.height + 22; }
       return { height: y, body };
     }
     if (d.mode === 'compareDotLayouts') {

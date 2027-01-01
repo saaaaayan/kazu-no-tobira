@@ -1178,6 +1178,8 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                                 lowScreen&&!shortRow&&longestChoice>4&&styles.lowLongChoiceButton,
                                 solidChoices&&styles.solidChoiceButton,
                                 solidChoices&&question.choices&&question.choices.length>3&&styles.solidChoiceHalf,
+                                // A fraction is two lines high and needs air above and below.
+                                question.choices?.some(choice=>/^\d+\/\d+$/u.test(rubyBase(choice)))&&styles.fractionChoiceButton,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
                                 <View style={[styles.verticalPictureChoice,lowScreen&&styles.lowPictureChoice]}>
@@ -1206,7 +1208,9 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                                   directionalChoices&&styles.inlineDirectionalChoiceText,
                                   directionalChoices&&viewport<400&&styles.inlineDirectionalChoiceTextNarrow,
                                   shortRow&&styles.shortRowText,
-                                  shortRow&&question.choices?.some(choice=>rubyBase(choice).split(/[ 　、（）]/u).some(word=>word.length>6))&&styles.shortRowLongWordText]}/>
+                                  shortRow&&question.choices?.some(choice=>rubyBase(choice).split(/[ 　、（）]/u).some(word=>word.length>6))&&styles.shortRowLongWordText,
+                                  // Long answers under a picture are set smaller on a low phone, so the picture stays readable.
+                                  lowScreen&&Boolean(diagram)&&!formulaChoices&&longestChoice>7&&styles.lowChoiceTextPicture]}/>
                               )}
                             </Pressable>
                           ))}
@@ -1529,6 +1533,8 @@ const styles = StyleSheet.create({
   shortRowText: {fontSize:20,lineHeight:30},
   shortRowLongWordText: {fontSize:18,lineHeight:28},
   lowTwoEquations: {lineHeight:32},
+  lowChoiceTextPicture: {fontSize:18,lineHeight:28},
+  fractionChoiceButton: {paddingVertical:9},
   // Taller phones: the room left over goes to the buttons.
   phoneChoiceTall: {minHeight:72},
   tinyQuestionText: {fontSize:21,lineHeight:28},

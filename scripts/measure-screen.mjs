@@ -104,7 +104,8 @@ async function measure(job){
     const scroll=[...doc.querySelectorAll('div')].filter(e=>/auto|scroll/.test(win.getComputedStyle(e).overflowY)&&e.clientHeight>H/2).pop();
     if(!scroll) continue;
     const memo=scroll.querySelector('[data-testid="question-optional-tool"]');
-    over=scroll.scrollHeight-(memo?memo.offsetHeight:0)-scroll.clientHeight;
+    over=memo&&W<600 ? memo.getBoundingClientRect().top-scroll.getBoundingClientRect().top+scroll.scrollTop-scroll.clientHeight
+      : scroll.scrollHeight-(memo?memo.offsetHeight:0)-scroll.clientHeight;
     same=over===last?same+1:0; last=over;
   }
   removeEventListener('message',receive); frame.remove();
