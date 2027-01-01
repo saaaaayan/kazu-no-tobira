@@ -275,8 +275,9 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   const testing = mode === 'test';
   // `hideTitles` marks a guest, who has neither titles nor the trial road and legend doors (SR-G11).
   const guestClosed=(stage:WorldStage)=>hideTitles&&stage.kind!=='normal';
-  const [guestNotice,setGuestNotice]=useState(false);
-  const onStart=(stage:WorldStage)=>{setGuestNotice(guestClosed(stage));if(!guestClosed(stage))startStage(stage);};
+  // The closed place a guest tapped: the reason is shown right beside it.
+  const [guestNotice,setGuestNotice]=useState<WorldStage>();
+  const onStart=(stage:WorldStage)=>{setGuestNotice(guestClosed(stage)?stage:undefined);if(!guestClosed(stage))startStage(stage);};
   const learnerReady=(stage:WorldStage)=>learnerStartGrade!==undefined && !guestClosed(stage) && learnerStageAvailable(progress,learnerStartGrade,stage);
   const next = learnerStartGrade ? grade.stages.find(stage=>learnerReady(stage)&&!progress.stages[stage.id]?.clearedAt) : testing ? undefined : grade.stages.find(stage => ['play', 'learn'].includes(worldStageAction(mode, progress, stage, access)) && !progress.stages[stage.id]);
   const lessons = unitLessons.filter(lesson => lesson.grade === grade.id);
@@ -601,6 +602,14 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
             </Pressable>
           );
         })}
+        {guestNotice && (()=>{
+          const position=geometry.positions[grade.stages.findIndex(stage=>stage.id===guestNotice.id)];
+          if(!position)return null;
+          return <Pressable accessibilityRole="alert" onPress={()=>setGuestNotice(undefined)}
+            style={{position:'absolute',left:Math.max(4,position.x-90),top:position.y-marker-16,width:190,zIndex:20,padding:8,borderRadius:8,borderWidth:2,borderColor:'#344454',backgroundColor:'#fff8e1'}}>
+            <Text style={{textAlign:'center',fontWeight:'700',color:'#243447'}}>この道は、いまは使えません</Text>
+          </Pressable>;
+        })()}
         {detailStage && (()=>{
           const info=stageInfo(detailStage);
           const position=geometry.positions[detailStage.order];
@@ -646,7 +655,6 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           return Boolean(r?.perfectAt||(!learnerStartGrade&&legacy.has(stage.id)&&r?.clearedAt));
         }).length} / {stageCounts(grade).main}</Text>
       </View>}
-      {guestNotice && <Text accessibilityRole="alert" style={styles.footerInfo}>この道は、いまは使えません</Text>}
       {!testing && !hideTitles && <Pressable accessibilityRole="button" onPress={onTitles} style={styles.book}>
         <Text style={styles.bookText}>🏅 しょうごう ずかんを みる</Text>
       </Pressable>}
