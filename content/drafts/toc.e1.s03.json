@@ -15,7 +15,7 @@
       "format": "sequence",
       "difficulty": 5,
       "prompt": "こたえを すうじで いれてね",
-      "question": "●＋▲＝10　●−▲＝4　● は？",
+      "question": "●＋▲＝10\n●−▲＝4\n● は？",
       "answer": "7",
       "hint": "●と ▲の ちがいは 4だよ。",
       "hints": [
