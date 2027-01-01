@@ -3,6 +3,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { BankQuestion } from './questionBank';
 import { requestLearnerPlay } from './learnerProgress.ts';
+import { RELEASE_VERSION } from '../releaseVersion.ts';
 
 // Replaced by the development values when a development build is made.
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
@@ -87,7 +88,9 @@ export async function reportOnServer(attempt: string, seq: number, reason: Repor
   // Opened from the home screen, or the installed app.
   const app = typeof window === 'undefined' || typeof window.matchMedia !== 'function'
     || window.matchMedia('(display-mode: standalone)').matches;
-  const fields = { attempt, seq, reason, note, app };
+  // Where it happened, to follow the report up: the screen's size and the game's version.
+  const screen = typeof window === 'undefined' ? undefined : `${window.innerWidth}x${window.innerHeight}`;
+  const fields = { attempt, seq, reason, note, app, screen, version: RELEASE_VERSION };
   try {
     return (signedIn ? await asPlayer('play-report', fields) : await call('report', { secret: await secret(), ...fields })).ok;
   } catch { return false; }

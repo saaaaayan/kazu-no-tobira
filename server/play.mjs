@@ -207,15 +207,29 @@ export function deviceKind(userAgent, app) {
   return system + (app === true ? '/app' : '/web');
 }
 
+// The browser's name and major version only.
+export function browserKind(userAgent) {
+  const agent = String(userAgent ?? '');
+  for (const [name, pattern] of [['edge', /(?:Edg|EdgA|EdgiOS)\/(\d{1,4})/], ['samsung', /SamsungBrowser\/(\d{1,4})/],
+    ['firefox', /(?:Firefox|FxiOS)\/(\d{1,4})/], ['chrome', /(?:Chrome|CriOS)\/(\d{1,4})/], ['safari', /Version\/(\d{1,4}).*Safari/]]) {
+    const found = pattern.exec(agent);
+    if (found) return name + found[1];
+  }
+  return 'other';
+}
+const screenSize = /^\d{2,5}x\d{2,5}$/, gameVersion = /^\d{1,3}\.\d{1,3}\.\d{1,4}$/;
+const sentAs = (value, pattern) => typeof value === 'string' && pattern.test(value) ? value : '-';
+
 // "This question looks wrong" (DD_QUESTION_REPORT 1). The screen names the round and the place
 // in it; the question and its version come from what the server recorded there.
-async function report(within, { attempt, seq, reason, note, app }, userAgent) {
+async function report(within, { attempt, seq, reason, note, app, screen, version }, userAgent) {
   const text = typeof note === 'string' ? note.replaceAll('\u0000', '').trim() : '';
   if (typeof attempt !== 'string' || !uuid.test(attempt) || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
       !reasons.includes(reason) || (note != null && typeof note !== 'string') || [...text].length > 200) return [400, { error: 'もういちど おしてね。' }];
   return within(async client => {
     const { rows: [row] } = await client.query('select question_catalog.add_report($1, $2, $3, $4, $5) as outcome',
-      [attempt, seq, reason, text, deviceKind(userAgent, app)]);
+      [attempt, seq, reason, text,
+        [deviceKind(userAgent, app), browserKind(userAgent), sentAs(screen, screenSize), sentAs(version, gameVersion)].join(' ')]);
     if (row?.outcome === 'saved') return [200, { saved: true }];
     return [row?.outcome === 'full' ? 429 : 404, { error: '送れませんでした。あとで ためしてね。' }];
   });

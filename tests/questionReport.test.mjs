@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { deviceKind, playRound } from '../server/play.mjs';
+import { browserKind, deviceKind, playRound } from '../server/play.mjs';
 import { createAdminReports } from '../server/admin-reports.mjs';
 import { csvLine } from '../src/domain/questionChecks.ts';
 import { onlineQuestionReview } from '../server/online-question-review.mjs';
@@ -25,7 +25,7 @@ test('a report carries the round, the place, a reason and at most 200 characters
   const { sent, report } = server('saved');
   assert.deepEqual(await report({ attempt, seq: 2, reason: 'figure', note: '  😀'.concat('あ'.repeat(199)) }), [200, { saved: true }]);
   assert.deepEqual(sent[0][1].slice(0, 3), [attempt, 2, 'figure']);
-  assert.equal(sent[0][1][4], 'android/web');
+  assert.equal(sent[0][1][4], 'android/web other - -');
   for (const body of [{ attempt, seq: 0, reason: 'answer', note: 'あ'.repeat(201) }, { attempt, seq: 0, reason: 'else' },
     { attempt: 'x', seq: 0, reason: 'answer' }, { attempt: [attempt], seq: 0, reason: 'answer' },
     { attempt, seq: 0, reason: 'answer', note: 5 }, { attempt, seq: -1, reason: 'answer' }]) {
@@ -78,4 +78,15 @@ test('a note cannot become a formula in the saved CSV', () => {
     assert.ok(csvLine([note]).startsWith('"\''), JSON.stringify(note));
   }
   assert.equal(csvLine(['えが 3こ']), '"えが 3こ"');
+});
+
+test('where it was played: browser name and major version, screen size and game version', async () => {
+  const agents = { safari17: 'Mozilla/5.0 (iPhone) AppleWebKit/605 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
+    chrome140: 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36',
+    edge140: 'Mozilla/5.0 (Windows NT 10.0) Chrome/140.0.0.0 Safari/537.36 Edg/140.0', other: 'curl/8' };
+  for (const [kind, agent] of Object.entries(agents)) assert.equal(browserKind(agent), kind);
+  const { sent, report } = server('saved');
+  await report({ attempt, seq: 0, reason: 'other', screen: '390x844', version: '0.2.184' });
+  await report({ attempt, seq: 0, reason: 'other', screen: 'x'.repeat(99), version: { v: 1 } });
+  assert.deepEqual(sent.map(item => item[1][4].split(' ').slice(2)), [['390x844', '0.2.184'], ['-', '-']]);
 });
