@@ -128,7 +128,7 @@
               {
                 "label": "きいろ",
                 "count": 4,
-                "dotScale": 1.0
+                "dotScale": 1
               },
               {
                 "label": "みどり",
@@ -708,7 +708,7 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "dataTableGraph",
-        "description": "すきなのみもの4種類の横○グラフ（みず9、おちゃ13、ぎゅうにゅう11、ジュース14、5ごと補助線あり）。",
+        "description": "すきなのみもの3種類の横○グラフ（みず9、おちゃ13、ぎゅうにゅう11、5ごと補助線あり）。",
         "mode": "dotGraph",
         "title": "すきな のみもの",
         "unit": "にん",
@@ -726,10 +726,6 @@
           {
             "label": "ぎゅうにゅう",
             "count": 11
-          },
-          {
-            "label": "ジュース",
-            "count": 14
           }
         ]
       }
