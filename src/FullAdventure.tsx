@@ -1240,9 +1240,9 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                       ].filter(Boolean).join('。')}/>}
                     {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={lowPc ? 0.35 : roomForInput ? 0.3 : lowScreen || !phoneFit ? 0.45 : 0.55} wholeWindow={Boolean(review && !review.asPlayed)} active={(phoneFit || viewport>=600) && !round.feedback && !round.hintLevel}>
                       {question.figure && <StudyFigureView figure={question.figure}/>}
-                      {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
+                      {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read} size={diagram ? 124 : undefined}/>}
                       {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
-                        <QuestionDiagram diagram={diagram} phase={round.hintLevel && !round.feedback ? 'hint' : round.feedback && !hideAnswer ? 'solution' : 'question'} key={question.id} story={question.question} />
+                        <QuestionDiagram diagram={diagram} phase={round.hintLevel && !round.feedback ? 'hint' : round.feedback && !hideAnswer ? 'solution' : 'question'} key={question.id} story={question.question} compact={Boolean(question.clock)} />
                       )}
                     </FitBox>}
                     {/* On phones, a line that only says "answer" is dropped: the choices or the input say it. */}

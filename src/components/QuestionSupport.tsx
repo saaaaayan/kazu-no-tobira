@@ -191,10 +191,12 @@ function CountingBoard({ diagram, phase, story }: {
   </View>;
 }
 
-export function QuestionDiagram({ diagram, phase, story = '' }: {
+export function QuestionDiagram({ diagram, phase, story = '', compact = false }: {
   diagram: BankDiagram; phase: 'question' | 'hint' | 'solution';
   /** The question's text; it decides the plates and how the things are numbered. */
   story?: string;
+  /** Another picture stands above it, so it takes as little height as it can. */
+  compact?: boolean;
 }) {
   if (diagram.kind === 'gradeOneNumberLine') {
     const values=Array.from({length:(diagram.end-diagram.start)/diagram.step+1},
@@ -247,7 +249,7 @@ export function QuestionDiagram({ diagram, phase, story = '' }: {
       </View>
     </View>;
   }
-  if (diagram.kind === 'gradeOnePictureGraph') return <PictureGraph diagram={diagram} numbered={phase==='solution'}/>;
+  if (diagram.kind === 'gradeOnePictureGraph') return <PictureGraph diagram={diagram} numbered={phase==='solution'} compact={compact}/>;
   if (diagram.kind === 'preschoolSplit') {
     const toy=tokenArt[diagram.token][0];
     const remaining=diagram.total-diagram.placedLeft;
@@ -413,7 +415,7 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
   </View>;
 }
 
-function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>;numbered:boolean}) {
+function PictureGraph({diagram,numbered,compact}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>;numbered:boolean;compact:boolean}) {
   const most=Math.max(1,...diagram.rows.map(row=>row.count));
   const viewport=useWindowDimensions().width;
   // On a phone the names are set a little smaller so that the pictures can be larger (owner, 2027-01-01).
@@ -422,20 +424,23 @@ function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gra
   const labelWidth=Math.max(nameWidth,Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*(labelSize+4)+4);
   const [measured,setMeasured]=useState<number>();
   // Icon size from the row with the most pictures, fitted to the card itself:
-  // 28 is the card padding, 12 the gap after the label, 3 the gap between icons.
+  // 28 is the card padding (16 when compact), 12 the gap after the label, 3 the gap between icons.
+  // Under a clock the names stay beside smaller pictures: names on their own lines double the height
+  // and the whole figure then shrinks to nothing (owner, 2027-01-02, e1.t20).
+  const padding=compact?16:28;
   const card=measured??Math.min(viewport,600)-110;
   // An emoji is a little wider than 1.35 of its size, which would push the last one to a new line.
   const fit=(room:number)=>Math.floor((room-(most-1)*3)/most/1.4);
-  const stacked=fit(card-28-8-labelWidth)<18;
+  const stacked=fit(card-padding-8-labelWidth)<(compact?13:18);
   // The pictures are as large as the room allows.
-  const size=Math.max(8,Math.min(viewport<600?34:44,fit(stacked?card-28:card-28-8-labelWidth)));
-  return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}
+  const size=Math.max(8,Math.min(viewport<600?34:44,fit(stacked?card-padding:card-padding-8-labelWidth)));
+  return <View testID="grade-one-picture-graph" style={[styles.gradeOneVisual,compact&&styles.compactVisual]}
     onLayout={event=>{
       const width=Math.round(event.nativeEvent.layout.width);
       if(width>0 && width!==measured) setMeasured(width);
     }}>
     {/* The graph as a whole is in the middle; its rows keep one left edge, so lengths compare. */}
-    <View style={[styles.gradeOneGraph,stacked&&styles.gradeOneGraphStacked]}>
+    <View style={[styles.gradeOneGraph,stacked&&styles.gradeOneGraphStacked,compact&&styles.compactGraph]}>
     {diagram.rows.map(row=><View key={row.label} style={[styles.gradeOneGraphRow,stacked&&styles.graphRowStacked]}
       accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
       <Text style={[styles.gradeOneGraphLabel,oneLine,{width:'auto',minWidth:labelWidth,flexShrink:0,fontSize:labelSize}]}
@@ -550,6 +555,8 @@ const styles = StyleSheet.create({
   cellNumber:{color:'#ffffff',fontWeight:'900'},
   cellNumberOnGold:{color:'#3d3320'},
   gradeOneVisual:{width:'100%',minWidth:0,backgroundColor:'#edf4ff',padding:14,borderRadius:14,gap:12},
+  compactVisual:{padding:8},
+  compactGraph:{gap:2},
   gradeOneVisualTitle:{fontSize:18,fontWeight:'900',color:'#233f68',textAlign:'center'},
   gradeOneNumberLine:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},
   gradeOneNumberCell:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',

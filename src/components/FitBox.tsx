@@ -1,8 +1,11 @@
 import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 // Never smaller than this: the numbers inside a diagram must stay readable.
 const SMALLEST = 0.7;
+
+// Two pictures of one question (a clock and a graph) do not touch (owner, 2027-01-02).
+const styles = StyleSheet.create({ apart: { gap: 12 } });
 
 // Shrinks a question's picture just enough for the question to fit one phone screen.
 // Whatever is marked "question-optional-tool" may stay below the fold.
@@ -53,5 +56,5 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
     const later = setTimeout(fit, 250);
     return () => { observer.disconnect(); clearTimeout(later); };
   }, [active, wholeWindow, when, smallest]);
-  return <View ref={box} testID="question-figure" style={wholeWords}>{children}</View>;
+  return <View ref={box} testID="question-figure" style={[styles.apart,wholeWords]}>{children}</View>;
 }

@@ -7,7 +7,7 @@ function tip(angle: number, length: number) {
   return { x: 100 + Math.sin(radians) * length, y: 100 - Math.cos(radians) * length };
 }
 
-export function ClockFace({ time, caption, read = false }: { time: number; caption?: string; read?: boolean }) {
+export function ClockFace({ time, caption, read = false, size = 176 }: { time: number; caption?: string; read?: boolean; size?: number }) {
   const angles = clockAngles(time);
   const hour = tip(angles.hour, 38);
   const minute = tip(angles.minute, 58);
@@ -20,7 +20,7 @@ export function ClockFace({ time, caption, read = false }: { time: number; capti
   return (
     <View style={styles.face} accessible accessibilityRole="image" accessibilityLabel={label}>
       {caption && <Text style={styles.caption}>{caption}</Text>}
-      <Svg width={176} height={176} viewBox="0 0 200 200" accessible={false}>
+      <Svg width={size} height={size} viewBox="0 0 200 200" accessible={false}>
         <Circle cx={100} cy={100} r={96} fill="#fffdf5" stroke="#33466d" strokeWidth={3}/>
         {Array.from({length:60}, (_, i) => {
           const outer = tip(i*6, 91);

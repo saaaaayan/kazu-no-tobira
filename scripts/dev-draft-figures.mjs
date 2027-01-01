@@ -327,16 +327,17 @@ function coinTray(d) {
   const coin = (x, y, value) => circle(x, y, value === 1 ? 10 : 13, value === 100 ? '#d9dde6' : value === 10 ? '#d99a62' : '#eef0f4')
     + text(x, y + 4, value, value === 100 ? 9 : 11);
   const wide = d.groups.length === 1;
-  const perRow = wide ? 10 : 5, width = wide ? 312 : 154;
+  const perRow = wide ? 10 : 5, width = wide ? 312 : 150;
   let bottom = 0;
   const panels = d.groups.map((group, g) => {
-    const left = 4 + g * 158;
+    // Two purses stand apart (owner, 2027-01-02: 「図どうしがひっついている」).
+    const left = 4 + g * 162;
     const coins = [...Array(group.coins100 ?? 0).fill(100), ...Array(group.coins10 ?? 0).fill(10), ...Array(group.coins1 ?? 0).fill(1)];
     // Ten-yen and one-yen coins start on separate rows.
     let row = 0, col = 0;
     const drawn = coins.map((value, i) => {
       if (i && (col === perRow || value !== coins[i - 1])) { row++; col = 0; }
-      return coin(left + 20 + col++ * 29, 40 + row * 30, value);
+      return coin(wide ? left + 20 + col++ * 29 : left + 18 + col++ * 28, 40 + row * 30, value);
     }).join('');
     bottom = Math.max(bottom, 40 + row * 30 + 20);
     return { left, label: group.label, drawn };
