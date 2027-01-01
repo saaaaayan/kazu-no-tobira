@@ -11,13 +11,13 @@ const payload = JSON.stringify({ id: 'q', type: 'number', question: 'q', answer:
 const items = (inputs, status = 'in_progress', stopped = []) => inputs.map((input, seq) =>
   ({ stage_id: 'toc.preschool.m01', status, seq, payload_text: payload, input, suspended: stopped.includes(seq) }));
 
-function fakePool(rows) {
+function fakePool(rows, total = rows.length) {
   const log = [];
   return { log, connect: async () => ({ release() {}, query: async (sql, values) => {
     log.push({ sql, values });
     if (sql.includes('from learning.learners\n')) return { rows: [{ id: learner }] };
     if (sql.includes('left join learning.attempt_drafts')) return { rows };
-    if (sql.startsWith('select correct from learning.results')) return { rows: [{ correct: 8 }] };
+    if (sql.startsWith('select correct, total from learning.results')) return { rows: [{ correct: 8, total }] };
     return { rows: [] };
   } }) };
 }
@@ -40,6 +40,10 @@ test('handing in judges every place, counts skipped and untouched as wrong, and 
   // A question stopped after the test was handed in changes nothing in what is shown.
   assert.deepEqual(same.review.map(item => item.correct), [true, false, false]);
   assert.equal(wrote(again, 'results').length + wrote(again, 'attempt_answers').length, 0);
+});
+
+test('a handed-in test of which only part can still be read is not sent as the whole', async () => {
+  assert.equal((await play(fakePool(items(['3', '2'], 'confirmed'), 10), 'submit', { secret, attempt }))[0], 409);
 });
 
 test('a stopped question counts as right only while one in five or fewer are stopped', async () => {
