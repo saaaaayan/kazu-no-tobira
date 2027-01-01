@@ -13,8 +13,11 @@ import { countingTapNumber, countingTapNumberInRow, toggleCountingTap } from '..
 import { countingTokenArt as tokenArt, tintedCountingMark } from '../domain/countingTokens';
 import { countingNumbers, countsEachRow, firstMarkIsRed, rowOnPlate, takenMustShow } from '../domain/countingMarks';
 
+// A thing's name in a picture is never broken in the middle (owner, 2027-01-01).
+const oneLine={whiteSpace:'nowrap'} as object;
+
 const stacksPlates=(diagram:Extract<BankDiagram,{kind:'countingBoard'}>,plated:boolean[])=>!diagram.guide && !diagram.arrangement
-  && diagram.rows.length>0 && diagram.rows.every((row,i)=>Boolean(row.label) && plated[i]);
+  && diagram.rows.every(row=>Boolean(row.label)) && plated.includes(true);
 
 function CountingBoard({ diagram, phase, story }: {
   diagram: Extract<BankDiagram,{ kind:'countingBoard' }>; phase: 'question' | 'hint' | 'solution'; story: string;
@@ -53,6 +56,9 @@ function CountingBoard({ diagram, phase, story }: {
     sideBySide?2:perRow??maxColumns);
   const sizes=compact?{...fitted,tile:Math.min(fitted.tile,26),symbol:Math.min(fitted.symbol,18),gap:2}:fitted;
   const looseGap=compact?2:diagram.spacing==='wide'?20:8;
+  // One group on its own stands in the middle, also when it goes on to a second line.
+  const alone=diagram.rows.length===1 && !diagram.guide && !diagram.arrangement && !diagram.layoutComparison;
+  const longestLabel=Math.max(0,...diagram.rows.map(row=>rubyBase(row.label??'').length));
   // Named plates stand in the middle, their names beside them; all are as wide as the fullest one.
   const namedPlates=stacksPlates(diagram,plated);
   const widestPlate=Math.min(maxColumns,perRow??maxColumns)*(sizes.tile+looseGap)+36;
@@ -111,8 +117,9 @@ function CountingBoard({ diagram, phase, story }: {
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox,
-          compact && styles.compactRow, namedPlates && styles.namedPlateRow]}>
-      {label && <Text style={{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700', ...(compact?{width:split?48:76}:null) }}>{ruby(label)}</Text>}
+          compact && styles.compactRow, namedPlates && styles.namedPlateRow, alone && styles.aloneGroup]}>
+      {label && <Text style={[{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
+        compact && (longestLabel<=8 ? {width:longestLabel*16+4,flexShrink:0} : {width:split?48:76})]}>{ruby(label)}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : styles.countingNoPlate,
         compact && plated[row] && styles.compactPlate, compact && styles.compactCell,
@@ -120,7 +127,7 @@ function CountingBoard({ diagram, phase, story }: {
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
         width:'100%', minWidth:0, alignSelf:'center',
         maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : '100%',
-        justifyContent:verticalPosition?'center':comparison?.after==='left-packed'||stackedRows?'flex-start':diagram.guide?'center':'flex-start',
+        justifyContent:verticalPosition?'center':alone?'center':comparison?.after==='left-packed'||stackedRows?'flex-start':diagram.guide?'center':'flex-start',
         gap:comparison?.after==='wide-gaps'?Math.max(10,sizes.gap+7):comparison?.after==='small'?2:diagram.guide ? sizes.gap : looseGap }}>
         {tokens.map((token,column) => {
           const id = row+':'+column;
@@ -285,7 +292,9 @@ export function QuestionDiagram({ diagram, phase, story = '' }: {
         return <View key={item.label} testID={'preschool-magnitude-'+item.label}
           style={styles.magnitudeRow}>
           <Text style={styles.magnitudeLabel}>{item.label}</Text>
-          <View style={styles.magnitudeTrack}>
+          {/* As wide as the longer one: both start at one edge, and the pair is in the middle. */}
+          <View style={[styles.magnitudeTrack,{flexGrow:0,flexShrink:1,
+            flexBasis:length?42+Math.max(diagram.first,diagram.second)*38:24+Math.max(diagram.first,diagram.second)*22}]}>
             <View style={[styles.magnitudeShape,{
               width:length?`${extent/(42+Math.max(diagram.first,diagram.second)*38)*100}%`:extent,
               maxWidth:extent,height:length?18:extent,
@@ -405,7 +414,7 @@ function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gra
   const viewport=useWindowDimensions().width;
   // On a phone the names are set a little smaller so that the pictures can be larger (owner, 2027-01-01).
   const labelSize=viewport<600?15:18;
-  const labelWidth=Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*(labelSize+1)+4;
+  const labelWidth=Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*(labelSize+4)+4;
   const [measured,setMeasured]=useState<number>();
   // Icon size from the row with the most pictures, fitted to the card itself:
   // 28 is the card padding, 12 the gap after the label, 3 the gap between icons.
@@ -424,8 +433,8 @@ function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gra
     <View style={[styles.gradeOneGraph,stacked&&styles.gradeOneGraphStacked]}>
     {diagram.rows.map(row=><View key={row.label} style={[styles.gradeOneGraphRow,stacked&&styles.graphRowStacked]}
       accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
-      <Text style={[styles.gradeOneGraphLabel,{width:labelWidth,fontSize:labelSize}]}>{ruby(row.label)}</Text>
-      <View style={[styles.gradeOneGraphPictures,stacked?styles.graphPicturesStacked:{flexGrow:0,flexShrink:1,flexBasis:Math.ceil(most*size*1.4+(most-1)*3)}]}>
+      <Text style={[styles.gradeOneGraphLabel,oneLine,{width:labelWidth,fontSize:labelSize}]}>{ruby(row.label)}</Text>
+      <View style={[styles.gradeOneGraphPictures,stacked?styles.graphPicturesStacked:{flexGrow:0,flexShrink:0,flexBasis:'auto',flexWrap:'nowrap'}]}>
         {Array.from({length:row.count},(_,i)=>{
           const tint=tintedCountingMark(row.label,row.token);
           const Mark=row.token==='candy'?CandyMark:row.token==='star'?StarMark:undefined;
@@ -524,6 +533,7 @@ export function WorkedSolution({ question, wrongAnswer, kana }: { question: Bank
 
 const styles = StyleSheet.create({
   countingNoPlate:{width:'100%'},
+  aloneGroup:{alignItems:'center'},
   namedPlateRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},
   compactRow:{flexDirection:'row',alignItems:'center',gap:4,paddingVertical:1,minHeight:0},
   compactCell:{flex:1,width:'auto'},
@@ -574,8 +584,8 @@ const styles = StyleSheet.create({
   splitUnknown:{fontSize:42,lineHeight:50,color:'#243f6b',fontWeight:'900',textAlign:'center'},
   magnitudeScene:{width:'100%',maxWidth:420,alignSelf:'center',padding:16,
     backgroundColor:'#edf4ff',borderRadius:14,gap:18},
-  magnitudeRow:{flexDirection:'row',alignItems:'center',minHeight:80,gap:14},
-  magnitudeTrack:{flex:1,minWidth:0},
+  magnitudeRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',minHeight:80,gap:14},
+  magnitudeTrack:{minWidth:0},
   magnitudeLabel:{width:55,flexShrink:0,color:'#27335c',fontWeight:'900',fontSize:22},
   magnitudeShape:{borderWidth:1,borderColor:'#243d65'},
   stackedCountingGroups:{gap:8},
