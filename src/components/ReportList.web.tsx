@@ -2,11 +2,11 @@
 import {useEffect,useState} from 'react';
 
 type AdminApi = <T>(path:string,body?:unknown,signal?:AbortSignal)=>Promise<T>;
-type Report={id:number;question_id:string;reason:string;note:string;device:string;day:string;version_id:number|null;question:string};
+export type Report={id:number;question_id:string;reason:string;note:string;device:string;day:string;version_id:number|null;question:string};
 const panel={background:'#fff',border:'1px solid #cbd5e1',borderRadius:12,padding:18,margin:'14px 0',color:'#172846'};
 const btn={border:'1px solid #8495b3',borderRadius:8,background:'#f4f7fc',color:'#172846',minHeight:42,padding:'8px 14px',cursor:'pointer'};
 const cell={padding:8,borderTop:'1px solid #cbd5e1',fontSize:13,textAlign:'left' as const,verticalAlign:'top' as const,overflowWrap:'anywhere' as const};
-const reasons:Record<string,string>={answer:'答えがちがう',text:'問題の文がおかしい',figure:'絵や図がおかしい',other:'そのほか'};
+export const reasons:Record<string,string>={answer:'答えがちがう',text:'問題の文がおかしい',figure:'絵や図がおかしい',other:'そのほか'};
 export default function ReportList({api}:{api:AdminApi}){
   const [rows,setRows]=useState<Report[]>();
   const [notice,setNotice]=useState('');

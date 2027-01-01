@@ -11,6 +11,8 @@ test('the admin page has three sections and the overview reads the records',()=>
   const overview=source('../src/components/AdminOverview.web.tsx');
   assert.ok(overview.includes("api<Progress[]>('progress'"));
   assert.doesNotMatch(overview,/stage-production/);
+  assert.ok(overview.includes("api<Report[]>('reports'"));
+  assert.ok(overview.includes("onOpen('reports')"));
 });
 test('totals by island come from the records',()=>{
   const row=id=>({id,machine:false,published:true,approved:false,contentCount:0,contentPassed:false,contentFail:false,screenPass:false,screenFail:false});

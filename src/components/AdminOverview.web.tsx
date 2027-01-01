@@ -2,9 +2,10 @@ import {useEffect,useMemo,useState} from 'react';
 import {worldIslands} from '../domain/worldCatalog';
 import {overviewByGrade,type DeviceStates,type GradeSummary,type Progress} from '../domain/questionChecks';
 import {onlineGuestActivityFetch} from '../domain/onlineReview.web';
+import {reasons,type Report} from './ReportList.web';
 
 type AdminApi = <T>(path:string,body?:unknown,signal?:AbortSignal)=>Promise<T>;
-type Props={api:AdminApi;online:boolean;onOpen:(section:'check'|'activity')=>void};
+type Props={api:AdminApi;online:boolean;onOpen:(section:'check'|'activity'|'reports')=>void};
 type Activity={summary:{guests:number;today_guests:number;today_accesses:number;today_starts:number}};
 type Stage={id:string;island:string;registered:number};
 const panel={background:'#fff',border:'1px solid #cbd5e1',borderRadius:12,padding:18,margin:'14px 0'};
@@ -34,9 +35,13 @@ export default function AdminOverview({api,online,onOpen}:Props){
   const [activityError,setActivityError]=useState('');
   const [updated,setUpdated]=useState('');
   const [epoch,setEpoch]=useState(0);
+  const [reports,setReports]=useState<Report[]>();
+  const [reportError,setReportError]=useState('');
   useEffect(()=>{
     const c=new AbortController();
-    setRows(undefined);setActivity(undefined);setError('');setActivityError('');setUpdated('');
+    setRows(undefined);setActivity(undefined);setError('');setActivityError('');setUpdated('');setReports(undefined);setReportError('');
+    if(online)void api<Report[]>('reports',undefined,c.signal).then(value=>{if(!c.signal.aborted)setReports(value);})
+      .catch(()=>{if(!c.signal.aborted)setReportError('問題の報告を取得できませんでした。');});
     void Promise.all([api<Progress[]>('progress',undefined,c.signal),api<{states:Record<string,DeviceStates>}>('owner-check?all=1',undefined,c.signal),
       api<Stage[]>('stages',undefined,c.signal)]).then(([progress,records,list])=>{
       if(c.signal.aborted)return;
@@ -59,6 +64,13 @@ export default function AdminOverview({api,online,onOpen}:Props){
         <button type="button" style={btn} onClick={()=>setEpoch(v=>v+1)}>すべて更新</button>
       </div>{updated&&<p style={{fontSize:12,marginBottom:0}}>{new Date(updated).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})}（日本時間）に取得</p>}
     </section>
+    {online&&<section style={panel} aria-label="問題の報告">
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}><h2 style={{margin:'0 0 10px'}}>問題の報告{reports?`（${reports.length>=200?'200件以上':num(reports.length)+'件'}）`:''}</h2><button type="button" style={btn} onClick={()=>onOpen('reports')}>すべての報告を開く</button></div>
+      {reportError?<p role="alert">{reportError}</p>:!reports?<p>読み込み中…</p>:!reports.length?<p>報告はまだありません。</p>:
+        <ul style={{margin:0,paddingLeft:18,fontSize:13,lineHeight:1.7,overflowWrap:'anywhere'}}>{reports.slice(0,5).map(row=>
+          <li key={row.id}>{row.day}　<a href={'?q='+encodeURIComponent(row.question_id)}>{row.question_id}</a>　{reasons[row.reason]??row.reason}{row.note?'：'+row.note:''}</li>)}</ul>}
+      <p style={{fontSize:12,color:'#526382',marginBottom:0}}>遊んでいる人が「もんだいが おかしい？」で送ったもの。新しい順に5件まで。</p>
+    </section>}
     <section style={panel}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}><h2 style={{margin:'0 0 10px'}}>問題の制作状況</h2><button type="button" style={btn} onClick={()=>onOpen('check')}>問題制作・確認を開く</button></div>
       {error?<p role="alert">{error}</p>:!rows?<p>読み込み中…</p>:<>
