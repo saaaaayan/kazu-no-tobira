@@ -76,7 +76,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     {menu}<LearnerList api={api}/><h2>ゲストの利用履歴</h2><GuestActivityPanel/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
-  if (section==='security') return <main className="kazu-admin-shell" style={pageStyle}><AdminTheme/>
+  if (section==='security') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 2段階認証</h1>{logout}</header>
     {menu}<section style={panel}><MfaSettings/></section>
     {notice&&<p role="alert">{notice}</p>}
