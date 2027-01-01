@@ -10,8 +10,8 @@ export class LearnerRequestError extends Error{
   constructor(status:number,message:string){super(message);this.status=status;}
 }
 export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean;
-  relation?:'self'|'child'|null;state?:'active'|'held';delete_at?:string|null};
-export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null;device_kind?:'guardian'|'shared'}|null;players:LearnerPlayer[]};
+  relation?:'self'|'child'|null;state?:'active'|'held'};
+export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null;removed_children?:number;device_kind?:'guardian'|'shared'}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string;departure?:boolean};
 // One password re-check for one operation; sent back with that operation.
 export type LearnerProof = {proof_id:string;operation_id:string};
@@ -19,7 +19,7 @@ export type ReauthOperation = 'confirm-players'|'delete-player'|'delete-account'
 // The consent text a child's guardian is shown. The server holds the same value.
 export const consentVersion='draft-2026-12-31-2';
 // A player the guardian has not answered about, or one left stopped, cannot play.
-export function playableLearnerPlayer(p:LearnerPlayer){return p.relation!==null&&p.state!=='held'&&!p.delete_at;}
+export function playableLearnerPlayer(p:LearnerPlayer){return p.relation!==null&&p.state!=='held';}
 type SessionKind = 'login'|'recovery'|'invite'|'register';
 let mailAddress = '';
 let token: string | undefined;
@@ -520,9 +520,6 @@ export type LearnerDeletionPreview={records:{id:string;stages:number}[];delete_a
 export async function previewLearnerDeletion(parentGrant:string):Promise<LearnerDeletionPreview>{
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'deletion-preview',parent_grant:parentGrant},true)).json();
-}
-export async function restoreLearnerPlayer(id:string,parentGrant:string):Promise<LearnerAccount>{
-  return playerOperation('restore-player',{player_id:id,parent_grant:parentGrant});
 }
 export async function requestLearnerWithdrawal(parentGrant:string,password:string):Promise<LearnerAccount>{
   const proof=await reauthLearner(password,'delete-account','',{});

@@ -6,7 +6,7 @@ import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelec
 import { asMember, guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage, serverResults } from '../../../server/member-play.mjs';
 import { playRound, touchLearner } from '../../../server/play.mjs';
 import { departure } from '../../../server/departure.mjs';
-import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, cancelWithdrawal, deletionDate, requestWithdrawal,deviceKindOf,deviceKinds,setDeviceKind, restorePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
+import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, cancelWithdrawal, deletionDate, requestWithdrawal,deviceKindOf,deviceKinds,setDeviceKind, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend=Deno.env.get('SUPABASE_URL');
@@ -181,12 +181,14 @@ async function validPlayerGrant(identity,id,version,grant){
 }
 function publicPlayer(p){
   // The date of birth is never sent back to a screen.
-  return {id:p.id,slot:p.slot,nickname:p.nickname,grade:currentLearnerGrade(p.grade,p.grade_updated_at??p.created_at),start_grade:p.start_grade,created_at:p.created_at,pin_required:Boolean(p.pin_required??p.pin_hash),relation:p.relation??null,start_pending:Boolean(p.start_pending),state:p.state??'held',delete_at:deletionDate(p.delete_requested_at)};
+  return {id:p.id,slot:p.slot,nickname:p.nickname,grade:currentLearnerGrade(p.grade,p.grade_updated_at??p.created_at),start_grade:p.start_grade,created_at:p.created_at,pin_required:Boolean(p.pin_required??p.pin_hash),relation:p.relation??null,start_pending:Boolean(p.start_pending),state:p.state??'held'};
 }
 async function accountBody(c,identity,account){
   const {kind,delete_requested_at,...shown}=account;
-  const players=await listPlayers(c,identity.id);
-  return {status:200,body:{account:{...shown,device_kind:await deviceKindOf(c,identity),delete_at:deletionDate(delete_requested_at),needs_confirmation:await needsConfirmation(c,identity.id,players)},players:players.map(publicPlayer)}};
+  // A deleted player is not sent to any screen; only how many places its children still take.
+  const all=await listPlayers(c,identity.id);
+  const players=all.filter(p=>!p.delete_requested_at);
+  return {status:200,body:{account:{...shown,removed_children:all.length-players.length,device_kind:await deviceKindOf(c,identity),delete_at:deletionDate(delete_requested_at),needs_confirmation:await needsConfirmation(c,identity.id,players)},players:players.map(publicPlayer)}};
 }
 // Preparation is a read-only, voluntary recommendation. Neither this API nor
 // the question tokens can create players, set start_grade or write progress.
@@ -329,7 +331,7 @@ async function transaction(identity,work){
 }
 // What a deletion would take, shown before the password is asked for.
 async function deletionPreview(c,identity){
-  const players=(await c.query('select id,learner_id from learner_accounts.players where user_id=$1',[identity.id])).rows;
+  const players=(await c.query('select id,learner_id from learner_accounts.players where user_id=$1 and delete_requested_at is null',[identity.id])).rows;
   const records=[];
   for(const player of players){
     let rows=(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,player.id])).rows;
@@ -565,7 +567,7 @@ Deno.serve(async req=>{
     // unused guest records are. A failure must not stop the request.
     if(data?.action==='initialize')await transaction(identity,async c=>{await c.query('select learner_accounts.purge_deletions()');return {status:200,body:{}};})
       .catch(e=>console.error('Booked deletions were not carried out',e?.code??e?.name));
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','parent-renew','set-device-kind','update-player','delete-player','restore-player','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer','play-report','play-save','play-submit','play-departure'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','parent-renew','set-device-kind','update-player','delete-player','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer','play-report','play-save','play-submit','play-departure'].includes(data.action)))return json(400,{error:'Invalid request'});
     // Closing: nothing new starts, while a round already being played can still be saved.
     // A quest starts at the first island; a later grade continues one already being played.
     if(gate.mode==='closing'&&data?.action==='preparation-start'&&data.grade===learnerGradeOrder[0])return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい クエストは はじめられないよ。'});
@@ -641,11 +643,11 @@ Deno.serve(async req=>{
     // A player is created only through an enrollment permit.
     const enrollmentWrite=enrollmentModes.includes(data?.action);
     if(enrollmentWrite&&!Object.hasOwn(data,'enrollment_grant'))return json(403,{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'});
-    if(['update-player','delete-player','restore-player','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','correct-birth-date','set-device-kind'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
+    if(['update-player','delete-player','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','correct-birth-date','set-device-kind'].includes(data?.action)&&!await validParentGrant(identity,data.parent_grant))return json(403,{error:'保護者の認証が必要です。'});
     if(['first-player','add-player','update-player'].includes(data?.action)){
       if(typeof data.nickname!=='string'||data.nickname!==data.nickname.trim()||[...data.nickname].length<1||[...data.nickname].length>24||/[\u0000-\u001f\u007f]/.test(data.nickname)||(data.action!=='update-player'&&(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade))||typeof data.start_grade!=='string'||!school.test(data.start_grade))))return json(400,{error:'名前と学年を確認してください。'});
     }
-    if(['load-progress','save-progress','update-player','delete-player','restore-player','set-player-pin','select-player','correct-birth-date'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+    if(['load-progress','save-progress','update-player','delete-player','set-player-pin','select-player','correct-birth-date'].includes(data?.action)&&!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
     if(data?.action==='set-player-pin'&&data.pin!==null&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
     if(data?.action==='select-player'&&Object.hasOwn(data,'pin')&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
     if(data?.action==='set-device-kind'&&!deviceKinds.includes(data.device_kind))return json(400,{error:'Invalid request'});
@@ -670,7 +672,7 @@ Deno.serve(async req=>{
       if(account.delete_requested_at&&data&&!['initialize','delete-account','cancel-withdrawal'].includes(data.action))return {status:403,body:{code:'account_deleting',error:'退会の手続き中です。'}};
       if(['update-player','set-player-pin','correct-birth-date'].includes(data?.action)){
         const booked=(await c.query('select delete_requested_at from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
-        if(booked?.delete_requested_at)return {status:409,body:{code:'player_deleting',error:'削除の予定のプレイヤーは変更できません。先に元に戻してください。'}};
+        if(booked?.delete_requested_at)return {status:409,body:{code:'player_deleting',error:'削除したプレイヤーは変更できません。'}};
       }
       if(data?.action==='deletion-preview')return deletionPreview(c,identity);
       if(data?.action==='set-device-kind'){await setDeviceKind(c,identity,data);return accountBody(c,identity,account);}
@@ -767,10 +769,9 @@ Deno.serve(async req=>{
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
         await deletePlayer(c,identity,data);
       }
-      if(['restore-player','delete-account','cancel-withdrawal'].includes(data?.action)){
+      if(['delete-account','cancel-withdrawal'].includes(data?.action)){
         // Recheck the grant after acquiring the account lock.
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
-        if(data.action==='restore-player')await restorePlayer(c,identity,data);
         if(data.action==='delete-account')await requestWithdrawal(c,identity,data);
         if(data.action==='cancel-withdrawal')await cancelWithdrawal(c,identity);
         account.delete_requested_at=(await c.query('select delete_requested_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0]?.delete_requested_at??null;
