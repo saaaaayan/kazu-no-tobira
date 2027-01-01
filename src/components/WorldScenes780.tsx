@@ -14,6 +14,7 @@ import { worldStageAction, type PlayMode } from '../domain/playMode';
 import { checkpointsFor, stageDisplayTitle, stageLabels, type Checkpoint } from '../domain/stageStructure';
 import { PRESCHOOL_MAP_TITLE_INSET, compactIslandStageMap, islandCheckpointLayout, preschoolStageLabelLayout, islandStageLayout } from '../domain/worldMapLayout';
 import { approvedWorldMapAreaNames } from '../domain/approvedWorldMap';
+import { cloudFreeIslands } from '../domain/worldMapClouds';
 import { responsiveWorldMapForWidth, responsiveWorldMapImageUrl, responsiveWorldMapGradeLabels } from '../domain/responsiveWorldMap';
 import { hasStageBank } from '../domain/questionBank';
 import { hasDevDraftRound } from '../domain/devDrafts';
@@ -113,7 +114,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
     }}>
       <WorldMapViewport zoomed={false} imageWidth={imageWidth} imageHeight={imageHeight}>
         <View style={{width:imageWidth,height:imageHeight}}>
-          {Platform.OS==='web' ? <ProgressiveWorldMapArt key={map.key} mapKey={map.key} uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={learnerStartGrade?available:worldIslands.map(()=>true)} startGrade={learnerStartGrade??'guest'} onReady={ready=>{setDiscoveryReady(ready);setLoadedMap(ready?map.key:'');}}/> : <Image key={map.key} source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="contain"
+          {Platform.OS==='web' ? <ProgressiveWorldMapArt key={map.key} mapKey={map.key} uri={responsiveWorldMapImageUrl(map)} width={imageWidth} height={imageHeight} available={learnerStartGrade?available:worldIslands.map(()=>true)} revealed={cloudFreeIslands(available,Boolean(learnerStartGrade),Boolean(progress.allOpen))} startGrade={learnerStartGrade??'guest'} onReady={ready=>{setDiscoveryReady(ready);setLoadedMap(ready?map.key:'');}}/> : <Image key={map.key} source={{uri:responsiveWorldMapImageUrl(map)}} resizeMode="contain"
             accessibilityLabel="16エリアを描いた、手書き風のファンタジー世界地図"
             onLoad={()=>setLoadedMap(map.key)} onError={()=>setLoadedMap('')} style={{width:imageWidth,height:imageHeight}} />}
           {worldIslands.map((grade,index)=>{
