@@ -1,4 +1,5 @@
 import { checkMathAnswer,isValidMathAnswer } from '../src/domain/mathAnswer.ts';
+import { isEqualLineSums,judgedByLines } from '../src/domain/lineSums.ts';
 import { inspectQuestion } from '../scripts/question-audit-rules.mjs';
 import { preschoolModelStage,validatePreschoolModelQuestion } from './preschool-model-rules.mjs';
 
@@ -29,7 +30,8 @@ export function validateRevisionRequest(request) {
 export function reviseQuestion(before,content) {
   const next={...before,...content,hint:content.hints[0],
     ...(Object.hasOwn(before,'guidedHints')?{guidedHints:content.hints}:{})};
-  if (!['number','choice'].includes(next.type) || !isValidMathAnswer(next,next.answer) || !checkMathAnswer(next,next.answer)) {
+  const placing=judgedByLines(next.diagram);
+  if (!['number','choice'].includes(next.type) || (placing ? !isEqualLineSums(placing,next.answer) : !isValidMathAnswer(next,next.answer) || !checkMathAnswer(next,next.answer))) {
     throw invalid('正答を現在の入力方式・選択肢で採点できません。');
   }
   const {issues}=inspectQuestion(next);

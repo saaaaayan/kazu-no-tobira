@@ -22,7 +22,7 @@ export type BankDiagram = { kind:'gradeOneNumberLine'; start:number; end:number;
   | { kind: 'bundlesAndOnes'; tens: number; ones: number }
   | { kind: 'matchstick'; equation: string; moves: number }
   | { kind: 'devFigure'; svg: string; width: number; height: number; label: string;
-      slots?: [number, number][]; numbers?: number[] }; // DEV drafts only (C37).
+      slots?: [number, number][]; numbers?: number[]; judge?: 'equalLineSums'; lines?: number[][] }; // DEV drafts only (C37).
 export type BankQuestion = MathQuestion & {
   solutionFigure?: Extract<BankDiagram, { kind: 'devFigure' }>; // DEV drafts only (C37).
   format: 'tracing' | 'numeral' | 'counting' | 'calculation' | 'missingPart' | 'story' | 'decomposition' | 'comparison' | 'position' | 'interval' | 'sequence' | 'line' | 'reverseTransfer'

@@ -211,7 +211,8 @@ export function QuestionDiagram({ diagram, phase, story = '' }: {
       </View>
     </View>;
   }
-  if (diagram.kind === 'devFigure') return <DevFigure diagram={diagram}/>;
+  // A figure judged by its lines is filled in the answer area.
+  if (diagram.kind === 'devFigure') return diagram.judge && phase==='question' ? null : <DevFigure diagram={diagram}/>;
   if (diagram.kind === 'gradeOneCapacity') {
     return <View testID="grade-one-capacity" style={styles.gradeOneVisual}>
       <Text style={styles.gradeOneVisualTitle}>おなじ おおきさの コップ</Text>
@@ -394,26 +395,30 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
 
 function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>;numbered:boolean}) {
   const most=Math.max(1,...diagram.rows.map(row=>row.count));
-  const labelWidth=Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*19+4;
   const viewport=useWindowDimensions().width;
+  // On a phone the names are set a little smaller so that the pictures can be larger (owner, 2027-01-01).
+  const labelSize=viewport<600?15:18;
+  const labelWidth=Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*(labelSize+1)+4;
   const [measured,setMeasured]=useState<number>();
   // Icon size from the row with the most pictures, fitted to the card itself:
   // 28 is the card padding, 12 the gap after the label, 3 the gap between icons.
   const card=measured??Math.min(viewport,600)-110;
   // An emoji is a little wider than 1.35 of its size, which would push the last one to a new line.
   const fit=(room:number)=>Math.floor((room-(most-1)*3)/most/1.4);
-  const stacked=fit(card-28-12-labelWidth)<18;
-  const size=Math.max(8,Math.min(30,fit(stacked?card-28:card-28-12-labelWidth)));
+  const stacked=fit(card-28-8-labelWidth)<18;
+  // The pictures are as large as the room allows.
+  const size=Math.max(8,Math.min(viewport<600?34:44,fit(stacked?card-28:card-28-8-labelWidth)));
   return <View testID="grade-one-picture-graph" style={styles.gradeOneVisual}
     onLayout={event=>{
       const width=Math.round(event.nativeEvent.layout.width);
       if(width>0 && width!==measured) setMeasured(width);
     }}>
-    <Text style={styles.gradeOneVisualTitle}>えの ず</Text>
+    {/* The graph as a whole is in the middle; its rows keep one left edge, so lengths compare. */}
+    <View style={[styles.gradeOneGraph,stacked&&styles.gradeOneGraphStacked]}>
     {diagram.rows.map(row=><View key={row.label} style={[styles.gradeOneGraphRow,stacked&&styles.graphRowStacked]}
       accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
-      <Text style={[styles.gradeOneGraphLabel,{width:labelWidth}]}>{ruby(row.label)}</Text>
-      <View style={[styles.gradeOneGraphPictures,stacked&&styles.graphPicturesStacked]}>
+      <Text style={[styles.gradeOneGraphLabel,{width:labelWidth,fontSize:labelSize}]}>{ruby(row.label)}</Text>
+      <View style={[styles.gradeOneGraphPictures,stacked?styles.graphPicturesStacked:{flexGrow:0,flexShrink:1,flexBasis:Math.ceil(most*size*1.4+(most-1)*3)}]}>
         {Array.from({length:row.count},(_,i)=>{
           const tint=tintedCountingMark(row.label,row.token);
           const Mark=row.token==='candy'?CandyMark:row.token==='star'?StarMark:undefined;
@@ -428,6 +433,7 @@ function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gra
         })}
       </View>
     </View>)}
+    </View>
   </View>;
 }
 
@@ -539,7 +545,9 @@ const styles = StyleSheet.create({
   gradeOneCup:{width:76,height:116,borderColor:'#526d8c',borderWidth:4,
     borderTopWidth:0,borderBottomLeftRadius:13,borderBottomRightRadius:13,
     backgroundColor:'#fffefa',justifyContent:'flex-end',overflow:'hidden'},
-  gradeOneGraphRow:{flexDirection:'row',alignItems:'center',gap:12,minWidth:0},
+  gradeOneGraph:{alignSelf:'center',maxWidth:'100%',gap:8},
+  gradeOneGraphStacked:{alignSelf:'stretch'},
+  gradeOneGraphRow:{flexDirection:'row',alignItems:'center',gap:8,minWidth:0},
   gradeOneGraphLabel:{width:60,fontSize:18,fontWeight:'900',color:'#233f68'},
   gradeOneGraphPictures:{flexDirection:'row',flexWrap:'wrap',gap:3,flex:1,minWidth:0},
   graphRowStacked:{flexDirection:'column',alignItems:'flex-start',gap:2},

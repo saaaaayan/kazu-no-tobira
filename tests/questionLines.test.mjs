@@ -34,3 +34,7 @@ test('fractions and kana for unknown numbers are expressions too', () => {
   assert.deepEqual(found('ひっ算 7ア − 28 ＝ イ5 で'), ['7ア − 28 ＝ イ5']);
   assert.deepEqual(found('あ×い＝24、い×う＝18'), ['あ×い＝24', 'い×う＝18']);
 });
+
+test('equations side by side become lines of one size', () => {
+  assert.deepEqual(questionLines('●＋▲＝10　●−▲＝4　● は？'), ['●＋▲＝10', '●−▲＝4', '● は？']);
+});

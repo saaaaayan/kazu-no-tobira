@@ -8,18 +8,21 @@ type Figure = Extract<BankDiagram, { kind: 'devFigure' }>;
 /** DEV drafts only (C37): a figure whose circles the child can fill to try numbers out.
  * It is a scratch board: the answer is still typed below, and nothing is checked here.
  */
-export function FillableFigure({ diagram, width }: { diagram: Figure; width: number }) {
+export function FillableFigure({ diagram, width, disabled, onChange }: {
+  diagram: Figure; width: number; disabled?: boolean;
+  /** Given for a figure judged by its lines: the placed numbers once every circle is filled, "" before that. */
+  onChange?: (value: string) => void;
+}) {
   const [placed, setPlaced] = useState<(number | undefined)[]>([]);
   const [picked, setPicked] = useState<number>();
   const scale = width / diagram.width;
   const size = 44 * scale;
   function put(slot: number) {
-    setPlaced(current => {
-      const next = Array.from({ length: diagram.slots!.length }, (_, i) => current[i] === picked && picked !== undefined ? undefined : current[i]);
-      next[slot] = picked;
-      return next;
-    });
+    const next = Array.from({ length: diagram.slots!.length }, (_, i) => placed[i] === picked && picked !== undefined ? undefined : placed[i]);
+    next[slot] = picked;
+    setPlaced(next);
     setPicked(undefined);
+    onChange?.(next.every(n => n !== undefined) ? next.join(',') : '');
   }
   return <View style={styles.board}>
     <Text style={styles.guide}>すうじを えらんで、○を タップしてね</Text>
@@ -27,13 +30,13 @@ export function FillableFigure({ diagram, width }: { diagram: Figure; width: num
       <SvgXml xml={diagram.svg} width={width} height={diagram.height * scale}/>
       {diagram.slots!.map(([x, y], i) => <Pressable key={i} testID={'fill-slot-' + i} accessibilityRole="button"
         accessibilityLabel={placed[i] === undefined ? `${i + 1}ばんめの まる` : `${i + 1}ばんめの まる ${placed[i]}`}
-        onPress={() => put(i)} style={[styles.slot, { left: x * scale - size / 2, top: y * scale - size / 2, width: size, height: size }]}>
+        disabled={disabled} onPress={() => put(i)} style={[styles.slot, { left: x * scale - size / 2, top: y * scale - size / 2, width: size, height: size }]}>
         <Text style={[styles.slotText, { fontSize: 22 * scale }]}>{placed[i] ?? ''}</Text>
       </Pressable>)}
     </View>
     <View style={styles.chips}>
       {diagram.numbers!.map(n => <Pressable key={n} testID={'fill-number-' + n} accessibilityRole="button"
-        accessibilityState={{ selected: picked === n }} onPress={() => setPicked(picked === n ? undefined : n)}
+        accessibilityState={{ selected: picked === n }} disabled={disabled} onPress={() => setPicked(picked === n ? undefined : n)}
         style={[styles.chip, placed.includes(n) && styles.used, picked === n && styles.picked]}>
         <Text style={[styles.chipText, picked === n && styles.pickedText]}>{n}</Text>
       </Pressable>)}

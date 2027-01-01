@@ -49,15 +49,23 @@ export function MathText({ value, style, prefix = '', format = true, headline = 
   const size = StyleSheet.flatten(style)?.fontSize ?? 16;
   const smaller = Math.max(18, Math.round(size * 0.75));
   const inline = Math.round(size * 1.05);
-  return <View style={[styles.lines, marked && styles.markedLines]}>
-    {lines.map((line, index) => {
+  // Equations under one another share a left edge, so that their ＝ signs line up.
+  const leads = marked ? lines.filter(isLeadLine) : [];
+  const together = leads.length > 1;
+  const togetherWidth = together ? Math.ceil((Math.max(...leads.map(textEm)) + 1.5) * Math.round(size * 1.4)) : 0;
+  const rows = lines.map((line, index) => {
       const lead = marked && isLeadLine(line);
       return <MathLine key={index} value={line} prefix={index ? '' : prefix} format={format}
         formulaSize={marked && !lead ? inline : undefined}
         style={!marked ? style : [style, lead
-          ? [styles.formulaLead, { fontSize: Math.round(size * 1.4), lineHeight: Math.round(size * 1.75) }]
+          ? [styles.formulaLead, { fontSize: Math.round(size * 1.4), lineHeight: Math.round(size * 1.75) }, together && styles.aligned]
           : [styles.sentence, { fontSize: smaller, lineHeight: Math.round(inline * 1.4) }]]}/>;
-    })}
+    });
+  return <View style={[styles.lines, marked && styles.markedLines]}>
+    {together ? <>
+      <View style={[styles.equations, { width: togetherWidth }]}>{rows.filter((_, i) => isLeadLine(lines[i]))}</View>
+      {rows.filter((_, i) => !isLeadLine(lines[i]))}
+    </> : rows}
   </View>;
 }
 
@@ -150,6 +158,8 @@ const styles = StyleSheet.create({
   lines: { alignSelf: 'stretch', minWidth: 0, gap: 4 },
   markedLines: { gap: 12, marginBottom: 6 },
   formulaLead: { color: '#ffd866', textAlign: 'center' },
+  equations: { alignSelf: 'center', maxWidth: '100%', gap: 8 },
+  aligned: { textAlign: 'left' },
   formulaInline: { color: '#ffd866', fontWeight: '900' },
   sentence: { color: '#cfe0ff', fontWeight: '700', textAlign: 'center' },
   formula: { flexWrap: 'nowrap' },

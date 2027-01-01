@@ -34,7 +34,7 @@ export function convertDraft(draft, number, road = 'n', grade = 'e1') {
     }
     if (question.diagram?.kind !== 'proposed') return question;
     const figure = drawProposed(question.diagram);
-    if (figure) return { ...question, diagram: figure };
+    if (figure) return { ...question, diagram: figure, ...(figure.judge ? { prompt: 'ぜんぶの ○に すうじを おいてね' } : {}) };
     // No drawing for this figure yet. Say so instead of hiding it.
     const { diagram, ...rest } = question;
     return { ...rest, prompt: question.prompt + '（図は まだ ありません）' };

@@ -1,6 +1,7 @@
 // The published questions of one stage, for the game (C47). Only what has been published
 // and not suspended is used, and only under the read-only role. The game receives a
 // question without its answer; the answer is judged on the server (play.mjs).
+import { isEqualLineSums, judgedByLines } from '../src/domain/lineSums.ts';
 import { checkMathAnswer, isValidMathAnswer } from '../src/domain/mathAnswer.ts';
 import { isMatchstickSolution } from '../src/domain/matchstick.ts';
 
@@ -76,9 +77,10 @@ export async function publishedQuestions(pool, stageId) {
 // Judges one answer; nothing comes back for an answer that cannot be read.
 export function judge(question, answer) {
   const sticks = question.diagram?.kind === 'matchstick' ? question.diagram : undefined;
-  if (!sticks && !isValidMathAnswer(question, answer)) return;
+  const placing = judgedByLines(question.diagram);
+  if (!sticks && !placing && !isValidMathAnswer(question, answer)) return;
   return {
-    correct: sticks ? isMatchstickSolution(sticks, answer) : checkMathAnswer(question, answer),
+    correct: sticks ? isMatchstickSolution(sticks, answer) : placing ? isEqualLineSums(placing, answer) : checkMathAnswer(question, answer),
     answer: question.answer, explanation: question.explanation, steps: question.steps, mistakes: question.mistakes,
     solutionFigure: question.solutionFigure, clock: question.clock,
   };

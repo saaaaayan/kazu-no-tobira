@@ -29,8 +29,20 @@ export function formulaSegments(value: string): { text: string; formula: boolean
 }
 export const hasFormula = (value: string) => formulaSegments(value).some(part => part.formula);
 
+// 「●＋▲＝10　●−▲＝4　● は？」: equations set side by side are each a line, of one size, and what follows
+// them is a line of its own (owner, 2027-01-01).
+function equationLines(line: string): string[] | undefined {
+  const parts = line.split(/　+/).filter(part => part.trim());
+  let count = 0;
+  while (count < parts.length && isFormulaLine(parts[count]) && /[＝=]/.test(parts[count])) count++;
+  if (count < 2) return undefined;
+  return [...parts.slice(0, count), ...(count < parts.length ? [parts.slice(count).join('　')] : [])];
+}
+
 export function questionLines(value: string): string[] {
   return value.split('\n').flatMap(line => {
+    const equations = equationLines(line);
+    if (equations) return equations;
     const found = FORMULA_STOP.exec(line) ?? FORMULA_THEN_SENTENCE.exec(line);
     return found ? [found[1], found[2]] : [line];
   });

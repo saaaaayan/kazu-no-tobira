@@ -760,7 +760,8 @@ export function drawProposed(diagram) {
   const make = makers[diagram.proposedKind];
   if (!make) return undefined;
   const { height, body } = make(diagram);
-  const fill = diagram.proposedKind === 'magicTriangle' ? { slots: TRIANGLE, numbers: [1, 2, 3, 4, 5, 6] } : {};
+  const fill = diagram.proposedKind === 'magicTriangle' ? { slots: TRIANGLE, numbers: [1, 2, 3, 4, 5, 6],
+    ...(diagram.judge ? { judge: diagram.judge, lines: diagram.lines } : {}) } : {};
   // The pictured story is read aloud with its counts; other figures keep a short name.
   const label = diagram.proposedKind === 'threeStepStory'
     ? `はじめ ${diagram.initial}。${[diagram.step1, diagram.step2].map(v => v < 0 ? `${-v} いなくなる` : `${v} くる`).join('。')}`

@@ -36,6 +36,8 @@ import { devBankName, hasDevDraftRound, loadDevDraftRound, questionDatabaseEnabl
 import { answerOnServer, startOnServer } from './domain/playServer';
 import { MatchstickBoard } from './components/MatchstickBoard';
 import { isMatchstickSolution } from './domain/matchstick';
+import { FillableFigure } from './components/FillableFigure';
+import { isEqualLineSums, judgedByLines } from './domain/lineSums';
 import QuestionReadAloud from './components/QuestionReadAloud';
 import { canAccessFeature, canAccessStage, freeAccess, hasPremium, type Entitlement } from './domain/accessPlan';
 import { readServerEntitlement } from './domain/serverEntitlement';
@@ -614,7 +616,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
 
   typing.current = event => {
     if (shownMode !== 'panel' || question?.type !== 'number' || !round || round.feedback || saving || bankQuestion?.preschoolTrace ||
-      bankQuestion?.diagram?.kind === 'matchstick' || event.altKey || event.ctrlKey || event.metaKey) return;
+      bankQuestion?.diagram?.kind === 'matchstick' || judgedByLines(bankQuestion?.diagram) || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest?.('input, textarea, select')) return;
     if (event.key === 'Enter') {
@@ -639,8 +641,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     const submittedAnswer = selectedAnswer ?? answer;
     if (selectedAnswer !== undefined) setAnswer(selectedAnswer);
     const sticks=bankQuestion?.diagram?.kind==='matchstick' ? bankQuestion.diagram : undefined;
+    const placing=judgedByLines(bankQuestion?.diagram);
     if (sticks && !submittedAnswer) { setMessage('ぼうを 1ぽん うごかしてね。'); return; }
-    if (!sticks && !isValidMathAnswer(question, submittedAnswer)) {
+    if (placing && !submittedAnswer) { setMessage('ぜんぶの ○に すうじを おいてね。'); return; }
+    if (!sticks && !placing && !isValidMathAnswer(question, submittedAnswer)) {
       setMessage(question.type === 'choice' ? 'こたえを ひとつ えらんでね。' : 'こたえを すうじで いれてね。');
       if (shownMode === 'keyboard') keyboard.current?.focus();
       return;
@@ -653,13 +657,13 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     setSaving(true);
     setMessage('');
     const serverGraded = bankQuestion?.serverGraded ? bankQuestion : undefined;
-    const submitted = sticks ? Number(isMatchstickSolution(sticks,submittedAnswer)) : question.type === 'choice'
+    const submitted = sticks ? Number(isMatchstickSolution(sticks,submittedAnswer)) : placing ? Number(isEqualLineSums(placing,submittedAnswer)) : question.type === 'choice'
       ? question.choices?.indexOf(submittedAnswer) ?? -1
       : Number(submittedAnswer.normalize('NFKC').replaceAll('−', '-'));
     try {
       const graded=round.live ? await requestLiveGrade(round.live.origin,round.live.round.token,question.id,submittedAnswer) : undefined;
       const judged=serverGraded ? await answerOnServer(round.attempt ?? '',round.index,submittedAnswer,round.hintLevel>0,accountProgress) : undefined;
-      const correctAnswer=judged?.correct ?? graded?.correct ?? (sticks ? isMatchstickSolution(sticks,submittedAnswer) : checkMathAnswer(question,submittedAnswer));
+      const correctAnswer=judged?.correct ?? graded?.correct ?? (sticks ? isMatchstickSolution(sticks,submittedAnswer) : placing ? isEqualLineSums(placing,submittedAnswer) : checkMathAnswer(question,submittedAnswer));
       const newCorrect=round.correct+Number(correctAnswer);
       const result:Feedback=correctAnswer?'correct':'incorrect';
       const attempt = {
@@ -1256,13 +1260,15 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                             </View>
                             {pictureMatching ? (
                               <Text style={styles.yourAnswer}>きみが つないだ すうじ：{answer.split('-').join('・')}</Text>
-                            ) : (
+                            ) : judgedByLines(bankQuestion?.diagram) ? null : (
                               <MathText style={styles.yourAnswer} prefix="きみの こたえ：" value={answer==='?' ? 'すうじの かたちに なって いないよ' : answer} format={question.type === 'choice'}/>
                             )}
                             {hideAnswer && <Text style={styles.answerHint}>こたえは まだ ないしょ。もういちど ちょうせんしてね。</Text>}
                             {!hideAnswer && <>
                             {round.feedback==='incorrect' && (pictureMatching ? (
                               <Text style={styles.answerHint}>ただしい つなぎかた：{question.answer.split('-').join('・')}</Text>
+                            ) : judgedByLines(bankQuestion?.diagram) ? (
+                              <Text style={styles.answerHint}>どの れつも おなじ かずに なる ならべかたが せいかいだよ。</Text>
                             ) : (
                               <MathText style={styles.answerHint} prefix="ただしい こたえ：" value={question.answer}/>
                             ))}
@@ -1321,6 +1327,9 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                           ) : bankQuestion?.diagram?.kind==='matchstick' ? (
                             <MatchstickBoard key={question.id} equation={bankQuestion.diagram.equation} moves={bankQuestion.diagram.moves}
                               disabled={saving} onChange={value=>{setAnswer(value);setMessage('');}}/>
+                          ) : bankQuestion?.diagram?.kind==='devFigure' && judgedByLines(bankQuestion.diagram) ? (
+                            <FillableFigure key={question.id} diagram={bankQuestion.diagram} width={Math.min(viewport-48,360)}
+                              disabled={saving} onChange={value=>{setAnswer(value);setMessage('');}}/>
                           ) : (
                             <>
                               <View style={styles.modes}>
@@ -1366,7 +1375,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       )}
                     </View>
                     {/* Beside the result card a memo would leave the two cards with different heights. */}
-                    {!(wide&&round.feedback) && bankQuestion?.diagram?.kind!=='matchstick' && !countingGuide && !numeralGuide && !bankQuestion?.preschoolTrace && question.type!=='choice' &&
+                    {!(wide&&round.feedback) && bankQuestion?.diagram?.kind!=='matchstick' && !judgedByLines(bankQuestion?.diagram) && !countingGuide && !numeralGuide && !bankQuestion?.preschoolTrace && question.type!=='choice' &&
                       <CalculationMemo kana={kana} secondGrade={secondGrade} key={question.id} onDrawingChange={setDrawing} collapsedByDefault={!wide||Boolean(round.feedback)}/>}
                   </View>}
                 </View>
@@ -1394,7 +1403,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                 </Pressable>}
               <View style={styles.dockButton}>
               {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton gold label={saving?(preparation?'かくにんしているよ…':'きろくしているよ…'):'こたえあわせ'} onPress={()=>void submit()}
-                disabled={saving||(traceActivity&&answer!=='できた')||(shownMode==='handwriting'&&(blocked||drawing))}/>}
+                disabled={saving||(traceActivity&&answer!=='できた')||Boolean(judgedByLines(bankQuestion?.diagram))&&!answer||(shownMode==='handwriting'&&(blocked||drawing))}/>}
               </View>
             </>}
           </View>
