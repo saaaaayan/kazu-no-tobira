@@ -1,4 +1,4 @@
-import {previewLearnerDeletion,restoreLearnerPlayer,requestLearnerWithdrawal,cancelLearnerWithdrawal,acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,resetPreparationPasses,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,playLearnerRound,guestRecordKey,forgetGuestKey,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
+import {previewLearnerDeletion,restoreLearnerPlayer,requestLearnerWithdrawal,cancelLearnerWithdrawal,renewLearnerParent,setLearnerDeviceKind,acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,resetPreparationPasses,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,playLearnerRound,guestRecordKey,forgetGuestKey,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -43,6 +43,21 @@ let progressPending=false;
 let launchTimer;
 const gameChannel='kazu-learner-launch-v1';
 const dialogChannel='kazu-account-dialog-v1';
+// The style sheet is a second request. Just after a release it can miss while the
+// page itself arrives, which leaves the form unreadable: ask for it again.
+function mendStylesheet(attempt=0){
+  const link=document.querySelector?.('link[href^="./account.css"]');
+  let styled=false;
+  try{styled=Boolean(link?.sheet?.cssRules.length);}catch{}
+  if(!link||styled||attempt>2)return;
+  setTimeout(()=>{
+    const next=document.createElement('link');
+    next.rel='stylesheet';next.href='./account.css?retry='+Date.now();
+    next.onload=next.onerror=()=>mendStylesheet(attempt+1);
+    link.replaceWith(next);
+  },[0,2000,8000][attempt]);
+}
+mendStylesheet();
 const embeddedDialog=(()=>{try{return new URLSearchParams(location.search).get('modal')==='1'&&window.parent!==window&&window.parent.location.origin===location.origin;}catch{return false;}})();
 if(embeddedDialog){document.body.classList.add('in-dialog');document.documentElement.classList.add('in-dialog');}
 function notifyDialog(payload){if(embeddedDialog)window.parent.postMessage({channel:dialogChannel,...payload},location.origin);}
@@ -158,6 +173,10 @@ function show(id,message=''){
     }
   }
   if(['parent-menu','add-player','change-password','edit-player','delete-player','delete-account'].includes(id)&&!hasParentGrant()&&!(id==='add-player'&&enrollmentPermit?.mode==='add-player'))id='parent-auth';
+  if(id==='parent-auth'){
+    byId('parent-auth-form').hidden=Boolean(guardianDevice());
+    if(guardianDevice())setTimeout(openGuardianParent,0);
+  }
   if(enrollmentPermit&&id!==(enrollmentPermit.mode==='first-player'?'player':'add-player'))discardEnrollmentPermit();
   if(!['parent-menu','add-player','change-password','edit-player','delete-player','delete-account','player'].includes(id))lockParent();
   if(id!=='pin-entry')pendingPinPlayer=null;
@@ -770,7 +789,7 @@ async function completeEnrollment(mode,fields){
   }
 }
 function lockParent(){clearTimeout(parentExpiryTimer);parentGrant=null;editPlayerId=null;deletePlayerId=null;byId('delete-player-form').reset();byId('delete-account-form').reset();}
-function hasParentGrant(){return Boolean(parentGrant&&learnerSignedIn()&&Number(parentGrant.split('.')[0])*1000>Date.now());}
+function hasParentGrant(){return Boolean(parentGrant&&learnerSignedIn()&&Date.now()-parentRenewedAt<300000);}
 function renderParent(result){
   byId('parent-membership').textContent=result.account.membership==='test'?'テスト会員':'無料会員';
   const list=byId('parent-player-list');list.replaceChildren();
@@ -807,6 +826,83 @@ function renderParent(result){
   byId('open-add-player').hidden=children>=3&&hasSelf;
   byId('player-limit').hidden=children<3;
   byId('open-confirm-players').hidden=!result.account.needs_confirmation;
+  showDeviceKind();
+}
+// A guardian's own device opens the menu without a password and keeps it open; a device
+// children use closes it after five minutes without a touch, or as soon as it is put away.
+function guardianDevice(){return currentAccount?.account?.device_kind==='guardian'&&!currentAccount.account.delete_at;}
+const parentScreens=['parent-menu','change-password','edit-player','delete-player','delete-account'];
+let parentRenewedAt=0,renewingParent=false;
+function armParent(grant,receivedAt=Date.now()){
+  parentGrant=grant;parentRenewedAt=receivedAt;
+  clearTimeout(parentExpiryTimer);
+  const left=300000-(Date.now()-receivedAt);
+  parentExpiryTimer=setTimeout(()=>{
+    if(guardianDevice()){void keepParent(()=>unlockLearnerParent());return;}
+    closeParent('もう一度パスワードを入力してください。');
+  },Math.max(0,guardianDevice()?left-60000:left));
+}
+async function keepParent(ask){
+  const held=parentGrant;
+  if(!held||renewingParent)return;
+  renewingParent=true;
+  try{const grant=await ask(held);if(parentGrant===held)armParent(grant);}
+  catch{
+    // A guardian's device tries again; elsewhere the grant lapses on its own time.
+    if(parentGrant===held&&guardianDevice()){clearTimeout(parentExpiryTimer);parentExpiryTimer=setTimeout(()=>void keepParent(ask),20000);}
+  }
+  finally{renewingParent=false;}
+}
+function closeParent(message){
+  // This protects the ordinary guardian menu only. The child holds a separate
+  // server-issued one-time enrollment permit.
+  const enrolling=!byId('add-player').hidden||!byId('player').hidden;
+  lockParent();
+  // A request may be on its way: leave the menu as soon as it has ended.
+  const leave=()=>{
+    if(parentGrant)return;
+    if(busy){setTimeout(leave,200);return;}
+    if(parentScreens.some(id=>!byId(id).hidden))show('parent-auth',message);
+  };
+  if(!enrolling)leave();
+}
+for(const type of ['pointerdown','keydown','input'])document.addEventListener(type,()=>{
+  if(parentGrant&&!guardianDevice()&&Date.now()-parentRenewedAt>30000&&hasParentGrant())void keepParent(renewLearnerParent);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&parentGrant&&!guardianDevice())closeParent('もう一度パスワードを入力してください。');
+});
+function openGuardianParent(){
+  if(byId('parent-auth').hidden||!guardianDevice())return;
+  if(busy){setTimeout(openGuardianParent,100);return;}
+  void run(async()=>{
+    try{await enterParent(await unlockLearnerParent());}
+    catch(error){
+      if(error instanceof LearnerSessionEnded)throw error;
+      if(!learnerSignedIn()){show('login');return;}
+      // Whatever went wrong, the password form is the way in. It is not retried by itself.
+      lockParent();byId('parent-auth-form').hidden=false;
+      byId('parent-auth-error').textContent='保護者メニューを開けませんでした。パスワードを入力してください。';
+    }
+  });
+}
+async function enterParent(grant){
+  const receivedAt=Date.now();
+  const latest=await initializeLearner();
+  currentAccount=latest;renderParent(latest);
+  armParent(grant,receivedAt);
+  byId('device-kind-status').textContent='';
+  if(resumeFirstEnrollmentAfterParent&&latest.players.length===0){await startEnrollment('first-player',grant);resumeFirstEnrollmentAfterParent=false;show('player');}
+  else if(resumeEnrollmentAfterParent&&latest.players.length<4){await startEnrollment('add-player',grant);resumeEnrollmentAfterParent=false;show('add-player');}
+  else{resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;show('parent-menu');}
+}
+function showDeviceKind(){
+  const kind=guardianDevice()?'guardian':'shared';
+  for(const radio of byId('device-kind-form').querySelectorAll('[name=device_kind]'))radio.checked=radio.value===kind;
+  byId('device-kind-confirm').hidden=true;
+  byId('parent-lock-note').textContent=kind==='guardian'
+    ?'この端末は保護者の端末です。保護者メニューはパスワードなしで開きます。削除や退会はパスワードが要ります。'
+    :'保護者メニューは、閉じたときと、5分操作がないときに閉じます。';
 }
 function leaveParent(){
   if(busy||progressPending)return;
@@ -839,21 +935,21 @@ byId('cancel-parent-auth').addEventListener('click',()=>{
 byId('close-parent-menu').addEventListener('click',leaveParent);
 byId('parent-auth-form').querySelector('[name=password]').addEventListener('input',()=>{byId('parent-auth-error').textContent='';});
 bind('parent-auth-form',async fields=>{
-  const grant=await unlockLearnerParent(String(fields.get('password')??''));
-  const latest=await initializeLearner();
-  currentAccount=latest;renderParent(latest);
-  parentGrant=grant;
-  clearTimeout(parentExpiryTimer);
-  parentExpiryTimer=setTimeout(()=>{
-    // This timer protects the ordinary guardian menu only. The child holds
-    // a separate server-issued one-time enrollment permit.
-    const enrolling=!byId('add-player').hidden||!byId('player').hidden;
-    lockParent();
-    if(!enrolling&&['parent-menu','change-password','edit-player','delete-player','delete-account'].some(id=>!byId(id).hidden))show('parent-auth','もう一度パスワードを入力してください。');
-  },Math.max(0,Number(grant.split('.')[0])*1000-Date.now()));
-  if(resumeFirstEnrollmentAfterParent&&latest.players.length===0){await startEnrollment('first-player',grant);resumeFirstEnrollmentAfterParent=false;show('player');}
-  else if(resumeEnrollmentAfterParent&&latest.players.length<4){await startEnrollment('add-player',grant);resumeEnrollmentAfterParent=false;show('add-player');}
-  else{resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;show('parent-menu');}
+  await enterParent(await unlockLearnerParent(String(fields.get('password')??'')));
+});
+for(const radio of byId('device-kind-form').querySelectorAll('[name=device_kind]'))radio.addEventListener('change',()=>{
+  const changed=radio.value!==(guardianDevice()?'guardian':'shared');
+  byId('device-kind-confirm').hidden=!changed;
+  byId('device-kind-status').textContent='';
+});
+bind('device-kind-form',async fields=>{
+  if(!hasParentGrant()){show('parent-auth');return;}
+  const kind=String(fields.get('device_kind')??'');
+  if(kind===(guardianDevice()?'guardian':'shared'))return;
+  currentAccount=await setLearnerDeviceKind(parentGrant,kind,String(fields.get('password')??''));
+  renderParent(currentAccount);
+  if(parentGrant)armParent(parentGrant,parentRenewedAt);
+  byId('device-kind-status').textContent=kind==='guardian'?'保護者の端末にしました。':'子も使う端末にしました。';
 });
 byId('parent-change-password').addEventListener('click',()=>{if(!busy&&!progressPending)show('change-password');});
 byId('open-add-player').addEventListener('click',()=>{

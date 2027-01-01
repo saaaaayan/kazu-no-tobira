@@ -129,6 +129,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // What each device says about every question with a press.
   const [states, setStates] = useState<Record<string, DeviceStates>>({});
   const [statesRead, setStatesRead] = useState(false);
+  // The devices whose state comes from play, not from a press.
+  const [played, setPlayed] = useState<Record<string, Device[]>>({});
   const [aiFilter, setAiFilter] = useState<'' | 'ok' | 'fix' | 'none'>('');
   const [contentFilter, setContentFilter] = useState<'' | ContentState>('');
   const [stageFilter, setStageFilter] = useState('');
@@ -307,12 +309,14 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     return () => { live = false; };
   }, [api, playingId]);
   const statesFor = (question: BankQuestion) => states[question.id] ?? NO_STATES;
-  const deviceText = (question: BankQuestion) => 'PC ' + deviceLabels[statesFor(question).pc] + '・スマホ ' + deviceLabels[statesFor(question).phone];
+  const labelFor = (question: BankQuestion, device: Device) => deviceLabels[statesFor(question)[device]] +
+    (played[question.id]?.includes(device) ? '（遊び）' : '');
+  const deviceText = (question: BankQuestion) => 'PC ' + labelFor(question, 'pc') + '・スマホ ' + labelFor(question, 'phone');
   const deviceColor = { ok: stateColor.ok, fix: stateColor.fix, none: stateColor.unchecked };
   useEffect(() => {
     // Read when the list opens and after the owner's check, not at every change of range.
-    if (shared && !owner) void saves.current.then(() => api<{ states: Record<string, DeviceStates>; remaining: { phone: number; pc: number }; fixed?: Record<string, { devices: Device[] }> }>('owner-check?all=1'))
-      .then(value => { setStates(value.states); setStatesRead(true); setOwnerLeft(value.remaining); setFixed(value.fixed ?? {}); })
+    if (shared && !owner) void saves.current.then(() => api<{ states: Record<string, DeviceStates>; remaining: { phone: number; pc: number }; fixed?: Record<string, { devices: Device[] }>; played?: Record<string, Device[]> }>('owner-check?all=1'))
+      .then(value => { setStates(value.states); setStatesRead(true); setOwnerLeft(value.remaining); setFixed(value.fixed ?? {}); setPlayed(value.played ?? {}); })
       .catch((problem: Error) => setNotice('本人検証の記録を読み込めませんでした：' + problem.message));
   }, [api, shared, Boolean(owner), reread]);
   const stageNameOf = (question: BankQuestion) => progress[question.id] ? stageText(progress[question.id]) : '';
@@ -342,7 +346,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   function downloadCsv() {
     const lines = [['問題ID', '難易度（6段階）', '地点', 'AI内容検証', 'AI画面検証', '本人検証PC', '本人検証スマホ', '本人が確認した日時', '段階', '問題文', '答え', 'コメント'],
       ...shown.map(({ stage: target, question }) => [question.id, question.difficulty, rubyBase(fullName(target)), contentLabels[contentState(progress[question.id])],
-        aiLabels[aiStateOf(question)], deviceLabels[statesFor(question).pc], deviceLabels[statesFor(question).phone], checks[question.id] && checks[question.id].fingerprint !== WITHDRAWN ? when(checks[question.id].updatedAt) : '', stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
+        aiLabels[aiStateOf(question)], labelFor(question, 'pc'), labelFor(question, 'phone'), checks[question.id] && checks[question.id].fingerprint !== WITHDRAWN ? when(checks[question.id].updatedAt) : '', stageNameOf(question), rubyBase(question.question), question.answer, checks[question.id]?.comment])];
     const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(csvLine).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -359,7 +363,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const chips = (question: BankQuestion) => <>
     <span style={chip(contentColor[contentState(progress[question.id])])}>AI内容検証 {contentLabels[contentState(progress[question.id])]}</span>
     <span style={chip(stateColor[aiStateOf(question) === 'none' ? 'unchecked' : progress[question.id]?.screenFail ? 'fix' : 'ok'])}>AI画面検証 {aiLabels[aiStateOf(question)]}</span>
-    {(['pc', 'phone'] as const).map(device => <span key={device} style={chip(deviceColor[statesFor(question)[device]])}>本人検証{DEVICE_NAMES[device]} {deviceLabels[statesFor(question)[device]]}</span>)}</>;
+    {(['pc', 'phone'] as const).map(device => <span key={device} style={chip(deviceColor[statesFor(question)[device]])}>本人検証{DEVICE_NAMES[device]} {labelFor(question, device)}</span>)}</>;
   // The stage label and the time of the owner's check are shown when a row is opened.
   const day = (value: string) => value ? when(value) : '';
   function rowOf(target: WorldStage, question: BankQuestion): RowData {
@@ -369,8 +373,8 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       text: ruby(question.question), plain: rubyBase(question.question), stage: stage ? undefined : ruby(fullName(target)),
       comment: checks[question.id]?.comment,
       content: { ok: content === 'pass', text: contentLabels[content], color: contentColor[content] },
-      pc: { ok: mine.pc === 'ok', text: deviceLabels[mine.pc], color: deviceColor[mine.pc] },
-      phone: { ok: mine.phone === 'ok', text: deviceLabels[mine.phone], color: deviceColor[mine.phone] },
+      pc: { ok: mine.pc === 'ok' && !played[question.id]?.includes('pc'), text: labelFor(question, 'pc'), color: deviceColor[mine.pc] },
+      phone: { ok: mine.phone === 'ok' && !played[question.id]?.includes('phone'), text: labelFor(question, 'phone'), color: deviceColor[mine.phone] },
       ai: { ok: ai === 'ok', text: ai === 'ok' ? 'OK' : ai === 'fix' ? '要修正' : 'なし', color: stateColor[ai] },
       registered: day(registered(question)), edited: day(edited(question)) };
   }
@@ -435,6 +439,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     const show = (result: DeviceResult) => {
       setMarks(current => current && current !== 'failed' && current.id === id ? { ...current, state: { ...current.state, [device]: result } } : current);
       setStates(current => ({ ...current, [id]: { ...(current[id] ?? shown), [device]: result } }));
+      setPlayed(current => current[id]?.includes(device) ? { ...current, [id]: current[id].filter(item => item !== device) } : current);
     };
     const settle = () => { const held = pending.current.get(id); if (held?.[device] === value) delete held[device]; };
     pending.current.set(id, { ...pending.current.get(id), [device]: value });

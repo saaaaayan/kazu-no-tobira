@@ -182,7 +182,15 @@
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
 <button type="button" class="secondary" id="parent-revoke-sessions">ほかの端末をログアウトする</button>
 <button type="button" class="secondary" id="open-delete-account">退会する</button>
-<p>保護者の操作は5分間で再認証が必要になります。</p>
+<h3>この端末の使い方</h3>
+<form id="device-kind-form" novalidate><fieldset class="relation-choice"><legend>この端末を使うのは</legend>
+<label class="consent-label"><input type="radio" name="device_kind" value="shared">子も使う端末（開くときにパスワードを入れます）</label>
+<label class="consent-label"><input type="radio" name="device_kind" value="guardian">保護者の端末（保護者メニューをパスワードなしで開きます）</label></fieldset>
+<div id="device-kind-confirm" hidden><p>保護者の端末にすると、この端末を使える人はだれでも、子の追加、記録を見ること、設定ができます。端末の画面ロックをおすすめします。</p>
+<label>アカウントのパスワード<input name="password" type="password" autocomplete="current-password"></label>
+<button type="submit">この使い方に変える</button></div></form>
+<p id="device-kind-status" role="status"></p>
+<p id="parent-lock-note"></p>
 </section>
 <section id="add-player" hidden>
 <div class="player-selector-heading"><h2>プレイヤー追加</h2><button type="button" class="secondary" id="cancel-add-player" aria-label="プレイヤー追加を閉じる">× とじる</button></div>

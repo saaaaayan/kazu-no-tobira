@@ -9,6 +9,7 @@ import { pickPreschoolRound } from '../src/domain/preschoolRound.ts';
 import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
 import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
 import { departure } from './departure.mjs';
+import { markOwnerPlay, screenKindOf } from './owner-play.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -247,7 +248,7 @@ async function save(within, { attempt, seq, answer: input, rev, position }) {
 
 // Hands in a midterm or final: everything is judged at once and the answers are shown only
 // now. Unanswered and skipped questions count as wrong; sent again, it gives the same result.
-async function submit(within, { attempt }) {
+async function submit(within, { attempt, ownerKey }, { member, browser, screen }) {
   if (!uuid.test(attempt ?? '')) return [400, { error: '地図にもどって、もういちど始めてね。' }];
   return within(async (client, learner) => {
     const rows = await examItems(client, learner, attempt);
@@ -273,10 +274,13 @@ async function submit(within, { attempt }) {
           values ($1, $2, $3, $4, false) on conflict do nothing`, [attempt, row.seq, given ? row.input : '', right]);
       }
     }
+    let owner = null;
     if (first) {
       await client.query("update learning.attempts set status = 'confirmed', ended_at = now() where id = $1", [attempt]);
       await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
         values ($1, $2, $3, $4, $5)`, [attempt, learner, rows[0].stage_id, correct, rows.length]);
+      owner = await markOwnerPlay(client, { member, ownerKey, screen, browser }, attempt,
+        rows.filter(row => typeof row.input === 'string').map(row => row.seq));
     } else {
       const { rows: [result] } = await client.query('select correct, total from learning.results where attempt_id = $1', [attempt]);
       // A test handed in long ago may no longer have every question readable (C66): part of it
@@ -284,11 +288,14 @@ async function submit(within, { attempt }) {
       if (result && result.total !== rows.length) return closedTest;
       correct = result?.correct ?? correct;
     }
-    return [200, { correct, total: rows.length, review }];
+    return [200, { correct, total: rows.length, review, ...ownerReply(owner) }];
   });
 }
 
-async function answer(within, { attempt, seq, answer: input, usedHint }) {
+// Only what the browser has to act on (src/domain/ownerDevice.ts).
+const ownerReply = state => (state === 'current' || state === 'off') && { ownerDevice: state };
+
+async function answer(within, { attempt, seq, answer: input, usedHint, ownerKey }, { member, browser, screen }) {
   if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
       typeof input !== 'string' || !input || input.length > 200) return [400, { error: 'こたえを確認してください。' }];
   return within(async (client, learner) => {
@@ -320,6 +327,7 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
       if (seq !== (done?.answered ?? 0)) return [409, { error: '地図にもどって、もういちど始めてね。' }];
     }
     const judged = judge(question, input);
+    let owner = null;
     if (!judged) return [400, { error: 'こたえを確認してください。' }];
     if (!again) {
       await client.query(`insert into learning.attempt_answers (attempt_id, seq, input, is_correct, used_hint)
@@ -333,10 +341,11 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
         await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
           values ($1, $2, $3, $4, $5)`, [attempt, learner, item.stage_id, sum.correct, sum.total]);
       }
+      owner = await markOwnerPlay(client, { member, ownerKey, screen, browser }, attempt, [seq]);
     }
     // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
     return [200, legend && !judged.correct
-      ? { correct: false, answer: '', explanation: '', steps: [], mistakes: [] } : judged];
+      ? { correct: false, answer: '', explanation: '', steps: [], mistakes: [] } : { ...judged, ...ownerReply(owner) }];
   });
 }
 
@@ -418,12 +427,14 @@ async function report(within, { attempt, seq, shown, reason, note, app, screen, 
 
 // `within(run, stageId)` opens one transaction as the player and calls run(client, learner).
 // It answers with its own refusal when the caller may not play (or not that stage).
-export async function playRound(pool, within, action, body, userAgent) {
+export async function playRound(pool, within, action, body, userAgent, { member = false } = {}) {
   if (action === 'report') return report(within, body, userAgent);
   if (action === 'start') return start(pool, within, body);
-  if (action === 'answer') return answer(within, body);
+  // The browser's name without its version, kept only to tell the owner's browsers apart.
+  const playing = { member, browser: browserKind(userAgent).replace(/\d+$/, ''), screen: screenKindOf(userAgent) };
+  if (action === 'answer') return answer(within, body, playing);
   if (action === 'save') return save(within, body);
-  if (action === 'submit') return submit(within, body);
+  if (action === 'submit') return submit(within, body, playing);
   return [404, { error: 'Not found' }];
 }
 

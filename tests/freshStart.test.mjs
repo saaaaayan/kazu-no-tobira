@@ -9,7 +9,7 @@ const browser=names=>{
   return {saved,getItem:name=>saved.get(name)??null,get length(){return saved.size;},key:index=>[...saved.keys()][index]??null,removeItem:name=>saved.delete(name)};
 };
 const kept=['kazu.learner.login.v1','kazu.learner.last-player.v1','kazu.learner.pending.v1','kazu-admin-login-v1',
-  'kazu:guest-activity-consent-v1','kazu.checkBare','kazu.checkSmall','kazu-no-tobira:question-checks:v1','kazu-no-tobira:admin-review:v1','other-site-key'];
+  'kazu:guest-activity-consent-v1','kazu.ownerDevice','kazu.checkBare','kazu.checkSmall','kazu-no-tobira:question-checks:v1','kazu-no-tobira:admin-review:v1','other-site-key'];
 
 const guestNames=[...guestDeviceKeys,stageDeckKey('normal','toc.a'),stageDeckKey('test','toc.b')+':balanced'];
 test('a fresh start forgets the guest and keeps logins, admin marks and the parent choice',()=>{
@@ -63,7 +63,10 @@ test('a login made in another tab stops the erasing',()=>{
 });
 test('the title screen asks through these rules',()=>{
   const home=readFileSync('src/components/AdventureHome.tsx','utf8');
-  assert.match(home,/showFreshStart\(\{guest,signedIn,accountName:titleAccountName,savedLogin:hasSavedLogin\(\)\}\)/);
+  assert.match(home,/showFreshStart\(\{guest,signedIn,accountName:titleAccountName,savedLogin\}\)/);
+  // Logging out happens inside the account frame: both ways of hearing about it.
+  assert.match(home,/addEventListener\('storage',read\)/);
+  assert.equal(home.match(/openLearnerAccountDialog\((?:false|register),setTitleAccountName\)/g).length,2);
   assert.match(home,/freshStartPress\(resetStep,press/);
   assert.doesNotMatch(home,/clearGuestDevice/);
   assert.match(readFileSync('src/FullAdventure.tsx','utf8'),/<AdventureHome [\s\S]*?guest=\{guest\}/);

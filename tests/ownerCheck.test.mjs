@@ -57,6 +57,7 @@ test('a PC OK writes the approval of the stages that were waiting for it', async
   const records = [];
   const store = createOwnerCheck({ async query(sql, values) {
     if (sql.includes('select q.id, q.stage_id')) return { rows };
+    if (sql.includes('owner_plays')) return { rows: [] };
     if (sql.startsWith('select label')) return { rows: records };
     records.push({ label: values[2], items: JSON.parse(values[3]), sample: JSON.parse(values[4]) });
     return { rows: [] };
@@ -87,6 +88,7 @@ test('a question judged from the list shows which devices passed it, and approve
   const records = [];
   const store = createOwnerCheck({ async query(sql, values) {
     if (sql.includes('select q.id, q.stage_id')) return { rows };
+    if (sql.includes('owner_plays')) return { rows: [] };
     if (sql.startsWith('select label')) return { rows: records };
     records.push({ label: values[2], items: JSON.parse(values[3]), sample: JSON.parse(values[4]) });
     return { rows: [] };
@@ -168,6 +170,7 @@ test('what is told to come after an OK is what is asked once it is pressed', asy
     const records = [];
     const store = createOwnerCheck({ async query(sql, values) {
       if (sql.includes('select q.id, q.stage_id')) return { rows };
+      if (sql.includes('owner_plays')) return { rows: [] };
       if (sql.startsWith('select label')) return { rows: records };
       records.push({ label: values[2], items: JSON.parse(values[3]), sample: JSON.parse(values[4]) });
       return { rows: [] };

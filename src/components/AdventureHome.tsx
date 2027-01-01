@@ -10,6 +10,7 @@ import VersionNotice from './VersionNotice';
 import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
 import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
 import {showFreshStart,freshStartPress,savedLoginKey,type FreshStartStep} from '../domain/freshStart';
+import {browserNumber} from '../domain/ownerDevice';
 
 const EULER_HOME_ART = require('../../assets/euler-math-title.png');
 const EULER_PORTRAIT_ART = require('../../assets/kazu-title-portrait-20261203.webp');
@@ -100,8 +101,18 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const signedIn=accountEnabled && window.parent!==window;
   const [playerName,setPlayerName]=useState('');
   // Only the authenticated account dialog can supply a title name before PIN entry.
-  const [titleAccountName,setTitleAccountName]=useState<string|null>(null);
+  const [titleAccountName,setTitleName]=useState<string|null>(null);
   const accountDialog=useRef<(()=>void)|null>(null);
+  // The account frame writes and removes the login on its own, so what is on
+  // screen has to be told: after logging out, the guest's buttons come back.
+  const [savedLogin,setSavedLogin]=useState(hasSavedLogin);
+  function setTitleAccountName(name:string|null){setTitleName(name);setSavedLogin(hasSavedLogin());}
+  useEffect(()=>{
+    if(Platform.OS!=='web'||typeof window==='undefined'||!window.addEventListener)return;
+    const read=()=>setSavedLogin(hasSavedLogin());
+    window.addEventListener('storage',read);
+    return ()=>window.removeEventListener('storage',read);
+  },[]);
   useEffect(()=>{
     if(!signedIn)return;
     const receive=(event:MessageEvent)=>{
@@ -144,9 +155,17 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
     }
     togglePanel('players');
   }
+  // The short number by which the administrator tells this browser apart (server-graded guests only).
+  const [deviceNumber,setDeviceNumber]=useState<string>();
+  useEffect(()=>{
+    if(activePanel!=='settings'||Platform.OS!=='web'||typeof window==='undefined')return;
+    let live=true;
+    void browserNumber(window.localStorage).then(value=>{if(live)setDeviceNumber(value);});
+    return()=>{live=false;};
+  },[activePanel]);
   const [resetStep,setResetStep]=useState<FreshStartStep>('closed');
   const [resetFailed,setResetFailed]=useState(false);
-  const canReset=Platform.OS==='web' && typeof window!=='undefined' && showFreshStart({guest,signedIn,accountName:titleAccountName,savedLogin:hasSavedLogin()});
+  const canReset=Platform.OS==='web' && typeof window!=='undefined' && showFreshStart({guest,signedIn,accountName:titleAccountName,savedLogin});
   function pressReset(press:'open'|'next'|'erase'|'cancel'){
     playSound('tap');
     try{
@@ -395,9 +414,10 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               <Text style={styles.noteText}>{mode === 'test'
                 ? 'テストモードでは きろくは のこらないよ。'
                 : 'あそんだ きろくを のこして すすもう。'}</Text>
+              {deviceNumber && <Text testID="device-number" selectable style={styles.noteText}>この たんまつの ばんごう：{deviceNumber}</Text>}
               {guestActivity && <View style={{gap:6,borderTopWidth:1,borderTopColor:'#7a745c',paddingTop:10,marginTop:8}}>
                 <Text style={styles.noteTitle}>保護者の方へ：利用状況</Text>
-                <Text style={styles.noteText}>サービス改善のため、ランダムなブラウザID・アクセス日時・ステージの開始と終了を自動記録します。専用DBで最大90日間の履歴を管理します。氏名や位置情報は収集しません。記録を停止しても遊べます。</Text>
+                <Text style={styles.noteText}>サービス改善のため、ランダムなブラウザID・アクセス日時・ステージの開始と終了を自動記録します。こたえを送ったときは、端末の種類（PCかスマホ）とブラウザ名も記録します。専用DBで最大90日間の履歴を管理します。氏名や位置情報は収集しません。記録を停止しても遊べます。</Text>
                 <Pressable accessibilityRole="switch" accessibilityLabel="利用状況の記録" accessibilityState={{checked:guestActivity.consent==='yes'}} onPress={()=>guestActivity.choose(guestActivity.consent==='yes'?'no':'yes')} style={styles.modeButton}>
                   <Text style={styles.modeLabel}>{guestActivity.consent==='yes'?'利用状況の記録を停止する':'利用状況の記録を再開する'}</Text>
                 </Pressable>
