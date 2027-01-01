@@ -56,6 +56,28 @@ export function gradeAbove(grade, birthDate, now = new Date()) {
   return standard !== null && gradeOrder.indexOf(grade) > gradeOrder.indexOf(standard);
 }
 
+// REQ-0180: an island above the player's school grade cannot be picked; it opens only
+// by passing the preparation quest. Adults and 'other' adults have no school grade, so
+// nothing is above theirs. A child marked 'other' is limited by the date of birth.
+export function islandAbove(startGrade, grade, relation, birthDate, now = new Date()) {
+  const limit = relation === 'child' && grade === 'other' ? standardGrade(birthDate, now) : grade;
+  const index = gradeOrder.indexOf(limit);
+  return index >= 0 && limit !== 'adult' && gradeOrder.indexOf(startGrade) > index;
+}
+
+// The same pass rule as preparationOutcome on the screen (a test holds them together):
+// three right within five, or the sixth and seventh right.
+export function questPassed(answers) {
+  let right = 0, wrong = 0;
+  for (let i = 0; i < answers.length; i++) {
+    if (answers[i]) right++; else wrong++;
+    const passed = i < 5 ? right === 3 : answers[i] && i === 6;
+    const failed = i < 5 ? wrong === 4 : !answers[i];
+    if (passed || failed) return passed && i === answers.length - 1;
+  }
+  return false;
+}
+
 const refusal = (status, code, error) => ({ status, body: { code, error } });
 const reload = () => refusal(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
 const validPassword = password => typeof password === 'string' && [...password].length >= 8 && new TextEncoder().encode(password).length <= 72;

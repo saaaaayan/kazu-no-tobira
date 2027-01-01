@@ -144,7 +144,7 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'\].includes\(id\)/);
  assert.match(screen,/await finishLearnerEnrollment\(mode,/);
  assert.match(screen,/await showAccount\(result,false\);\s*try\{await launchPlayer\(created\)/);
- assert.match(client,/action:mode,\.\.\.player,enrollment_grant:grant/);
+ assert.match(client,/action:mode,\.\.\.player,[^]*?enrollment_grant:grant/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
 });
 
@@ -480,4 +480,35 @@ test('PIN API accepts only exactly four ASCII digits including leading zeros; in
  assert.equal((await h.sendRaw({...set,pin:'99999'})).status,400);
  assert.equal(h.rows[0].pin_hash,previous);
  assert.equal((await h.sendRaw({...set,pin:null})).status,200);
+});
+
+test('an island above the grade opens only by passing its whole deck within the same enrollment',async()=>{
+ const h=harness([],{prepRows:prepRows()}),grant=await h.unlock();
+ const begin=async()=>(await(await h.sendRaw({action:'enrollment-begin',mode:'first-player',parent_grant:grant})).json()).enrollment_grant;
+ const quest=async(enrollment_grant,answers)=>{
+   const {questions}=await(await h.sendRaw({action:'preparation-start',grade:'e3'})).json();
+   let trail,pass;
+   for(const [i,answer] of answers.entries()){
+     const card=questions[i];
+     const body=await(await h.sendRaw({action:'preparation-answer',question_id:card.id,question_token:card.question_token,answer,enrollment_grant,...(trail?{trail}:{})})).json();
+     trail=body.trail;pass=body.pass??pass;
+   }
+   return pass?.signature;
+ };
+ const first={action:'first-player',nickname:'上の島',grade:'e2',start_grade:'e3',relation:'child',birth_date:'2018-05-01',consent_version:players.CONSENT_VERSION};
+ const other=await begin();
+ const elsewhere=await quest(other,['5','5','5']);
+ assert.match(elsewhere,/^[0-9a-f]{64}$/);
+ const enrollment_grant=await begin();
+ // Failed on the seventh with three right, and skipped answers count as wrong.
+ assert.equal(await quest(enrollment_grant,['5','1','5','1',null,'5','1']),undefined);
+ assert.equal(await quest(enrollment_grant,['5',null,null,null,null,'5','5']),undefined);
+ for(const preparation_pass of [undefined,'0'.repeat(64),elsewhere]){
+   const denied=await h.sendRaw({...first,enrollment_grant,preparation_pass});
+   assert.equal(denied.status,400);assert.equal((await denied.json()).code,'island_above');
+ }
+ const preparation_pass=await quest(enrollment_grant,['5','1','5','1','5']);
+ assert.equal((await h.sendRaw({...first,start_grade:'e4',enrollment_grant,preparation_pass})).status,400);
+ const opened=await h.sendRaw({...first,enrollment_grant,preparation_pass});
+ assert.equal(opened.status,200,await opened.clone().text());
 });

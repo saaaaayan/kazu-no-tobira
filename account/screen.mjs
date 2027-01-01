@@ -1,4 +1,4 @@
-import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
+import {acceptLearnerCallback,parseLearnerCallback,requestLearnerRegistration,completeLearnerRegistration,learnerLinkAddress,discardLearnerLink,requestLearnerRecovery,finishLearnerPassword,changeLearnerPassword,learnerSignedIn,LearnerSessionEnded,standardGrade,childGradeOrder,preparationPassed,resetPreparationPasses,restoreLearner,hasSavedLearnerLogin,keepLearnerLoginAlive,learnerSessionWasReplaced,discardReplacedLearnerLogin,loginLearner,beginLearnerEnrollment,cancelLearnerEnrollment,finishLearnerEnrollment,updateLearnerPlayer,deleteLearnerPlayer,forgetLearnerPlayer,setLearnerPlayerPin,LearnerPinRequired,unlockLearnerParent,initializeLearner,logoutLearner,validPassword,selectLearnerPlayer,rememberLearnerPlayer,resumeLearnerPlayer,learnerTrialURL,loadLearnerProgress,LearnerEnrollmentReauth,PreparationUnavailable,preparationReady,loadPreparationDeck,gradePreparationAnswer,preparationNext,preparationGrades,maintenanceAccess,onLearnerUnavailable,saveLearnerResult,sendPendingLearnerResults,learnerResultWasRefused,startMaintenanceGate,ageInJapan,LearnerRefusal,revokeOtherLearnerSessions,checkMaintenance,maintenanceAllows,announceMaintenance,whenMaintenanceEnds,onMaintenanceEnd,maintenanceOfflineMessage,consentVersion,confirmLearnerPlayers,correctLearnerBirthDate,playableLearnerPlayer} from './client.mjs';
 // Before anything reads the address: it decides whether the owner's check is offered.
 const ownerCheck=location.hash==='#owner-check';
 startMaintenanceGate(maintenanceAccess);
@@ -190,7 +190,7 @@ function setBusy(value){
   busy=value;
   document.body.classList.toggle('account-busy',value);
   // The stop screen keeps its own controls while the page behind it is busy.
-  for(const el of document.querySelectorAll('button,input,select'))if(!el.closest?.('[data-testid^="kazu-maintenance"]'))el.disabled=value;
+  for(const el of document.querySelectorAll('button,input,select'))if(!el.closest?.('[data-testid^="kazu-maintenance"]'))el.disabled=value||el.dataset?.closed==='1';
   notifyDialog({action:'busy',busy:value});
 }
 function report(error){
@@ -252,10 +252,11 @@ for(const form of [...enrollmentForms,byId('edit-player-form')]){
 function enrollmentStep(form,step){
   const profile=form.elements.namedItem('nickname');
   const grade=form.elements.namedItem('grade');
+  if(step==='confirm')limitIslands(form);
   if(step!=='profile'&&(!profile.value.trim()||!profile.checkValidity()||!grade.checkValidity()||profileProblem(form))){
     step='profile';
   }
-  if(step==='island')preselectIsland(form,grade.value);
+  if(step==='island'){limitIslands(form);preselectIsland(form,grade.value);}
   const selected=form.querySelector('input[name=start_grade]:checked');
   if(step==='confirm'&&!selected){
     form.querySelector('[data-enrollment-error]').textContent='はじめる島を ひとつ えらんでね。';
@@ -289,6 +290,19 @@ function preselectIsland(form,grade){
   const own=radios.find(r=>r.value===grade);
   if(own){own.checked=true;form.dataset.autoIsland=grade;form.querySelector('[data-enrollment-error]').textContent='';}
   else delete form.dataset.autoIsland;
+}
+// Islands above the school grade stay closed until the preparation quest is passed.
+function limitIslands(form){
+  const value=form.elements.namedItem('grade').value;
+  const child=form.elements.namedItem('relation').value==='child';
+  const limit=child&&value==='other'?standardGrade(String(form.elements.namedItem('birth_date').value)):value;
+  const top=limit==='adult'?-1:childGradeOrder.indexOf(limit);
+  for(const radio of form.querySelectorAll('input[name=start_grade]')){
+    radio.disabled=top>=0&&childGradeOrder.indexOf(radio.value)>top&&!preparationPassed(radio.value);
+    // Kept on the element: the busy state re-enables every control when it ends.
+    radio.dataset.closed=radio.disabled?'1':'';
+    if(radio.disabled)radio.checked=false;
+  }
 }
 // What still has to be answered about who is playing, or '' when complete.
 function profileProblem(form){
@@ -334,6 +348,7 @@ function offerRelations(form){
 }
 function resetEnrollment(form){
   if(form.dataset)delete form.dataset.autoIsland;
+  resetPreparationPasses();
   preparationRuns.delete(form);
   if(preparationGame?.form===form)closePreparationGame();
   form.querySelector('[data-prep-recommended]').textContent='';
@@ -484,7 +499,7 @@ async function answerPreparation(form,answer){
     try{
       // A pass is not an independently correct response. Transport errors do
       // not count and the current question stays available for retry.
-      const correct=answer===null?false:await gradePreparationAnswer(card,answer);
+      const correct=await gradePreparationAnswer(card,answer);
       const answers=[...state.answers,correct];
       const next=preparationNext(state.grade,answers);
       if(next.kind==='recommendation'){
@@ -534,7 +549,7 @@ for(const form of enrollmentForms){
     const recommended=preparationRuns.get(form)?.recommended;
     if(!preparationGrades.includes(recommended))return;
     const radio=[...form.querySelectorAll('input[name=start_grade]')].find(r=>r.value===recommended);
-    if(!radio)return;radio.checked=true;delete form.dataset.autoIsland;preparationRuns.delete(form);enrollmentStep(form,'confirm');
+    if(!radio)return;radio.disabled=false;radio.dataset.closed='';radio.checked=true;delete form.dataset.autoIsland;preparationRuns.delete(form);enrollmentStep(form,'confirm');
   });
   for(const radio of form.querySelectorAll('input[name=relation]'))radio.addEventListener('change',()=>{showChildFields(form);fillChildGrade(form);notice.textContent='';});
   form.elements.namedItem('birth_date').addEventListener('input',()=>fillChildGrade(form));
@@ -670,6 +685,12 @@ async function startEnrollment(mode,grant){
   // unlocked general guardian menu during enrollment.
   enrollmentPermit={mode,grant:await beginLearnerEnrollment(mode,grant)};
   lockParent();
+  // A new permit forgets the quest passes: a confirm screen must not keep a closed island.
+  const form=byId(mode==='first-player'?'player-form':'add-player-form');
+  if(form?.dataset?.enrollmentStep==='confirm'){
+    limitIslands(form);
+    if(!form.querySelector('input[name=start_grade]:checked'))enrollmentStep(form,'island');
+  }
 }
 async function completeEnrollment(mode,fields){
   const form=byId(mode==='first-player'?'player-form':'add-player-form');

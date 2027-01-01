@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {runInNewContext} from 'node:vm';
-import {standardGrade,gradeAbove} from '../server/account-registration.mjs';
+import {standardGrade,gradeAbove,islandAbove} from '../server/account-registration.mjs';
 
 const now=new Date('2027-01-01T00:00:00+09:00');
 const cases=[['2020-04-01','e1'],['2020-04-02','preschool'],['2014-04-02','e6'],['2014-04-01','j1'],['2008-04-02','h3'],['2008-04-01','adult'],['1990-05-05','adult']];
@@ -41,4 +41,27 @@ test('a grade that stops being allowed does not stay chosen on the screen',()=>{
  grade.value='e1';limit(form);assert.equal(grade.value,'e1');
  fill(form);assert.equal(grade.value,'e2');
  fields.relation.value='self';limit(form);assert.equal(grade.options.some(o=>o.disabled),false);
+});
+
+test('islands above the school grade are closed; adults have no school grade',()=>{
+ assert.equal(islandAbove('e3','e2','self',undefined,now),true);
+ assert.equal(islandAbove('e2','e2','self',undefined,now),false);
+ assert.equal(islandAbove('preschool','e2','child','2018-05-01',now),false);
+ assert.equal(islandAbove('h3','adult','self',undefined,now),false);
+ assert.equal(islandAbove('h3','other','self',undefined,now),false);
+ assert.equal(islandAbove('h3','other','child','2018-05-01',now),true);
+ assert.equal(islandAbove('h3','other','child','1990-05-01',now),false);
+ assert.equal(islandAbove('e1','preschool','child','2022-05-01',now),true);
+});
+
+test('the server passes a deck exactly when the screen does',async()=>{
+ const {questPassed}=await import('../server/account-registration.mjs');
+ const source=stripTypeScriptTypes(readFileSync(new URL('../src/domain/preparationQuest.ts',import.meta.url),'utf8'),{mode:'strip'}).replace(/\bexport\s+/g,'');
+ const outcome=runInNewContext(source+';preparationOutcome',{});
+ for(let length=1;length<=7;length++)for(let bits=0;bits<2**length;bits++){
+  const answers=Array.from({length},(_,i)=>Boolean(bits&(1<<i)));
+  let expected=false;
+  try{expected=outcome(answers)==='advance';}catch{}
+  assert.equal(questPassed(answers),expected,answers.join());
+ }
 });

@@ -248,7 +248,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
 }
 const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','consent_outdated','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
-  'player_held','player_unconfirmed','grade_above','invalid_password','password_refused','password_unknown','link_expired',
+  'player_held','player_unconfirmed','grade_above','island_above','invalid_password','password_refused','password_unknown','link_expired',
   'already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 // The documents the sign-up screen shows. The server holds the same values.
@@ -427,15 +427,22 @@ export async function beginLearnerEnrollment(mode:EnrollmentMode,parentGrant?:st
   requireLogin();
   const result=await(await request('/functions/v1/learner-account',{action:'enrollment-begin',mode,...(parentGrant?{parent_grant:parentGrant}:{})},true)).json();
   if(typeof result.enrollment_grant!=='string'||!/^[0-9a-f]{64}$/.test(result.enrollment_grant))throw new Error('登録の準備ができませんでした。');
+  resetPreparationPasses();questGrant=result.enrollment_grant;
   return result.enrollment_grant;
 }
 export async function cancelLearnerEnrollment(grant:string):Promise<void>{
   requireLogin();
   await request('/functions/v1/learner-account',{action:'enrollment-cancel',enrollment_grant:grant},true);
 }
+// The quest's signed answers and passes, kept only for the enrollment in progress.
+type QuestTrail={results:[string,boolean][];signature:string};
+let questGrant='',questTrail:QuestTrail|undefined;
+const questPasses=new Map<string,string>();
+export function resetPreparationPasses(){questPasses.clear();questTrail=undefined;}
+export function preparationPassed(grade:string){return questPasses.has(grade);}
 export async function finishLearnerEnrollment(mode:EnrollmentMode,player:NewLearnerPlayer,grant:string):Promise<LearnerAccount&{created_player_id:string}>{
   requireLogin();
-  return (await request('/functions/v1/learner-account',{action:mode,...player,enrollment_grant:grant},true)).json();
+  return (await request('/functions/v1/learner-account',{action:mode,...player,...(questPasses.has(player.start_grade)?{preparation_pass:questPasses.get(player.start_grade)}:{}),enrollment_grant:grant},true)).json();
 }
 // The password goes to our server only, which answers with a single-use proof.
 export async function reauthLearner(password:string,operation:ReauthOperation,target:string,content:object):Promise<LearnerProof>{
@@ -467,15 +474,19 @@ export async function preparationReady():Promise<{available:boolean;preview:bool
 }
 export async function loadPreparationDeck(grade:string):Promise<PreparationCard[]>{
   requireLogin();
+  // Every deck is judged on its own answers, also when the same island is tried again.
+  questTrail=undefined;
   const result=await(await request('/functions/v1/learner-account',{action:'preparation-start',grade},true)).json();
   if(result.grade!==grade||!Array.isArray(result.questions)||result.questions.length!==7||new Set(result.questions.map((q:PreparationCard)=>q.id)).size!==7||
      result.questions.some((q:PreparationCard)=>typeof q.id!=='string'||!['number','choice'].includes(q.type)||typeof q.prompt!=='string'||typeof q.question!=='string'||!/^[0-9a-f]{64}$/.test(q.question_token)|| (q.type==='choice'&&(!Array.isArray(q.choices)||q.choices.length<2))))throw new PreparationUnavailable();
   return result.questions;
 }
-export async function gradePreparationAnswer(card:PreparationCard,answer:string):Promise<boolean>{
+export async function gradePreparationAnswer(card:PreparationCard,answer:string|null):Promise<boolean>{
   requireLogin();
-  const result=await(await request('/functions/v1/learner-account',{action:'preparation-answer',question_id:card.id,question_token:card.question_token,answer},true)).json();
+  const result=await(await request('/functions/v1/learner-account',{action:'preparation-answer',question_id:card.id,question_token:card.question_token,answer,enrollment_grant:questGrant,...(questTrail?{trail:questTrail}:{})},true)).json();
   if(typeof result.correct!=='boolean')throw new Error('こたえを かくにんできなかったよ。');
+  questTrail=result.trail;
+  if(result.pass)questPasses.set(result.pass.grade,result.pass.signature);
   return result.correct;
 }
 export async function unlockLearnerParent(password:string):Promise<string>{

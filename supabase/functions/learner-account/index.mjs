@@ -1,7 +1,7 @@
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
-import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove } from '../../../server/account-registration.mjs';
+import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove, islandAbove, questPassed } from '../../../server/account-registration.mjs';
 import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
@@ -140,6 +140,8 @@ async function enrollmentRequest(c,identity,account,data){
     if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先に保護者の確認をしてください。'}};
     const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
     if(data.action==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
+    if(islandAbove(data.start_grade,data.grade,data.relation,data.birth_date)&&!await preparationVerify(identity,['passed',hash,data.start_grade],data.preparation_pass))
+      return {status:400,body:{code:'island_above',error:'上の学年の島は、じゅんびクエストに合格すると選べます。'}};
     created=await createPlayer(c,identity,data,occupied);
     const consumed=await c.query('update learner_accounts.enrollment_permits set consumed_player_id=$4 where user_id=$1 and session_id=$2 and token_hash=$3 and consumed_player_id is null',[identity.id,identity.session,hash,created]);
     if(consumed.rowCount!==1)throw new Error('Enrollment consume failed');
@@ -235,15 +237,35 @@ async function preparationCard(identity,row){
   }
   return {...card,question_token:hex(await crypto.subtle.sign('HMAC',await parentKey('preparation-question-v1'),preparationTokenMessage(identity,row)))};
 }
+// The answers given on one island travel with the screen, signed, so that only a deck
+// passed as a whole opens it. Both are bound to one enrollment and cannot serve another.
+async function preparationSign(identity,parts){
+  return hex(await crypto.subtle.sign('HMAC',await parentKey('preparation-pass-v1'),new TextEncoder().encode(JSON.stringify([identity.id,identity.session,...parts]))));
+}
+async function preparationVerify(identity,parts,signature){
+  if(typeof signature!=='string'||!/^[0-9a-f]{64}$/.test(signature))return false;
+  return crypto.subtle.verify('HMAC',await parentKey('preparation-pass-v1'),signatureBytes(signature),new TextEncoder().encode(JSON.stringify([identity.id,identity.session,...parts])));
+}
+async function preparationRecord(identity,data,stage,question,correct){
+  const grant=data.enrollment_grant;
+  if(typeof grant!=='string'||!enrollmentTokenPattern.test(grant))return {};
+  const bound=await enrollmentHash(grant),grade=stage.split('.')[0];
+  let results=[];
+  const trail=data.trail;
+  if(Array.isArray(trail?.results)&&trail.results.length<7&&await preparationVerify(identity,['trail',bound,grade,trail.results],trail.signature))results=trail.results;
+  if(!results.some(r=>r[0]===question))results=[...results,[question,correct]];
+  return {trail:{results,signature:await preparationSign(identity,['trail',bound,grade,results])},
+    ...(questPassed(results.map(r=>r[1]))?{pass:{grade,signature:await preparationSign(identity,['passed',bound,grade])}}:{})};
+}
 const preparationUnavailable=()=>({status:409,body:{code:'preparation_unavailable',error:'準備クエストの問題を準備中です。'}});
 async function preparationRequest(c,identity,data,preview){
   if(data.action==='preparation-answer'){
-    if(!prepText(data.question_id,250)||typeof data.question_token!=='string'||!/^[0-9a-f]{64}$/.test(data.question_token)||typeof data.answer!=='string'||data.answer.length>250)return {status:400,body:{error:'こたえを たしかめてね。'}};
+    if(!prepText(data.question_id,250)||typeof data.question_token!=='string'||!/^[0-9a-f]{64}$/.test(data.question_token)||(data.answer!==null&&(typeof data.answer!=='string'||data.answer.length>250)))return {status:400,body:{error:'こたえを たしかめてね。'}};
     const row=(await c.query(preparationSelect+' and q.id=$3',[preparationStages,preview,data.question_id])).rows[0];
     if(!row||!preparationPayload(row)||!await crypto.subtle.verify('HMAC',await parentKey('preparation-question-v1'),signatureBytes(data.question_token),preparationTokenMessage(identity,row)))return preparationUnavailable();
-    const correct=preparationGradeAnswer(row.payload,data.answer);
+    const correct=data.answer===null?false:preparationGradeAnswer(row.payload,data.answer);
     if(correct===null)return {status:400,body:{code:'preparation_invalid_answer',error:'こたえの かきかたを たしかめてね。'}};
-    return {status:200,body:{correct}};
+    return {status:200,body:{correct,...await preparationRecord(identity,data,row.stage_id,row.id,correct)}};
   }
   if(data.action==='preparation-start'&&!learnerGradeOrder.includes(data.grade))return {status:400,body:{error:'島を確認してください。'}};
   const decks=await preparationDecks(c,preview);
