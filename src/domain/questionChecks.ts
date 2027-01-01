@@ -150,7 +150,8 @@ export function fixReport(checks: readonly Check[]): string {
 export function environmentOf(hostname: string): { id: 'dev' | 'test' | 'prod' | 'local'; label: string; color: string } {
   const first = hostname.split('.')[0];
   if (first === 'dev-game') return { id: 'dev', label: '開発環境', color: '#1f7a4d' };
-  if (first === 'test-game') return { id: 'test', label: 'テスト環境', color: '#a35c00' };
+  // A prefix only: the production build rejects the test host names and marker (verify-production-output.mjs).
+  if (first.startsWith('test')) return { id: 'test', label: 'テスト環境', color: '#a35c00' };
   if (first === 'game') return { id: 'prod', label: '本番環境', color: '#a4262c' };
   return { id: 'local', label: '手元の確認用', color: '#475569' };
 }

@@ -6,6 +6,7 @@ import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
 import {materializeTitleMenu} from './materialize-title-menu.mjs';
 import { buildLearnerAccount } from './build-learner-account.mjs';
 import { addLegacyPathAlias } from './pages-path-alias.mjs';
+import { writeNotFoundPage } from './not-found-page.mjs';
 import { responsiveWorldMapAssets,layeredWorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
 import { execFileSync } from 'node:child_process';
 import { readdirSync,readFileSync,writeFileSync,mkdirSync,copyFileSync } from 'node:fs';
@@ -192,5 +193,6 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
 })+'\n');
 // A development build reads its questions from the database, so it carries none of them.
 if (draftsDir) console.log('Draft questions: '+writeDevDrafts(draftsDir,target,{banks:!local})+' questions');
+writeNotFoundPage(target);
 if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+RELEASE_VERSION+' ('+version+')');

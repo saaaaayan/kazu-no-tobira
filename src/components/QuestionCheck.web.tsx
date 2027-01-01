@@ -183,7 +183,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // In that view the environment strip goes too; its words move onto the button that brings the controls back.
   const noStrip = Boolean(playing) && bare && !wide;
   useEffect(() => {
-    const strip = noStrip && document.getElementById('kazu-staging-banner');
+    const strip = noStrip && document.querySelector<HTMLElement>('[data-environment-strip]');
     if (!strip) return;
     strip.style.display = 'none';
     return () => { strip.style.display = ''; };

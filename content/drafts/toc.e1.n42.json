@@ -301,12 +301,12 @@
           {
             "label": "A",
             "shape": "bottleWide",
-            "fillLevel": 1.0
+            "fillLevel": 1
           },
           {
             "label": "B",
             "shape": "bottleNarrow",
-            "fillLevel": 1.0,
+            "fillLevel": 1,
             "overflow": true
           }
         ]
@@ -362,7 +362,7 @@
           {
             "label": "A",
             "shape": "bottleSmall",
-            "fillLevel": 1.0
+            "fillLevel": 1
           },
           {
             "label": "B",
@@ -423,12 +423,12 @@
           {
             "label": "A",
             "shape": "bottleTall",
-            "fillLevel": 1.0
+            "fillLevel": 1
           },
           {
             "label": "B",
             "shape": "bottleWide",
-            "fillLevel": 1.0,
+            "fillLevel": 1,
             "exactFit": true
           }
         ]
@@ -465,7 +465,7 @@
           "body": "「おなじ おおきさの ふたつの コップに それぞれ うつす」と、たかさで ただしく くらべられるよ。"
         }
       ],
-      "explanation": "かたちの ちがう ビンの みずは、「おなじ おおきさの ふたつの コップに それぞれ うつす」ことで ただしく くらべられるよ。",
+      "explanation": "おなじ おおきさの コップに それぞれ うつすと、ふとい ビンの ほうが おおいと わかるよ。",
       "mistakes": [
         {
           "answer": "たかさだけで きめる",
