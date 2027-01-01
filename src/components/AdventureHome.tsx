@@ -101,8 +101,18 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   const signedIn=accountEnabled && window.parent!==window;
   const [playerName,setPlayerName]=useState('');
   // Only the authenticated account dialog can supply a title name before PIN entry.
-  const [titleAccountName,setTitleAccountName]=useState<string|null>(null);
+  const [titleAccountName,setTitleName]=useState<string|null>(null);
   const accountDialog=useRef<(()=>void)|null>(null);
+  // The account frame writes and removes the login on its own, so what is on
+  // screen has to be told: after logging out, the guest's buttons come back.
+  const [savedLogin,setSavedLogin]=useState(hasSavedLogin);
+  function setTitleAccountName(name:string|null){setTitleName(name);setSavedLogin(hasSavedLogin());}
+  useEffect(()=>{
+    if(Platform.OS!=='web'||typeof window==='undefined'||!window.addEventListener)return;
+    const read=()=>setSavedLogin(hasSavedLogin());
+    window.addEventListener('storage',read);
+    return ()=>window.removeEventListener('storage',read);
+  },[]);
   useEffect(()=>{
     if(!signedIn)return;
     const receive=(event:MessageEvent)=>{
@@ -155,7 +165,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   },[activePanel]);
   const [resetStep,setResetStep]=useState<FreshStartStep>('closed');
   const [resetFailed,setResetFailed]=useState(false);
-  const canReset=Platform.OS==='web' && typeof window!=='undefined' && showFreshStart({guest,signedIn,accountName:titleAccountName,savedLogin:hasSavedLogin()});
+  const canReset=Platform.OS==='web' && typeof window!=='undefined' && showFreshStart({guest,signedIn,accountName:titleAccountName,savedLogin});
   function pressReset(press:'open'|'next'|'erase'|'cancel'){
     playSound('tap');
     try{

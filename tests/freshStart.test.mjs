@@ -63,7 +63,10 @@ test('a login made in another tab stops the erasing',()=>{
 });
 test('the title screen asks through these rules',()=>{
   const home=readFileSync('src/components/AdventureHome.tsx','utf8');
-  assert.match(home,/showFreshStart\(\{guest,signedIn,accountName:titleAccountName,savedLogin:hasSavedLogin\(\)\}\)/);
+  assert.match(home,/showFreshStart\(\{guest,signedIn,accountName:titleAccountName,savedLogin\}\)/);
+  // Logging out happens inside the account frame: both ways of hearing about it.
+  assert.match(home,/addEventListener\('storage',read\)/);
+  assert.equal(home.match(/openLearnerAccountDialog\((?:false|register),setTitleAccountName\)/g).length,2);
   assert.match(home,/freshStartPress\(resetStep,press/);
   assert.doesNotMatch(home,/clearGuestDevice/);
   assert.match(readFileSync('src/FullAdventure.tsx','utf8'),/<AdventureHome [\s\S]*?guest=\{guest\}/);
