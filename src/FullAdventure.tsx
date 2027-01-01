@@ -1199,6 +1199,8 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                                   // Every choice that is an expression is set large (owner, e2.t14:008).
                                   formulaChoices&&(longestChoice<=9?styles.formulaChoiceShort
                                     :longestChoice<=14?styles.inlineChoiceFormula:styles.formulaChoiceLong),
+                                  // Two equations are two lines each; on a low screen the lines stand closer.
+                                  lowScreen&&formulaChoices&&option.includes('、')&&styles.lowTwoEquations,
                                   directionalChoices&&styles.inlineDirectionalChoiceText,
                                   directionalChoices&&viewport<400&&styles.inlineDirectionalChoiceTextNarrow,
                                   shortRow&&styles.shortRowText,
@@ -1524,6 +1526,7 @@ const styles = StyleSheet.create({
   phoneChoiceRow: {gap:6},
   shortRowText: {fontSize:20,lineHeight:30},
   shortRowLongWordText: {fontSize:18,lineHeight:28},
+  lowTwoEquations: {lineHeight:32},
   // Taller phones: the room left over goes to the buttons.
   phoneChoiceTall: {minHeight:72},
   tinyQuestionText: {fontSize:21,lineHeight:28},
