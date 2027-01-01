@@ -119,7 +119,7 @@ function CountingBoard({ diagram, phase, story }: {
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox,
           compact && styles.compactRow, namedPlates && styles.namedPlateRow, alone && styles.aloneGroup]}>
       {label && <Text style={[{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
-        compact && (longestLabel<=8 ? {width:longestLabel*16+4,flexShrink:0} : {width:split?48:76})]}>{ruby(label)}</Text>}
+        compact && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:76})]}>{ruby(label)}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : styles.countingNoPlate,
         compact && plated[row] && styles.compactPlate, compact && styles.compactCell,
@@ -414,7 +414,8 @@ function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gra
   const viewport=useWindowDimensions().width;
   // On a phone the names are set a little smaller so that the pictures can be larger (owner, 2027-01-01).
   const labelSize=viewport<600?15:18;
-  const labelWidth=Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*(labelSize+4)+4;
+  const [nameWidth,setNameWidth]=useState(0);
+  const labelWidth=Math.max(nameWidth,Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*(labelSize+4)+4);
   const [measured,setMeasured]=useState<number>();
   // Icon size from the row with the most pictures, fitted to the card itself:
   // 28 is the card padding, 12 the gap after the label, 3 the gap between icons.
@@ -433,7 +434,8 @@ function PictureGraph({diagram,numbered}:{diagram:Extract<BankDiagram,{kind:'gra
     <View style={[styles.gradeOneGraph,stacked&&styles.gradeOneGraphStacked]}>
     {diagram.rows.map(row=><View key={row.label} style={[styles.gradeOneGraphRow,stacked&&styles.graphRowStacked]}
       accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
-      <Text style={[styles.gradeOneGraphLabel,oneLine,{width:labelWidth,fontSize:labelSize}]}>{ruby(row.label)}</Text>
+      <Text style={[styles.gradeOneGraphLabel,oneLine,{width:'auto',minWidth:labelWidth,flexShrink:0,fontSize:labelSize}]}
+        onLayout={event=>{const wide=Math.ceil(event.nativeEvent.layout.width); if(wide>labelWidth+1) setNameWidth(wide);}}>{ruby(row.label)}</Text>
       <View style={[styles.gradeOneGraphPictures,stacked?styles.graphPicturesStacked:{flexGrow:0,flexShrink:0,flexBasis:'auto',flexWrap:'nowrap'}]}>
         {Array.from({length:row.count},(_,i)=>{
           const tint=tintedCountingMark(row.label,row.token);
