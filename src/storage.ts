@@ -23,6 +23,15 @@ export async function loadGuestRecord(now = new Date()): Promise<Progress> {
   return saved;
 }
 
+const guestStartKey = 'kazu-no-tobira:guest-start';
+/** The island a guest first chose. It is kept as long as the guest's record is. */
+export async function loadGuestStart(): Promise<string | undefined> {
+  return await AsyncStorage.getItem(guestStartKey) ?? undefined;
+}
+export async function saveGuestStart(grade: string): Promise<void> {
+  await AsyncStorage.setItem(guestStartKey, grade);
+}
+
 export async function saveGuestRecord(progress: Progress, now = new Date()): Promise<void> {
   await AsyncStorage.setItem(guestRecordKey, encodeGuestRecord(progress, now));
 }

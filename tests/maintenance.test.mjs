@@ -1,3 +1,4 @@
+import * as road from '../server/learner-road.mjs';
 import * as memberPlayRules from '../server/member-play.mjs';
 import { playRound } from '../server/play.mjs';
 import test from 'node:test';
@@ -54,7 +55,7 @@ function deploy(name,values,userId=other){
     if(sql.startsWith('select user_id,membership'))return {rows:[{user_id:userId,membership:'test'}]};
     return {rowCount:0,rows:[]};};
   const source=read('supabase/functions/'+name+'/index.mjs').split('\n').filter(line=>!line.startsWith('import ')&&!line.startsWith('assertOwnProject')).join('\n');
-  runInNewContext(source,{...registration,...players,...memberPlayRules,playRound,allowedOrigins,isStatusRequest,maintenanceGate:(request,options)=>maintenanceGate(request,{...options,fetcher:authAs(userId)}),
+  runInNewContext(source,{...registration,...players,...memberPlayRules,...road,playRound,allowedOrigins,isStatusRequest,maintenanceGate:(request,options)=>maintenanceGate(request,{...options,fetcher:authAs(userId)}),
     Deno:{env:envOf({SUPABASE_URL:'https://auth.test',SUPABASE_ANON_KEY:'public-test',KAZU_GUARDIAN_SIGNING_SECRET:'mock-signing-secret',...values}),serve:fn=>{handler=fn;}},
     pg:{Pool:class{on(){}async connect(){return {query,release(){}};}}},fetch:authAs(userId),Response,Request,URL,TextDecoder,TextEncoder,crypto:globalThis.crypto,AbortSignal,atob,console});
   const bearer='h.'+Buffer.from(JSON.stringify({sub:userId,session_id:'33333333-3333-4333-8333-333333333333',amr:[]})).toString('base64url')+'.s';

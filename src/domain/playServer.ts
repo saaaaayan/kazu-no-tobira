@@ -55,15 +55,15 @@ async function asPlayer(action: 'play-start' | 'play-answer', fields: object) {
 }
 
 // Nothing comes back when the player keeps the unfinished round of another stage.
-export async function startOnServer(name: string, giveUp: () => boolean, signedIn = false) {
+export async function startOnServer(name: string, giveUp: () => boolean, signedIn = false, startGrade?: string) {
   const stageId = 'toc.' + name;
   const send = async (discardAttempt?: string) => {
     if (signedIn) return asPlayer('play-start', { stageId, discardAttempt });
     const used = await secret();
-    const first = await call('start', { secret: used, stageId, discardAttempt });
+    const first = await call('start', { secret: used, stageId, discardAttempt, start_grade: startGrade });
     // Only a key the server says it does not know is replaced.
     return first.result?.code === 'unknown_player'
-      ? call('start', { secret: await secret(used), stageId, discardAttempt }) : first;
+      ? call('start', { secret: await secret(used), stageId, discardAttempt, start_grade: startGrade }) : first;
   };
   let reply = await send();
   if (reply.status === 409 && reply.result?.pendingAttempt) {

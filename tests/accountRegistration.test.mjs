@@ -1,3 +1,4 @@
+import * as road from '../server/learner-road.mjs';
 import * as memberPlayRules from '../server/member-play.mjs';
 import { playRound } from '../server/play.mjs';
 import test from 'node:test';
@@ -91,7 +92,7 @@ function server({account=false,administrator=false,put=200,logout=200,changing=f
     return {rows:[],rowCount:1};
   };
   runInNewContext(read('supabase/functions/learner-account/index.mjs').replace(/^(?:import |assertOwnProject)[^\n]*\n/gm,''),
-    {...registration,...players,...memberPlayRules,playRound,allowedOrigins,isStatusRequest,maintenanceGate,URL,
+    {...registration,...players,...memberPlayRules,...road,playRound,allowedOrigins,isStatusRequest,maintenanceGate,URL,
       Deno:{env:{get:key=>({SUPABASE_URL:'https://auth.test',SUPABASE_ANON_KEY:'public-test',KAZU_GUARDIAN_SIGNING_SECRET:'mock-signing-secret'})[key]},serve:fn=>{handler=fn;}},
       pg:{Pool:class{on(){}async connect(){return {query,release(){}};}async query(sql){return query(sql);}}},
       fetch:async(url,options={})=>{

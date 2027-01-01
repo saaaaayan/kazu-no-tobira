@@ -41,7 +41,7 @@ import { canAccessFeature, canAccessStage, freeAccess, hasPremium, type Entitlem
 import { readServerEntitlement } from './domain/serverEntitlement';
 import { canPlayWorldStage, progressAfterWorldAnswer, worldStageAction, type PlayMode } from './domain/playMode';
 import { adventureTitles } from './domain/titles';
-import { loadProgress, saveProgress, loadGuestRecord, saveGuestRecord } from './storage';
+import { loadProgress, saveProgress, loadGuestRecord, saveGuestRecord, loadGuestStart, saveGuestStart } from './storage';
 import { progressAfterGuestAnswer } from './domain/guestRecord';
 import {useGuestActivity} from './domain/guestActivity';
 import { applyNumberPadKey } from './domain/answerInput';
@@ -131,6 +131,10 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     (typeof window==='undefined' || !window.parent || window.parent===window);
   const [progress, setProgress] = useState<Progress | undefined>(isolated && !guest && !accountProgress && !invalidLearnerFrame ? emptyProgress : undefined);
   const [guestSaveFailed, setGuestSaveFailed] = useState(false);
+  // The island a guest first chose; like a registered player's, it is not chosen again.
+  const [guestStart, setGuestStart] = useState<string>();
+  // Whose island order the map follows. A guest who has not chosen yet sees the first island only.
+  const mapStart = learnerStart?.grade.id ?? (guest ? guestStart ?? 'preschool' : undefined);
   const [loadError, setLoadError] = useState(invalidLearnerFrame);
   const [soundOn, setSoundOn] = useState(soundEnabled);
   const [soundLevel, setSoundLevel] = useState(soundVolume);
@@ -256,8 +260,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     if (!guest) return;
     let active = true;
     // A browser that blocks storage must still be able to play.
-    loadGuestRecord().then(
-      saved => { if (active) setProgress(saved); },
+    Promise.all([loadGuestRecord(), loadGuestStart()]).then(
+      ([saved, startGrade]) => { if (active) { setGuestStart(startGrade); setProgress(saved); } },
       () => { if (active) { setGuestSaveFailed(true); setProgress(emptyProgress); } },
     );
     return () => { active = false; };
@@ -401,8 +405,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   async function startCheckpoint(item:Checkpoint) {
     if (tapGuard.blocks()) return;
     if (!await passMaintenance('stage')) return;
-    if(invalidLearnerFrame || (learnerStart && (!progress || !learnerIslandAvailable(progress,learnerStart.grade.id,grade.id)))) return;
-    if (learnerStart && (!progress||!learnerCheckpointAvailable(progress,learnerStart.grade.id,item))) return;
+    if(invalidLearnerFrame || (mapStart && (!progress || !learnerIslandAvailable(progress,mapStart,grade.id)))) return;
+    if (mapStart && (!progress||!learnerCheckpointAvailable(progress,mapStart,item))) return;
     if (!review) playSound('walk');
     if (uiPreview) {
       if(!['preschool','e1'].includes(item.after.gradeId)||item.number<1||item.number>10){
@@ -432,10 +436,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     void passMaintenance('stage').then(open=>{if(open)void startLive({...stage,title},mode,undefined,skills);});
   }
 
-  async function start(stage: WorldStage) {
-    if (tapGuard.blocks()) return;
+  // `chosen` is the island a guest picked a moment ago, before the screen has redrawn.
+  async function start(stage: WorldStage, chosen?: string) {
+    if (!chosen && tapGuard.blocks()) return;
+    const from = chosen ?? mapStart;
     if (invalidLearnerFrame || !progress || starting.current || submitting.current || lessonWrite.current) return;
-    if (learnerStart && !learnerStageAvailable(progress,learnerStart.grade.id,stage)) return;
+    if (from && !learnerStageAvailable(progress,from,stage)) return;
     if (!await passMaintenance('stage')) return;
     if (!review) playSound('walk');
     if (uiPreview) {
@@ -445,7 +451,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
         setStartError('');
         try {
           const played=questionDatabaseEnabled ? await startOnServer(devBankName(stage.order,stage.gradeId),
-            () => window.confirm('とちゅうの ぼうけんが あります。やめて、この ステージを はじめますか？'), accountProgress) : undefined;
+            () => window.confirm('とちゅうの ぼうけんが あります。やめて、この ステージを はじめますか？'), accountProgress, from) : undefined;
           if (questionDatabaseEnabled && !played) return;
           const problems=played?.questions ?? await loadDevDraftRound(stage.order,stage.gradeId);
           // A round left part of the way goes on from the next question.
@@ -473,7 +479,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           dialogueOffset:0,usedHint:false,hintLevel:0});
         return;
       }
-      if (!learnerStart && hasStageBank(stage.id)) {
+      if (hasStageBank(stage.id)) {
         // Public trial: these existing banks are now playable in the normal
         // adventure screen, without a login or a separate admin route.
         starting.current=true;
@@ -735,8 +741,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     if (!await passMaintenance('stage')) return;
     const stage = trialStageForGrade(next);
     if (!stage) return;
+    if (guest) {
+      setGuestStart(next.id);
+      await saveGuestStart(next.id).catch(()=>setGuestSaveFailed(true));
+    }
     // The grade-one entry must show the same drafts as the map pin.
-    if (hasDevDraftRound(stage.gradeId,stage.kind,stage.order)) { setGrade(next); void start(stage); return; }
+    if (hasDevDraftRound(stage.gradeId,stage.kind,stage.order)) { setGrade(next); void start(stage, next.id); return; }
     const problems = uiPreviewRound(stage);
     if (problems.length !== 10) {
       setStartError('この がくねんは じゅんびちゅうだよ。');
@@ -772,7 +782,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
       round?.live?.mode==='diagnosis'||round?.live?.mode==='remediation'?'study':'island');
   }
   function openGrade(next: WorldGrade) {
-    if(!progress || invalidLearnerFrame || (learnerStart && !learnerIslandAvailable(progress,learnerStart.grade.id,next.id))) return;
+    if(!progress || invalidLearnerFrame || (mapStart && !learnerIslandAvailable(progress,mapStart,next.id))) return;
     if (!review) playSound('walk');
     if (!uiPreview && next.id === 'sage' && !hasPremium(access)) { setShowPlanInfo(true); scroll.current?.scrollTo({ y: 0 }); return; }
     resetAnswer();
@@ -789,13 +799,13 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const cleared = Boolean(round && !specialRound && round.correct >= Math.ceil(Math.min(round.stage.questions,round.problems.length) * 0.8));
   const nextStage = round && !round.checkpoint && (!round.live || ['stage','test'].includes(round.live.mode)) && worldIslands.find(g=>g.id===round.stage.gradeId)?.stages[round.stage.order + 1];
   const canContinue = !trialRound && !review && nextStage && progress && (uiPreview
-    ? (learnerStart ? learnerStageAvailable(progress,learnerStart.grade.id,nextStage) : (hasDevDraftRound(nextStage.gradeId,nextStage.kind,nextStage.order)||hasStageBank(nextStage.id)||Boolean(uiPreviewRound(nextStage).length)))
+    ? (mapStart ? learnerStageAvailable(progress,mapStart,nextStage) : (hasDevDraftRound(nextStage.gradeId,nextStage.kind,nextStage.order)||hasStageBank(nextStage.id)||Boolean(uiPreviewRound(nextStage).length)))
     : ['play', 'learn'].includes(worldStageAction(playMode, progress, nextStage, access)));
   const roundCheckpoint=round&&checkpointsFor(worldIslands.find(g=>g.id===round.stage.gradeId)??grade).find(c=>c.after.id===round.stage.id);
   const checkpointCleared=Boolean(round?.checkpoint&&round.correct>=8);
-  const checkpointDue=Boolean(learnerStart&&progress&&roundCheckpoint&&!round?.checkpoint&&learnerCheckpointAvailable(progress,learnerStart.grade.id,roundCheckpoint)&&!checkpointPassed(progress,roundCheckpoint.id));
+  const checkpointDue=Boolean(mapStart&&progress&&roundCheckpoint&&!round?.checkpoint&&learnerCheckpointAvailable(progress,mapStart,roundCheckpoint)&&!checkpointPassed(progress,roundCheckpoint.id));
   const afterCheckpoint=round?.checkpoint&&checkpointCleared&&worldIslands.find(g=>g.id===round.stage.gradeId)?.stages[round.stage.order+1];
-  const canContinueCheckpoint=learnerStart&&progress&&afterCheckpoint&&learnerStageAvailable(progress,learnerStart.grade.id,afterCheckpoint);
+  const canContinueCheckpoint=mapStart&&progress&&afterCheckpoint&&learnerStageAvailable(progress,mapStart,afterCheckpoint);
   const lessonStage = learning && (learning.target ?? grade.stages.find(stage => learning.lesson.linkedStageIds.includes(stage.id)));
   const canChallenge = lessonStage && progress && (Boolean(stageLessonFor(lessonStage.id)) || canPlayWorldStage(playMode, progress, lessonStage, access));
   const newlyEarnedTitles = round && progress && !testing && !guest ? adventureTitles(progress).filter(t=>t.unlocked).length : 0;
@@ -868,7 +878,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {screen === 'home' && !round ? (
             <>
               {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
-              <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart ? startTrial : undefined}
+              <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined}
                 onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
@@ -902,12 +912,12 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
           {progress && !round && screen === 'study' && <StudyWorkshop access={access} progress={progress} busy={saving}
             error={studyError} onLiveStart={gameOrigin?startLiveStudy:undefined} onAnswer={answerPractice} onBack={()=>setScreen('world')}/>}
           {progress && !round && screen === 'world' &&
-            <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id} hideTitles={guest}/>}
+            <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}} preview={uiPreview} learnerStartGrade={mapStart} hideTitles={guest}/>}
           {progress && !round && !testing && !guest && screen === 'world' && <GameButton label="まなびの広場" onPress={()=>{ setStudyError(''); setScreen('study'); }}/>}
           {worldMapFirst && uiPreview && <View style={{alignItems:'center',padding:4}} testID="world-map-release-footer"><Text style={{color:'#596579',fontSize:11,textAlign:'center'}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {RELEASE_VERSION}</Text></View>}
           {progress && !round && screen === 'island' &&
             <IslandStageMap key={grade.id} grade={grade} progress={progress} mode={playMode} access={access} onCheckpoint={startCheckpoint} onBack={()=>setScreen('world')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}}
-              onTitles={()=>setScreen('titles')} onStart={start} onLearn={openLesson} preview={uiPreview} learnerStartGrade={learnerStart?.grade.id} hideTitles={guest}
+              onTitles={()=>setScreen('titles')} onStart={start} onLearn={openLesson} preview={uiPreview} learnerStartGrade={mapStart} hideTitles={guest}
               focusStageId={returnStageId} onFocusStagePosition={setMapStageOffset} onMapLayout={setMapTop}/>}
           {progress && !round && screen === 'titles' &&
             <TitleAlbum progress={guest ? emptyProgress : progress} onBack={()=>setScreen('world')}/>}

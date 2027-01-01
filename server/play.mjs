@@ -3,6 +3,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { presentation, publishedQuestions, judge } from './published-bank.mjs';
 import { pickDevDraftRound } from '../src/domain/roundPick.ts';
+import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
+import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -173,6 +175,25 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
   });
 }
 
+// A guest opens stages in the same order as a registered player. The island the guest first
+// chose is kept and cannot be chosen again.
+async function closed(client, learner, stageId, chosen) {
+  const { rows: [row] } = await client.query('select start_grade from learning.learners where id = $1', [learner]);
+  let startGrade = row?.start_grade;
+  if (!startGrade) {
+    if (!/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(chosen ?? '')) {
+      return [400, { error: '画面を読み込み直してから、もう一度おしてね。' }];
+    }
+    await client.query('update learning.learners set start_grade = $2 where id = $1', [learner, chosen]);
+    startGrade = chosen;
+  }
+  const rows = mergeProgress([], await serverResults(client, learner), learnerStageIds);
+  const id = mapStageId(stageId, learnerStageIds);
+  if (!id || !roundAllowed(startGrade, id, rows, learnerGradeOrder, learnerStageIds, { guest: true })) {
+    return [403, { code: 'stage_locked', error: 'このステージは まだ ひらいていないよ。' }];
+  }
+}
+
 // `within(run, stageId)` opens one transaction as the player and calls run(client, learner).
 // It answers with its own refusal when the caller may not play (or not that stage).
 export async function playRound(pool, within, action, body) {
@@ -186,9 +207,10 @@ export async function play(pool, action, body) {
   // A body that did not arrive whole says nothing about the player's key.
   if (!body || typeof body !== 'object') return [400, { error: 'もういちど おしてね。' }];
   if (!secretPattern.test(body?.secret ?? '')) return unknownPlayer;
-  const within = run => work(pool, async client => {
+  const within = (run, stageId) => work(pool, async client => {
     const learner = await enter(client, body.secret);
-    return learner ? run(client, learner) : unknownPlayer;
+    if (!learner) return unknownPlayer;
+    return (stageId && await closed(client, learner, stageId, body.start_grade)) || run(client, learner);
   });
   return playRound(pool, within, action, body);
 }

@@ -250,7 +250,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             {activePanel === 'intro' && onTrialStart && <>
               <Text accessibilityRole="header" style={styles.noteTitle}>{trialPicker ? 'なんねんせい？' : 'はじめての ぼうけん'}</Text>
               {trialPicker ? <>
-                <Text style={styles.noteText}>あそんでみたい がくねんを えらんでね。</Text>
+                <Text style={styles.noteText}>あそんでみたい がくねんを えらんでね。えらんだ がくねんは あとから かえられないよ。</Text>
                 <View style={styles.trialGrid}>
                   {trialGradeOptions.map(({grade,label,stage}) => <Pressable key={grade.id} accessibilityRole="button"
                     accessibilityLabel={label+'の もんだい'} accessibilityState={{disabled:loading||!stage}}
@@ -270,7 +270,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
                 <Text style={styles.noteTitle}>ぼうけんを はじめる</Text>
                 {accountEnabled && !signedIn ? <Pressable accessibilityRole="button" onPress={()=>openAccount(true)} style={styles.panelButton}><Text style={styles.panelButtonText}>無料ユーザー登録</Text></Pressable> : <Text style={styles.noteText}>無料のユーザー登録・ログインは準備中です。</Text>}
                 <Pressable accessibilityRole="button" onPress={()=>{closePanel();onStart();}} disabled={loading} style={styles.modeButton}>
-                  <Text style={styles.modeLabel}>開発中の全体マップを見る（試作確認）</Text>
+                  <Text style={styles.modeLabel}>せかいちずを みる</Text>
                 </Pressable>
               </>}
             </>}
