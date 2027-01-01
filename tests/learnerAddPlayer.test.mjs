@@ -53,9 +53,9 @@ function harness(initial=[1],options={}){
       rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade,relation,state:'active'});
       return {rowCount:1,rows:[{id:'own-'+slot}]};
    }
-   if(sql.startsWith('select start_grade,grade,created_at,grade_updated_at,relation from learner_accounts.players')){
+   if(sql.startsWith('select start_grade,grade,created_at,grade_updated_at,relation,birth_date::text as birth_date from learner_accounts.players')){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
-     return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at}]:[]};
+     return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at,relation:player.relation,birth_date:player.birth_date}]:[]};
    }
    if(sql.startsWith('select start_grade,pin_hash,pin_version,relation,state from learner_accounts.players')){
      const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};

@@ -2,7 +2,7 @@
 // password re-check for sensitive operations. Every function here runs inside the
 // caller's transaction, after the account lock and as kazu_learner_api.
 // Nothing here logs a date of birth or a password.
-import { DOCUMENT_VERSIONS, ageInJapan } from './account-registration.mjs';
+import { DOCUMENT_VERSIONS, ageInJapan, gradeAbove } from './account-registration.mjs';
 
 // The version of the consent text shown for a child. The screen sends the one it showed.
 export const CONSENT_VERSION = 'draft-2026-12-31-2';
@@ -134,6 +134,7 @@ export async function createPlayer(c, identity, data, occupied) {
     if (occupied.some(row => row.slot === 0)) refuse(409, 'limit', '自分のプレイヤーは登録済みです。');
   } else {
     checkChild(data);
+    if (gradeAbove(data.grade, data.birth_date)) refuse(400, 'grade_above', '学年は、生年月日の学年か、それより下を選んでください。');
     slot = [1, 2, 3].find(n => !occupied.some(row => row.slot === n));
     if (slot === undefined) refuse(409, 'limit', 'お子さまは3人まで登録できます。');
   }
