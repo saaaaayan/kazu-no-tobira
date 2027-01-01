@@ -14,7 +14,11 @@ import {adminAdventureTheme} from './adminAdventureTheme';
 import { onlineReview, onlineBankFetch, onlineReviewLogin, onlineReviewFetch, acceptMfaTokens, cancelCodeStep, clearOnlineSession, keepsLogin, restoreOnlineSession, onlineGuestActivityFetch } from '../domain/onlineReview.web';
 const ADMIN_HERO_ART = require('../../assets/euler-math-title.png');
 function AdminBannerArt(){return <div className="kazu-admin-banner-art" aria-hidden="true"><Image source={ADMIN_HERO_ART} resizeMode="cover" style={{width:'100%',height:'100%'}}/></div>;}
-function AdminTheme(){return <style>{adminAdventureTheme}</style>;}
+function AdminTheme(){
+  // The tab carries the decided name of this screen (DECISIONS「2つの管理用の画面の名前」).
+  useEffect(()=>{ document.title='数のトビラ ゲーム管理画面'; },[]);
+  return <style>{adminAdventureTheme}</style>;
+}
 const panel = { border:'1px solid #cbd5e1', borderRadius:12, margin:'16px 0', padding:16, background:'#fff', color:'#172846' };
 // Explicit scroll container: Expo's root may keep body overflow hidden, and
 // a mobile device must still be able to reach the stage list and edit controls.
@@ -104,7 +108,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ダッシュボード</h1>{logout}</header>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ ゲーム管理画面</h1>{logout}</header>
     {menu}<AdminOverview api={api} online={onlineReview} onOpen={setSection}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
@@ -175,7 +179,7 @@ export default function ServerQuestionReview() {
     finally { clearOnlineSession(); setSignedIn(false); }
   }}/>;
   if (codeStep) return <main className="kazu-admin-shell kazu-admin-login" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ログイン</h1></header>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ ゲーム管理画面 ログイン</h1></header>
     <section style={{...panel,maxWidth:420}}>
       <h2>2段階認証</h2>
       <AdminMfa onVerified={async tokens => { await acceptMfaTokens(tokens); setCodeStep(false); setSignedIn(true); }}/>
@@ -183,7 +187,7 @@ export default function ServerQuestionReview() {
     </section>
   </main>;
   return <main className="kazu-admin-shell kazu-admin-login" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 管理者ログイン</h1>{onlineReview && <a href="/kazu-no-tobira/">ゲームへ戻る</a>}</header>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ ゲーム管理画面 ログイン</h1>{onlineReview && <a href="/kazu-no-tobira/">ゲームへ戻る</a>}</header>
     <form style={{...panel,maxWidth:420}} onSubmit={event => void login(event)}>
       <h2>管理者ログイン</h2>
       {mode==='supabase' && <label style={labelStyle}>メールアドレス

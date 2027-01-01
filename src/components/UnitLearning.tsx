@@ -98,7 +98,8 @@ function Diagram({ diagram, action, revealed }: { diagram: LessonDiagram; action
           </View>;
         })}
       </View>
-      <Text style={styles.small}>← ちいさい　　おおきい →</Text>
+      {/* Each word under its own end of the line of numbers. */}
+      <View style={styles.ends}><Text style={styles.small}>← ちいさい</Text><Text style={styles.small}>おおきい →</Text></View>
     </View>;
   }
   if (diagram.kind === 'pairs') {
@@ -260,6 +261,7 @@ const styles = StyleSheet.create({
   completeCard: { position: 'relative', overflow: 'hidden', backgroundColor: '#fff3cd' },
   heading: { fontWeight: '900', fontSize: 23, lineHeight: 32, color: '#273558' },
   text: { fontSize: 17, lineHeight: 27, color: '#283750', fontWeight: '600' },
+  ends: { flexDirection: 'row', justifyContent: 'space-between' },
   small: { fontSize: 13, color: '#37486b', fontWeight: '700' },
   problem: { color: '#943e3e', fontSize: 16, padding: 10, backgroundColor: '#fff0e8', borderRadius: 10 },
   chart: { borderRadius: 16, backgroundColor: '#e8efff', padding: 10, alignItems: 'stretch', gap: 8 },
