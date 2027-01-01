@@ -692,14 +692,18 @@ async function showAccount(result,autoLaunch=true,answered=false){
     show('player');return;
   }
   renderParent(result);
-  for(const player of result.players){
+  // A player booked for deletion cannot be played, so it is not offered. The parent menu keeps it.
+  const offered=result.players.filter(player=>!player.delete_at);
+  if(!offered.length){
+    const li=document.createElement('li');li.textContent='いま あそべる プレイヤーは いません。おうちの方は、保護者メニューから 元に戻せます。';list.append(li);
+  }
+  for(const player of offered){
     const li=document.createElement('li');
     const button=document.createElement('button');
     button.type='button';
-    const waiting=player.delete_at?'（削除の予定）':player.relation===null?'（保護者の確認待ち）':player.state==='held'?'（停止中）':'';
+    const waiting=player.relation===null?'（保護者の確認待ち）':player.state==='held'?'（停止中）':'';
     button.textContent=player.nickname+'（'+(player.start_pending?'たびだちの トビラ':(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から')+'）'+waiting+(player.pin_required?' 🔒':'')+' ▶';
     button.addEventListener('click',()=>{
-      if(player.delete_at){notice.textContent='このプレイヤーは削除の予定です。保護者メニューから元に戻せます。';notice.focus();return;}
       if(player.relation===null){if(!busy)openConfirmPlayers();return;}
       if(player.state==='held'){notice.textContent='このプレイヤーは停止中です。保護者の方が、削除して登録し直してください。';notice.focus();return;}
       void run(()=>launchPlayer(player));
