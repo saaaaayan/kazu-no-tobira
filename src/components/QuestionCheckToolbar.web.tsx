@@ -7,8 +7,8 @@ const row = { display: 'flex', flexWrap: 'wrap' as const, gap: 10, alignItems: '
 /** The stage name without its number. */
 export const shortStage = (label: string) => label.replace(/^段階\d+ /, '').replace('この環境に反映', '反映済み');
 
-export function CheckToolbar({ ownerLeft, onOwner, onRandom, randomRange, busy, onClear, first, second }: {
-  ownerLeft?: { phone: number; pc: number }; onOwner: () => void; onRandom: () => void; randomRange: string; busy: boolean;
+export function CheckToolbar({ ownerLeft, onOwner, fixedCount, onFixed, onRandom, randomRange, busy, onClear, first, second }: {
+  ownerLeft?: { phone: number; pc: number }; onOwner: () => void; fixedCount: number; onFixed: () => void; onRandom: () => void; randomRange: string; busy: boolean;
   onClear: () => void; first: ReactNode; second: ReactNode;
 }) {
   const narrow = () => window.innerWidth < 640;
@@ -27,6 +27,8 @@ export function CheckToolbar({ ownerLeft, onOwner, onRandom, randomRange, busy, 
       <button type="button" style={{ ...main, ...(phone ? { flex: '2 1 0', padding: '8px 6px' } : {}) }} disabled={busy} title={randomRange} onClick={onRandom}>ランダムで出題</button>
       </div>
     </div>
+    {fixedCount > 0 && <button type="button" style={{ ...main, background: '#ffe7b0', marginTop: 10, ...(phone ? { width: '100%' } : {}) }}
+      disabled={busy} onClick={onFixed}>直し済み（見直し待ち）{fixedCount}件</button>}
     {phone && <button type="button" style={{ ...main, width: '100%', marginTop: 10 }} aria-expanded={open} onClick={() => setOpen(value => !value)}>絞り込み{open ? '▲' : '▼'}</button>}
     {(!phone || open) && <>
       <div style={row}>{first}</div>

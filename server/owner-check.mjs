@@ -100,6 +100,18 @@ export function planOwnerCheck(rows, records, device = 'phone') {
     remaining: Object.fromEntries(DEVICES.map(item => [item, queue.filter(entry => !entry.done[item]).length])) };
 }
 
+// Questions the owner sent back that have changed since, and have not been judged again.
+export function fixedSince(rows, records) {
+  const latest = new Map();
+  for (const record of records) { const sent = record.sample[0]; if (sent) latest.set(sent.device + '|' + sent.id, sent); }
+  const found = {};
+  for (const row of rows) {
+    const old = DEVICES.map(device => latest.get(device + '|' + row.id)).filter(sent => sent?.result === 'fix' && !same(row, sent));
+    if (old.length) found[row.id] = { devices: old.map(sent => sent.device), review: old[0].review };
+  }
+  return found;
+}
+
 export function createOwnerCheck(pool) {
   async function readNow() {
     const rows = (await pool.query(`${reviewState("q.active and q.id like 'draft:%'")}
@@ -144,7 +156,15 @@ export function createOwnerCheck(pool) {
         if (state && DEVICES.some(device => state[device] !== 'none')) states[row.id] = state;
       }
       // The counts of the owner's check come from the same read, so the list asks only once.
-      return { states, remaining: planOwnerCheck(rows, records).remaining };
+      return { states, remaining: planOwnerCheck(rows, records).remaining, fixed: fixedSince(rows, records) };
+    },
+    // What the question said when the owner sent it back.
+    async ownerCheckBefore(id) {
+      const { rows, records } = await read();
+      const sent = fixedSince(rows.filter(row => row.id === id), records)[id];
+      if (!sent) return { before: null };
+      const found = await pool.query(`select payload_text from ${ns}.versions where review_mark = $1 limit 1`, [sent.review]);
+      return { before: found.rows[0] ? JSON.parse(found.rows[0].payload_text) : null };
     },
     async ownerCheck(device) {
       const { rows, records } = await read();
