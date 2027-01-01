@@ -12,9 +12,9 @@ function browser(hostname) {
 function load(fetchStub, window = browser('dev-game.kazu-no-tobira.com')) {
   const source = readFileSync(new URL('../src/domain/onlineReview.web.ts', import.meta.url), 'utf8');
   const code = stripTypeScriptTypes(source)
-    .replace(/^import .*$/m, "const reportMaintenanceRefusal = () => {};")
+    .replace(/^import .*$/gm, '')
     .replace(/^export /gm, '');
-  return new Function('process', 'fetch', 'window', code + '\nreturn { onlineReviewLogin, onlineReviewFetch, onlineBankFetch, clearOnlineSession, restoreOnlineSession };')({ env: {} }, fetchStub, window);
+  return new Function('process', 'fetch', 'window', 'reportMaintenanceRefusal', 'createAdminMfa', code + '\nreturn { acceptMfaTokens, adminMfaToken, cancelCodeStep, onlineReviewLogin, onlineReviewFetch, onlineBankFetch, clearOnlineSession, restoreOnlineSession };')({ env: {} }, fetchStub, window, () => {}, () => ({}));
 }
 const reply = body => new Response(JSON.stringify(body), { status: 200 });
 
@@ -58,4 +58,35 @@ test('on the development and test sites the login outlives a reload and ends at 
     reopened.clearOnlineSession();
     assert.equal(await load(serve, window).restoreOnlineSession(), false);
   }
+});
+
+test('a login that still needs its 6 digits is not saved or used until they are accepted', async () => {
+  const window = browser('dev-game.kazu-no-tobira.com'), calls = [];
+  const api = load(async (url, options) => {
+    calls.push([url, options.headers?.Authorization]);
+    if (url.includes('grant_type=password')) return reply({ access_token: 'first', refresh_token: 'r1', expires_in: 3600 });
+    if (options.headers.Authorization === 'Bearer first') return new Response(JSON.stringify({ code: 'mfa_required' }), { status: 403 });
+    return reply({ role: 'question_admin' });
+  }, window);
+  assert.equal(await api.onlineReviewLogin({ email: 'a@example.test', password: 'test' }), true);
+  assert.equal(window.items.size, 0);
+  assert.equal((await api.onlineReviewFetch('checks')).status, 401);
+  assert.equal(await api.adminMfaToken(), 'first');
+  await api.acceptMfaTokens({ access_token: 'second', refresh_token: 'r2', expires_in: 3600 });
+  assert.equal(window.items.size, 1);
+  assert.equal(await api.adminMfaToken(), 'second');
+  api.cancelCodeStep();
+  assert.equal(calls.filter(call => call[0].includes('logout')).length, 0);
+});
+
+test('leaving the 6-digit step ends that login, and the step can be asked for where it is not required', async () => {
+  const calls = [];
+  const api = load(async url => {
+    calls.push(url);
+    return reply(url.includes('grant_type=password') ? { access_token: 'first', refresh_token: 'r1', expires_in: 3600 } : { role: 'question_admin' });
+  });
+  assert.equal(await api.onlineReviewLogin({ email: 'a@example.test', password: 'test' }), false);
+  assert.equal(await api.onlineReviewLogin({ email: 'a@example.test', password: 'test' }, true), true);
+  api.cancelCodeStep();
+  assert.equal(calls.filter(url => url.endsWith('/logout?scope=local')).length, 1);
 });

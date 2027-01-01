@@ -100,9 +100,13 @@ export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
 
       const url = new URL(request.url);
       const path = url.pathname.split(base)[1];
+      // Logging out is the one thing a login without the 6 digits may still do.
+      if (identity.mfaMissing && !(request.method === 'POST' && path === 'logout')) {
+        throw Object.assign(fail(403, '2段階認証の6桁の確認が必要です。'), { code: 'mfa_required' });
+      }
       const params = url.searchParams;
       if (request.method === 'GET') {
-        if (path === 'session') return json(200, { role: 'question_admin' });
+        if (path === 'session') return json(200, { role: 'question_admin', mfaRequired: !!auth.mfaRequired });
         if (path === 'questions') return json(200, await store.list(params));
         if (path === 'stages') return json(200, await store.stageTotals());
         if (path === 'checks') return json(200, await store.listChecks());
@@ -139,7 +143,8 @@ export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
       throw fail(404, 'ページが見つかりません。');
     } catch (problem) {
       if (!problem.status) console.error('Online question review request failed:', problem.code ?? problem.name);
-      return json(problem.status ?? 500, { error: problem.status ? problem.message : '審査サーバーの処理に失敗しました。' });
+      return json(problem.status ?? 500, { error: problem.status ? problem.message : '審査サーバーの処理に失敗しました。',
+        ...(problem.status && problem.code ? { code: problem.code } : {}) });
     }
   };
 }

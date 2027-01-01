@@ -1,4 +1,5 @@
 import { reportMaintenanceRefusal } from './gameMaintenance';
+import { createAdminMfa, type MfaTokens } from './adminMfa';
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
 const publicKey = 'sb_publishable_RS7TMRvjDnDhUpxlKBJ3sA_-hmDryOT';
 
@@ -8,6 +9,9 @@ export const onlineReview = process.env.EXPO_PUBLIC_KAZU_ONLINE_REVIEW === '1';
 type Login = { token: string; refresh?: string; expiresAt: number };
 let login: Login | undefined;
 let renewing: Promise<void> | undefined;
+// A password login still waiting for its 6 digits. Kept in memory only, on every site.
+let pending: string | undefined;
+export const adminMfa = createAdminMfa(backend + '/auth/v1', publicKey);
 
 export const keepsLogin = () => typeof window !== 'undefined' && /^(dev|test)-game\./.test(window.location.hostname);
 const storageKey = 'kazu-admin-login-v1';
@@ -93,7 +97,10 @@ export async function onlineReviewFetch(path: string, body?: unknown, signal?: A
   return reviewFetch(path, token, body, signal).then(watched);
 }
 
-export async function onlineReviewLogin(credentials: { email: string; password: string }) {
+// askCode shows the 6-digit step where this environment does not require it (to try it out).
+// True: the password was right and the 6 digits are still needed.
+export async function onlineReviewLogin(credentials: { email: string; password: string }, askCode = false) {
+  cancelCodeStep();
   const response = await fetch(backend + '/auth/v1/token?grant_type=password', {
     method: 'POST',
     headers: { apikey: publicKey, 'Content-Type': 'application/json' },
@@ -104,12 +111,39 @@ export async function onlineReviewLogin(credentials: { email: string; password: 
   if (!response.ok) throw new Error('メールアドレスとパスワードを確認してください。');
   const result: TokenResponse = await response.json();
   if (!result.access_token) throw new Error('認証情報を確認できませんでした。');
-  const session = await reviewFetch('session', result.access_token);
+  if (await checkAdministrator(result.access_token) === 'code' || askCode) { pending = result.access_token; return true; }
+  setLogin(loginFrom({ ...result, access_token: result.access_token }));
+  return false;
+}
+
+async function checkAdministrator(token: string) {
+  const session = await reviewFetch('session', token);
+  const answer: { role?: string; code?: string } = await session.json().catch(() => ({}));
+  if (session.status === 403 && answer.code === 'mfa_required') return 'code';
   if (session.status === 403) throw new Error('このアカウントには管理者権限がありません。');
   if (!session.ok) throw new Error('管理者の権限確認に失敗しました。');
-  const verified: { role?: string } = await session.json();
-  if (verified.role !== 'question_admin') throw new Error('このアカウントには管理者権限がありません。');
-  setLogin(loginFrom({ ...result, access_token: result.access_token }));
+  if (answer.role !== 'question_admin') throw new Error('このアカウントには管理者権限がありません。');
+  return 'ready';
+}
+
+// The key the 6-digit screen works with.
+export const adminMfaToken = async () => pending ?? await accessToken();
+
+// Takes the keys returned for correct 6 digits as the login.
+export async function acceptMfaTokens(tokens: MfaTokens) {
+  // The 6 digits are already accepted. If the check below fails, the screen can try again with this key.
+  if (pending) pending = tokens.access_token;
+  if (await checkAdministrator(tokens.access_token) !== 'ready') throw new Error('6桁の確認ができませんでした。');
+  pending = undefined;
+  setLogin(loginFrom(tokens));
+}
+
+// Leaving the 6-digit step ends the unfinished login.
+export function cancelCodeStep() {
+  const token = pending;
+  pending = undefined;
+  if (token) void fetch(backend + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: publicKey, Authorization: 'Bearer ' + token },
+    credentials: 'omit', cache: 'no-store', keepalive: true }).catch(() => {});
 }
 
 // Takes up the login saved in this browser. False where none is saved, or it no longer works.
