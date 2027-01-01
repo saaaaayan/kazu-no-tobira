@@ -140,6 +140,7 @@ export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
         if (path === 'checks') return json(200, await store.saveCheck(await readJson(request), identity.subject));
         if (path === 'owner-device') return json(200, await store.ownerDevice(await readJson(request), identity.subject));
         if (path === 'owner-check') return json(200, await store.saveOwnerCheck(await readJson(request), identity.subject));
+        if (path === 'learner-question-check') return json(200, await store.setQuestionCheck(await readJson(request), identity.subject));
         if (path === 'learner-all-open') return json(200, await store.setAllOpen(await readJson(request), identity.subject));
         if (path === 'reviews') return json(200, await store.review(await readJson(request), identity.subject));
         if (path === 'stage-production') return json(200, await store.updateStageProduction(await readJson(request), identity.subject));

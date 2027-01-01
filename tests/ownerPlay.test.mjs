@@ -1,10 +1,11 @@
-// "Played and moved on" counts as the owner's check, on a registered device of the development site.
+// "Played and moved on" counts as the owner's check: a registered browser, or a marked player.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createOwnerDevices, ownerPlayOn, recordOwnerPlay } from '../server/owner-play.mjs';
+import { createOwnerDevices, invitePattern, joinOwnerDevice, markOwnerPlay } from '../server/owner-play.mjs';
 import { PREFIX, withPlays } from '../server/owner-check.mjs';
-import { newOwnerKey, ownerKeyStorage, ownerPlayFields } from '../src/domain/ownerDevice.ts';
+import { createAdminLearners } from '../server/admin-learners.mjs';
+import { inviteCodeOf, newOwnerKey, ownerKeyStorage, ownerPlayFields } from '../src/domain/ownerDevice.ts';
 import { guestDeviceKeys, guestDeviceKeyPrefixes } from '../src/domain/freshStart.ts';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -12,6 +13,10 @@ const key = 'k'.repeat(43);
 const row = { id: 'a', review: 'r', screen: 's' };
 const play = { id: 'a', review: 'r', screen: 's', device: 'phone', at: '2027-01-02T03:00:00.000Z', reported: false };
 const press = (result, at) => ({ label: PREFIX + 'x', items: [], sample: [{ id: 'a', review: 'r', screen: 's', device: 'phone', result, at }] });
+const recorder = (answer = () => ({ rows: [] })) => {
+  const sent = [];
+  return { sent, query: async (sql, values) => { sent.push([sql, values]); return answer(sql, values); } };
+};
 
 test('a play makes that question and device OK, and nothing else', () => {
   assert.deepEqual(withPlays([row], [], {}, [play]), { states: { a: { phone: 'ok', pc: 'none' } }, played: { a: ['phone'] } });
@@ -28,37 +33,45 @@ test('a changed version, and a press on the check screen, come before a play', (
 
 test('an unfinished report of the same version turns the play into a send-back', () => {
   assert.equal(withPlays([row], [], {}, [{ ...play, reported: true }]).states.a.phone, 'fix');
-  assert.match(read('server/owner-check.mjs'), /r\.state not in \('fixed', 'wontfix'\)/);
+  assert.match(read('server/owner-check.mjs'), /state not in \('fixed', 'wontfix'\)/);
 });
 
-test('only the development site registers a device or records a play', async () => {
-  assert.equal(ownerPlayOn({ get: () => 'https://dev-game.kazu-no-tobira.com' }), true);
-  for (const origin of ['https://game.kazu-no-tobira.com', 'https://test-game.example', undefined]) assert.equal(ownerPlayOn({ get: () => origin }), false);
-  const pool = { query: async () => { throw new Error('not to be asked'); } };
-  assert.deepEqual(await createOwnerDevices(pool, false).ownerDevice({ action: 'register', key }, 'o'), { available: false, registered: false });
-  assert.match(read('supabase/functions/guest-activity/index.mjs'), /ownerPlay:ownerPlayOn\(Deno\.env\)/);
-  assert.match(read('scripts/export-ui-preview.mjs'), /EXPO_PUBLIC_KAZU_OWNER_PLAY:local\?'1':'0'/);
+test('a guest sends the hash of a key, a marked player none, and nothing else is asked', async () => {
+  const client = recorder();
+  await markOwnerPlay(client, { ownerKey: key, ownerScreen: 'pc' }, 'a', [0]);
+  assert.match(client.sent[1][0], /record_owner_play/);
+  assert.match(client.sent[1][1][2], /^[a-f0-9]{64}$/);
+  await markOwnerPlay(client, { member: true, ownerScreen: 'phone' }, 'a', [1, 2]);
+  assert.match(client.sent[4][0], /record_member_check_play/);
+  assert.deepEqual(client.sent[4][1], ['a', [1, 2], 'phone']);
+  const quiet = recorder();
+  for (const bad of [{ ownerKey: 'x', ownerScreen: 'pc' }, { ownerKey: key, ownerScreen: 'tv' }, {}, { member: false, ownerScreen: 'pc' }]) await markOwnerPlay(quiet, bad, 'a', [0]);
+  await markOwnerPlay(quiet, { ownerKey: key, ownerScreen: 'pc' }, 'a', []);
+  assert.equal(quiet.sent.length, 0);
 });
 
-test('only the hash of a key is kept, and a bad key is refused', async () => {
-  const sent = [];
-  const pool = { query: async (sql, values) => { sent.push([sql, values]); return { rows: sql.includes('count(*)') ? [{ active: 0 }] : [{}] }; } };
-  const devices = createOwnerDevices(pool, true);
-  assert.deepEqual(await devices.ownerDevice({ action: 'register', key }, 'owner'), { available: true, registered: true });
-  assert.ok(sent.every(([, values]) => !values?.includes(key)));
-  await assert.rejects(devices.ownerDevice({ action: 'register', key: 'short' }, 'owner'), { status: 400 });
-  await assert.rejects(devices.ownerDevice({ action: 'remove' }, 'owner'), { status: 400 });
+test('a play that cannot be written is taken back without losing the answer', async () => {
+  const client = recorder(sql => { if (sql.includes('record_owner_play')) throw Object.assign(new Error('x'), { code: '42883' }); return { rows: [] }; });
+  await markOwnerPlay(client, { ownerKey: key, ownerScreen: 'pc' }, 'a', [0]);
+  assert.equal(client.sent.at(-1)[0], 'rollback to savepoint owner_play');
 });
 
-test('a play is recorded only with a well formed key and screen', async () => {
-  const sent = [];
-  const within = async run => run({ query: async (sql, values) => { sent.push(values); return { rows: [] }; } });
-  await recordOwnerPlay(within, { attempt: 'a', seq: 0, ownerKey: key, ownerScreen: 'pc' });
-  await recordOwnerPlay(within, { attempt: 'a', seq: 0, ownerKey: 'x', ownerScreen: 'pc' });
-  await recordOwnerPlay(within, { attempt: 'a', seq: 0, ownerKey: key, ownerScreen: 'tv' });
-  await recordOwnerPlay(within, { attempt: 'a', seq: 0 });
-  assert.equal(sent.length, 1);
-  assert.match(sent[0][2], /^[a-f0-9]{64}$/);
+test('only hashes of keys and codes are kept, and bad requests are refused', async () => {
+  const pool = recorder(() => ({ rows: [] }));
+  const devices = createOwnerDevices(pool);
+  await devices.ownerDevice({ action: 'register', key, screen: 'pc' }, 'owner');
+  const { invite } = await devices.ownerDevice({ action: 'invite' }, 'owner');
+  assert.match(invite.code, invitePattern);
+  assert.ok(pool.sent.every(([, values]) => !values?.includes(key) && !values?.includes(invite.code)));
+  for (const body of [{ action: 'register', key: 'short', screen: 'pc' }, { action: 'register', key }, { action: 'remove', id: 'x' }, { action: 'other' }, { action: 'invite', name: 'あ'.repeat(41) }]) {
+    await assert.rejects(devices.ownerDevice(body, 'owner'), { status: 400 });
+  }
+  const joining = recorder(() => ({ rows: [{ joined: false }] }));
+  assert.equal((await joinOwnerDevice(joining, { code: 'abc', key, screen: 'pc' }, 'n'))[0], 400);
+  assert.equal(joining.sent.length, 0);
+  assert.equal((await joinOwnerDevice(joining, { code: 'ABCD2345', key, screen: 'pc' }, 'n'))[0], 404);
+  assert.equal(inviteCodeOf('#pair=abcd2345'), 'ABCD2345');
+  assert.equal(inviteCodeOf('#pair=ABCD234'), undefined);
 });
 
 test('a registered browser sends its key; 「さいしょから やりなおす」 leaves it', () => {
@@ -73,10 +86,19 @@ test('a registered browser sends its key; 「さいしょから やりなおす�
   assert.ok(!guestDeviceKeys.includes(ownerKeyStorage) && !guestDeviceKeyPrefixes.some(prefix => ownerKeyStorage.startsWith(prefix)));
 });
 
-test('a play is written only through the function, never into the approvals', () => {
+test('only the administrator marks a player, and the screen passes the size of a member screen on', async () => {
+  const store = createAdminLearners(recorder(() => ({ rows: [{ question_check: true }] })));
+  await assert.rejects(store.setQuestionCheck({ player_id: 'x', question_check: true }, 'o'), { status: 400 });
+  assert.deepEqual(await store.setQuestionCheck({ player_id: '11111111-1111-4111-8111-111111111111', question_check: true }, 'o'), { question_check: true });
+  assert.match(read('account/screen.mjs'), /owner_screen:message\.fields\?\.ownerScreen/);
+  assert.match(read('supabase/functions/learner-account/index.mjs'), /ownerScreen:data\.owner_screen\},userAgent,\{member:true\}/);
+});
+
+test('plays are written only through the functions, never into the approvals, and nothing existing changes', () => {
   const sql = read('supabase/migrations/20270102200000_owner_play.sql');
-  assert.match(sql, /grant execute on function question_catalog\.record_owner_play\(uuid, integer, text, text\) to kazu_play;/);
   assert.doesNotMatch(sql, /grant (insert|update|delete)[^;]*owner_plays/i);
   assert.doesNotMatch(sql, /question_approvals \(/);
-  assert.doesNotMatch(sql, /\b(drop|truncate|delete from)\b/i);
+  assert.doesNotMatch(sql, /\b(drop|truncate)\b|alter table [a-z_.]+ (add|drop|alter)/i);
+  assert.doesNotMatch(sql, /grant execute on function question_catalog\.keep_owner_plays/);
+  assert.match(sql, /to kazu_member_play;/);
 });

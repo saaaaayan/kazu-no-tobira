@@ -401,7 +401,7 @@ async function memberPlay(identity,data,userAgent){
   }
   const [status,result]=await playRound(pool,within,data.action.slice('play-'.length),
     {stageId:data.stage_id,discardAttempt:data.discard_attempt,attempt:data.attempt,seq:data.seq,answer:data.answer,usedHint:data.used_hint,rev:data.rev,position:data.position,
-      shown:data.shown,reason:data.reason,note:data.note,app:data.app,screen:data.screen,version:data.version},userAgent);
+      shown:data.shown,reason:data.reason,note:data.note,app:data.app,screen:data.screen,version:data.version,ownerScreen:data.owner_screen},userAgent,{member:true});
   return {status,body:result};
 }
 const eligibleAccount=identity=>transaction(identity,async c=>{

@@ -179,7 +179,7 @@ export function fixedSince(rows, records, fixes = SCREEN_FIXES) {
   return found;
 }
 
-// Questions answered in play on the owner's registered device (owner-play.mjs), added to what the
+// Questions answered in play by the owner (owner-play.mjs), added to what the
 // check screen says, which comes first. An unfinished report of the same version turns the play into a
 // send-back. A press taken back after the play keeps it off until the question is played again.
 // None of this approves any other question.
@@ -199,7 +199,7 @@ export function withPlays(rows, records, states, plays) {
   return { states: merged, played };
 }
 
-export function createOwnerCheck(pool, { plays: playsOn = false } = {}) {
+export function createOwnerCheck(pool) {
   const columns = `q.id, q.stage_id as "stageId", v.review_mark as review, v.screen_mark as screen,
         p.body ->> 'question' as question, p.body ->> 'choices' as choices, p.body ->> 'type' as type,
         p.body -> 'diagram' ->> 'kind' as figure, length(coalesce(p.body ->> 'diagram', '')) as "figureSize"`;
@@ -220,11 +220,21 @@ export function createOwnerCheck(pool, { plays: playsOn = false } = {}) {
   const decisions = async () => (await pool.query(`select label, items, sample, approved_at from ${ns}.question_approvals
       where label like $1 order by approved_at, id`, [PREFIX + '%'])).rows.map(record => ({ ...record,
     sample: record.sample.map(sent => ({ ...sent, at: record.approved_at && new Date(record.approved_at).toISOString() })) }));
-  const playsOf = async (which = '', values) => !playsOn ? [] : (await pool.query(`select p.question_id as id,
-        p.review_mark as review, p.screen_mark as screen, p.device, p.played_at as at,
-        exists (select 1 from ${ns}.reports r where r.fingerprint = p.fingerprint and r.source = 'user'
-          and r.state not in ('fixed', 'wontfix')) as reported
-      from ${ns}.owner_plays p ${which}`, values)).rows.map(item => ({ ...item, at: new Date(item.at).toISOString() }));
+  // Extra to the check itself: if it cannot be read, the screen and its presses work without it.
+  const playsOf = async (which = '', values) => {
+    try {
+      return (await pool.query(`select p.question_id as id, p.review_mark as review, p.screen_mark as screen,
+          p.device, p.played_at as at, o.fingerprint is not null as reported
+        from ${ns}.owner_plays p
+        left join ${ns}.owner_devices d on d.id = p.owner_device
+        left join (select distinct fingerprint from ${ns}.reports
+          where source = 'user' and state not in ('fixed', 'wontfix')) o on o.fingerprint = p.fingerprint
+        where d.plays_void is not true${which}`, values)).rows.map(item => ({ ...item, at: new Date(item.at).toISOString() }));
+    } catch (error) {
+      console.error('Owner plays were not read:', error?.code ?? error?.name);
+      return [];
+    }
+  };
   async function readNow() {
     return { rows: await rowsOf(), records: await decisions() };
   }
@@ -266,7 +276,7 @@ export function createOwnerCheck(pool, { plays: playsOn = false } = {}) {
       const { row, records } = await readOne(id);
       if (!row) return { question: null };
       const own = records.filter(item => item.label === PREFIX + kindOf(row));
-      const { states, played } = withPlays([row], own, { [id]: statesOf(own, row) }, await playsOf('where p.question_id = $1', [id]));
+      const { states, played } = withPlays([row], own, { [id]: statesOf(own, row) }, await playsOf(' and p.question_id = $1', [id]));
       return { question: { review: row.review, screen: row.screen, state: states[id], played: played[id] ?? [] } };
     },
     // For the list: every question with a press, as each device says about the version shown now.
@@ -345,7 +355,7 @@ export function createOwnerCheck(pool, { plays: playsOn = false } = {}) {
       }
       // What play says about the other device stays on the screen; it approves nothing here.
       const shown = withPlays([row], records.filter(item => item.label === PREFIX + key), { [id]: before },
-        await playsOf('where p.question_id = $1', [id])).states[id];
+        await playsOf(' and p.question_id = $1', [id])).states[id];
       const saved = { completed, state: { ...shown, [device]: result } };
       return list ? saved : { ...view(rows, planOwnerCheck(rows, [...records, ...added], DEVICES.includes(on) ? on : device)), ...saved };
     },

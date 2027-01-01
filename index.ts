@@ -38,4 +38,8 @@ if(accountCallback)window.location.replace('/account/'+window.location.hash);
 else {
   startGameMaintenanceGate();
   registerRootComponent(Root);
+  // The link the administrator screen makes to add one of the owner's browsers.
+  if (Root === App && typeof window !== 'undefined' && window.location?.hash.startsWith('#pair=')) {
+    require('./src/components/OwnerPairing').showOwnerPairing();
+  }
 }

@@ -9,7 +9,7 @@ import { pickPreschoolRound } from '../src/domain/preschoolRound.ts';
 import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
 import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
 import { departure } from './departure.mjs';
-import { recordOwnerPlay } from './owner-play.mjs';
+import { joinOwnerDevice, markOwnerPlay } from './owner-play.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -248,7 +248,7 @@ async function save(within, { attempt, seq, answer: input, rev, position }) {
 
 // Hands in a midterm or final: everything is judged at once and the answers are shown only
 // now. Unanswered and skipped questions count as wrong; sent again, it gives the same result.
-async function submit(within, { attempt }) {
+async function submit(within, { attempt, ownerKey, ownerScreen }, member) {
   if (!uuid.test(attempt ?? '')) return [400, { error: '地図にもどって、もういちど始めてね。' }];
   return within(async (client, learner) => {
     const rows = await examItems(client, learner, attempt);
@@ -278,6 +278,8 @@ async function submit(within, { attempt }) {
       await client.query("update learning.attempts set status = 'confirmed', ended_at = now() where id = $1", [attempt]);
       await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
         values ($1, $2, $3, $4, $5)`, [attempt, learner, rows[0].stage_id, correct, rows.length]);
+      await markOwnerPlay(client, { member, ownerKey, ownerScreen }, attempt,
+        rows.filter(row => typeof row.input === 'string').map(row => row.seq));
     } else {
       const { rows: [result] } = await client.query('select correct, total from learning.results where attempt_id = $1', [attempt]);
       // A test handed in long ago may no longer have every question readable (C66): part of it
@@ -289,7 +291,7 @@ async function submit(within, { attempt }) {
   });
 }
 
-async function answer(within, { attempt, seq, answer: input, usedHint }) {
+async function answer(within, { attempt, seq, answer: input, usedHint, ownerKey, ownerScreen }, member) {
   if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
       typeof input !== 'string' || !input || input.length > 200) return [400, { error: 'こたえを確認してください。' }];
   return within(async (client, learner) => {
@@ -334,6 +336,7 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
         await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
           values ($1, $2, $3, $4, $5)`, [attempt, learner, item.stage_id, sum.correct, sum.total]);
       }
+      await markOwnerPlay(client, { member, ownerKey, ownerScreen }, attempt, [seq]);
     }
     // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
     return [200, legend && !judged.correct
@@ -419,12 +422,12 @@ async function report(within, { attempt, seq, shown, reason, note, app, screen, 
 
 // `within(run, stageId)` opens one transaction as the player and calls run(client, learner).
 // It answers with its own refusal when the caller may not play (or not that stage).
-export async function playRound(pool, within, action, body, userAgent) {
+export async function playRound(pool, within, action, body, userAgent, { member = false } = {}) {
   if (action === 'report') return report(within, body, userAgent);
   if (action === 'start') return start(pool, within, body);
-  if (action === 'answer') return answer(within, body);
+  if (action === 'answer') return answer(within, body, member);
   if (action === 'save') return save(within, body);
-  if (action === 'submit') return submit(within, body);
+  if (action === 'submit') return submit(within, body, member);
   return [404, { error: 'Not found' }];
 }
 
@@ -435,10 +438,15 @@ async function guestStart(client, learner) {
     confirm: island => client.query('update learning.learners set start_grade = $2 where id = $1', [learner, island]) };
 }
 
-export async function play(pool, action, body, userAgent, { ownerPlay = false } = {}) {
+export async function play(pool, action, body, userAgent) {
   if (action === 'issue') return issue(pool);
   // A body that did not arrive whole says nothing about the player's key.
   if (!body || typeof body !== 'object') return [400, { error: 'もういちど おしてね。' }];
+  // A browser being registered needs no player of its own, only the administrator's code.
+  if (action === 'pair') return work(pool, async client => {
+    await client.query('set local role kazu_play');
+    return joinOwnerDevice(client, body, browserKind(userAgent).replace(/\d+$/, '') + ' / ' + deviceKind(userAgent).split('/')[0]);
+  });
   if (!secretPattern.test(body?.secret ?? '')) return unknownPlayer;
   const within = (run, stageId) => work(pool, async client => {
     const learner = await enter(client, body.secret);
@@ -447,10 +455,6 @@ export async function play(pool, action, body, userAgent, { ownerPlay = false } 
   });
   if (action === 'departure') return departure(pool, within, body, guestStart);
   const reply = await playRound(pool, within, action, body, userAgent);
-  // Apart from the answer's own transaction: a failure here never loses the answer.
-  if (ownerPlay && action === 'answer' && reply[0] === 200) {
-    await recordOwnerPlay(within, body).catch(error => console.error('Owner play was not recorded:', error?.code ?? error?.name));
-  }
   // The worked steps and the notes on mistakes are not part of what a guest gets (DD_ENTITLEMENT 1).
   if (action === 'answer' && reply[0] === 200) {
     const { steps, mistakes, ...basic } = reply[1];

@@ -5,7 +5,7 @@ import { createSupabaseOwnerAuth, requiresAdminMfa } from '../../../server/supab
 import { createSupabaseQuestionReview } from '../../../server/supabase-question-review.mjs';
 import { createQuestionChecks, siteOf } from '../../../server/question-checks.mjs';
 import { createOwnerCheck } from '../../../server/owner-check.mjs';
-import { createOwnerDevices, ownerPlayOn } from '../../../server/owner-play.mjs';
+import { createOwnerDevices } from '../../../server/owner-play.mjs';
 import { createAdminLearners } from '../../../server/admin-learners.mjs';
 import { createLessonReviews } from '../../../server/lesson-reviews.mjs';
 import { createAdminReports } from '../../../server/admin-reports.mjs';
@@ -20,7 +20,7 @@ const keys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}');
 const pool = new pg.Pool({ connectionString, max: 2, connectionTimeoutMillis: 4000, idleTimeoutMillis: 10000 });
 pool.on('error', () => console.error('Idle review database connection closed.'));
 const restricted = restrictedReviewPool(pool);
-const store = { ...createSupabaseQuestionReview(restricted), ...createStageProductionService(restricted), ...createQuestionChecks(restricted, siteOf(Deno.env.get('KAZU_WEB_ORIGIN'))), ...createOwnerCheck(restricted, { plays: ownerPlayOn(Deno.env) }), ...createOwnerDevices(restricted, ownerPlayOn(Deno.env)), ...createAdminLearners(restricted), ...createAdminReports(restricted), ...createLessonReviews(restricted) };
+const store = { ...createSupabaseQuestionReview(restricted), ...createStageProductionService(restricted), ...createQuestionChecks(restricted, siteOf(Deno.env.get('KAZU_WEB_ORIGIN'))), ...createOwnerCheck(restricted), ...createOwnerDevices(restricted), ...createAdminLearners(restricted), ...createAdminReports(restricted), ...createLessonReviews(restricted) };
 const projectUrl = Deno.env.get('SUPABASE_URL');
 if (!projectUrl) throw new Error('Missing hosted Auth configuration.');
 const auth = createSupabaseOwnerAuth(keys.default ?? Deno.env.get('SUPABASE_ANON_KEY'), store.isAdministratorSession, projectUrl, { requireMfa: requiresAdminMfa(Deno.env.get('KAZU_ADMIN_MFA')) });
