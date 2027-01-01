@@ -112,7 +112,6 @@ export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
         if (path === 'checks') return json(200, await store.listChecks());
         if (path === 'progress') return json(200, await store.questionProgress());
         if (path === 'check-history') return json(200, await store.checkHistory(params.get('id')));
-        if (path === 'approvals') return json(200, await store.listApprovals());
         if (path === 'owner-check') return json(200, await (params.get('before') ? store.ownerCheckBefore(params.get('before')) : params.get('all') ? store.ownerCheckAll() : params.get('id') ? store.ownerCheckQuestion(params.get('id')) : store.ownerCheck(params.get('device'))));
         if (path === 'learners') return json(200, await store.listLearners());
         if (path === 'learner') return json(200, await store.learnerDetail(params.get('id')));
@@ -135,7 +134,6 @@ export function onlineQuestionReview({ store, auth, webOrigin, gate }) {
         }
         if (path === 'checks') return json(200, await store.saveCheck(await readJson(request), identity.subject));
         if (path === 'owner-check') return json(200, await store.saveOwnerCheck(await readJson(request), identity.subject));
-        if (path === 'approvals') return json(200, await store.saveApproval(await readJson(request), identity.subject));
         if (path === 'reviews') return json(200, await store.review(await readJson(request), identity.subject));
         if (path === 'stage-production') return json(200, await store.updateStageProduction(await readJson(request), identity.subject));
         if (path === 'revisions') return json(200, await store.editQuestion(await readJson(request), identity.subject));
