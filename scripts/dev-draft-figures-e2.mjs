@@ -341,6 +341,52 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     return { height: y, body };
   }
 
+  // Things named in the figure are drawn as the thing itself, in the same outline
+  // (owner, 2027-01-02: 「これも絵が必要な問題だね」). No real product's pattern.
+  const many = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
+  const OBJECTS = {
+    // The three corners keep their places; ticks and the hole say it is a ruler.
+    さんかくじょうぎ({ l, r, t, b }) {
+      const w = r - l, h = b - t;
+      return poly(`${l},${b} ${r},${b} ${l},${t}`, '#f7dc8c')
+        + poly(`${l + w * 0.2},${b - h * 0.2} ${l + w * 0.52},${b - h * 0.2} ${l + w * 0.2},${b - h * 0.52}`, '#ffffff')
+        + many(15, i => thin(l + (i + 1) * w / 18, b, l + (i + 1) * w / 18, b - ((i + 1) % 5 ? 5 : 9)))
+        + many(10, i => thin(l, b - (i + 1) * h / 14, l + ((i + 1) % 5 ? 5 : 9), b - (i + 1) * h / 14));
+    },
+    // Stamp, red number boxes and address lines, upright or sideways as the outline is.
+    はがき({ l, r, t, b }) {
+      const w = r - l, h = b - t, upright = h > w;
+      const stamp = (x, y) => rect(x, y, 17, 21, '#bfe3c0') + circle(x + 8.5, y + 10, 4.5, '#f39ab0') + circle(x + 8.5, y + 10, 1.8, '#ffd75e');
+      const red = (x, y, size) => `<rect x="${x}" y="${y}" width="${size}" height="${size + 2}" fill="none" stroke="#c0392b" stroke-width="1.2"/>`;
+      return rect(l, t, w, h, '#fffaf0') + (upright
+        ? stamp(l + 5, t + 5) + many(5, i => red(r - 41 + i * 7.4, t + 6, 6))
+          + thin(r - 13, t + 34, r - 13, b - 16) + thin(r - 25, t + 46, r - 25, b - 24) + thin(l + w / 2 - 6, t + 40, l + w / 2 - 6, b - 8)
+        : stamp(r - 22, t + 5) + thin(l + w / 2, t + 7, l + w / 2, b - 7) + many(3, i => thin(l + 7, t + 13 + i * 11, l + w / 2 - 7, t + 13 + i * 11))
+          + many(5, i => red(l + w / 2 + 5 + i * 7.4, b - 13, 6)) + thin(l + w / 2 + 7, t + h * 0.6, r - 8, t + h * 0.6));
+    },
+    おさら({ l, r, t, b }) {
+      const x = (l + r) / 2, y = (t + b) / 2, rx = (r - l) / 2, ry = b - t > rx * 2.05 ? rx * 0.75 : rx;
+      const ring = (k, fill, edge, width) => `<ellipse cx="${x}" cy="${y}" rx="${rx * k}" ry="${ry * k}" fill="${fill}" stroke="${edge}" stroke-width="${width}"/>`;
+      return ring(1, '#f4f7fd', INK, 3) + ring(0.9, 'none', '#5b86d6', 3) + ring(0.64, '#ffffff', '#b9c6e2', 2)
+        + many(12, i => circle(x + rx * 0.77 * Math.cos(i * Math.PI / 6), y + ry * 0.77 * Math.sin(i * Math.PI / 6), 2.4, '#5b86d6'));
+    },
+    // Hemmed cloth with a band, square as the outline is.
+    ハンカチ({ l, r, t, b }) {
+      const w = r - l, h = b - t;
+      return rect(l, t, w, h, '#f9c9d4') + `<rect x="${l + w * 0.15}" y="${t + h * 0.15}" width="${w * 0.7}" height="${h * 0.7}" fill="none" stroke="#ffffff" stroke-width="7"/>`
+        + `<rect x="${l + 5}" y="${t + 5}" width="${w - 10}" height="${h - 10}" fill="none" stroke="#a8546a" stroke-width="1.4" stroke-dasharray="4 3"/>`
+        + many(9, i => circle(l + w * (0.34 + (i % 3) * 0.16), t + h * (0.34 + Math.floor(i / 3) * 0.16), 3, '#ffffff'));
+    },
+    // Coloured paper, creased once each way.
+    おりがみ({ l, r, t, b }) {
+      return rect(l, t, r - l, b - t, '#ffb65c') + thin(l, t, r, b, 'stroke-dasharray="5 4" opacity="0.45"') + thin(r, t, l, b, 'stroke-dasharray="5 4" opacity="0.45"');
+    },
+    はた({ l, r, t, b }) {
+      return `<line x1="${l - 2}" y1="${t}" x2="${l - 2}" y2="${b + 18}" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/>`
+        + poly(`${l},${t} ${r},${(t + b) / 2} ${l},${b}`, '#f0776c') + circle(l + (r - l) * 0.3, (t + b) / 2, (r - l) * 0.12, '#fffaf0') + circle(l - 2, t - 1, 3.5, '#f2c230');
+    },
+  };
+
   function planeShapeGrid(d) {
     const figures = d.figures;
     const points = f => [...(f.segments ?? []).flat(), ...(f.curves ?? []).flatMap(c => [c.from, c.to, c.control]),
@@ -369,6 +415,12 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       if (gridded) {
         for (let c = 0; c <= d.grid.cols; c++) body += thin(X(c), Y(0), X(c), Y(d.grid.rows), 'opacity="0.25"');
         for (let r = 0; r <= d.grid.rows; r++) body += thin(X(0), Y(r), X(d.grid.cols), Y(r), 'opacity="0.25"');
+      }
+      const picture = OBJECTS[f.id];
+      if (picture) {
+        body += picture({ l: X(minX), r: X(maxX), t: Y(maxY), b: Y(minY) })
+          + text(4 + (i % perRow) * cellW + Math.max(34, f.id.length * 7 + 4), rowTop + 16, f.id, 14);
+        return;
       }
       for (const t of f.tiles ?? []) body += poly(t.points.map(P).join(' '), FILL[t.color] ?? BLUE);
       for (const c of f.circles ?? []) body += circle(X(c.center[0]), Y(c.center[1]), (c.r ?? c.radius ?? 0.5) * u, FILL[c.color] ?? BLUE);
