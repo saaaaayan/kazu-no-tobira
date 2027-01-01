@@ -4,7 +4,7 @@ import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
 import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
 import { asMember, guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage, serverResults } from '../../../server/member-play.mjs';
-import { playRound } from '../../../server/play.mjs';
+import { playRound, touchLearner } from '../../../server/play.mjs';
 import { departure } from '../../../server/departure.mjs';
 import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, cancelWithdrawal, deletionDate, requestWithdrawal, restorePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
@@ -388,7 +388,7 @@ async function memberPlay(identity,data,userAgent){
         const mapId=mapStageId(stageId,learnerStageIds);
         if(!mapId||(!allOpen&&!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds)))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
       }
-      await c.query('update learning.learners set last_used_at=now() where id=$1',[own.learner_id]);
+      await c.query(touchLearner,[own.learner_id]);
       return done(await run(c,own.learner_id,own))??{status:200,body:null};
     });
     return r.body===null?undefined:[r.status,r.body];

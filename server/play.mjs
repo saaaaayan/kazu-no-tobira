@@ -18,6 +18,9 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 export const issueLimits = { hour: 500, day: 3000 };
 // Rounds one player may start in a day.
 export const startLimit = 300;
+// When a record was last used only decides the ninety days, so it is written at most once an hour
+// and not for every answer (C66). The row stays held by the lock taken when it was found.
+export const touchLearner = "update learning.learners set last_used_at = now() where id = $1 and last_used_at < now() - interval '1 hour'";
 const unknownPlayer = [401, { error: 'もういちど はじめてね。', code: 'unknown_player' }];
 
 async function work(pool, run) {
@@ -43,7 +46,7 @@ async function enter(client, secret) {
     where secret_hash = $1 and last_used_at >= now() - interval '90 days' for update`, [hash(secret)]);
   if (!learner) return;
   await client.query("select set_config('kazu.learner', $1, true)", [learner.id]);
-  await client.query('update learning.learners set last_used_at = now() where id = $1', [learner.id]);
+  await client.query(touchLearner, [learner.id]);
   return learner.id;
 }
 
