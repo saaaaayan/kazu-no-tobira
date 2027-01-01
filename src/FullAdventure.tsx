@@ -1172,8 +1172,8 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                                 solidChoices&&question.choices&&question.choices.length>3&&styles.solidChoiceHalf,
                                 (saving||pressed)&&styles.dim]}>
                               {spatialPictureChoices ? (
-                                <View style={styles.verticalPictureChoice}>
-                                  <Text style={styles.verticalPictureChoiceEmoji}>
+                                <View style={[styles.verticalPictureChoice,lowScreen&&styles.lowPictureChoice]}>
+                                  <Text style={[styles.verticalPictureChoiceEmoji,lowScreen&&styles.lowPictureChoiceEmoji]}>
                                     {preschoolSpatialChoiceEmoji(diagram,option)}
                                   </Text>
                                   <Text style={styles.verticalPictureChoiceName}>{option}</Text>
@@ -1653,6 +1653,9 @@ const styles = StyleSheet.create({
   verticalPictureChoice:{alignItems:'center',justifyContent:'center',gap:3},
   verticalPictureChoiceEmoji:{fontSize:54,lineHeight:70,textAlign:'center'},
   verticalPictureChoiceName:{fontSize:19,lineHeight:27,fontWeight:'900',color:'#27335c',textAlign:'center'},
+  // A low screen puts the picture beside its name, so the figure above stays readable.
+  lowPictureChoice:{flexDirection:'row',gap:8},
+  lowPictureChoiceEmoji:{fontSize:28,lineHeight:36},
   preschoolHintButton: { minHeight:56, backgroundColor:'#fff0be',
     borderRadius:14, paddingHorizontal:24, justifyContent:'center', alignItems:'center' },
   preschoolHintButtonText: { color:'#29345d', fontSize:19, fontWeight:'900' },

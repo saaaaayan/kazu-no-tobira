@@ -117,9 +117,9 @@ function CountingBoard({ diagram, phase, story }: {
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox,
-          compact && styles.compactRow, namedPlates && styles.namedPlateRow, alone && styles.aloneGroup]}>
+          compact && longestLabel<=8 && styles.compactRow, namedPlates && styles.namedPlateRow, alone && styles.aloneGroup]}>
       {label && <Text style={[{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
-        compact && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:96})]}>{ruby(label)}</Text>}
+        compact && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : styles.countingNoPlate,
         compact && plated[row] && styles.compactPlate, compact && styles.compactCell,
