@@ -5,7 +5,7 @@ const api='https://jxitjcfgavemddlbygzx.supabase.co/auth/v1';
 
 // The per-environment setting KAZU_ADMIN_MFA. Unset or "off" leaves the password login as it is.
 // Any other value requires the 6 digits, so a mistyped "required" does not silently switch it off.
-export const requiresAdminMfa = value => !!value && value !== 'off';
+export const requiresAdminMfa = value => !['','off'].includes(String(value ?? '').trim().toLowerCase());
 
 export function createSupabaseOwnerAuth(publishableKey,isAdministratorSession,projectUrl=globalThis.process?.env?.KAZU_SUPABASE_URL,{requireMfa=false}={}) {
   const endpoint = projectUrl === undefined ? api : 'https://' + projectHost(projectUrl) + '/auth/v1';

@@ -78,7 +78,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   </main>;
   if (section==='security') return <main className="kazu-admin-shell" style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 2段階認証</h1>{logout}</header>
-    {menu}<section style={panel}><MfaRequirement/><AdminMfa settings onVerified={acceptMfaTokens}/></section>
+    {menu}<section style={panel}><MfaSettings/></section>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
@@ -88,11 +88,13 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   </main>;
 }
 
-function MfaRequirement(){
+function MfaSettings(){
   const [required,setRequired]=useState<boolean>();
   useEffect(()=>{ void api<{mfaRequired?:boolean}>('session').then(result=>setRequired(!!result.mfaRequired)).catch(()=>{}); },[]);
-  if (required===undefined) return null;
-  return <p>この環境：{required?'ログインに6桁が必要です。':'6桁は必須ではありません。パスワードだけでログインできます。'}</p>;
+  return <>
+    {required!==undefined&&<p>この環境：{required?'ログインに6桁が必要です。':'6桁は必須ではありません。パスワードだけでログインできます。'}</p>}
+    <AdminMfa settings removable={required===false} onVerified={acceptMfaTokens}/>
+  </>;
 }
 
 export default function ServerQuestionReview() {

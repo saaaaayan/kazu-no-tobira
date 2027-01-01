@@ -13,6 +13,7 @@ test('the setting is off only when unset or "off"', () => {
   assert.equal(requiresAdminMfa(undefined), false);
   assert.equal(requiresAdminMfa(''), false);
   assert.equal(requiresAdminMfa('off'), false);
+  assert.equal(requiresAdminMfa(' OFF\n'), false);
   assert.equal(requiresAdminMfa('required'), true);
   assert.equal(requiresAdminMfa('requierd'), true);
 });

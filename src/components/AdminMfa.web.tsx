@@ -6,8 +6,10 @@ import { environmentOf } from '../domain/questionChecks';
 const button = { padding:'8px 14px', minHeight:42, borderRadius:6, border:'1px solid #8495b3', background:'#f4f7fc', color:'#172846' };
 
 // Registers an authenticator app and takes its 6 digits: as the second step of the login,
-// or from the admin menu (settings), where a registration can also be removed.
-export default function AdminMfa({ settings, onVerified }: { settings?: boolean; onVerified: (tokens: MfaTokens) => Promise<void> }) {
+// or from the admin menu (settings). Removing a registration is offered only where the 6 digits are not required:
+// without one, whoever knows the password could register their own app.
+export default function AdminMfa({ settings, removable, onVerified }: { settings?: boolean; removable?: boolean;
+  onVerified: (tokens: MfaTokens) => Promise<void> }) {
   // undefined while loading, '' when no authenticator app is registered yet.
   const [factorId, setFactorId] = useState<string>();
   const [verified, setVerified] = useState(false);
@@ -46,7 +48,8 @@ export default function AdminMfa({ settings, onVerified }: { settings?: boolean;
       const tokens = await adminMfa.verify((await adminMfaToken()) ?? '', target, code);
       setCode('');
       setEnrollment(undefined);
-      await onVerified(tokens);
+      try { await onVerified(tokens); }
+      catch (problem) { await load().catch(() => {}); throw problem; }
       if (settings) { await load(); setMessage('6桁を確認しました。'); }
     });
   };
@@ -78,7 +81,7 @@ export default function AdminMfa({ settings, onVerified }: { settings?: boolean;
       </label>
       <button type="submit" style={button} disabled={busy || code.length !== 6}>{busy ? '確認中…' : '6桁を確認する'}</button>
     </form>}
-    {done && (removing
+    {done && removable && (removing
       ? <p>登録を消しますか？ <button type="button" style={button} disabled={busy} onClick={() => void remove()}>消す</button>{' '}
         <button type="button" style={button} onClick={() => setRemoving(false)}>やめる</button></p>
       : <p><button type="button" style={button} onClick={() => setRemoving(true)}>登録を消す</button></p>)}

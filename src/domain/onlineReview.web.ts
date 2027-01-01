@@ -131,6 +131,8 @@ export const adminMfaToken = async () => pending ?? await accessToken();
 
 // Takes the keys returned for correct 6 digits as the login.
 export async function acceptMfaTokens(tokens: MfaTokens) {
+  // The 6 digits are already accepted. If the check below fails, the screen can try again with this key.
+  if (pending) pending = tokens.access_token;
   if (await checkAdministrator(tokens.access_token) !== 'ready') throw new Error('6桁の確認ができませんでした。');
   pending = undefined;
   setLogin(loginFrom(tokens));
