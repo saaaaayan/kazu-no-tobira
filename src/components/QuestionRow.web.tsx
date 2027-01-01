@@ -18,26 +18,30 @@ const badge = (mark: Mark, label?: string) => mark.ok
   ? <span title={(label ?? '') + mark.text} aria-label={(label ?? '') + mark.text} style={{ color: '#1d7a46', fontWeight: 700, whiteSpace: 'nowrap' }}>{label}✓</span>
   : <span style={{ background: mark.color, borderRadius: 6, padding: '1px 6px', fontWeight: 700, whiteSpace: 'nowrap' }}>{label}{mark.text}</span>;
 
-// The headings stay at the top while the list is scrolled. The page scrolls inside <main>, whose padding
-// would leave a gap above, and the environment strip may cover its top.
+// The headings stay at the top while the list is scrolled. CSS sticky only works while the element that
+// scrolls is the one it expects, so the row is pinned from its position on the screen instead: this holds
+// whether <main> or the whole page moves. The environment strip may cover the top of the window.
 export function QuestionRowHeader() {
   const bar = useRef<HTMLDivElement>(null);
-  const [top, setTop] = useState(0);
+  const [pin, setPin] = useState<{ top: number; left: number; width: number; height: number }>();
   useEffect(() => {
     const place = () => {
-      const page = bar.current?.closest('main');
-      if (!page) return;
-      const strip = document.querySelector<HTMLElement>('[data-environment-strip]')?.offsetHeight ?? 0;
-      setTop(Math.max(0, strip - page.getBoundingClientRect().top) - (parseFloat(getComputedStyle(page).paddingTop) || 0));
+      const box = bar.current, list = box?.parentElement;
+      if (!box || !list) return;
+      const strip = document.querySelector<HTMLElement>('[data-environment-strip]')?.getBoundingClientRect().bottom ?? 0;
+      const line = Math.max(0, strip, box.closest('main')?.getBoundingClientRect().top ?? 0);
+      const at = box.getBoundingClientRect();
+      // Leaves with the end of the list.
+      setPin(at.top < line ? { top: Math.min(line, list.getBoundingClientRect().bottom - at.height), left: at.left, width: at.width, height: at.height } : undefined);
     };
     place();
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
   }, []);
-  return <div ref={bar} style={{ position: 'sticky', top, zIndex: 2, background: '#fff', paddingBottom: 4 }}><div style={{ ...grid, border: '1px solid transparent', fontSize: 12, fontWeight: 700, color: '#172846', background: '#edf2fa', borderRadius: 8 }}>
+  return <div ref={bar} style={{ height: pin?.height }}><div style={{ background: '#fff', paddingBottom: 4, ...(pin ? { position: 'fixed', top: pin.top, left: pin.left, width: pin.width, zIndex: 2 } : {}) }}><div style={{ ...grid, border: '1px solid transparent', fontSize: 12, fontWeight: 700, color: '#172846', background: '#edf2fa', borderRadius: 8 }}>
     <span>ID</span><span>問題文</span><span style={end}>難易度</span><span style={center}>AI内容検証</span><span style={center}>AI画面検証</span><span style={center}>本人検証<br/>PC</span><span style={center}>本人検証<br/>スマホ</span><span style={end}>登録日時</span><span style={end}>更新日時</span>
-  </div></div>;
+  </div></div></div>;
 }
 
 export function QuestionRow({ row, wide, onOpen }: { row: RowData; wide: boolean; onOpen: () => void }) {
