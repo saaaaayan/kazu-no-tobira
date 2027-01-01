@@ -279,7 +279,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
                   </Pressable>)}
                   {/* A grown-up with no school grade starts from the first island (SR-G08). */}
                   <Pressable accessibilityRole="button" accessibilityLabel="いっぱんの もんだい" disabled={loading}
-                    onPress={()=>setPickedGrade({...general,label:'いっぱん（さいしょの しま）'})} style={styles.trialGradeButton}>
+                    onPress={()=>setPickedGrade({...general,label:'いっぱん'})} style={styles.trialGradeButton}>
                     <Text style={styles.panelButtonText}>いっぱん</Text>
                   </Pressable>
                 </View>

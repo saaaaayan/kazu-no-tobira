@@ -70,6 +70,9 @@ test('全学年の隠しは通常とEXすべてのパーフェクトでのみ解
     const done = {...emptyProgress,stages};
     assert.equal(gradeProgress(done,grade.id).mainPerfect,true,grade.id);
     assert.equal(isWorldStageUnlocked(done,grade.stages[main]),true,grade.id);
+    // Cleared is enough (no perfect needed), and any legend can be chosen.
+    const clearedOnly={...emptyProgress,stages:Object.fromEntries(Object.keys(stages).map(id=>[id,{clearedAt:'2026-11-15'}]))};
+    for(const legend of grade.stages.slice(main)) assert.equal(isWorldStageUnlocked(clearedOnly,legend),true,legend.id);
     const without = {...done, stages: {...done.stages}};
     delete without.stages[all[main-1].id];
     assert.equal(isWorldStageUnlocked(without,grade.stages[main]),false,grade.id);

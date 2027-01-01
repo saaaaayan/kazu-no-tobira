@@ -45,9 +45,8 @@ export function isWorldStageUnlocked(progress: Progress, stage: WorldStage): boo
   if (progress.stages[stage.id]?.clearedAt) return true;
   if (!isIslandUnlocked(progress, stage.gradeId)) return false;
   if (stage.kind === 'secret') {
-    if (!gradeProgress(progress, stage.gradeId).mainPerfect) return false;
-    const previousSecret = stage.order > stageCounts(grade).main ? grade.stages[stage.order - 1] : undefined;
-    return !previousSecret || Boolean(progress.stages[previousSecret.id]?.clearedAt);
+    // B03 §4: clearing every trial road opens the legends, and they are chosen freely.
+    return grade.stages.slice(0, stageCounts(grade).main).every(main => Boolean(progress.stages[main.id]?.clearedAt));
   }
   if (stage.order === 0) return true;
   // Moved landmarks may already be cleared in old saves. Keep the other route prerequisite too.

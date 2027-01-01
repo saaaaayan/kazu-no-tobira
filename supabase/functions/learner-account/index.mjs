@@ -47,7 +47,8 @@ function learnerResultAllowed(startGrade,stageId,rows){
   }
   const index=route.indexOf(stageId);
   if(index<0||(index>=50&&grade!=='preschool'))return false;
-  return route.slice(0,index).every(cleared)&&checksPassed(grade,index);
+  // Legends (from the 61st place) open together once the road before them is cleared.
+  return route.slice(0,Math.min(index,60)).every(cleared)&&checksPassed(grade,index);
 }
 
 async function body(req){
