@@ -6,7 +6,7 @@ export function useStripBottom(...changes: unknown[]) {
   const [bottom, setBottom] = useState(0);
   useEffect(() => {
     const measure = () => {
-      const strip = document.getElementById('kazu-staging-banner');
+      const strip = document.querySelector<HTMLElement>('[data-environment-strip]');
       setBottom(Math.max(0, Math.round(strip?.getBoundingClientRect().bottom ?? 0)));
     };
     measure();
