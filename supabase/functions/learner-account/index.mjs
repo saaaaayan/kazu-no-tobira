@@ -6,7 +6,7 @@ import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelec
 import { asMember, guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage, serverResults } from '../../../server/member-play.mjs';
 import { playRound, touchLearner } from '../../../server/play.mjs';
 import { departure } from '../../../server/departure.mjs';
-import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, cancelWithdrawal, deletionDate, requestWithdrawal,deviceKindOf,deviceKinds,setDeviceKind, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
+import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, cancelWithdrawal, deletionDate, requestWithdrawal,deviceKindOf,deviceKinds,setDeviceKind, applyDeviceMark, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend=Deno.env.get('SUPABASE_URL');
@@ -107,6 +107,10 @@ async function validParentGrant(identity,grant){
 // An enrollment permit is a random bearer secret held only by the enrollment
 // screen, with a hashed server record. It is never a general guardian grant.
 const enrollmentModes=['first-player','add-player'];
+// What a child's device may not do, whatever a screen or another tab still holds. Leaving it
+// takes the password (set-device-kind).
+const guardianActions=['parent-renew','revoke-sessions','first-player','add-player','enrollment-begin','update-player','delete-player','delete-account','deletion-preview','set-player-pin','correct-birth-date','confirm-players'];
+const childDeviceRefusal={code:'kid_device',error:'お子さん用の端末では使えません。'};
 const enrollmentTokenPattern=/^[0-9a-f]{64}$/;
 const enrollmentDenied=()=>({status:403,body:{code:'enrollment_parent_required',error:'登録するには保護者の確認が必要です。'}});
 const enrollmentHash=async token=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)));
@@ -597,6 +601,11 @@ Deno.serve(async req=>{
       const result=await changePassword(req,identity,data);
       return json(result.status,result.body);
     }
+    if(guardianActions.includes(data?.action)){
+      const kind=await transaction(identity,async c=>({status:200,body:{kid:await deviceKindOf(c,identity)==='kid'}}));
+      if(kind.status!==200)return json(kind.status,kind.body);
+      if(kind.body.kid)return json(403,childDeviceRefusal);
+    }
     if(data?.action==='parent-unlock'){
       // Reject revoked original sessions before password verification, then
       // recheck after temporary login/logout before granting management access.
@@ -667,7 +676,7 @@ Deno.serve(async req=>{
       const account=(await c.query('select user_id,membership,created_at,kind,delete_requested_at from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
       if(!account&&data?.action==='initialize')return {status:403,body:{code:'registration_incomplete',error:'登録が終わっていません。'}};
       if(!account||!['test','free'].includes(account.membership))return {status:403,body:{error:'ログインし直してください。'}};
-      if(data?.action==='initialize')await noteSession(c,identity,liveSessions);
+      if(data?.action==='initialize'){await noteSession(c,identity,liveSessions);await applyDeviceMark(c,identity,data.device_mark);}
       // A closing account can be looked at and taken back, and nothing else.
       if(account.delete_requested_at&&data&&!['initialize','delete-account','cancel-withdrawal'].includes(data.action))return {status:403,body:{code:'account_deleting',error:'退会の手続き中です。'}};
       if(['update-player','set-player-pin','correct-birth-date'].includes(data?.action)){

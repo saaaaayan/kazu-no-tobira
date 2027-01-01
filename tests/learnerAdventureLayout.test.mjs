@@ -46,12 +46,12 @@ test('signed-in title keeps player name and logout with one main player switch b
  assert.match(home,/window.parent.postMessage\(\{channel:'kazu-learner-account-v1',action:'logout'\},window.location.origin\)/);
  assert.match(screen,/event.origin===location.origin&&event.source===frame\?\.contentWindow&&activePlayer&&message\?\.channel==='kazu-learner-account-v1'&&message.action==='player-info'/);
  assert.match(screen,/currentAccount\?\.players.find\(p=>p.id===activePlayer\)/);
- assert.match(screen,/if\(player&&learnerSignedIn\(\)\)frame.contentWindow\?\.postMessage\(\{channel:'kazu-learner-account-v1',action:'player-info',nickname:player.nickname\},location.origin\)/);
+ assert.match(screen,/if\(player&&learnerSignedIn\(\)\)frame.contentWindow\?\.postMessage\(\{channel:'kazu-learner-account-v1',action:'player-info',nickname:player.nickname,kid_device:/);
  assert.match(screen,/event.origin===location.origin&&event.source===frame\?\.contentWindow&&activePlayer&&message\?\.channel==='kazu-learner-account-v1'&&message.action==='logout'/);
- assert.match(screen,/if\(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId\('adventure'\).inert&&learnerSignedIn\(\)\)void run\(async\(\)=>\{try\{await logoutLearner\(\);\}finally\{show\('login'\);notifyDialog\(\{action:'close'\}\);\}\}\)/);
- assert.ok(home.indexOf('testID="title-player-entry"')<home.indexOf('testID="portrait-title-art"'));
- assert.ok(home.indexOf('testID="title-player-entry"')<home.indexOf('testID="landscape-title-art"'));
- assert.ok(home.indexOf('testID="landscape-title-art"')<home.indexOf('testID="common-title-menu"'));
+ assert.match(screen,/if\(currentAccount\?\.account\?\.device_kind!=='kid'&&!busy&&!progressPending&&currentAccount&&adventureReady&&!byId\('adventure'\).inert&&learnerSignedIn\(\)\)void run\(async\(\)=>\{try\{await logoutLearner\(\);\}finally\{show\('login'\);notifyDialog\(\{action:'close'\}\);\}\}\)/);
+ assert.ok(home.indexOf('testID="title-player-entry"')<home.indexOf("titleArt('portrait-title-art'"));
+ assert.ok(home.indexOf('testID="title-player-entry"')<home.indexOf("titleArt('landscape-title-art'"));
+ assert.ok(home.indexOf("titleArt('landscape-title-art'")<home.indexOf('testID="common-title-menu"'));
 });
 
 test('authenticated PIN prompt retains the same top player bar without loading the game',()=>{

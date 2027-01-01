@@ -9,7 +9,7 @@ test('all password fields have independent accessible visibility controls and cl
  function element(tag){
   return {tag,attributes:{},children:[],listeners:{},namespaceURI:'http://www.w3.org/2000/svg',setAttribute(k,v){this.attributes[k]=v;},append(...nodes){this.children.push(...nodes);},addEventListener(k,fn){this.listeners[k]=fn;}};
  }
- const fields=Array.from({length:13},(_,i)=>{
+ const fields=Array.from({length:14},(_,i)=>{
   const label={textContent:'パスワード'+i,after(wrapper){this.wrapper=wrapper;}};
   return {...element('input'),type:i>=9?'text':'password',dataset:i>=9?{pin:'true'}:{},value:'example'+i,closest:()=>label};
  });
@@ -19,7 +19,7 @@ test('all password fields have independent accessible visibility controls and cl
  };
  const result=runInNewContext('let busy=false;'+code+';({visibilityControls,pinDisplays,pinDigits,resetPasswords,setBusy:v=>busy=v})',{document});
  const first=result.visibilityControls.get(fields[0]),second=result.visibilityControls.get(fields[1]);
- assert.equal(result.visibilityControls.size,13);
+ assert.equal(result.visibilityControls.size,14);
  const secret=result.visibilityControls.get(fields[9]);
  assert.equal(result.pinDisplays.get(fields[9]).length,4);
  fields[9].value='０123';fields[9].listeners.input();
@@ -60,7 +60,7 @@ test('all password fields have independent accessible visibility controls and cl
  assert.match(source,/const fields=new FormData\(form\);[\s\S]*?resetPasswords\(form\);/);
  assert.match(source,/function show\(id,message=''\)\{\s*resetPasswords\(\)/);
  const html=read('account/index.html');
- assert.equal((html.match(/type="password"/g)||[]).length,13);
+ assert.equal((html.match(/type="password"/g)||[]).length,14);
  const pins=html.match(/<input[^>]+data-pin="true"[^>]*>/g);
  assert.equal(pins.length,3);
  for(const field of pins){

@@ -96,18 +96,41 @@ export async function useProof(c, identity, operation, target, data) {
 }
 
 // How one sign-in's device is used. Nothing chosen means children use it too (DD_ACCOUNT 5).
-export const deviceKinds = ['guardian', 'shared'];
+export const deviceKinds = ['guardian', 'shared', 'kid'];
 export async function deviceKindOf(c, identity) {
   const row = (await c.query('select device_kind from learner_accounts.sessions where session_id=$1 and user_id=$2', [identity.session, identity.id])).rows[0];
-  return row?.device_kind === 'guardian' ? 'guardian' : 'shared';
+  return deviceKinds.includes(row?.device_kind) ? row.device_kind : 'shared';
+}
+// The browser's random value is kept only as a hash bound to the account.
+async function markHash(identity, mark) {
+  if (typeof mark !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(mark)) return null;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('device-mark-v1:' + identity.id + ':' + mark));
+  return Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('');
+}
+// A marked browser keeps its setting across logouts. Only a sign-in to the same account finds it,
+// and only a sign-in nobody has set yet takes it: a mark never changes a setting already made.
+export async function applyDeviceMark(c, identity, mark) {
+  const hash = await markHash(identity, mark);
+  // A sign-in is settled the first time it is seen, so a mark sent later changes nothing.
+  const settle = () => c.query("update learner_accounts.sessions set device_kind='shared' where session_id=$1 and user_id=$2 and device_kind is null", [identity.session, identity.id]);
+  if (!hash) { await settle(); return; }
+  await c.query(`update learner_accounts.sessions s set device_kind=m.mode from learner_accounts.device_marks m
+    where s.session_id=$1 and s.user_id=$2 and s.device_kind is null and m.user_id=s.user_id and m.mark_hash=$3`, [identity.session, identity.id, hash]);
+  await settle();
 }
 
 export async function setDeviceKind(c, identity, data) {
-  // Opening without a password takes the password once; going back to asking does not.
+  // Opening without a password takes the password once, and so does leaving a child's device.
+  // Going back to asking, or restricting the device, does not.
   // A request sent again must not change the setting back to what it was then.
-  if (data.device_kind !== 'shared' && await useProof(c, identity, 'set-device-kind', '', data) === 'replayed') return;
+  const leavingKid = data.device_kind !== 'kid' && await deviceKindOf(c, identity) === 'kid';
+  if ((data.device_kind === 'guardian' || leavingKid) && await useProof(c, identity, 'set-device-kind', '', data) === 'replayed') return;
   await c.query('insert into learner_accounts.sessions(session_id,user_id,device_kind) values($1,$2,$3) on conflict(session_id) do update set device_kind=excluded.device_kind,last_seen_at=now()',
     [identity.session, identity.id, data.device_kind]);
+  const hash = await markHash(identity, data.device_mark);
+  if (!hash) return;
+  if (data.device_kind === 'shared') await c.query('delete from learner_accounts.device_marks where user_id=$1 and mark_hash=$2', [identity.id, hash]);
+  else await c.query('insert into learner_accounts.device_marks(user_id,mark_hash,mode) values($1,$2,$3) on conflict(user_id,mark_hash) do update set mode=excluded.mode', [identity.id, hash, data.device_kind]);
 }
 
 export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state,delete_requested_at,start_pending`;
@@ -272,4 +295,6 @@ export async function cutOffSessions(c, userId) {
   for (const table of ['sessions', 'enrollment_permits', 'reauth_proofs']) {
     await c.query('delete from learner_accounts.' + table + ' where user_id=$1', [userId]);
   }
+  // A changed password asks again everywhere. A child's device stays restricted.
+  await c.query("delete from learner_accounts.device_marks where user_id=$1 and mode='guardian'", [userId]);
 }
