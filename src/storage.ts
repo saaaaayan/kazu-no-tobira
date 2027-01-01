@@ -13,9 +13,12 @@ export async function saveProgress(progress: Progress): Promise<void> {
 }
 
 export async function loadGuestRecord(now = new Date()): Promise<Progress> {
-  const saved = decodeGuestRecord(await AsyncStorage.getItem(guestRecordKey), now);
+  const stored = await AsyncStorage.getItem(guestRecordKey);
+  const saved = decodeGuestRecord(stored, now);
   if (!saved) {
     await AsyncStorage.removeItem(guestRecordKey);
+    // A record that ran out takes the chosen island with it, so the guest starts afresh.
+    if (stored !== null) await AsyncStorage.removeItem(guestStartKey);
     return emptyProgress;
   }
   // Opening the game counts as use, so the 90 days start again.

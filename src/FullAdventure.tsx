@@ -260,7 +260,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
     if (!guest) return;
     let active = true;
     // A browser that blocks storage must still be able to play.
-    Promise.all([loadGuestRecord(), loadGuestStart()]).then(
+    // The record first: an expired one also forgets the chosen island.
+    loadGuestRecord().then(async saved => [saved, await loadGuestStart()] as const).then(
       ([saved, startGrade]) => { if (active) { setGuestStart(startGrade); setProgress(saved); } },
       () => { if (active) { setGuestSaveFailed(true); setProgress(emptyProgress); } },
     );

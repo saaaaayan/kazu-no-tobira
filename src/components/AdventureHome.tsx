@@ -269,9 +269,6 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
                 <Text style={styles.noteText}>とうろくなしで 10もんに ちょうせん。{mode==='test'?'きろくは のこらないよ。':'きろくは この たんまつに のこるよ。'}</Text>
                 <Text style={styles.noteTitle}>ぼうけんを はじめる</Text>
                 {accountEnabled && !signedIn ? <Pressable accessibilityRole="button" onPress={()=>openAccount(true)} style={styles.panelButton}><Text style={styles.panelButtonText}>無料ユーザー登録</Text></Pressable> : <Text style={styles.noteText}>無料のユーザー登録・ログインは準備中です。</Text>}
-                <Pressable accessibilityRole="button" onPress={()=>{closePanel();onStart();}} disabled={loading} style={styles.modeButton}>
-                  <Text style={styles.modeLabel}>せかいちずを みる</Text>
-                </Pressable>
               </>}
             </>}
             {activePanel === 'intro' && !onTrialStart && <>
