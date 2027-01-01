@@ -1,9 +1,9 @@
 {
   "status": "incomplete",
-  "target": 135000,
+  "target": 136000,
   "registered": 4300,
-  "missingQuestions": 130700,
-  "incompleteStages": 1307,
+  "missingQuestions": 131700,
+  "incompleteStages": 1317,
   "nextStage": "preschool.n01",
   "stages": [
     {
@@ -1247,6 +1247,216 @@
     },
     {
       "id": "preschool.x10",
+      "islandId": "preschool",
+      "unit": "play",
+      "skill": "mixed",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x11",
+      "islandId": "preschool",
+      "unit": "objects",
+      "skill": "count",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x12",
+      "islandId": "preschool",
+      "unit": "matching",
+      "skill": "count",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x13",
+      "islandId": "preschool",
+      "unit": "tracing",
+      "skill": "tracing",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x14",
+      "islandId": "preschool",
+      "unit": "number-order",
+      "skill": "count",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x15",
+      "islandId": "preschool",
+      "unit": "comparison",
+      "skill": "comparison",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x16",
+      "islandId": "preschool",
+      "unit": "sorting",
+      "skill": "sorting",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x17",
+      "islandId": "preschool",
+      "unit": "shapes",
+      "skill": "shape",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x18",
+      "islandId": "preschool",
+      "unit": "patterns",
+      "skill": "pattern",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x19",
+      "islandId": "preschool",
+      "unit": "position",
+      "skill": "position",
+      "target": 100,
+      "registered": 0,
+      "source": "unavailable",
+      "implementation": "curriculum-only",
+      "formats": {},
+      "figures": null,
+      "verifiedAnswers": 0,
+      "explanationReviewed": 0,
+      "independentQualityApproved": 0,
+      "duplicateGroups": {
+        "exact": 0,
+        "equivalent": 0,
+        "structural": 0
+      },
+      "revisionListed": 0
+    },
+    {
+      "id": "preschool.x20",
       "islandId": "preschool",
       "unit": "play",
       "skill": "mixed",

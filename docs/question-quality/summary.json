@@ -1,11 +1,11 @@
 {
-  "stages": 1350,
-  "target": 135000,
+  "stages": 1360,
+  "target": 136000,
   "registered": 4300,
   "source": {
     "bank": 43,
     "fallback": 90,
-    "unavailable": 1217
+    "unavailable": 1227
   },
   "privateDrafts": {
     "stages": 0,

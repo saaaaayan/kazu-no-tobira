@@ -59,6 +59,16 @@ preschool.x07	preschool	extra	かたちと おおきさ	shape	要設計	要設�
 preschool.x08	preschool	extra	つぎは なにかな	pattern	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
 preschool.x09	preschool	extra	うえ・した・となり	position	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
 preschool.x10	preschool	extra	あわせる・わける・くらべる	mixed	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x11	preschool	extra	ものを かぞえる	count	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x12	preschool	extra	かずと すうじ	count	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x13	preschool	extra	すうじの なぞりがき	tracing	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x14	preschool	extra	かずの ならび	count	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x15	preschool	extra	おおい・すくない	comparison	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x16	preschool	extra	なかまわけ	sorting	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x17	preschool	extra	かたちと おおきさ	shape	要設計	要設計	図表の判断・説明	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x18	preschool	extra	つぎは なにかな	pattern	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x19	preschool	extra	うえ・した・となり	position	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
+preschool.x20	preschool	extra	あわせる・わける・くらべる	mixed	要設計	要設計	文章と式・条件整理	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
 preschool.s01	preschool	secret	ひみつの道	discovery	要設計	要設計	条件探索・規則性・説明	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
 preschool.s02	preschool	secret	ひみつの道	discovery	要設計	要設計	条件探索・規則性・説明	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
 preschool.s03	preschool	secret	ひみつの道	discovery	要設計	要設計	条件探索・規則性・説明	要レビュー	unavailable	0	0	0	0			0	0	0	0	—	0	0	0	0	0	0	0	0	0	0	未出題	—
