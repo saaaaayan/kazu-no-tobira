@@ -21,6 +21,9 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function placeValueBlocks(d) {
     const groups = d.groups ?? [d];
     let y = 4, body = '';
+    // Numbers set one under another: the ones stand in one column, right of the longest tens.
+    const before = g => (g.thousands ?? 0) * 53 + (g.hundreds ?? 0) * 35 + (g.tens ?? 0) * 16;
+    const lead = groups.length > 1 ? Math.max(...groups.map(before)) : 0;
     for (const g of groups) {
       if (g.label) { body += text(WIDTH / 2, y + 14, g.label, 13); y += 20; }
       // Blocks of a named color are that color (owner, 2027-01-01).
@@ -33,6 +36,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       for (let i = 0; i < (g.thousands ?? 0); i++) place(48, 46, (a, b) => rect(a, b, 44, 44, '#c9b3ee') + text(a + 22, b + 27, '1000', 12));
       for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => rect(a, b, 30, 34, own ?? GREEN) + text(a + 15, b + 21, '100', 11));
       for (let i = 0; i < (g.tens ?? 0); i++) place(11, 46, (a, b) => rect(a, b, 11, 44, own ?? BLUE) + Array.from({ length: 9 }, (_, n) => thin(a, b + 4.4 * (n + 1), a + 11, b + 4.4 * (n + 1))).join(''));
+      if (lead && 10 + lead + (g.ones ?? 0) * 14 <= WIDTH - 8) x = Math.max(x, 10 + lead);
       for (let i = 0; i < (g.ones ?? 0); i++) place(9, 10, (a, b) => rect(a, b, 9, 9, own ?? YELLOW));
       y = rowTop + rowHeight + 10;
     }

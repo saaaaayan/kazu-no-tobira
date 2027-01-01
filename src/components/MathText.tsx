@@ -6,6 +6,7 @@ import { SvgXml } from 'react-native-svg';
 import { displayMathParts, shapeSvg } from '../domain/mathDisplayParts';
 import { renderMathSvg } from '../domain/mathSvg';
 import { followsSquare, plainArithmetic, plainLine, signBesideFigure } from '../domain/plainArithmetic';
+import { glue } from '../domain/glue';
 import { formulaSegments, hasFormula, isFormulaLine, isLeadLine, questionLines, textEm } from '../domain/questionLines';
 
 function Formula({ latex, fallback, fontSize, color, maxWidth }: {
@@ -135,11 +136,13 @@ function MathLine({ value, style, prefix = '', format = true, formulaSize }: Mat
       <SvgXml xml={shapeSvg(part.text)} width={side} height={side} color={partColor??'#29345d'}/>
     </View>, 1.2);
     // One item per word, so the sentence continues beside a square or formula.
-    else if (part.kind==='text') part.text.split(/(?<=[ 　])/).forEach((word,i)=>{
+    else if (part.kind==='text') glue(part.text).split(/(?<=[ 　])/).forEach((word,i)=>{
       if (!word) return;
       add(<Text key={index+'-'+i} accessible={false} style={look}>{ruby(word)}</Text>, textEm(word));
       // An expression is not cut at its own spaces.
-      if (!strong && /[ 　]$/.test(word)) space();
+      // 「□ に」: the particle stays with the square before it.
+      const held=!word.trim() && parts[index-1]?.kind==='square' && /^[ 　]*に/.test(part.text);
+      if (!strong && /[ 　]$/.test(word) && !held) space();
     });
     else {
       const sign=signBesideFigure(parts,index) ?? plainArithmetic(part.latex,followsSquare(parts,index));

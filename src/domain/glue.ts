@@ -15,6 +15,7 @@ function gluePlain(text: string): string {
     .replace(/([＝＋−×÷])(?=[ぁ-んァ-ヶ])/g, '$1' + WJ)
     // え＝8:30, an equation written without spaces is not cut before its sign either.
     .replace(/(?<=[^ 　\u00a0\u2060])(?=[＝＋×→])/g, WJ)
+    .replace(/([0-9０-９])[ 　](?=｜(?:目|分|時|人|本|枚|円)《)/g, '$1' + NB)
     // 5時 15分, 5｜時《じ》 □｜分《ふん》
     .replace(/(時|時》)[ 　](?=[0-9０-９□]+｜?分)/g, '$1' + NB)
     .replace(/□[ 　](?=に)/g, '□' + NB)
