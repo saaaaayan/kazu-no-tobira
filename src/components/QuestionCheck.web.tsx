@@ -358,17 +358,27 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   type Marks = { id: string; review: string; screen: string; state: DeviceStates };
   // 'failed' could not be read; null is a question the database does not judge.
   const [marks, setMarks] = useState<Marks | 'failed' | null>();
+  // A press is taken at once, also while the question's record is still being read (owner, 2027-01-01):
+  // the reading it will be saved with, and what is pressed but not yet saved.
+  const marksLoad = useRef<{ id: string; promise: Promise<Marks | null> }>(undefined);
+  const pending = useRef(new Map<string, Partial<DeviceStates>>());
   useEffect(() => {
     setMarks(undefined);
     if (!playingId || !shared) return;
     // The owner's check already said it with the question.
-    if (known.current?.id === playingId) { setMarks(known.current); known.current = undefined; return; }
-    const stop = new AbortController();
+    if (known.current?.id === playingId) {
+      marksLoad.current = { id: playingId, promise: Promise.resolve(known.current) };
+      setMarks(known.current); known.current = undefined; return;
+    }
+    let left = false;
     setNotice('');
-    saves.current.then(() => api<{ question: Omit<Marks, 'id'> | null }>('owner-check?id=' + encodeURIComponent(playingId), undefined, stop.signal))
-      .then(value => setMarks(value.question && { id: playingId, ...value.question }))
-      .catch((problem: Error) => { if (!stop.signal.aborted) { setMarks('failed'); setNotice(problem.message); } });
-    return () => stop.abort();
+    // Not stopped when the question is left: a press made meanwhile still needs it.
+    const promise = saves.current.then(() => api<{ question: Omit<Marks, 'id'> | null }>('owner-check?id=' + encodeURIComponent(playingId)))
+      .then(value => value.question && { id: playingId, ...value.question });
+    marksLoad.current = { id: playingId, promise };
+    promise.then(value => { if (!left) setMarks(value && { ...value, state: { ...value.state, ...pending.current.get(playingId) } }); })
+      .catch((problem: Error) => { if (!left) { setMarks('failed'); setNotice(problem.message); } });
+    return () => { left = true; };
   }, [playingId, shared, reread]);
   const ready = marks && marks !== 'failed' ? marks : undefined;
   const unread = shared === false || marks === 'failed';
@@ -379,7 +389,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // Same as the owner's check: a fix is recorded at once, an OK when both devices have passed it.
   async function recordDevice(target: WorldStage, question: BankQuestion, value: DeviceResult,
     saved: { completed?: boolean; state: DeviceStates; remaining?: { phone: number; pc: number } }, note: string) {
-    setStates(current => ({ ...current, [question.id]: saved.state }));
+    setStates(current => ({ ...current, [question.id]: { ...saved.state, ...pending.current.get(question.id) } }));
     if (saved.remaining) setOwnerLeft(saved.remaining);
     if (value === 'fix') return recordCheck(target, question, 'fix', note);
     if (saved.completed) return recordCheck(target, question, 'ok', ('[本人検証・スマホとPC] ' + note).trim());
@@ -392,25 +402,34 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   }
 
   async function judge(device: Device, value: DeviceResult) {
-    if (!playing || !ready || ready.id !== playing.question.id) return;
+    const load = marksLoad.current;
+    if (!playing || !shared || marks === null || !load || load.id !== playing.question.id) return;
     const name = DEVICE_NAMES[device];
     if (value === 'fix' && !comment.trim()) { setNotice('直しのときは、直してほしいことを書いてください。'); return; }
-    const { stage: target, question } = playing, id = question.id, was = ready.state[device], note = comment.trim();
-    const sent = { id: ready.id, device, on: device, result: value, list: true, review: ready.review, screen: ready.screen,
-      seconds: Math.round((Date.now() - since.current) / 1000) };
+    const { stage: target, question } = playing, id = question.id, note = comment.trim();
+    const shown = ready?.id === id ? ready.state : statesFor(question), was = shown[device];
+    const seconds = Math.round((Date.now() - since.current) / 1000);
     const show = (result: DeviceResult) => {
       setMarks(current => current && current !== 'failed' && current.id === id ? { ...current, state: { ...current.state, [device]: result } } : current);
-      setStates(current => ({ ...current, [id]: { ...(current[id] ?? ready.state), [device]: result } }));
+      setStates(current => ({ ...current, [id]: { ...(current[id] ?? shown), [device]: result } }));
     };
+    const settle = () => { const held = pending.current.get(id); if (held?.[device] === value) delete held[device]; };
+    pending.current.set(id, { ...pending.current.get(id), [device]: value });
     show(value);
     setNotice(name + 'を保存しています…');
     unsaved.current++;
     saves.current = saves.current.then(async () => {
       try {
+        const read = await load.promise;
+        if (!read) throw new Error('この問題はデータベースに無いので、記録できません。');
+        const sent = { id: read.id, device, on: device, result: value, list: true, review: read.review, screen: read.screen, seconds };
         const saved = await api<{ completed: boolean; state: DeviceStates; remaining?: { phone: number; pc: number } }>('owner-check', sent);
+        settle();
         await recordDevice(target, question, value, saved, value === 'fix' ? '[本人検証・' + name + '] ' + note : note);
         // The counts are read afterwards: the press does not wait for them, and keeps if they fail.
-        void api<{ remaining: { phone: number; pc: number } }>('owner-check?all=1')
+        // Not during the owner's check: that reading takes seconds and would hold up the next question,
+        // which brings the counts itself.
+        if (!owner) void api<{ remaining: { phone: number; pc: number } }>('owner-check?all=1')
           .then(counts => setOwnerLeft(counts.remaining)).catch(() => {});
         setFixed(current => {
           const left = current[id]?.devices.filter(item => item !== device);
@@ -421,7 +440,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         setNotice(value === 'fix' ? name + 'の直しを保存しました。' : value === 'none' ? name + 'を未確認に戻しました。'
           : saved.completed ? 'スマホとPCの両方がOKになりました。' : name + 'のOKを保存しました。');
       } catch (problem) {
-        show(was);
+        settle(); show(was);
         window.alert(id + ' の' + name + 'の記録を保存できませんでした。もう一度押してください。\n' + (problem as Error).message);
       } finally { unsaved.current--; }
     });
@@ -450,7 +469,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // The next question the owner's check asks for, on the chosen device. A wide screen may check for the
   // smartphone too (owner, 2027-01-01): the question is then shown at the size of a small phone.
   async function ownerNext(ids = owner?.ids, fresh = false, device: Device = (!fresh && owner?.device) || deviceInHand()) {
-    setBusy(true); setNotice('');
+    setBusy(true); setNotice('次の問題を読み込んでいます…');
     const passed = fresh || !owner ? [] : owner.seen.slice(0, owner.at + 1);
     try {
       await saves.current;
@@ -623,10 +642,10 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         {unread || marks === null ? <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           <strong>{unread ? '本人検証の記録を読み込めませんでした。まだ記録できません。' : 'この問題はデータベースに無いので、本人検証を記録できません。'}</strong>
           <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} onClick={readAgain}>読み直す</button>
-        </div> : <DeviceChoices state={ready ? ready.state : statesFor(playing.question)} busy={!ready} onPick={(device, value) => void judge(device, value)}/>}
+        </div> : <DeviceChoices state={ready?.id === playing.question.id ? ready.state : statesFor(playing.question)} busy={!shared} onPick={(device, value) => void judge(device, value)}/>}
         <textarea aria-label="直してほしいこと・メモ" placeholder="直してほしいこと・メモ" value={comment} maxLength={2000} rows={wide ? 6 : 2}
           onChange={event => setComment(event.target.value)} style={{ flex: wide ? '1 1 100%' : '1 1 220px', font: 'inherit', boxSizing: 'border-box' }}/>
-        <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void goNext()}>次の問題へ</button>
+        <button type="button" style={{ ...button, background: '#cadbf9', fontWeight: 700 }} disabled={busy} onClick={() => void goNext()}>{busy ? '読み込み中…' : '次の問題へ'}</button>
         {playing.random && <button type="button" style={button} disabled={busy} onClick={() => void playRandom(playing.question.id)}>とばす</button>}
         <button type="button" style={button} onClick={() => play(playing.stage, playing.question, playing.random)}>最初から</button>
         <button type="button" style={button} onClick={() => { setPlaying(undefined); setNotice(''); }}>一覧へ戻る</button>
