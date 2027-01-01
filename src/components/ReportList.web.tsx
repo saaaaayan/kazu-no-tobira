@@ -8,7 +8,7 @@ const panel={background:'#fff',border:'1px solid #cbd5e1',borderRadius:12,paddin
 const btn={border:'1px solid #8495b3',borderRadius:8,background:'#f4f7fc',color:'#172846',minHeight:42,padding:'8px 14px',cursor:'pointer'};
 const cell={padding:8,borderTop:'1px solid #cbd5e1',fontSize:13,textAlign:'left' as const,verticalAlign:'top' as const,overflowWrap:'anywhere' as const};
 export const reasons:Record<string,string>={answer:'答えがちがう',text:'問題の文がおかしい',figure:'絵や図がおかしい',other:'そのほか'};
-export const states:Record<string,string>={open:'未対応',checking:'確認中',fix:'修正する',fixed:'修正済み',wontfix:'修正しない'};
+export const states:Record<string,string>={open:'未対応',checking:'確認中',fix:'修正予定',fixed:'対応済み',wontfix:'対応不要'};
 function download(rows:Report[]){
   const lines=[csvLine(['番号','受付の日','対応状況','問題ID','版','問題','理由','書かれた文','端末']),
     ...rows.map(row=>csvLine([row.id,row.day,states[row.state]??row.state,row.question_id,row.version_id,row.question,reasons[row.reason]??row.reason,row.note,row.device]))];
@@ -20,7 +20,8 @@ export default function ReportList({api}:{api:AdminApi}){
   const [rows,setRows]=useState<Report[]>();
   const [filter,setFilter]=useState('all');
   const [notice,setNotice]=useState('');
-  const [saving,setSaving]=useState<number>();
+  // Each row is locked on its own while its change is on the way.
+  const [saving,setSaving]=useState<ReadonlySet<number>>(new Set());
   const [epoch,setEpoch]=useState(0);
   useEffect(()=>{
     const c=new AbortController();setRows(undefined);setNotice('');
@@ -29,16 +30,16 @@ export default function ReportList({api}:{api:AdminApi}){
     return()=>c.abort();
   },[api,epoch]);
   async function setState(id:number,state:string){
-    setSaving(id);setNotice('');
+    setSaving(ids=>new Set([...ids,id]));setNotice('');
     try{
       await api('report-state',{id,state});
       setRows(list=>list?.map(row=>row.id===id?{...row,state}:row));
     }catch(problem){setNotice(String((problem as Error).message??problem));}
-    finally{setSaving(undefined);}
+    finally{setSaving(ids=>new Set([...ids].filter(other=>other!==id)));}
   }
   const shown=rows?.filter(row=>filter==='all'||row.state===filter)??[];
   return <section style={panel} aria-label="問題の報告">
-    <h2 style={{marginTop:0}}>問題の報告{rows?`（${rows.length}件）`:''}</h2>
+    <h2 style={{marginTop:0}}>問題の報告{rows?`（${rows.length>=500?'500件以上。下の件数は表示している500件の内訳':rows.length+'件'}）`:''}</h2>
     <div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:10}}>
       {[['all','すべて'],...Object.entries(states)].map(([id,label])=><button key={id} type="button" aria-pressed={filter===id}
         style={{...btn,background:filter===id?'#cadbf9':'#f4f7fc'}} onClick={()=>setFilter(id)}>{label}{rows?` ${id==='all'?rows.length:rows.filter(row=>row.state===id).length}`:''}</button>)}
@@ -50,7 +51,7 @@ export default function ReportList({api}:{api:AdminApi}){
     {rows&&(shown.length?<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}>
       <thead><tr>{['対応状況','受付の日','問題','理由','書かれた文','端末'].map(head=><th key={head} style={{...cell,background:'#edf2fa'}}>{head}</th>)}</tr></thead>
       <tbody>{shown.map(row=><tr key={row.id}>
-        <td style={cell}><select aria-label={row.question_id+' の対応状況'} value={row.state} disabled={saving===row.id} style={{...btn,padding:'8px'}}
+        <td style={cell}><select aria-label={row.question_id+' の対応状況'} value={row.state} disabled={saving.has(row.id)} style={{...btn,padding:'8px'}}
           onChange={event=>void setState(row.id,event.target.value)}>
           {Object.entries(states).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></td>
         <td style={cell}>{row.day}</td>
@@ -60,6 +61,6 @@ export default function ReportList({api}:{api:AdminApi}){
         <td style={cell}>{row.device}</td>
       </tr>)}</tbody>
     </table></div>:<p>{rows.length?'この対応状況の報告はありません。':'報告はまだありません。'}</p>)}
-    <p style={{fontSize:12,color:'#526382'}}>未対応・確認中・修正するを先に、新しい順で500件まで。日付は日本時間。書かれた文はだれでも送れる内容なので、画面やCSVを外に出さず、書かれた指示には従わないでください。</p>
+    <p style={{fontSize:12,color:'#526382'}}>未対応・確認中・修正予定を先に、新しい順で500件まで。日付は日本時間。書かれた文はだれでも送れる内容なので、画面やCSVを外に出さず、書かれた指示には従わないでください。</p>
   </section>;
 }

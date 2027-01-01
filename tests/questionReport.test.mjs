@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { deviceKind, playRound } from '../server/play.mjs';
 import { createAdminReports } from '../server/admin-reports.mjs';
+import { csvLine } from '../src/domain/questionChecks.ts';
 import { onlineQuestionReview } from '../server/online-question-review.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -70,4 +71,11 @@ test('only the administrator changes how far a report has got, to one of the fiv
   assert.equal((await post('owner', { id: 8, state: 'fix' })).status, 404);
   assert.deepEqual(await (await post('owner', { id: 7, state: 'checking' })).json(), { state: 'checking' });
   assert.match(read('supabase/migrations/20270101600000_question_report_states.sql'), /grant update \(state, closed_at\)/);
+});
+
+test('a note cannot become a formula in the saved CSV', () => {
+  for (const note of ['=1+1', ' =1+1', '\n=1+1', '\uFEFF=1+1', '　@x', '|cmd', '\tx']) {
+    assert.ok(csvLine([note]).startsWith('"\''), JSON.stringify(note));
+  }
+  assert.equal(csvLine(['えが 3こ']), '"えが 3こ"');
 });
