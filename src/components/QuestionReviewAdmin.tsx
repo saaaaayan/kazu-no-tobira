@@ -6,6 +6,7 @@ import { worldIslands } from '../domain/worldCatalog';
 import { loadStageBank } from '../stageBankLoader';
 import { QuestionDiagram } from './QuestionSupport';
 import { MathText } from './MathText';
+import { questionIdLabel, shownId } from '../domain/questionIdLabel';
 import {
   REVIEW_STORAGE_KEY, makeReviewRecord, parseReviewRecords, rejectReasons,
   reviewStatus, reviewStatusLabels, type ReviewReason, type ReviewRecords, type ReviewStatus,
@@ -135,7 +136,7 @@ export default function QuestionReviewAdmin({ onBack }: { onBack: () => void }) 
       if (stageText && !(stageId + ' ' + stageTitle).toLowerCase().includes(stageText)) return false;
       if (!normalized) return true;
       const target = [
-        question.id, question.question, question.answer, question.explanation,
+        question.id, questionIdLabel(question.id), question.question, question.answer, question.explanation,
         question.format, question.topic, stageId, stageTitle, gradeTitle,
       ].filter(Boolean).join(' ').normalize('NFKC').toLowerCase();
       return target.includes(normalized);
@@ -239,7 +240,7 @@ export default function QuestionReviewAdmin({ onBack }: { onBack: () => void }) 
             <Chip label="閉じる" onPress={() => setSelectedId(undefined)}/>
           </View>
           <Text style={styles.meta}>{selected.gradeTitle} ／ {selected.stageTitle}</Text>
-          <Text selectable style={styles.meta}>ID：{selected.question.id}</Text>
+          <Text selectable style={styles.meta}>ID：{shownId(selected.question.id)}</Text>
           <Text style={styles.meta}>形式：{selected.question.format}　難易度：{selected.question.difficulty}</Text>
           <MathText style={styles.questionText} value={selected.question.question}/>
           {selected.question.diagram && <QuestionDiagram story={selected.question.question} diagram={selected.question.diagram} phase="question"/>}

@@ -10,6 +10,7 @@ import { stageLabels, stageDisplayTitle } from '../domain/stageStructure';
 import { WITHDRAWN, deviceLabels, NO_STATES, fingerprint, checkTallies, ownerCheckable, oldPreschool, fixReport, historyLine, duplicateIds, csvLine, contentLabels, contentState, stageText, type ContentState, type Progress, type Check, type CheckRecord, type CheckResult, type CheckState, forRandom } from '../domain/questionChecks';
 import { ReviewQuestionPreview } from '../FullAdventure';
 import SmallScreenPreview from './SmallScreenPreview';
+import { fullQuestionId, questionIdLabel, shownId } from '../domain/questionIdLabel';
 import DeviceChoices, { DEVICE_NAMES, type Device, type DeviceResult, type DeviceStates } from './DeviceChoices.web';
 import { useStripBottom } from './useStripBottom.web';
 import { QuestionRow, QuestionRowHeader, type RowData } from './QuestionRow.web';
@@ -86,7 +87,7 @@ function pinOf(name: string) {
 
 // ?q=<question ID> opens that question directly. Draft IDs carry the stage they were written for.
 function linked() {
-  const id = new URLSearchParams(window.location.search).get('q') ?? '';
+  const id = fullQuestionId(new URLSearchParams(window.location.search).get('q') ?? '');
   const pin = /^draft:toc\.\w+\.[nts]\d\d:\d+$/.test(id) ? pinOf(id) : undefined;
   return pin && { id, ...pin };
 }
@@ -307,7 +308,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   const stageNameOf = (question: BankQuestion) => progress[question.id] ? stageText(progress[question.id]) : '';
   const duplicates = useMemo(() => duplicateIds(items.map(item => item.question)), [items]);
   const needle = query.normalize('NFKC').trim().toLowerCase();
-  const found = (question: BankQuestion) => !needle || [question.id, question.question, question.answer]
+  const found = (question: BankQuestion) => !needle || [question.id, questionIdLabel(question.id), question.question, question.answer]
     .join(' ').normalize('NFKC').toLowerCase().includes(needle);
   const aiStateOf = (question: BankQuestion) => progress[question.id]?.screenFail ? 'fix' : progress[question.id]?.screenPass ? 'ok' : 'none';
   const aiLabels = { ok: 'OK', fix: '要修正', none: 'なし' };
@@ -352,7 +353,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   function rowOf(target: WorldStage, question: BankQuestion): RowData {
     const content = contentState(progress[question.id]), mine = statesFor(question), row = progress[question.id];
     const ai = row?.screenFail ? 'fix' : row?.screenPass ? 'ok' : 'unchecked';
-    return { id: question.id, shortId: question.id.replace(gradeId ? /^draft:toc\.\w+\./ : /^draft:toc\./, ''), difficulty: question.difficulty,
+    return { id: shownId(question.id), shortId: gradeId ? question.id.replace(/^draft:toc\.\w+\./, '') : questionIdLabel(question.id)!, difficulty: question.difficulty,
       text: ruby(question.question), plain: rubyBase(question.question), stage: stage ? undefined : ruby(fullName(target)),
       comment: checks[question.id]?.comment,
       content: { ok: content === 'pass', text: contentLabels[content], color: contentColor[content] },
@@ -454,7 +455,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
           : answer.completed ? 'スマホとPCの両方がOKになりました。' : name + 'のOKを保存しました。');
       } catch (problem) {
         settle(); show(was);
-        window.alert(id + ' の' + name + 'の記録を保存できませんでした。もう一度押してください。\n' + (problem as Error).message);
+        window.alert(shownId(id) + ' の' + name + 'の記録を保存できませんでした。もう一度押してください。\n' + (problem as Error).message);
       } finally { unsaved.current--; }
     });
   }
@@ -688,7 +689,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
     </div>}
     {(wide || (open && !bare)) && <div style={{ flex: wide ? '0 0 320px' : '0 0 auto', maxHeight: wide ? undefined : '45%', overflowY: 'auto', [wide ? 'borderLeft' : 'borderTop']: '3px solid #8495b3', background: '#f1f5f9', color: '#172846', padding: 8, fontSize: 13, boxSizing: 'border-box' }}>
       {(wide || open) && <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        <strong>{fullName(playing.stage)}</strong><small>{playing.question.id}</small>
+        <strong>{fullName(playing.stage)}</strong><small>{shownId(playing.question.id)}</small>
         <span>正しい答え：{ruby(String(playing.question.answer))}</span>
         {chips(playing.question)}<span>{shortStage(stageNameOf(playing.question))}</span>
         <span>難易度 {playing.question.difficulty}{registered(playing.question) ? '　登録日時 ' + when(registered(playing.question)) : ''}{edited(playing.question) ? '　更新日時 ' + when(edited(playing.question)) : ''}</span>
@@ -778,7 +779,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
       </div>
       {tiles && stage ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
         {shown.map(({ stage: target, question }) => <div key={question.id} style={{ border: '1px solid #cbd5e1', borderRadius: 10, padding: 8, minWidth: 0 }}>
-          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{question.id}　難易度 {question.difficulty}{registered(question) ? <small style={{ display: 'block' }}>登録日時 {when(registered(question))}{edited(question) ? '　更新日時 ' + when(edited(question)) : ''}</small> : null}</button>
+          <button type="button" style={{ ...button, width: '100%', textAlign: 'left' }} onClick={() => play(target, question, false)}>{shownId(question.id)}　難易度 {question.difficulty}{registered(question) ? <small style={{ display: 'block' }}>登録日時 {when(registered(question))}{edited(question) ? '　更新日時 ' + when(edited(question)) : ''}</small> : null}</button>
           <p style={{ whiteSpace: 'pre-wrap' }}>{ruby(question.question)}</p>
           {question.diagram && <QuestionDiagram story={question.question} diagram={question.diagram} phase="question"/>}
           {question.choices && <p>{question.choices.map(choice => <span key={choice} style={{ ...chip(choice === question.answer ? '#c8ecd5' : '#e2e8f0'), marginRight: 6 }}>{ruby(choice)}</span>)}</p>}

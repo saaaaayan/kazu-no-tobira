@@ -1,6 +1,7 @@
 // The administrator's list of "this question looks wrong" reports, each with how far it has got.
 import {useEffect,useState} from 'react';
 import {csvLine} from '../domain/questionChecks';
+import {shownId} from '../domain/questionIdLabel';
 
 type AdminApi = <T>(path:string,body?:unknown,signal?:AbortSignal)=>Promise<T>;
 export type Report={id:number;question_id:string;reason:string;note:string;device:string;state:string;day:string;version_id:number|null;question:string;from_device?:boolean;stage?:string;sender?:string|null;blocked?:boolean};
@@ -72,12 +73,12 @@ export default function ReportList({api}:{api:AdminApi}){
     {rows&&(shown.length?<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}>
       <thead><tr>{['対応状況','受付の日','問題','理由','書かれた文','アプリの版','遊んだ環境','送り主'].map(head=><th key={head} style={{...cell,background:'#edf2fa'}}>{head}</th>)}</tr></thead>
       <tbody>{shown.map(row=><tr key={row.id}>
-        <td style={cell}><select aria-label={row.question_id+' の対応状況'} value={row.state} disabled={saving.has(row.id)} style={{...btn,padding:'8px'}}
+        <td style={cell}><select aria-label={shownId(row.question_id)+' の対応状況'} value={row.state} disabled={saving.has(row.id)} style={{...btn,padding:'8px'}}
           onChange={event=>void setState(row.id,event.target.value)}>
           {Object.entries(states).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></td>
         <td style={cell}>{row.day}</td>
-        <td style={cell}>{row.from_device?<><b>端末から届いた中身</b>（未確認）<br/>{row.stage}・{row.question_id}</>
-          :<><a href={'?q='+encodeURIComponent(row.question_id)}>{row.question_id}</a>（版 {row.version_id??'—'}）</>}<br/><div style={{maxHeight:96,overflowY:'auto'}}>{row.question}</div></td>
+        <td style={cell}>{row.from_device?<><b>端末から届いた中身</b>（未確認）<br/>{row.stage}・{shownId(row.question_id)}</>
+          :<><a href={'?q='+encodeURIComponent(row.question_id)}>{shownId(row.question_id)}</a>（版 {row.version_id??'—'}）</>}<br/><div style={{maxHeight:96,overflowY:'auto'}}>{row.question}</div></td>
         <td style={cell}>{reasons[row.reason]??row.reason}</td>
         <td style={cell}>{row.note||'—'}</td>
         <td style={cell}>{playedOn(row.device).version||'—'}</td>

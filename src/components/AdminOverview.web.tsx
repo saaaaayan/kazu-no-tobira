@@ -1,3 +1,4 @@
+import {shownId} from '../domain/questionIdLabel';
 import {useEffect,useMemo,useState} from 'react';
 import {worldIslands} from '../domain/worldCatalog';
 import {overviewByGrade,type DeviceStates,type GradeSummary,type Progress} from '../domain/questionChecks';
@@ -69,7 +70,7 @@ export default function AdminOverview({api,online,onOpen}:Props){
       {reportError?<p role="alert">{reportError}</p>:!reports?<p>読み込み中…</p>:!reports.length?<p>報告はまだありません。</p>:
         <><p style={{margin:'0 0 8px'}}>{Object.entries(reportStates).map(([id,label])=>label+' '+num(reports.filter(row=>row.state===id).length)+'件').join('、')}</p>
         <ul style={{margin:0,paddingLeft:18,fontSize:13,lineHeight:1.7,overflowWrap:'anywhere'}}>{reports.slice(0,5).map(row=>
-          <li key={row.id}>［{reportStates[row.state]??row.state}］{row.day}　{row.from_device?<span>{row.question_id}（端末から）</span>:<a href={'?q='+encodeURIComponent(row.question_id)}>{row.question_id}</a>}　{reasons[row.reason]??row.reason}{row.note?'：'+row.note:''}</li>)}</ul></>}
+          <li key={row.id}>［{reportStates[row.state]??row.state}］{row.day}　{row.from_device?<span>{shownId(row.question_id)}（端末から）</span>:<a href={'?q='+encodeURIComponent(row.question_id)}>{shownId(row.question_id)}</a>}　{reasons[row.reason]??row.reason}{row.note?'：'+row.note:''}</li>)}</ul></>}
       <p style={{fontSize:12,color:'#526382',marginBottom:0}}>遊んでいる人が「もんだいが おかしい？」で送ったもの。対応が終わっていないものから、新しい順に5件まで。</p>
     </section>}
     <section style={panel}>
