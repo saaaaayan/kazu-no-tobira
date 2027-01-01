@@ -34,12 +34,7 @@
         }
       ],
       "explanation": "1｜回《かい》だけ ｜出《で》るのは、1、25、49、64、81の 5つだよ。",
-      "mistakes": [],
-      "diagram": {
-        "kind": "proposed",
-        "proposedKind": "kukuTableFrame",
-        "description": "1から9の段の九九の表のわく。見出しの数だけを書き、ますは空。2×3と3×2の2ますだけに6を書いて同じ色にする（「答えが出る」の意味を示す例。1回だけ出る答えは示さない）。"
-      }
+      "mistakes": []
     }
   ]
 }

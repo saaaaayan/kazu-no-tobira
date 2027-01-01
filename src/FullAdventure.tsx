@@ -819,7 +819,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   // A low PC window (a laptop browser) packs a number question the way a phone does, with the
   // pad under the question, so the whole pad is on screen (owner, 2027-01-01).
   const lowPc = compactQuestion && round?.stage.gradeId!=='preschool' && !preschoolStage && !preparation && viewport>=600 && viewportHeight<850
-    && !round?.feedback && question?.type==='number' && !bankQuestion?.preschoolTrace;
+    && !round?.feedback && (question?.type==='number' || question?.type==='choice') && !bankQuestion?.preschoolTrace;
   const packed = phoneFit || lowPc;
   // On a wide screen the question sits in the middle, in line with its picture and choices.
   const centerQuestion = !preschoolStage && viewport>=600;
@@ -831,6 +831,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
   const wideRow = viewport>=600 && Boolean(question?.choices?.every(choice=>rubyBase(choice).length<=8));
   const shortRow = wideRow || (lowScreen && question?.choices?.length===3 && question.choices.every(choice=>rubyBase(choice).length<=4))
     || Boolean(lowScreen && question?.choices?.length===4 && question.choices.every(choice=>rubyBase(choice).length<=12));
+  // On a PC four answers sit two to a row, so a picture and every choice share one screen.
+  const pairRows = viewport>=600 && !preschoolStage && !shortRow && question?.choices?.length===4 && question.choices.every(choice=>rubyBase(choice).length<=24);
   // A small phone leaves out Euler and the lights so the question fits (owner, 2027-01-01).
   const smallPhone = phoneFit && viewportHeight<660;
   const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{ruby(label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
@@ -953,7 +955,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                       {questionIdLabel(question.id)&&<Text testID="question-id" selectable style={styles.questionId}>{questionIdLabel(question.id)}</Text>}
                     </View>
-                    {!((lowPc||lowScreen&&question.type==='number')&&rubyBase(question.question).length>60)&&<View style={packed&&styles.phoneUnitRow}>
+                    {!((lowPc||lowScreen&&question.type==='number')&&(rubyBase(question.question).length>60||lowScreen&&Boolean(diagram||question.clock||question.figure)))&&<View style={packed&&styles.phoneUnitRow}>
                     <Text style={[styles.stageCategory,packed&&styles.phoneCategory]}>{ruby(label(preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
                       ? (kana ? 'まえの 5ステージから でるよ' : '学習範囲：直前の冒険5ステージ')
                       : '単元・カテゴリ：'+(uiPreview && gradeOnePreviewStageInfo(round.stage)?.unit ||
@@ -998,7 +1000,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                         question.question,question.prompt,
                         round.hintLevel ? hints[round.hintLevel-1] : ''
                       ].filter(Boolean).join('。')}/>}
-                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={lowPc ? 0.35 : roomForInput || lowScreen || !phoneFit ? 0.45 : 0.55} wholeWindow={Boolean(review && !review.asPlayed)} active={(phoneFit || viewport>=600) && !round.feedback && !round.hintLevel}>
+                    {(question.figure || question.clock || diagram) && <FitBox key={question.id} when={shownMode} smallest={lowPc ? 0.35 : roomForInput ? 0.38 : lowScreen || !phoneFit ? 0.45 : 0.55} wholeWindow={Boolean(review && !review.asPlayed)} active={(phoneFit || viewport>=600) && !round.feedback && !round.hintLevel}>
                       {question.figure && <StudyFigureView figure={question.figure}/>}
                       {question.clock && !round.feedback && <ClockFace time={question.clock.start} read={question.clock.read}/>}
                       {diagram && !(round.feedback && (countingGuide || diagram.kind==='preschoolSplit')) && (
@@ -1140,6 +1142,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                 question.choices && question.choices.length>3 && styles.inlineChoiceWrap,
                                 // Long choices get a row each, so words are not cut in the middle on phones.
                                 question.choices && !shortRow && question.choices.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7)) && styles.inlineChoiceRowEach,
+                                pairRows&&styles.inlineChoicePair,
+                                lowPc&&styles.lowPcChoiceButton,
                                 phoneFit&&styles.phoneChoiceButton,
                                 phoneFit&&viewportHeight>=650&&styles.phoneChoiceTall,
                                 phoneFit&&!shortRow&&question.choices?.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7))&&styles.phoneChoiceButtonLong,
@@ -1598,6 +1602,8 @@ const styles = StyleSheet.create({
   inlineChoiceButton:{paddingHorizontal:4,paddingVertical:10},
   inlineChoiceWrap:{flexBasis:'40%'},
   inlineChoiceRowEach:{flexBasis:'100%'},
+  inlineChoicePair:{flexBasis:'45%'},
+  lowPcChoiceButton:{minHeight:52,paddingVertical:4},
   solidChoiceButton: {flexBasis:'30%',flexGrow:1,minWidth:0,paddingHorizontal:2,paddingVertical:4},
   solidChoiceHalf: {flexBasis:'45%'},
   solidChoiceName: {fontSize:16,lineHeight:22,fontWeight:'900',color:'#223052',textAlign:'center'},

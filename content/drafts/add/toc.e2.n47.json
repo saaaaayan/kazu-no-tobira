@@ -377,7 +377,7 @@
         "shape": "tape",
         "items": [
           {
-            "label": "12cm",
+            "label": "",
             "color": "blue",
             "totalLength": 12,
             "unit": "cm",
@@ -433,64 +433,44 @@
         "kind": "countingBoard",
         "rows": [
           {
-            "label": "1つぶん",
             "tokens": [
+              "cookie",
+              "cookie",
               "cookie",
               "cookie",
               "cookie"
             ]
           },
           {
-            "label": "2つぶん",
             "tokens": [
+              "cookie",
+              "cookie",
               "cookie",
               "cookie",
               "cookie"
             ]
           },
           {
-            "label": "3つぶん",
             "tokens": [
+              "cookie",
+              "cookie",
               "cookie",
               "cookie",
               "cookie"
             ]
           },
           {
-            "label": "4つぶん",
             "tokens": [
+              "cookie",
+              "cookie",
               "cookie",
               "cookie",
               "cookie"
             ]
           },
           {
-            "label": "5つぶん",
             "tokens": [
               "cookie",
-              "cookie",
-              "cookie"
-            ]
-          },
-          {
-            "label": "6つぶん",
-            "tokens": [
-              "cookie",
-              "cookie",
-              "cookie"
-            ]
-          },
-          {
-            "label": "7つぶん",
-            "tokens": [
-              "cookie",
-              "cookie",
-              "cookie"
-            ]
-          },
-          {
-            "label": "8つぶん",
-            "tokens": [
               "cookie",
               "cookie",
               "cookie"
