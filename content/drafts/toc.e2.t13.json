@@ -435,21 +435,38 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "tapeDiagram",
-        "description": "途中の数（112−28）とかし出した35さつを合わせるとはじめの□になるテープ図。",
-        "parts": [
+        "description": "かし出す前の□さつと、28さつもどって112さつになる関係を上下の帯で示すテープ図。",
+        "rows": [
           {
-            "label": "とちゅうの 数",
-            "value": "112−28"
+            "over": "はじめ □さつ",
+            "parts": [
+              {
+                "size": 84,
+                "text": "★",
+                "label": "とちゅうの 数"
+              },
+              {
+                "size": 35,
+                "text": "35",
+                "label": "かしだした"
+              }
+            ]
           },
           {
-            "label": "かしだした",
-            "value": 35
+            "parts": [
+              {
+                "size": 84,
+                "text": "★"
+              },
+              {
+                "size": 28,
+                "text": "28",
+                "label": "もどった"
+              }
+            ],
+            "under": "さいご 112さつ"
           }
-        ],
-        "total": {
-          "label": "はじめ",
-          "value": "□"
-        }
+        ]
       }
     },
     {
@@ -503,21 +520,39 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "tapeDiagram",
-        "description": "あさ売れた46こと、昼に焼き上げる前の残り（75−38）を合わせた全体がはじめの□になるテープ図。",
-        "parts": [
+        "description": "うれる前の□こと、38こ焼き上げて75こになる関係を上下の帯で示すテープ図。",
+        "rows": [
           {
-            "label": "うれた",
-            "value": 46
+            "over": "はじめ □こ",
+            "parts": [
+              {
+                "size": 46,
+                "text": "46",
+                "label": "うれた"
+              },
+              {
+                "size": 37,
+                "text": "★",
+                "label": "とちゅうの 数"
+              }
+            ]
           },
           {
-            "label": "とちゅうの 数",
-            "value": "75−38"
+            "offset": 46,
+            "parts": [
+              {
+                "size": 37,
+                "text": "★"
+              },
+              {
+                "size": 38,
+                "text": "38",
+                "label": "やきあげた"
+              }
+            ],
+            "under": "さいご 75こ"
           }
-        ],
-        "total": {
-          "label": "はじめ",
-          "value": "□"
-        }
+        ]
       }
     },
     {
@@ -561,21 +596,40 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "tapeDiagram",
-        "description": "あげた14まいと、残り（14より19おおい）をつなぎ、全体がはじめの□になるテープ図。",
-        "parts": [
+        "description": "あげた14まいと残り、残りはあげた数より19まい多いことを上下の帯で示すテープ図。",
+        "rows": [
           {
-            "label": "あげた",
-            "value": 14
+            "over": "はじめ □まい",
+            "parts": [
+              {
+                "size": 14,
+                "text": "14",
+                "label": "あげた"
+              },
+              {
+                "size": 33,
+                "text": "★",
+                "label": "のこり"
+              }
+            ]
           },
           {
-            "label": "のこり",
-            "value": "14＋19"
+            "offset": 14,
+            "parts": [
+              {
+                "size": 14,
+                "text": "14",
+                "label": "あげた 数"
+              },
+              {
+                "size": 19,
+                "text": "19",
+                "label": "おおい ぶん"
+              }
+            ],
+            "under": "のこり ★"
           }
-        ],
-        "total": {
-          "label": "はじめ",
-          "value": "□"
-        }
+        ]
       }
     },
     {
@@ -619,21 +673,39 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "tapeDiagram",
-        "description": "うつったあとのあか組（36＋8）と、しろ組へうつった8人を合わせるとはじめのあか組□になるテープ図。",
-        "parts": [
+        "description": "あか組がしろ組へ8人うつって同じ人数になることを上下の帯で示すテープ図。",
+        "rows": [
           {
-            "label": "うつった あと",
-            "value": "36＋8"
+            "over": "はじめの あかぐみ □人",
+            "parts": [
+              {
+                "size": 44,
+                "text": "★",
+                "label": "あか（うつった あと）"
+              },
+              {
+                "size": 8,
+                "text": "8",
+                "label": "うつる"
+              }
+            ]
           },
           {
-            "label": "うつった",
-            "value": 8
+            "parts": [
+              {
+                "size": 36,
+                "text": "36",
+                "label": "しろぐみ"
+              },
+              {
+                "size": 8,
+                "text": "8",
+                "label": "くる"
+              }
+            ],
+            "under": "おなじ 人数 ★"
           }
-        ],
-        "total": {
-          "label": "はじめの あかぐみ",
-          "value": "□"
-        }
+        ]
       }
     }
   ]

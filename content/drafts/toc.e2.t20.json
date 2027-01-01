@@ -59,11 +59,11 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "dataTableGraph",
-        "mode": "table",
+        "mode": "folding",
         "title": "おった かいすう と わかれた かず",
         "unit": "つ",
         "showTotal": false,
-        "description": "紙を半分に折った回数と分かれた数の表（1かい：2、2かい：4、3かい：？）。",
+        "description": "紙を半分に折っていく図。はじめ、1回折った形、あと2回は？。",
         "categories": [
           {
             "label": "1かい",
@@ -257,11 +257,11 @@
           },
           {
             "label": "1/2",
-            "count": "？"
+            "count": ""
           },
           {
             "label": "1/4",
-            "count": "？"
+            "count": ""
           },
           {
             "label": "1/8",
