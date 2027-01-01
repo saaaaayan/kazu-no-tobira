@@ -89,7 +89,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
 }) {
   const [activePanel, setActivePanel] = useState<HomePanel>(null);
   const [shareMessage, setShareMessage] = useState('');
-  const [trialPicker, setTrialPicker] = useState(false);
+  const [startChosen, setStartChosen] = useState(false);
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
   const [playerName,setPlayerName]=useState('');
@@ -141,14 +141,16 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   function togglePanel(panel: Exclude<HomePanel, null>) {
     playSound('tap');
     setShareMessage('');
-    setTrialPicker(false);
+    setPickedGrade(undefined);
+    setStartChosen(false);
     setActivePanel(current => current === panel ? null : panel);
   }
 
   function beginFirstPlay(){
     playSound('tap');
     setShareMessage('');
-    setTrialPicker(Boolean(onTrialStart));
+    setPickedGrade(undefined);
+    setStartChosen(false);
     setActivePanel('intro');
   }
   const playerPending=!signedIn&&titleAccountName!==null;
@@ -159,6 +161,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
 
   function closePanel() {
     setPickedGrade(undefined);
+    setStartChosen(false);
     setActivePanel(null);
     setShareMessage('');
   }
@@ -259,39 +262,43 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               <Text style={styles.closeLabel}>× とじる</Text>
             </Pressable>
             {activePanel === 'intro' && onTrialStart && <>
-              <Text accessibilityRole="header" style={styles.noteTitle}>{trialPicker ? 'なんねんせい？' : 'はじめての ぼうけん'}</Text>
-              {trialPicker && pickedGrade ? <>
-                <Text style={styles.noteText}>{pickedGrade.label}の しまから はじめるよ。あとから かえられないよ。</Text>
-                <Text style={styles.noteText}>きろくは この たんまつの かぎで よびだすよ。90日 つかわないと きえるよ。ブラウザの データを けすと もどせないよ。</Text>
-                <Pressable accessibilityRole="button" disabled={loading} onPress={()=>{const grade=pickedGrade.grade;closePanel();onTrialStart(grade);}} style={styles.panelButton}>
-                  <Text style={styles.panelButtonText}>▶ はじめる</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={()=>setPickedGrade(undefined)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
-              </> : trialPicker ? <>
-                <Text style={styles.noteText}>あそんでみたい がくねんを えらんでね。</Text>
+              {/* DD_PROGRESS 4, 4.1: the guest says the grade they are in now, then chooses
+                  between the departure door and that grade's island, and confirms once. */}
+              <Text accessibilityRole="header" style={styles.noteTitle}>{!pickedGrade ? 'いま なんねんせい？' : startChosen ? 'これで はじめる？' : 'どこから はじめる？'}</Text>
+              {!pickedGrade ? <>
+                <Text style={styles.noteText}>いまの がくねんを おしえてね。</Text>
                 <View style={styles.trialGrid}>
                   {trialGradeOptions.map(({grade,label,stage}) => <Pressable key={grade.id} accessibilityRole="button"
-                    accessibilityLabel={label+'の もんだい'} accessibilityState={{disabled:loading||!stage}}
+                    accessibilityLabel={'いまの がくねんは '+label} accessibilityState={{disabled:loading||!stage}}
                     disabled={loading||!stage} onPress={()=>setPickedGrade({grade,label,stage})}
                     style={[styles.trialGradeButton,(!stage||loading)&&styles.portraitDisabled]}>
                     <Text style={styles.panelButtonText}>{label}</Text>
                     {!stage && <Text style={styles.trialGradeNote}>じゅんびちゅう</Text>}
                   </Pressable>)}
                   {/* A grown-up with no school grade starts from the first island (SR-G08). */}
-                  <Pressable accessibilityRole="button" accessibilityLabel="いっぱんの もんだい" disabled={loading}
+                  <Pressable accessibilityRole="button" accessibilityLabel="いまの がくねんは いっぱん" disabled={loading}
                     onPress={()=>setPickedGrade({...general,label:'いっぱん'})} style={styles.trialGradeButton}>
                     <Text style={styles.panelButtonText}>いっぱん</Text>
                   </Pressable>
                 </View>
-                <Pressable accessibilityRole="button" onPress={()=>setTrialPicker(false)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
-              </> : <>
-                <Text style={styles.noteText}>オイラーと いっしょに、かずの せかいへ！</Text>
-                <Pressable accessibilityRole="button" onPress={()=>setTrialPicker(true)} style={styles.panelButton}>
-                  <Text style={styles.panelButtonText}>▶ ちょっと あそんでみる</Text>
+              </> : !startChosen ? <>
+                <Pressable accessibilityRole="button" accessibilityLabel="たびだちの トビラを うける（じゅんびちゅう）" accessibilityState={{disabled:true}} disabled
+                  style={[styles.panelButton,styles.portraitDisabled]}>
+                  <Text style={styles.panelButtonText}>たびだちの トビラを うける（じゅんびちゅう）</Text>
                 </Pressable>
-                <Text style={styles.noteText}>とうろくなしで 10もんに ちょうせん。{mode==='test'?'きろくは のこらないよ。':'きろくは この たんまつに のこるよ。'}</Text>
-                <Text style={styles.noteTitle}>ぼうけんを はじめる</Text>
-                {accountEnabled && !signedIn ? <Pressable accessibilityRole="button" onPress={()=>openAccount(true)} style={styles.panelButton}><Text style={styles.panelButtonText}>無料ユーザー登録</Text></Pressable> : <Text style={styles.noteText}>無料のユーザー登録・ログインは準備中です。</Text>}
+                <Text style={styles.noteText}>もんだいを といて はじめる しまを きめる「たびだちの トビラ」は、まだ つくっている ところだよ。いまは、いまの がくねんから はじめてね。</Text>
+                <Pressable accessibilityRole="button" disabled={loading} onPress={()=>setStartChosen(true)} style={styles.panelButton}>
+                  <Text style={styles.panelButtonText}>▶ いまの がくねんから はじめる</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={()=>setPickedGrade(undefined)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
+              </> : <>
+                <Text style={styles.noteText}>{pickedGrade.label==='いっぱん'?'しょうがっこうの まえ':pickedGrade.label}の しまから はじめるよ。あとから かえられないよ。</Text>
+                <Text style={styles.noteText}>{mode==='test'?'テストモードでは きろくは のこらないよ。':'きろくは この たんまつの かぎで よびだすよ。90日 つかわないと きえるよ。ブラウザの データを けすと もどせないよ。'}</Text>
+                {accountEnabled && !signedIn && <Text style={styles.noteText}>とうろくすると、きろくを ひきつげるよ。</Text>}
+                <Pressable accessibilityRole="button" disabled={loading} onPress={()=>{const grade=pickedGrade.grade;closePanel();onTrialStart(grade);}} style={styles.panelButton}>
+                  <Text style={styles.panelButtonText}>▶ はじめる</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={()=>setStartChosen(false)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
               </>}
             </>}
             {activePanel === 'intro' && !onTrialStart && <>
