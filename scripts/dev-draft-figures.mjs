@@ -30,8 +30,12 @@ function solid(type, x, y, face) {
   if (type === 'cuboid') return poly(`${x - 8},${y + 28} ${x + 10},${y + 12} ${x + 92},${y + 12} ${x + 74},${y + 28}`, on('square') ?? '#cfe0f8')
     + poly(`${x + 74},${y + 28} ${x + 92},${y + 12} ${x + 92},${y + 40} ${x + 74},${y + 56}`, '#6f98d0')
     + poly(`${x - 8},${y + 28} ${x + 74},${y + 28} ${x + 74},${y + 56} ${x - 8},${y + 56}`, BLUE);
-  if (type === 'ball') return circle(x + 40, y + 36, 28, BLUE) + `<ellipse cx="${x + 31}" cy="${y + 25}" rx="9" ry="6" fill="#fff" opacity="0.8"/>`;
+  // A shadow on the floor and a dark side: they must read as solids, not as flat shapes.
+  if (type === 'ball') return `<ellipse cx="${x + 40}" cy="${y + 63}" rx="24" ry="5" fill="#b9c2d8"/>` + circle(x + 40, y + 36, 28, '#5f86c4')
+    + `<circle cx="${x + 36}" cy="${y + 32}" r="21" fill="${BLUE}"/><circle cx="${x + 33}" cy="${y + 28}" r="13" fill="#b9d6f7"/>`
+    + `<ellipse cx="${x + 30}" cy="${y + 24}" rx="7" ry="5" fill="#fff"/>`;
   if (type === 'cylinder') return `<path d="M${x + 18} ${y + 16}v40a22 9 0 0 0 44 0v-40" fill="${GREEN}" stroke="${INK}" stroke-width="2"/>`
+    + `<path d="M${x + 47} ${y + 25}v39q9 -2 14 -7v-40q-5 6 -14 8z" fill="#4f8f52" opacity="0.55"/><path d="M${x + 24} ${y + 24}v36" stroke="#fff" stroke-width="5" opacity="0.6"/>`
     + `<ellipse cx="${x + 40}" cy="${y + 16}" rx="22" ry="9" fill="${on('circle') ?? '#d5efcd'}" stroke="${INK}" stroke-width="2"/>`;
   if (type === 'triangularPrism') return poly(`${x + 12},${y + 26} ${x + 40},${y + 8} ${x + 70},${y + 28}`, on('triangle') ?? '#fbe9b4')
     + poly(`${x + 12},${y + 26} ${x + 70},${y + 28} ${x + 70},${y + 60} ${x + 12},${y + 58}`, YELLOW);
@@ -50,7 +54,7 @@ function showcase(d) {
       ? poly('132,30 190,32 190,64 132,62', '#f2b766') : '';
     const shape = item.solidType === 'box' && !/サイコロ/.test(item.objectName) ? 'cuboid' : item.solidType;
     return { height: 130, body: solid(shape, 120, 4, item.highlightFace) + sides
-      + poly('70,96 250,96 230,124 90,124', PAPER) + text(160, 115, 'かみ', 12) + text(268, 40, item.objectName, 12) };
+      + rect(104, 82, 112, 44, PAPER) + text(160, 109, 'かみ', 12) + text(268, 40, item.objectName, 12) };
   }
   if (d.scene === 'rollTest') {
     if (items.length === 1) return { height: 100, body: solid('cylinder', 50, 4) + text(90, 92, 'たてに おく', 12)
@@ -525,7 +529,10 @@ function lengthCompare(d) {
       y += 26;
     }
   }
-  if (d.unitName) { body += rect(left, y, 16, 14, PAPER) + text(left + 70, y + 12, d.unitName + ' 1こ', 12); y += 22; }
+  if (d.unitName) {
+    const size = (items.find(item => item.unitCount)?.unitScale || 1) * unit;
+    body += rect(left, y, size, 16, PAPER) + text(left + size + 50, y + 13, d.unitName + ' 1こ', 12); y += 22;
+  }
   return { height: y + 6, body };
 }
 
