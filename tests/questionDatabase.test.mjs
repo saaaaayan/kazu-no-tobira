@@ -95,6 +95,17 @@ test('a guest opens stages in order and only from the island first chosen', asyn
   assert.equal((await ask('toc.e1.n01', 'e2', []))[0], 200);
 });
 
+test('a guest is refused the trial road and the legend doors, and gets no worked steps', async () => {
+  for (const stageId of ['toc.e1.t01', 'toc.e1.s01']) {
+    const [status, body] = await play(roundPool([]), 'start', { secret, stageId, start_grade: 'e2' });
+    assert.deepEqual([status, body.code], [403, 'stage_unavailable']);
+  }
+  const attempt = '11111111-1111-4111-8111-111111111111';
+  const pool = fakePool([{ id: attempt, status: 'in_progress', input: '2', is_correct: false, suspended: false, ...row }]);
+  const [status, body] = await play(pool, 'answer', { secret, attempt, seq: 0, answer: '2' });
+  assert.deepEqual([status, body.steps, body.mistakes, body.explanation], [200, [], [], 'かぞえる']);
+});
+
 test('goes on with the unfinished round and asks before giving it up', async () => {
   const open = [{ id: 'kept', stage_id: 'toc.e1.n01', seq: 0, ...row, is_correct: true, used_hint: true, suspended: false }];
   const [status, body] = await play(roundPool(open), 'start', { secret, stageId: 'toc.e1.n01', start_grade: 'e1' });

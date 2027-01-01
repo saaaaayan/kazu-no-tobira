@@ -178,6 +178,10 @@ async function answer(within, { attempt, seq, answer: input, usedHint }) {
 // A guest opens stages in the same order as a registered player. The island the guest first
 // chose is kept and cannot be chosen again.
 async function closed(client, learner, stageId, chosen) {
+  // The trial road and the legend doors are not for guests (SR-G11), whatever the island.
+  if (stageId.split('.')[2][0] !== 'n') {
+    return [403, { code: 'stage_unavailable', error: 'この道は、いまは使えません。' }];
+  }
   const { rows: [row] } = await client.query('select start_grade from learning.learners where id = $1', [learner]);
   let startGrade = row?.start_grade;
   if (!startGrade) {
@@ -212,5 +216,11 @@ export async function play(pool, action, body) {
     if (!learner) return unknownPlayer;
     return (stageId && await closed(client, learner, stageId, body.start_grade)) || run(client, learner);
   });
-  return playRound(pool, within, action, body);
+  const reply = await playRound(pool, within, action, body);
+  // The worked steps and the notes on mistakes are not part of what a guest gets (DD_ENTITLEMENT 1).
+  if (action === 'answer' && reply[0] === 200) {
+    const { steps, mistakes, ...basic } = reply[1];
+    return [200, { ...basic, steps: [], mistakes: [] }];
+  }
+  return reply;
 }

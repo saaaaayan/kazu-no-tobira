@@ -74,7 +74,9 @@ export function ModeBadge({ mode }: { mode: PlayMode }) {
   </Text>;
 }
 
-export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, hasAdventureHistory = false }: {
+export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onGuestContinue, hasAdventureHistory = false }: {
+  /** A guest who has already chosen an island goes back to the map (SR-G08). */
+  onGuestContinue?: () => void;
   hasAdventureHistory?: boolean;
   compact?: boolean;
   onTrialStart?: (grade: WorldGrade) => void;
@@ -150,9 +152,13 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
     setActivePanel('intro');
   }
   const playerPending=!signedIn&&titleAccountName!==null;
+  // The grade tapped, shown back once before it is fixed: it cannot be changed later.
+  const [pickedGrade,setPickedGrade]=useState<(typeof trialGradeOptions)[number]>();
+  const general=trialGradeOptions[0];
   const adventureLabel=hasAdventureHistory?'ぼうけんを つづける':'ぼうけんを はじめる';
 
   function closePanel() {
+    setPickedGrade(undefined);
     setActivePanel(null);
     setShareMessage('');
   }
@@ -223,13 +229,18 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             </Pressable>
           </View>
         </> : <>
-          <Pressable testID="title-first-play" accessibilityRole="button" accessibilityLabel="はじめて あそぶ" disabled={loading} accessibilityState={{disabled:loading,expanded:activePanel==='intro'}}
-            onPress={beginFirstPlay} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
-            <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ はじめて あそぶ</Text>
-          </Pressable>
-          {accountEnabled && <Pressable accessibilityRole="button" accessibilityLabel="無料ユーザー登録" onPress={()=>openAccount(true)}
+          {/* Continue, then register, then play without registering (SR-G08). */}
+          {onGuestContinue && <Pressable testID="title-continue" accessibilityRole="button" accessibilityLabel="つづきから" disabled={loading} accessibilityState={{disabled:loading}}
+            onPress={onGuestContinue} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
+            <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ つづきから</Text>
+          </Pressable>}
+          {accountEnabled && <Pressable accessibilityRole="button" accessibilityLabel="はじめて（登録）" onPress={()=>openAccount(true)}
             style={({pressed})=>[styles.portraitAction,pressed&&styles.portraitPressed]}>
-            <TitleButtonFrame/><Text style={styles.portraitActionText}>無料ユーザー登録</Text><Text style={styles.portraitActionCaption}>ぼうけんの きろくを のこそう</Text>
+            <TitleButtonFrame/><Text style={styles.portraitActionText}>はじめて（登録）</Text><Text style={styles.portraitActionCaption}>ぼうけんの きろくを のこそう</Text>
+          </Pressable>}
+          {!onGuestContinue && <Pressable testID="title-first-play" accessibilityRole="button" accessibilityLabel="登録せずに あそぶ" disabled={loading} accessibilityState={{disabled:loading,expanded:activePanel==='intro'}}
+            onPress={beginFirstPlay} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
+            <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ 登録せずに あそぶ</Text>
           </Pressable>}
         </>}
         {!playerPending && <View style={styles.portraitRow}>
@@ -249,16 +260,28 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             </Pressable>
             {activePanel === 'intro' && onTrialStart && <>
               <Text accessibilityRole="header" style={styles.noteTitle}>{trialPicker ? 'なんねんせい？' : 'はじめての ぼうけん'}</Text>
-              {trialPicker ? <>
-                <Text style={styles.noteText}>あそんでみたい がくねんを えらんでね。えらんだ がくねんは あとから かえられないよ。</Text>
+              {trialPicker && pickedGrade ? <>
+                <Text style={styles.noteText}>{pickedGrade.label}の しまから はじめるよ。あとから かえられないよ。</Text>
+                <Text style={styles.noteText}>きろくは この たんまつの かぎで よびだすよ。90日 つかわないと きえるよ。ブラウザの データを けすと もどせないよ。</Text>
+                <Pressable accessibilityRole="button" disabled={loading} onPress={()=>{const grade=pickedGrade.grade;closePanel();onTrialStart(grade);}} style={styles.panelButton}>
+                  <Text style={styles.panelButtonText}>▶ はじめる</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={()=>setPickedGrade(undefined)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
+              </> : trialPicker ? <>
+                <Text style={styles.noteText}>あそんでみたい がくねんを えらんでね。</Text>
                 <View style={styles.trialGrid}>
                   {trialGradeOptions.map(({grade,label,stage}) => <Pressable key={grade.id} accessibilityRole="button"
                     accessibilityLabel={label+'の もんだい'} accessibilityState={{disabled:loading||!stage}}
-                    disabled={loading||!stage} onPress={()=>{closePanel();onTrialStart(grade);}}
+                    disabled={loading||!stage} onPress={()=>setPickedGrade({grade,label,stage})}
                     style={[styles.trialGradeButton,(!stage||loading)&&styles.portraitDisabled]}>
                     <Text style={styles.panelButtonText}>{label}</Text>
                     {!stage && <Text style={styles.trialGradeNote}>じゅんびちゅう</Text>}
                   </Pressable>)}
+                  {/* A grown-up with no school grade starts from the first island (SR-G08). */}
+                  <Pressable accessibilityRole="button" accessibilityLabel="いっぱんの もんだい" disabled={loading}
+                    onPress={()=>setPickedGrade({...general,label:'いっぱん（さいしょの しま）'})} style={styles.trialGradeButton}>
+                    <Text style={styles.panelButtonText}>いっぱん</Text>
+                  </Pressable>
                 </View>
                 <Pressable accessibilityRole="button" onPress={()=>setTrialPicker(false)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
               </> : <>
