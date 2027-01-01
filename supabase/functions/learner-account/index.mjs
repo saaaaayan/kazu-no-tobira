@@ -141,7 +141,7 @@ async function enrollmentRequest(c,identity,account,data){
     const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
     if(data.action==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
     if(needsQuest(data.start_grade,data.grade)&&!await preparationVerify(identity,['passed',hash,data.start_grade],data.preparation_pass))
-      return {status:400,body:{code:'island_above',error:'はじめる島は、今の学年の島か、じゅんびクエストの おすすめの島を えらんでください。'}};
+      return {status:400,body:{code:'island_above',error:'はじめる場所は、今の学年のステージか、じゅんびクエストの おすすめから えらんでください。'}};
     created=await createPlayer(c,identity,data,occupied);
     const consumed=await c.query('update learner_accounts.enrollment_permits set consumed_player_id=$4 where user_id=$1 and session_id=$2 and token_hash=$3 and consumed_player_id is null',[identity.id,identity.session,hash,created]);
     if(consumed.rowCount!==1)throw new Error('Enrollment consume failed');
@@ -267,7 +267,7 @@ async function preparationRequest(c,identity,data,preview){
     if(correct===null)return {status:400,body:{code:'preparation_invalid_answer',error:'こたえの かきかたを たしかめてね。'}};
     return {status:200,body:{correct,...await preparationRecord(identity,data,row.stage_id,row.id,correct)}};
   }
-  if(data.action==='preparation-start'&&!learnerGradeOrder.includes(data.grade))return {status:400,body:{error:'島を確認してください。'}};
+  if(data.action==='preparation-start'&&!learnerGradeOrder.includes(data.grade))return {status:400,body:{error:'はじめる場所を確認してください。'}};
   const decks=await preparationDecks(c,preview);
   const available=preparationStages.every(stage=>decks.get(stage)?.length===7);
   if(data.action==='preparation-ready')return {status:200,body:{available,preview}};
