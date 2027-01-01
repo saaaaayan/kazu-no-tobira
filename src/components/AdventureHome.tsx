@@ -10,6 +10,7 @@ import VersionNotice from './VersionNotice';
 import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
 import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
 import {showFreshStart,freshStartPress,savedLoginKey,type FreshStartStep} from '../domain/freshStart';
+import {browserNumber} from '../domain/ownerDevice';
 
 const EULER_HOME_ART = require('../../assets/euler-math-title.png');
 const EULER_PORTRAIT_ART = require('../../assets/kazu-title-portrait-20261203.webp');
@@ -144,6 +145,14 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
     }
     togglePanel('players');
   }
+  // The short number by which the administrator tells this browser apart (server-graded guests only).
+  const [deviceNumber,setDeviceNumber]=useState<string>();
+  useEffect(()=>{
+    if(activePanel!=='settings'||Platform.OS!=='web'||typeof window==='undefined')return;
+    let live=true;
+    void browserNumber(window.localStorage).then(value=>{if(live)setDeviceNumber(value);});
+    return()=>{live=false;};
+  },[activePanel]);
   const [resetStep,setResetStep]=useState<FreshStartStep>('closed');
   const [resetFailed,setResetFailed]=useState(false);
   const canReset=Platform.OS==='web' && typeof window!=='undefined' && showFreshStart({guest,signedIn,accountName:titleAccountName,savedLogin:hasSavedLogin()});
@@ -395,6 +404,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               <Text style={styles.noteText}>{mode === 'test'
                 ? 'テストモードでは きろくは のこらないよ。'
                 : 'あそんだ きろくを のこして すすもう。'}</Text>
+              {deviceNumber && <Text testID="device-number" selectable style={styles.noteText}>この たんまつの ばんごう：{deviceNumber}</Text>}
               {guestActivity && <View style={{gap:6,borderTopWidth:1,borderTopColor:'#7a745c',paddingTop:10,marginTop:8}}>
                 <Text style={styles.noteTitle}>保護者の方へ：利用状況</Text>
                 <Text style={styles.noteText}>サービス改善のため、ランダムなブラウザID・アクセス日時・ステージの開始と終了を自動記録します。専用DBで最大90日間の履歴を管理します。氏名や位置情報は収集しません。記録を停止しても遊べます。</Text>

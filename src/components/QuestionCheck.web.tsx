@@ -16,7 +16,6 @@ import DeviceChoices, { DEVICE_NAMES, type Device, type DeviceResult, type Devic
 import { useStripBottom } from './useStripBottom.web';
 import { QuestionRow, QuestionRowHeader, type RowData } from './QuestionRow.web';
 import { CheckCounts, CheckToolbar, StageButtons, shortStage } from './QuestionCheckToolbar.web';
-import OwnerDevicePanel from './OwnerDevicePanel.web';
 import QuestionAllAtOnce from './QuestionAllAtOnce.web';
 import { QuestionDiagram } from './QuestionSupport';
 import { onlineBankFetch } from '../domain/onlineReview.web';
@@ -780,7 +779,6 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         leftOut={every.filter(row => oldPreschool(row.id)).length}
         ownerRead={statesRead} loading={Boolean(loading)} busy={busy} onUnchecked={playUnchecked}
         left={{ pc: uncheckedOn('pc').length, phone: uncheckedOn('phone').length }}/>
-      <OwnerDevicePanel api={api}/>
       <StageButtons counts={stageCounts()} selected={stageFilter} onSelect={value => { setStageFilter(value); setPage(0); }}/>
       <p style={{ color: '#526382', fontSize: 12 }}>{readAt}{readAt ? '。' : ''}本番の公開状況はここでは分かりません。</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'end', marginBottom: 8 }}>

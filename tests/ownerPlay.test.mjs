@@ -1,11 +1,12 @@
-// "Played and moved on" counts as the owner's check: a registered browser, or a marked player.
+// "Played and moved on" counts as the owner's check: a switched-on browser, or a marked player.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createOwnerDevices, invitePattern, joinOwnerDevice, markOwnerPlay } from '../server/owner-play.mjs';
+import { createOwnerDevices, markOwnerPlay } from '../server/owner-play.mjs';
 import { PREFIX, withPlays } from '../server/owner-check.mjs';
 import { createAdminLearners } from '../server/admin-learners.mjs';
-import { inviteCodeOf, newOwnerKey, ownerKeyStorage, ownerPlayFields } from '../src/domain/ownerDevice.ts';
+import { browserNumber, deviceNumber, keepOwnerKey, ownerKeyStorage, ownerPlayFields, playSecretStorage } from '../src/domain/ownerDevice.ts';
 import { guestDeviceKeys, guestDeviceKeyPrefixes } from '../src/domain/freshStart.ts';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -16,6 +17,10 @@ const press = (result, at) => ({ label: PREFIX + 'x', items: [], sample: [{ id: 
 const recorder = (answer = () => ({ rows: [] })) => {
   const sent = [];
   return { sent, query: async (sql, values) => { sent.push([sql, values]); return answer(sql, values); } };
+};
+const memory = () => {
+  const values = new Map();
+  return { getItem: name => values.get(name) ?? null, setItem: (name, value) => values.set(name, value) };
 };
 
 test('a play makes that question and device OK, and nothing else', () => {
@@ -36,53 +41,49 @@ test('an unfinished report of the same version turns the play into a send-back',
   assert.match(read('server/owner-check.mjs'), /state not in \('fixed', 'wontfix'\)/);
 });
 
-test('a guest sends the hash of a key, a marked player none, and nothing else is asked', async () => {
-  const client = recorder();
-  await markOwnerPlay(client, { ownerKey: key, ownerScreen: 'pc' }, 'a', [0]);
-  assert.match(client.sent[1][0], /record_owner_play/);
-  assert.match(client.sent[1][1][2], /^[a-f0-9]{64}$/);
-  await markOwnerPlay(client, { member: true, ownerScreen: 'phone' }, 'a', [1, 2]);
-  assert.match(client.sent[4][0], /record_member_check_play/);
-  assert.deepEqual(client.sent[4][1], ['a', [1, 2], 'phone']);
+test('a guest answer says whether the browser is on; a marked player uses its own function', async () => {
+  const on = recorder(sql => ({ rows: sql.includes('record_owner_play') ? [{ owner: true }] : [] }));
+  assert.equal(await markOwnerPlay(on, { ownerKey: key, ownerScreen: 'pc', browser: 'chrome' }, 'a', [0]), true);
+  assert.deepEqual(on.sent[1][1], ['a', [0], createHash('sha256').update(key).digest('hex'), 'pc', 'chrome']);
+  const member = recorder();
+  assert.equal(await markOwnerPlay(member, { member: true, ownerScreen: 'phone' }, 'a', [1, 2]), false);
+  assert.match(member.sent[1][0], /record_member_check_play/);
   const quiet = recorder();
-  for (const bad of [{ ownerKey: 'x', ownerScreen: 'pc' }, { ownerKey: key, ownerScreen: 'tv' }, {}, { member: false, ownerScreen: 'pc' }]) await markOwnerPlay(quiet, bad, 'a', [0]);
+  await markOwnerPlay(quiet, { ownerKey: key }, 'a', [0]);
   await markOwnerPlay(quiet, { ownerKey: key, ownerScreen: 'pc' }, 'a', []);
   assert.equal(quiet.sent.length, 0);
 });
 
 test('a play that cannot be written is taken back without losing the answer', async () => {
   const client = recorder(sql => { if (sql.includes('record_owner_play')) throw Object.assign(new Error('x'), { code: '42883' }); return { rows: [] }; });
-  await markOwnerPlay(client, { ownerKey: key, ownerScreen: 'pc' }, 'a', [0]);
+  assert.equal(await markOwnerPlay(client, { ownerScreen: 'pc' }, 'a', [0]), false);
   assert.equal(client.sent.at(-1)[0], 'rollback to savepoint owner_play');
 });
 
-test('only hashes of keys and codes are kept, and bad requests are refused', async () => {
-  const pool = recorder(() => ({ rows: [] }));
+test('only a listed guest or switch can be turned on or off', async () => {
+  const pool = recorder(sql => ({ rows: sql.includes('admin_set_owner_guest') ? [{ done: true }] : [{ view: { devices: [], guests: [] } }] }));
   const devices = createOwnerDevices(pool);
-  await devices.ownerDevice({ action: 'register', key, screen: 'pc' }, 'owner');
-  const { invite } = await devices.ownerDevice({ action: 'invite' }, 'owner');
-  assert.match(invite.code, invitePattern);
-  assert.ok(pool.sent.every(([, values]) => !values?.includes(key) && !values?.includes(invite.code)));
-  for (const body of [{ action: 'register', key: 'short', screen: 'pc' }, { action: 'register', key }, { action: 'remove', id: 'x' }, { action: 'other' }, { action: 'invite', name: 'あ'.repeat(41) }]) {
+  const id = '11111111-1111-4111-8111-111111111111';
+  await devices.ownerDevice({ action: 'set', learner: id, on: true }, 'owner');
+  assert.deepEqual(pool.sent[0][1], [id, null, true, false, null, 'owner']);
+  for (const body of [{ action: 'set', on: true }, { action: 'set', learner: 'x', on: true }, { action: 'set', device: id, on: 'yes' }, { action: 'register' }]) {
     await assert.rejects(devices.ownerDevice(body, 'owner'), { status: 400 });
   }
-  const joining = recorder(() => ({ rows: [{ joined: false }] }));
-  assert.equal((await joinOwnerDevice(joining, { code: 'abc', key, screen: 'pc' }, 'n'))[0], 400);
-  assert.equal(joining.sent.length, 0);
-  assert.equal((await joinOwnerDevice(joining, { code: 'ABCD2345', key, screen: 'pc' }, 'n'))[0], 404);
-  assert.equal(inviteCodeOf('#pair=abcd2345'), 'ABCD2345');
-  assert.equal(inviteCodeOf('#pair=ABCD234'), undefined);
+  await assert.rejects(createOwnerDevices(recorder(() => ({ rows: [{ done: false }] }))).ownerDevice({ action: 'set', device: id, on: false }, 'o'), { status: 404 });
 });
 
-test('a registered browser sends its key; 「さいしょから やりなおす」 leaves it', () => {
-  const values = new Map();
-  const store = { getItem: name => values.get(name) ?? null, setItem: (name, value) => values.set(name, value), removeItem: name => values.delete(name) };
-  assert.deepEqual(ownerPlayFields(store, 390), {});
-  const made = newOwnerKey();
-  assert.match(made, /^[A-Za-z0-9_-]{43}$/);
-  store.setItem(ownerKeyStorage, made);
-  assert.deepEqual(ownerPlayFields(store, 390), { ownerKey: made, ownerScreen: 'phone' });
-  assert.equal(ownerPlayFields(store, 640).ownerScreen, 'pc');
+test('the game and the administrator show the same number, and the key survives a fresh start', async () => {
+  const store = memory();
+  assert.equal(await browserNumber(store), undefined);
+  assert.deepEqual(ownerPlayFields(store, 390), { ownerScreen: 'phone' });
+  store.setItem(playSecretStorage, key);
+  const number = createHash('sha256').update(key).digest('hex').slice(0, 6).toUpperCase();
+  assert.equal(await browserNumber(store), number);
+  keepOwnerKey(store, key);
+  store.setItem(playSecretStorage, 'n'.repeat(43));
+  assert.equal(await browserNumber(store), await deviceNumber(key));
+  assert.deepEqual(ownerPlayFields(store, 640), { ownerScreen: 'pc', ownerKey: key });
+  assert.ok(guestDeviceKeys.includes(playSecretStorage));
   assert.ok(!guestDeviceKeys.includes(ownerKeyStorage) && !guestDeviceKeyPrefixes.some(prefix => ownerKeyStorage.startsWith(prefix)));
 });
 
@@ -96,9 +97,9 @@ test('only the administrator marks a player, and the screen passes the size of a
 
 test('plays are written only through the functions, never into the approvals, and nothing existing changes', () => {
   const sql = read('supabase/migrations/20270102200000_owner_play.sql');
-  assert.doesNotMatch(sql, /grant (insert|update|delete)[^;]*owner_plays/i);
+  assert.doesNotMatch(sql, /grant [^;]*(insert|update|delete)[^;]*on question_catalog/i);
   assert.doesNotMatch(sql, /question_approvals \(/);
-  assert.doesNotMatch(sql, /\b(drop|truncate)\b|alter table [a-z_.]+ (add|drop|alter)/i);
+  assert.doesNotMatch(sql, /\b(drop|truncate)\b|alter table (question_catalog\.(?!owner_|guest_)|learning\.)/i);
   assert.doesNotMatch(sql, /grant execute on function question_catalog\.keep_owner_plays/);
-  assert.match(sql, /to kazu_member_play;/);
+  assert.doesNotMatch(sql, /anon;|to (anon|authenticated)\b/);
 });

@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { BankQuestion } from './questionBank';
 import { requestLearnerPlay } from './learnerProgress.ts';
 import { RELEASE_VERSION } from '../releaseVersion.ts';
-import { ownerPlayFields, screenKind } from './ownerDevice.ts';
+import { keepOwnerKey, ownerPlayFields, screenKind } from './ownerDevice.ts';
 
 // Replaced by the development values when a development build is made.
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
@@ -56,17 +56,12 @@ async function asPlayer(action: 'play-start' | 'play-answer' | 'play-save' | 'pl
     error: () => new Error(result?.error ?? 'つながらなかったよ。もういちど おしてね。') };
 }
 
-// Goes with answers, so that the owner's own play counts as checked (server/owner-play.mjs): a guest
-// sends the key of a registered browser, a signed-in player only the size of the screen.
+// Goes with answers, so that the owner's own play counts as checked (server/owner-play.mjs): the size
+// of the screen, and for a guest's switched-on browser the key it kept.
 function ownerFields(signedIn: boolean) {
   if (typeof window === 'undefined' || typeof window.innerWidth !== 'number') return {};
   if (signedIn) return { ownerScreen: screenKind(window.innerWidth) };
   try { return ownerPlayFields(window.localStorage, window.innerWidth); } catch { return {}; }
-}
-
-export async function joinOwnerDeviceOnServer(fields: { code: string; key: string; screen: 'phone' | 'pc' }) {
-  const reply = await call('pair', fields);
-  if (!reply.ok) throw reply.error();
 }
 
 // Nothing comes back when the player keeps the unfinished round of another stage.
@@ -113,6 +108,7 @@ export async function answerOnServer(attempt: string, seq: number, answer: strin
   const owner = ownerFields(signedIn);
   const reply = signedIn ? await asPlayer('play-answer', { ...fields, ...owner }) : await call('answer', { secret: await secret(), ...fields, ...owner });
   if (!reply.ok) throw reply.error();
+  if (reply.result?.ownerDevice && typeof window !== 'undefined') keepOwnerKey(window.localStorage, remembered);
   return reply.result as { correct: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
 }
 

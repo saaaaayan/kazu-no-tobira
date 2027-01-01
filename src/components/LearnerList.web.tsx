@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {stageDisplayTitle} from '../domain/stageStructure';
 import {allWorldStages,gradeDefinitions} from '../domain/worldCatalog';
+import OwnerDevicePanel from './OwnerDevicePanel.web';
 
 type AdminApi = <T>(path:string,body?:unknown,signal?:AbortSignal)=>Promise<T>;
 type Learner={player_id:string|null;email:string;nickname:string|null;grade:string|null;
@@ -57,6 +58,7 @@ export default function LearnerList({api}:{api:AdminApi}){
     return()=>c.abort();
   },[api,selected,epoch]);
   return <>
+    <OwnerDevicePanel api={api}/>
     <section style={panel} aria-label="登録した利用者">
       <h2 style={{marginTop:0}}>登録した利用者{rows?`（${rows.length}件）`:''}</h2>
       <button type="button" style={btn} onClick={()=>setEpoch(value=>value+1)}>更新</button>
