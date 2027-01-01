@@ -11,11 +11,11 @@ export class LearnerRequestError extends Error{
 }
 export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean;
   relation?:'self'|'child'|null;state?:'active'|'held';delete_at?:string|null};
-export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null}|null;players:LearnerPlayer[]};
+export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null;device_kind?:'guardian'|'shared'}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string;departure?:boolean};
 // One password re-check for one operation; sent back with that operation.
 export type LearnerProof = {proof_id:string;operation_id:string};
-export type ReauthOperation = 'confirm-players'|'delete-player'|'delete-account';
+export type ReauthOperation = 'confirm-players'|'delete-player'|'delete-account'|'set-device-kind';
 // The consent text a child's guardian is shown. The server holds the same value.
 export const consentVersion='draft-2026-12-31-2';
 // A player the guardian has not answered about, or one left stopped, cannot play.
@@ -489,11 +489,23 @@ export async function gradePreparationAnswer(card:PreparationCard,answer:string|
   if(result.pass)questPasses.set(result.pass.grade,result.pass.signature);
   return result.correct;
 }
-export async function unlockLearnerParent(password:string):Promise<string>{
+// Without a password only a guardian's own device is let in: the server decides.
+export async function unlockLearnerParent(password?:string):Promise<string>{
   requireLogin();
-  const result:{grant?:string}=await(await request('/functions/v1/learner-account',{action:'parent-unlock',password},true)).json();
+  return parentGrantFrom({action:'parent-unlock',...(password===undefined?{}:{password})});
+}
+export async function renewLearnerParent(parentGrant:string):Promise<string>{
+  requireLogin();
+  return parentGrantFrom({action:'parent-renew',parent_grant:parentGrant});
+}
+async function parentGrantFrom(body:object):Promise<string>{
+  const result:{grant?:string}=await(await request('/functions/v1/learner-account',body,true)).json();
   if(typeof result.grant!=='string'||!/^\d{10}\.[0-9a-f]{64}$/.test(result.grant))throw new Error('保護者の認証ができませんでした。');
   return result.grant;
+}
+export async function setLearnerDeviceKind(parentGrant:string,deviceKind:'guardian'|'shared',password:string):Promise<LearnerAccount>{
+  const proof=await reauthLearner(password,'set-device-kind','',{device_kind:deviceKind});
+  return playerOperation('set-device-kind',{device_kind:deviceKind,parent_grant:parentGrant,...proof});
 }
 export async function updateLearnerPlayer(id:string,player:Pick<NewLearnerPlayer,'nickname'>&Partial<Pick<NewLearnerPlayer,'grade'>>,parentGrant:string):Promise<LearnerAccount>{
   requireLogin();

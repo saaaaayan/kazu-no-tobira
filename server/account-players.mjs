@@ -24,6 +24,7 @@ const contentFields = {
   'confirm-players': ['adult', 'terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
   'delete-player': [],
   'delete-account': [],
+  'set-device-kind': ['device_kind'],
 };
 // How long a booked deletion can be taken back.
 export const DELETE_DAYS = 30;
@@ -92,6 +93,20 @@ export async function useProof(c, identity, operation, target, data) {
   const before = await c.query(`select 1 from learner_accounts.reauth_proofs p where ${same} and p.used_at is not null`, match);
   if (before.rowCount) return 'replayed';
   return proofMissing();
+}
+
+// How one sign-in's device is used. Nothing chosen means children use it too (DD_ACCOUNT 5).
+export const deviceKinds = ['guardian', 'shared'];
+export async function deviceKindOf(c, identity) {
+  const row = (await c.query('select device_kind from learner_accounts.sessions where session_id=$1 and user_id=$2', [identity.session, identity.id])).rows[0];
+  return row?.device_kind === 'guardian' ? 'guardian' : 'shared';
+}
+
+export async function setDeviceKind(c, identity, data) {
+  // A request sent again must not change the setting back to what it was then.
+  if (await useProof(c, identity, 'set-device-kind', '', data) === 'replayed') return;
+  await c.query('insert into learner_accounts.sessions(session_id,user_id,device_kind) values($1,$2,$3) on conflict(session_id) do update set device_kind=excluded.device_kind,last_seen_at=now()',
+    [identity.session, identity.id, data.device_kind]);
 }
 
 export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state,delete_requested_at,start_pending`;

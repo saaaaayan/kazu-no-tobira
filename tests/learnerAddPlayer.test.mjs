@@ -17,7 +17,7 @@ const session='33333333-3333-4333-8333-333333333333';
 function harness(initial=[1],options={}){
  const rows=initial.map(slot=>({user_id:owner,slot,id:'44444444-4444-4444-8444-00000000000'+slot,nickname:'既存',grade:'e1',start_grade:'e1',relation:'child',state:'active'}));
  rows.push({user_id:other,slot:1,id:'55555555-5555-4555-8555-000000000001',nickname:'他人',grade:'e2',start_grade:'e2',relation:'child',state:'active'});
- const calls=[];let handler;let permit=null;const account={delete_requested_at:options.closingSince??null};
+ const calls=[];let handler;let permit=null;const account={delete_requested_at:options.closingSince??null};const devices=new Map();
  const inTime=at=>!at||Date.now()-new Date(at).getTime()<30*86400000;
  const query=async(sql,args=[])=>{
    calls.push({sql,args});
@@ -35,6 +35,8 @@ function harness(initial=[1],options={}){
    if(sql.startsWith('select 1 from learner_accounts.agreements'))return {rowCount:1,rows:[{}]};
    if(sql.startsWith('select learner_accounts.new_learner()'))return {rows:[{id:'learner'}]};
    // The password re-check itself is covered in accountPlayers.test.mjs.
+   if(sql.startsWith('select device_kind from learner_accounts.sessions'))return {rows:devices.has(args[0])?[{device_kind:devices.get(args[0])}]:[]};
+   if(sql.startsWith('insert into learner_accounts.sessions(session_id,user_id,device_kind)')){devices.set(args[0],args[2]);return {rowCount:1,rows:[]};}
    if(sql.startsWith('update learner_accounts.reauth_proofs'))return {rowCount:1,rows:[{}]};
    if(sql.startsWith('select relation from learner_accounts.players')||sql.startsWith('select relation,state from learner_accounts.players')){
      const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};
@@ -564,4 +566,41 @@ test('an island above the grade opens only by passing its whole deck within the 
  assert.equal((await h.sendRaw({...first,start_grade:'e4',enrollment_grant,preparation_pass})).status,400);
  const opened=await h.sendRaw({...first,enrollment_grant,preparation_pass});
  assert.equal(opened.status,200,await opened.clone().text());
+});
+
+test('only the server record of this sign-in opens the parent menu without a password, and dangerous operations still ask',async()=>{
+ const h=harness([1]);const id=h.rows[0].id;
+ const open=extra=>h.sendRaw({action:'parent-unlock',...extra});
+ assert.equal((await(await h.sendRaw({action:'initialize'})).json()).account.device_kind,'shared');
+ // A screen cannot claim to be the guardian's.
+ assert.equal((await open({})).status,403);
+ assert.equal((await open({device_kind:'guardian'})).status,403);
+ const grant=await h.unlock();
+ const change={action:'set-device-kind',device_kind:'guardian',parent_grant:grant};
+ assert.equal((await h.sendRaw(change)).status,403);
+ assert.equal((await h.sendRaw({...change,...proof,parent_grant:'1000000000.'+grant.split('.')[1]})).status,403);
+ assert.equal((await h.sendRaw({...change,...proof,device_kind:'other'})).status,400);
+ assert.equal((await open({})).status,403);
+ const changed=await h.sendRaw({...change,...proof});
+ assert.equal(changed.status,200);assert.equal((await changed.json()).account.device_kind,'guardian');
+ const own=await(await open({})).json();assert.match(own.grant,/^\d{10}\.[0-9a-f]{64}$/);
+ assert.equal((await open({password:'wrong'})).status,403,'a password that is sent is still checked');
+ assert.equal((await open({password:null})).status,403);
+ // Another sign-in of the same account stays as a device children use.
+ assert.equal((await h.sendRaw({action:'parent-unlock'},true,'99999999-9999-4999-8999-999999999999')).status!==200,true);
+ for(const action of ['delete-player','delete-account'])assert.equal((await h.sendRaw({action,player_id:id,confirm:true,parent_grant:own.grant})).status,403,action);
+ assert.equal((await h.sendRaw({action:'set-device-kind',device_kind:'shared',parent_grant:own.grant})).status,403);
+});
+
+test('a still valid grant is renewed, and a closing account is not opened without the password',async()=>{
+ const h=harness([1]);const grant=await h.unlock();
+ const renewed=await h.sendRaw({action:'parent-renew',parent_grant:grant});
+ assert.equal(renewed.status,200);assert.match((await renewed.json()).grant,/^\d{10}\.[0-9a-f]{64}$/);
+ assert.equal((await h.sendRaw({action:'parent-renew',parent_grant:'1000000000.'+grant.split('.')[1]})).status,403);
+ assert.equal((await h.sendRaw({action:'parent-renew'})).status,403);
+ assert.equal((await h.sendRaw({action:'set-device-kind',device_kind:'guardian',parent_grant:grant,...proof})).status,200);
+ assert.equal((await h.sendRaw({action:'delete-account',confirm:true,parent_grant:grant,...proof})).status,200);
+ assert.equal((await h.sendRaw({action:'parent-unlock'})).status,403);
+ assert.equal((await h.sendRaw({action:'parent-unlock',password:'guardian-password'})).status,200);
+ assert.equal((await h.sendRaw({action:'parent-renew',parent_grant:grant})).status,403,'no renewal while closing');
 });
