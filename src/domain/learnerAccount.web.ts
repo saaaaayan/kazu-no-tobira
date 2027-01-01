@@ -12,7 +12,7 @@ export class LearnerRequestError extends Error{
 export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean;
   relation?:'self'|'child'|null;state?:'active'|'held';delete_at?:string|null};
 export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null}|null;players:LearnerPlayer[]};
-export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string};
+export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string;departure?:boolean};
 // One password re-check for one operation; sent back with that operation.
 export type LearnerProof = {proof_id:string;operation_id:string};
 export type ReauthOperation = 'confirm-players'|'delete-player'|'delete-account';
@@ -554,7 +554,7 @@ export async function logoutLearner(){
 
 // One step of a round for a registered player. The status and body come back as they are:
 // the game shows the server's message, and asks about an unfinished round itself.
-export async function playLearnerRound(action:'play-start'|'play-answer'|'play-report',playerId:string,fields:Record<string,unknown>,playerGrant?:string){
+export async function playLearnerRound(action:'play-start'|'play-answer'|'play-report'|'play-departure',playerId:string,fields:Record<string,unknown>,playerGrant?:string){
   requireLogin();
   const body={action,player_id:playerId,...fields,...(playerGrant?{player_grant:playerGrant}:{})};
   const path='/functions/v1/learner-account';

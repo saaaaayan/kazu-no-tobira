@@ -175,3 +175,4 @@ input[type=radio]{width:22px;height:22px;flex-shrink:0;margin:0;accent-color:#cf
 .enrollment-island input[type=radio]{width:18px;height:18px}
 #open-confirm-players[hidden],#skip-confirm-players[hidden]{display:none}
 .account-mail{font-size:1.25rem;font-weight:700;overflow-wrap:anywhere;margin:.5rem 0 1rem}
+.enrollment-preparing[hidden]{display:none}

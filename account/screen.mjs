@@ -282,7 +282,8 @@ function enrollmentStep(form,step){
     form.querySelector('[data-summary=relation]').textContent=child?'お子さま':'自分（保護者）';
     form.querySelector('[data-summary=nickname]').textContent=profile.value.trim();
     form.querySelector('[data-summary=grade]').textContent=currentGradeLabel(grade.value);
-    form.querySelector('[data-summary=island]').textContent=enrollmentIslandNames[index]+'（'+grades[index][1]+'）';
+    form.querySelector('[data-summary=island]').textContent=form.dataset.departure?'旅立ちのトビラで きめる（ゲームの中で）'
+      :enrollmentIslandNames[index]+'（'+grades[index][1]+'）';
   }
   if(step==='profile')profile.focus();
   else form.querySelector('[data-step="'+step+'"] button')?.focus();
@@ -360,6 +361,7 @@ function offerRelations(form){
   showChildFields(form);
 }
 function resetEnrollment(form){
+  delete form.dataset?.departure;
   resetPreparationPasses();
   preparationRuns.delete(form);
   if(preparationGame?.form===form)closePreparationGame();
@@ -550,10 +552,12 @@ for(const form of enrollmentForms){
       if(problem){notice.textContent=problem;notice.focus();return;}
       notice.textContent='';
     }
+    delete form.dataset.departure;
     if(step==='own'){chooseIsland(form,formIsland(form));return;}
+    // The start is chosen in the game, after the door; the present island holds the place until then.
+    if(step==='departure'){chooseIsland(form,formIsland(form));form.dataset.departure='1';enrollmentStep(form,'confirm');return;}
     if(step!=='confirm'&&step!=='quest')preparationRuns.delete(form);
     enrollmentStep(form,step);
-    if(form.dataset.enrollmentStep==='method')void run(()=>checkPreparation(form));
   });
   form.querySelector('[data-prep-start]').addEventListener('click',()=>{if(!busy&&form.dataset.enrollmentStep==='method')void startPreparation(form);});
   form.querySelector('[data-prep-use]').addEventListener('click',()=>{
@@ -668,7 +672,7 @@ async function showAccount(result,autoLaunch=true,answered=false){
     const button=document.createElement('button');
     button.type='button';
     const waiting=player.delete_at?'（削除の予定）':player.relation===null?'（保護者の確認待ち）':player.state==='held'?'（停止中）':'';
-    button.textContent=player.nickname+'（'+(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から）'+waiting+(player.pin_required?' 🔒':'')+' ▶';
+    button.textContent=player.nickname+'（'+(player.start_pending?'たびだちの トビラ':(grades.find(([id])=>id===player.start_grade)?.[1]??'学年未設定')+'から')+'）'+waiting+(player.pin_required?' 🔒':'')+' ▶';
     button.addEventListener('click',()=>{
       if(player.delete_at){notice.textContent='このプレイヤーは削除の予定です。保護者メニューから元に戻せます。';notice.focus();return;}
       if(player.relation===null){if(!busy)openConfirmPlayers();return;}
@@ -721,7 +725,8 @@ async function completeEnrollment(mode,fields){
   const nickname=String(fields.get('nickname')).trim();
   if(!nickname)throw new Error('ニックネームを入力してください。');
   const relation=fields.get('relation');
-  const player={nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade')),...(relation?{relation}:{})};
+  const player={nickname,grade:String(fields.get('grade')),start_grade:String(fields.get('start_grade')),...(relation?{relation}:{}),
+    ...(form.dataset?.departure?{departure:true}:{})};
   if(relation==='child'){
     if(fields.get('child_consent')!=='on')throw new Error('同意の欄を確認してください。');
     Object.assign(player,{birth_date:String(fields.get('birth_date')),consent_version:consentVersion});
@@ -1300,7 +1305,7 @@ window.addEventListener('message',async event=>{
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-play-v1'&&
-    typeof message.id==='string'&&['play-start','play-answer','play-report'].includes(message.action)){
+    typeof message.id==='string'&&['play-start','play-answer','play-report','play-departure'].includes(message.action)){
     void relayPlay(frame,activePlayer,message);
     return;
   }
@@ -1339,10 +1344,13 @@ async function relayPlay(frame,player,message){
       frame.contentWindow?.postMessage({channel:'kazu-learner-play-v1',id:message.id,...payload},location.origin);
   };
   try{
-    const fields=message.action==='play-start'?{stage_id:message.fields?.stageId,discard_attempt:message.fields?.discardAttempt}
+    const fields=message.action==='play-departure'?{op:message.fields?.op,block:message.fields?.block,answers:message.fields?.answers,island:message.fields?.island}
+      :message.action==='play-start'?{stage_id:message.fields?.stageId,discard_attempt:message.fields?.discardAttempt}
       :message.action==='play-report'?{attempt:message.fields?.attempt,seq:message.fields?.seq,shown:message.fields?.shown,reason:message.fields?.reason,note:message.fields?.note,app:message.fields?.app,screen:message.fields?.screen,version:message.fields?.version}
       :{attempt:message.fields?.attempt,seq:message.fields?.seq,answer:message.fields?.answer,used_hint:message.fields?.usedHint};
     const result=await playLearnerRound(message.action,player,fields,activeGrant);
+    // The island is decided in the game; the player list held here must say so too.
+    if(message.action==='play-departure'&&fields.op==='confirm'&&result.status===200){player.start_pending=false;player.start_grade=fields.island;}
     reply({status:result.status,result:result.body});
     // A reply that comes after another player or screen took over changes nothing here.
     if(activePlayer!==player||frame!==byId('adventure-frame').querySelector('iframe'))return;

@@ -72,7 +72,7 @@ function harness(initial=[1],options={}){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
      return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at,relation:player.relation,birth_date:player.birth_date}]:[]};
    }
-   if(sql.startsWith('select start_grade,pin_hash,pin_version,relation,state,learner_id,delete_requested_at from learner_accounts.players')){
+   if(sql.startsWith('select start_grade,start_pending,pin_hash,pin_version,relation,state,learner_id,delete_requested_at from learner_accounts.players')){
      const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};
    }
    if(sql.startsWith('update learner_accounts.players set pin_hash=')){

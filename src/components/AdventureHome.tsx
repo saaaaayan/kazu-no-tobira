@@ -74,12 +74,14 @@ export function ModeBadge({ mode }: { mode: PlayMode }) {
   </Text>;
 }
 
-export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onGuestContinue, hasAdventureHistory = false }: {
+export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onDeparture, onGuestContinue, hasAdventureHistory = false }: {
   /** A guest who has already chosen an island goes back to the map (SR-G08). */
   onGuestContinue?: () => void;
   hasAdventureHistory?: boolean;
   compact?: boolean;
   onTrialStart?: (grade: WorldGrade) => void;
+  // The departure door, with the present school grade ('general' for a grown-up).
+  onDeparture?: (grade: string) => void;
   guestActivity?: GuestActivity;
   mode: PlayMode; onMode: (mode: PlayMode) => void; onStart: () => void;
   onTitles?: () => void; loading: boolean; preview?: boolean;
@@ -282,11 +284,18 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
                   </Pressable>
                 </View>
               </> : !startChosen ? <>
-                <Pressable accessibilityRole="button" accessibilityLabel="たびだちの トビラを うける（じゅんびちゅう）" accessibilityState={{disabled:true}} disabled
-                  style={[styles.panelButton,styles.portraitDisabled]}>
-                  <Text style={styles.panelButtonText}>たびだちの トビラを うける（じゅんびちゅう）</Text>
-                </Pressable>
-                <Text style={styles.noteText}>もんだいを といて はじめる しまを きめる「たびだちの トビラ」は、まだ つくっている ところだよ。いまは、いまの がくねんから はじめてね。</Text>
+                {onDeparture ? <>
+                  <Pressable accessibilityRole="button" accessibilityLabel="たびだちの トビラを うける" disabled={loading}
+                    onPress={()=>{const id=pickedGrade.label==='いっぱん'?'general':pickedGrade.grade.id;closePanel();onDeparture(id);}} style={styles.panelButton}>
+                    <Text style={styles.panelButtonText}>▶ たびだちの トビラを うける</Text>
+                  </Pressable>
+                  <Text style={styles.noteText}>もんだいを といて、はじめる しまを さがすよ。5もんずつ、おおくて 25もん。</Text>
+                </> : <>
+                  <Pressable accessibilityRole="button" accessibilityLabel="たびだちの トビラを うける（じゅんびちゅう）" accessibilityState={{disabled:true}} disabled
+                    style={[styles.panelButton,styles.portraitDisabled]}>
+                    <Text style={styles.panelButtonText}>たびだちの トビラを うける（じゅんびちゅう）</Text>
+                  </Pressable>
+                </>}
                 <Pressable accessibilityRole="button" disabled={loading} onPress={()=>setStartChosen(true)} style={styles.panelButton}>
                   <Text style={styles.panelButtonText}>▶ いまの がくねんから はじめる</Text>
                 </Pressable>

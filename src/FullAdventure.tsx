@@ -34,7 +34,8 @@ import { uiPreviewRound, uiPreviewPreschoolCheckpointOne, uiPreviewPreschoolChec
 import { publicBankStageRound } from './domain/publicBankStageRound';
 import { devBankName, hasDevDraftRound, loadDevDraftRound, questionDatabaseEnabled } from './domain/devDrafts';
 import { serverBank } from './domain/serverStages';
-import { answerOnServer, reportOnServer, shownQuestion, startOnServer } from './domain/playServer';
+import { answerOnServer, departureOnServer, reportOnServer, shownQuestion, startOnServer } from './domain/playServer';
+import { DepartureDoor, type DepartureQuestion } from './components/DepartureDoor';
 import ReportQuestion from './components/ReportQuestion';
 import { MatchstickBoard } from './components/MatchstickBoard';
 import { isMatchstickSolution } from './domain/matchstick';
@@ -118,8 +119,10 @@ type ReviewPreview = { stage: WorldStage; questions: MathQuestion[]; phone: bool
   // Nothing is recorded: it is still a review. Only the one question is shown; onDone moves on.
   asPlayed?: { index: number; total: number } };
 
-type PreparationPlay = PreparationPresentation & {
+// The departure door asks its questions on the same screen: no hints, no marking, no passing.
+type PreparationPlay = Omit<PreparationPresentation,'grade'|'island'|'gradeLabel'|'preview'> & Partial<Pick<PreparationPresentation,'grade'|'island'|'gradeLabel'|'preview'>> & {
   round:Round;pending:boolean;error:string;onAnswer:(answer:string|null)=>void;onStop:()=>void;
+  departure?:{title:string;index:number;total:number;onPrevious?:()=>void};
 };
 // `onAdminExit` marks the administrator's "play everything" screen: every stage is open
 // and nothing at all is recorded.
@@ -141,7 +144,10 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
   // The island a guest first chose; like a registered player's, it is not chosen again.
   const [guestStart, setGuestStart] = useState<string>();
   // Whose island order the map follows. A guest who has not chosen yet sees the first island only.
-  const mapStart = learnerStart?.grade.id ?? (guest ? guestStart ?? 'preschool' : undefined);
+  const [confirmedStart, setConfirmedStart] = useState<string>();
+  // Open while the departure door is being taken.
+  const [door, setDoor] = useState<{grade?:string}>();
+  const mapStart = learnerStart ? confirmedStart ?? learnerStart.grade.id : guest ? guestStart ?? 'preschool' : undefined;
   const [loadError, setLoadError] = useState(invalidLearnerFrame);
   const [soundOn, setSoundOn] = useState(soundEnabled);
   const [soundLevel, setSoundLevel] = useState(soundVolume);
@@ -269,6 +275,18 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
     );
     return () => { active = false; };
   }, [isolated,accountProgress,invalidLearnerFrame]);
+
+  // A player registered with the departure door chooses the start before anything else.
+  useEffect(() => {
+    if (!accountProgress || !questionDatabaseEnabled) return;
+    let active = true;
+    departureOnServer('status', {}, true).then(status => {
+      if (!active) return;
+      if (status.state === 'confirmed') setConfirmedStart(status.island);
+      else setDoor({});
+    }, () => { /* A start that is still open refuses the first stage and says so. */ });
+    return () => { active = false; };
+  }, [accountProgress]);
 
   useEffect(() => {
     if (!guest) return;
@@ -803,6 +821,23 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
     playSound('walk');
   }
 
+  // The start is fixed: the map of that island is shown. No stage is started.
+  async function departed(island: string) {
+    const next = worldIslands.find(item => item.id === island);
+    setDoor(undefined);
+    if (!next) return;
+    if (guest) {
+      setGuestStart(next.id);
+      await saveGuestStart(next.id).catch(()=>setGuestSaveFailed(true));
+    } else setConfirmedStart(next.id);
+    resetAnswer();
+    setRound(undefined);
+    setStartError('');
+    setGrade(next);
+    setScreen('island');
+    playSound('walk');
+  }
+
   function goToIsland() {
     if (tapGuard.blocks()) return;
     if (starting.current || submitting.current || lessonWrite.current) return;
@@ -887,6 +922,20 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
   const smallPhone = phoneFit && viewportHeight<660;
   const difficultyMark = round && !preparation && !countingGuide && <Text style={styles.difficulty}>{ruby(label(round.stage.kind==='secret'?stageLabels.secret:round.stage.kind==='extra'?stageLabels.extra:bankQuestion ? difficultyLabel(bankQuestion.difficulty)
     : round.index<3?'● きほん':round.index<8?'● ひょうじゅん':'★ おうよう'))}</Text>;
+  if (door) {
+    const asked = (question: DepartureQuestion) => <AdventureWorld preparation={{ turn: question.turn, stage: question.stage,
+      question: question.question, pending: question.pending, error: question.error, onStop: question.onStop,
+      onAnswer: answer => { if (answer !== null) question.onAnswer(answer); },
+      departure: { title: question.title, index: question.index, total: question.total, onPrevious: question.onPrevious },
+      round: { stage: question.stage, problems: [question.question], index: 0, correct: 0, results: [],
+        dialogueOffset: question.turn, usedHint: false, hintLevel: 0 } }}/>;
+    return <DepartureDoor grade={door.grade} signedIn={accountProgress} renderQuestion={asked}
+      renderFigure={question => <>
+        {question.figure && <StudyFigureView figure={question.figure}/>}
+        {question.diagram && <QuestionDiagram diagram={question.diagram} phase="solution" story={question.question}/>}
+      </>}
+      onDone={island => void departed(island)} onClose={guest ? () => { setDoor(undefined); setScreen('home'); } : undefined}/>;
+  }
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView ref={scroll} style={[styles.scrollViewport,compactQuestion&&scrollGutterViewport]} keyboardShouldPersistTaps="handled" scrollEnabled={!round||!drawing}
@@ -918,7 +967,7 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
           {screen === 'home' && !round ? (
             <>
               {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
-              <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined} onGuestContinue={guest && guestStart ? () => { playSound('walk'); resetAnswer(); setScreen('world'); } : undefined}
+              <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined} onDeparture={guest && questionDatabaseEnabled ? grade => { playSound('walk'); setDoor({grade}); } : undefined} onGuestContinue={guest && guestStart ? () => { playSound('walk'); resetAnswer(); setScreen('world'); } : undefined}
                 onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
@@ -969,11 +1018,11 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel,phoneFit&&styles.phonePlayPanel]}>
               <View style={styles.topRow}>
                 <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack,lowScreen&&question?.type==='number'&&styles.lowBack]}>
-                  <Text style={styles.backText}>{preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : label('‹ '+grade.island+'のマップへ')}</Text>
+                  <Text style={styles.backText}>{preparation?.departure?'‹ たびだちを やめる':preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : label('‹ '+grade.island+'のマップへ')}</Text>
                 </Pressable>
                 {/* Every question a player sees can be reported. A round the server recorded knows which
                     question it was; for the others the question as shown goes along. */}
-                {questionDatabaseEnabled && !review && question && !round.complete && <ReportQuestion key={round.stage.id+':'+round.index+':'+question.id} grade={round.stage.gradeId}
+                {questionDatabaseEnabled && !review && !preparation?.departure && question && !round.complete && <ReportQuestion key={round.stage.id+':'+round.index+':'+question.id} grade={round.stage.gradeId}
                   send={(reason,note)=>reportOnServer(round.attempt ? {attempt:round.attempt,seq:round.index}
                     : {shown:shownQuestion(round.stage.id,question,{diagram,figure:question.figure,clock:question.clock})},reason,note,accountProgress)}/>}
               </View>
@@ -1007,13 +1056,14 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                 <View style={[styles.questionFlow,phoneFit&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
                   <View style={[styles.questionPanel,styles.compactQuestionPanel,phoneFit&&styles.phoneQuestionPanel,phoneFit&&inlineChoice&&!round.feedback&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
-                      <Text style={styles.stageTitle}>{ruby(label(preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
+                      <Text style={styles.stageTitle}>{ruby(label(preparation?.departure?preparation.departure.title:preparation?'じゅんびクエスト':round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
+                      {preparation?.departure && <Text style={styles.questionIndex}>第{preparation.departure.index+1}問 / {preparation.departure.total}</Text>}
                       {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : secondGrade ? ruby('｜第《だい》'+(round.index+1)+'｜問《もん》') : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                       {questionIdLabel(question.id)&&<Text testID="question-id" selectable style={styles.questionId}>{questionIdLabel(question.id)}</Text>}
                     </View>
                     {!((lowPc||lowScreen&&question.type==='number')&&(rubyBase(question.question).length>60||lowScreen&&Boolean(diagram||question.clock||question.figure)))&&<View style={packed&&styles.phoneUnitRow}>
-                    <Text style={[styles.stageCategory,packed&&styles.phoneCategory]}>{ruby(label(preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
+                    <Text style={[styles.stageCategory,packed&&styles.phoneCategory]}>{ruby(label(preparation?.departure?'こたえは さいごに まとめて わかるよ':preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.checkpoint
                       ? (kana ? 'まえの 5ステージから でるよ' : '学習範囲：直前の冒険5ステージ')
                       : '単元・カテゴリ：'+(uiPreview && gradeOnePreviewStageInfo(round.stage)?.unit ||
                           stageCategoryName(worldIslands.find(island=>island.id===round.stage.gradeId)!,round.stage))))}</Text>
@@ -1426,7 +1476,8 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                   </View>}
                 </View>
               )}
-              {preparation&&<GameButton label="このもんだいを パスする" secondary disabled={saving||drawing} onPress={()=>preparation.onAnswer(null)}/>}
+              {preparation&&!preparation.departure&&<GameButton label="このもんだいを パスする" secondary disabled={saving||drawing} onPress={()=>preparation.onAnswer(null)}/>}
+              {preparation?.departure?.onPrevious&&<GameButton label="ひとつ まえの もんだいに もどる" secondary disabled={saving||drawing} onPress={preparation.departure.onPrevious}/>}
             </View>
           )}
         </View>
@@ -1448,7 +1499,7 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                   <Text style={styles.hintButtonText}>{round.hintLevel ? '💡 つぎの ヒント' : '💡 ヒント'}</Text>
                 </Pressable>}
               <View style={styles.dockButton}>
-              {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton gold label={saving?(preparation?'かくにんしているよ…':'きろくしているよ…'):'こたえあわせ'} onPress={()=>void submit()}
+              {!autoTraceEnabled && !autoGradePreschoolChoice && <GameButton gold label={saving?(preparation?'かくにんしているよ…':'きろくしているよ…'):preparation?.departure?'これで こたえる':'こたえあわせ'} onPress={()=>void submit()}
                 disabled={saving||(traceActivity&&answer!=='できた')||Boolean(judgedByLines(bankQuestion?.diagram))&&!answer||(shownMode==='handwriting'&&(blocked||drawing))}/>}
               </View>
             </>}

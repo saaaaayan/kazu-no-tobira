@@ -7,6 +7,7 @@ import { serverBank } from '../src/domain/serverStages.ts';
 import { pickPreschoolRound } from '../src/domain/preschoolRound.ts';
 import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
 import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
+import { departure } from './departure.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -289,6 +290,13 @@ export async function playRound(pool, within, action, body, userAgent) {
   return [404, { error: 'Not found' }];
 }
 
+// A guest's start lives on the learning record; once chosen it stays (SR-G08).
+async function guestStart(client, learner) {
+  const { rows: [row] } = await client.query('select start_grade from learning.learners where id = $1', [learner]);
+  return { confirmed: row?.start_grade ?? undefined,
+    confirm: island => client.query('update learning.learners set start_grade = $2 where id = $1', [learner, island]) };
+}
+
 export async function play(pool, action, body, userAgent) {
   if (action === 'issue') return issue(pool);
   // A body that did not arrive whole says nothing about the player's key.
@@ -299,6 +307,7 @@ export async function play(pool, action, body, userAgent) {
     if (!learner) return unknownPlayer;
     return (stageId && await closed(client, learner, stageId, body.start_grade)) || run(client, learner);
   });
+  if (action === 'departure') return departure(pool, within, body, guestStart);
   const reply = await playRound(pool, within, action, body, userAgent);
   // The worked steps and the notes on mistakes are not part of what a guest gets (DD_ENTITLEMENT 1).
   if (action === 'answer' && reply[0] === 200) {
