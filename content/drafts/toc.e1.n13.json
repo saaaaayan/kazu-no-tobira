@@ -212,7 +212,22 @@
           "answer": "1",
           "explanation": "8−7＝1 だよ。6を ひくから 2だよ。"
         }
-      ]
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "numberCards",
+        "description": "問題の かずの カードを ならべた図。",
+        "groups": [
+          {
+            "label": "",
+            "color": "none",
+            "cards": [
+              "8",
+              "6"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.n13:006",
