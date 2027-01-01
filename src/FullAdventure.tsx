@@ -1,7 +1,7 @@
 import { ruby } from './components/Ruby';
 import { questionIdLabel } from './domain/questionIdLabel';
 import { rubyBase, rubyReading } from './domain/ruby';
-import FitBox from './components/FitBox';
+import FitBox, { wholeWords } from './components/FitBox';
 import SolidChoice, { isSolidChoices } from './components/SolidChoice';
 import { questionLines } from './domain/questionLines';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
@@ -847,7 +847,9 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
   // On a low phone screen, three short answers under a picture share one row, so all can be seen.
   const wideRow = viewport>=600 && Boolean(question?.choices?.every(choice=>rubyBase(choice).length<=8));
   const shortRow = wideRow || (lowScreen && question?.choices?.length===3 && question.choices.every(choice=>rubyBase(choice).length<=4))
-    || Boolean(lowScreen && question?.choices?.length===4 && question.choices.every(choice=>rubyBase(choice).length<=12));
+    || Boolean(lowScreen && question?.choices?.length===4 && question.choices.every(choice=>rubyBase(choice).length<=12
+      // Half a phone's width holds a word of seven characters, set a little smaller.
+      && rubyBase(choice).split(/[ 　、（）]/u).every(word=>word.length<=7)));
   // On a PC four answers sit two to a row, so a picture and every choice share one screen.
   const pairRows = viewport>=600 && !preschoolStage && !shortRow && question?.choices?.length===4 && question.choices.every(choice=>rubyBase(choice).length<=24);
   // A small phone leaves out Euler and the lights so the question fits (owner, 2027-01-01).
@@ -1155,7 +1157,7 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                               accessibilityHint="さわると こたえあわせを するよ"
                               accessibilityState={{disabled:saving}}
                               disabled={saving} onPress={()=>void submit(option)}
-                              style={({pressed})=>[styles.preschoolNumberButton,styles.inlineChoiceButton,
+                              style={({pressed})=>[styles.preschoolNumberButton,styles.inlineChoiceButton,wholeWords,
                                 question.choices && question.choices.length>3 && styles.inlineChoiceWrap,
                                 // Long choices get a row each, so words are not cut in the middle on phones.
                                 question.choices && !shortRow && question.choices.some(choice=>rubyBase(choice).length>(question.choices!.length===3?3:7)) && styles.inlineChoiceRowEach,
@@ -1193,7 +1195,8 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                                     :longestChoice<=14?styles.inlineChoiceFormula:styles.formulaChoiceLong),
                                   directionalChoices&&styles.inlineDirectionalChoiceText,
                                   directionalChoices&&viewport<400&&styles.inlineDirectionalChoiceTextNarrow,
-                                  shortRow&&styles.shortRowText]}/>
+                                  shortRow&&styles.shortRowText,
+                                  shortRow&&question.choices?.some(choice=>rubyBase(choice).split(/[ 　、（）]/u).some(word=>word.length>6))&&styles.shortRowLongWordText]}/>
                               )}
                             </Pressable>
                           ))}
@@ -1514,6 +1517,7 @@ const styles = StyleSheet.create({
   phoneChoiceButtonLong: {minHeight:46,borderWidth:2},
   phoneChoiceRow: {gap:6},
   shortRowText: {fontSize:20,lineHeight:30},
+  shortRowLongWordText: {fontSize:18,lineHeight:28},
   // Taller phones: the room left over goes to the buttons.
   phoneChoiceTall: {minHeight:72},
   tinyQuestionText: {fontSize:21,lineHeight:28},

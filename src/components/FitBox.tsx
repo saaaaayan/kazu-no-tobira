@@ -8,6 +8,9 @@ const SMALLEST = 0.7;
 // Whatever is marked "question-optional-tool" may stay below the fold.
 // wholeWindow: the check screen puts its own buttons around the question, so the picture is
 // sized as if the question had the whole window, the way a child sees it.
+// Words in a picture or on a button break at spaces and marks, not inside a word (owner, 2027-01-01).
+export const wholeWords={wordBreak:'keep-all',overflowWrap:'anywhere'} as object;
+
 export default function FitBox({ active, wholeWindow = false, when, smallest = SMALLEST, children }: { smallest?: number; active: boolean; wholeWindow?: boolean; when?: string; children: ReactNode }) {
   const box = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
@@ -45,5 +48,5 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
     const later = setTimeout(fit, 250);
     return () => { observer.disconnect(); clearTimeout(later); };
   }, [active, wholeWindow, when, smallest]);
-  return <View ref={box} testID="question-figure">{children}</View>;
+  return <View ref={box} testID="question-figure" style={wholeWords}>{children}</View>;
 }
