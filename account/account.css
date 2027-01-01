@@ -145,6 +145,7 @@ body.account-busy #pin-entry:not([hidden]) #pin-entry-checking{display:block}
 .enrollment-island span{min-width:0;display:block;font-size:.87rem;font-weight:500}
 .enrollment-island strong{display:block;font-size:.95rem;color:#f4d99c}
 .enrollment-island:has(input:checked){border:2px solid #f3d184;background:#30435b;padding:9px}
+.enrollment-island:has(input:disabled){opacity:.4;cursor:not-allowed}
 .enrollment-island:focus-within{outline:2px solid #f3d184;outline-offset:1px}
 .enrollment-summary{margin:0 0 16px;padding:12px;border:1px solid #ad9156;border-radius:10px;background:#172f4d}
 .enrollment-summary dt{color:#dfc584;font-size:.85rem}

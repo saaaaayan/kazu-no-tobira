@@ -497,7 +497,7 @@
         },
         {
           "title": "たしかめよう",
-          "body": "ずの ○を 1から 7まで かぞえても 7にんだね。"
+          "body": "ずで みても、まえから 4にんと うしろの 3にんで 7にんだね。"
         }
       ],
       "explanation": "はなさんまで 4にん、うしろに 3にん。4＋3＝7 で、みんなで 7にんだよ。",
@@ -516,7 +516,8 @@
         "proposedKind": "ordinalAdditionLine",
         "description": "左端に「まえ」の表示があり、○○○●（4番目：はなさん）のうしろに○○○（3人）が1列に並ぶ図。",
         "frontInclusive": 4,
-        "behind": 3
+        "behind": 3,
+        "name": "はなさん"
       },
       "pattern": "n10-e"
     },
@@ -565,9 +566,10 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "ordinalAdditionLine",
-        "description": "左端に「まえ」の表示があり、まえの4人、真ん中のゆうさん（強調1人）、うしろの4人が1列に並ぶ図（計9人）。",
+        "description": "左端に「まえ」の表示があり、まえの4人、真ん中のゆうさん（強調1人）、うしろの4人が1列に並ぶ図。",
         "frontCount": 4,
-        "behindCount": 4
+        "behindCount": 4,
+        "name": "ゆうさん"
       }
     },
     {
@@ -599,7 +601,7 @@
       "mistakes": [
         {
           "answer": "12",
-          "explanation": "あおいさんも 1にんに かぞえるよ。まえの 6にんと うしろの 7にんで 13にんだよ。"
+          "explanation": "あおいさんも 1にんに かぞえるよ。あおいさんまでの 6にんと うしろの 7にんで 13にんだよ。"
         },
         {
           "answer": "14",
@@ -609,11 +611,12 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "ordinalLine",
-        "description": "左端に「まえ」の表示がある1列の図。前から6番目の位置（あおいさん）を強調し、その前までを「6にん」、後ろの7人を「うしろに 7にん」と括って示す図。",
+        "description": "左端に「まえ」の表示がある1列の図。前から6番目の位置（あおいさん）を強調し、その人までを「6にん」、後ろの7人を「うしろに 7にん」と括って示す図。",
         "frontCount": 6,
         "backCount": 7,
         "highlightIndex": 6,
-        "ask": "total"
+        "ask": "total",
+        "name": "あおいさん"
       },
       "pattern": "n29-f"
     },
@@ -656,11 +659,12 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "ordinalLine",
-        "description": "左端に「まえ」の表示がある1列の図。前から8番目の位置（りくさん）を強調し、その前までを「8にん」、後ろの7人を「うしろに 7にん」と括って示す図。",
+        "description": "左端に「まえ」の表示がある1列の図。前から8番目の位置（りくさん）を強調し、その人までを「8にん」、後ろの7人を「うしろに 7にん」と括って示す図。",
         "frontCount": 8,
         "backCount": 7,
         "highlightIndex": 8,
-        "ask": "total"
+        "ask": "total",
+        "name": "りくさん"
       },
       "pattern": "n29-f"
     },
@@ -701,11 +705,12 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "ordinalLine",
-        "description": "左端に「まえ」の表示がある1列の図。前から7番目の位置（めいさん）を強調し、その前までを「7にん」、後ろの5人を「うしろに 5にん」と括って示す図。",
+        "description": "左端に「まえ」の表示がある1列の図。前から7番目の位置（めいさん）を強調し、その人までを「7にん」、後ろの5人を「うしろに 5にん」と括って示す図。",
         "frontCount": 7,
         "backCount": 5,
         "highlightIndex": 7,
-        "ask": "total"
+        "ask": "total",
+        "name": "めいさん"
       }
     },
     {
@@ -745,11 +750,12 @@
       "diagram": {
         "kind": "proposed",
         "proposedKind": "ordinalLine",
-        "description": "左端に「まえ」の表示がある1列の図。前から9番目の位置（こうたさん）を強調し、その前までを「9にん」、後ろの6人を「うしろに 6にん」と括って示す図。",
+        "description": "左端に「まえ」の表示がある1列の図。前から9番目の位置（こうたさん）を強調し、その人までを「9にん」、後ろの6人を「うしろに 6にん」と括って示す図。",
         "frontCount": 9,
         "backCount": 6,
         "highlightIndex": 9,
-        "ask": "total"
+        "ask": "total",
+        "name": "こうたさん"
       }
     },
     {

@@ -1,3 +1,6 @@
+import * as road from '../server/learner-road.mjs';
+import * as memberPlayRules from '../server/member-play.mjs';
+import { playRound } from '../server/play.mjs';
 import { allowedOrigins } from '../server/environment.mjs';
 import { isStatusRequest, maintenanceGate } from '../server/maintenance.mjs';
 import * as registration from '../server/account-registration.mjs';
@@ -53,11 +56,11 @@ function harness(initial=[1],options={}){
       rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade,relation,state:'active'});
       return {rowCount:1,rows:[{id:'own-'+slot}]};
    }
-   if(sql.startsWith('select start_grade,grade,created_at,grade_updated_at,relation from learner_accounts.players')){
+   if(sql.startsWith('select start_grade,grade,created_at,grade_updated_at,relation,birth_date::text as birth_date from learner_accounts.players')){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
-     return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at}]:[]};
+     return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at,relation:player.relation,birth_date:player.birth_date}]:[]};
    }
-   if(sql.startsWith('select start_grade,pin_hash,pin_version,relation,state from learner_accounts.players')){
+   if(sql.startsWith('select start_grade,pin_hash,pin_version,relation,state,learner_id from learner_accounts.players')){
      const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};
    }
    if(sql.startsWith('update learner_accounts.players set pin_hash=')){
@@ -98,7 +101,7 @@ function harness(initial=[1],options={}){
    return new Response(JSON.stringify({id:owner,email:'guardian@example.test',email_confirmed_at:'confirmed',is_anonymous:false}));
  },Response,TextDecoder,TextEncoder,crypto:globalThis.crypto,AbortSignal,atob,console};
  context.allowedOrigins = allowedOrigins;
- Object.assign(context,{isStatusRequest,maintenanceGate,URL,...registration,...players});
+ Object.assign(context,{isStatusRequest,maintenanceGate,URL,...registration,...players,...memberPlayRules,...road,playRound});
  runInNewContext(server.replace(/^(?:import |assertOwnProject)[^\n]*\n/gm,''),context);
  const bearer=(sid=session)=>'header.'+Buffer.from(JSON.stringify({sub:owner,session_id:sid,amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)-(options.recent?0:3600)}]})).toString('base64url')+'.signature';
  const sendRaw=(data,authenticated=true,sid=session)=>handler(new Request('https://auth.test/functions/v1/learner-account',{method:'POST',headers:{origin:'https://game.kazu-no-tobira.com',apikey:'public-test',...(authenticated?{authorization:'Bearer '+bearer(sid)}:{})},body:JSON.stringify(data)}));
@@ -113,7 +116,7 @@ function harness(initial=[1],options={}){
    ?enroll(data,authenticated&&!options.revoked&&!options.noAccount?await unlock():undefined,authenticated):sendRaw(data,authenticated);
  return {send,sendRaw,enroll,unlock,rows,calls};
 }
-const input={action:'add-player',nickname:'二人目',grade:'e2',start_grade:'e1'};
+const input={action:'add-player',nickname:'二人目',grade:'e2',start_grade:'e2'};
 const proof={proof_id:'77777777-7777-4777-8777-777777777777',operation_id:'88888888-8888-4888-8888-888888888888'};
 const asChild=data=>({relation:'child',birth_date:'2018-05-01',consent_version:players.CONSENT_VERSION,...proof,...data});
 test('parent-verified family may add two players; fourth is rejected',async()=>{
@@ -144,7 +147,7 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  assert.match(screen,/\['players','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player'\].includes\(id\)/);
  assert.match(screen,/await finishLearnerEnrollment\(mode,/);
  assert.match(screen,/await showAccount\(result,false\);\s*try\{await launchPlayer\(created\)/);
- assert.match(client,/action:mode,\.\.\.player,enrollment_grant:grant/);
+ assert.match(client,/action:mode,\.\.\.player,[^]*?enrollment_grant:grant/);
  assert.doesNotMatch(screen,/localStorage|sessionStorage|innerHTML/);
 });
 
@@ -207,7 +210,7 @@ test('database role cannot update the fixed start grade after enrollment',()=>{
 });
 
 test('school promotion uses April 1 JST, catches missed years and does not alter start grades',()=>{
- const code=server.slice(server.indexOf('const learnerGradeOrder='),server.indexOf('function learnerResultAllowed'));
+ const code=readFileSync(new URL('../server/learner-road.mjs',import.meta.url),'utf8').replace(/^export /gm,'')+server.slice(server.indexOf('function schoolYear'),server.indexOf('function learnerResultAllowed'));
  const grade=runInNewContext(code+';currentLearnerGrade',{Date,Number});
  const enrollment='2026-12-02T09:00:00Z';
  assert.equal(grade('e1',enrollment,'2027-03-31T14:59:59Z'),'e1');
@@ -222,7 +225,7 @@ test('school promotion uses April 1 JST, catches missed years and does not alter
 });
 
 test('manual correction resets only the school-grade baseline',()=>{
- const code=server.slice(server.indexOf('const learnerGradeOrder='),server.indexOf('function learnerResultAllowed'));
+ const code=readFileSync(new URL('../server/learner-road.mjs',import.meta.url),'utf8').replace(/^export /gm,'')+server.slice(server.indexOf('function schoolYear'),server.indexOf('function learnerResultAllowed'));
  const grade=runInNewContext(code+';currentLearnerGrade',{Date,Number});
  const correction='2027-04-01T00:00:00Z';
  assert.equal(grade('h1',correction,'2027-12-02T00:00:00Z'),'h1');
@@ -281,7 +284,7 @@ test('optional PIN requires guardian, accepts leading zero, never exposes hash, 
  assert.notEqual(h.rows[0].pin_hash,'0123');assert.match(h.rows[0].pin_hash,/^[a-f0-9]{64}$/);
  assert.equal((await h.sendRaw(select)).status,403);
  assert.equal((await h.sendRaw(progress)).status,403);
- assert.equal((await h.sendRaw({...progress,action:'save-progress',stage_id:'e1.n04',correct:8,perfect:false})).status,403);
+ assert.equal((await h.sendRaw({...progress,action:'save-progress',stage_id:'preschool.n01',correct:8,perfect:false})).status,403);
  assert.equal((await h.sendRaw({...select,pin:'9999'})).status,403);
  const unlocked=await h.sendRaw({...select,pin:'0123'});assert.equal(unlocked.status,200);
  const access=(await unlocked.json()).player_grant;assert.match(access,/^\d{10}\.[a-f0-9]{64}$/);
@@ -350,11 +353,11 @@ test('approved preparation decks contain no solutions, grade server-side, and ne
 
 test('long enrollment can obtain a fresh guardian grant without weakening first-player or add-player authorization',async()=>{
  const h=harness([]);
- const first={action:'first-player',nickname:'初回',grade:'e2',start_grade:'e1'};
+ const first={action:'first-player',nickname:'初回',grade:'e2',start_grade:'e2'};
  const stale=await h.enroll(first);assert.equal(stale.status,403);assert.equal((await stale.json()).code,'enrollment_parent_required');
  const grant=await h.unlock();
  const registered=await h.enroll(first,grant);assert.equal(registered.status,200);
- assert.equal((await registered.json()).players[0].start_grade,'e1');
+ assert.equal((await registered.json()).players[0].start_grade,'e2');
  assert.equal((await h.enroll(first,grant)).status,409);
  const added={action:'add-player',nickname:'追加',grade:'e2',start_grade:'e2'};
  for(const direct of [added,{...added,parent_grant:grant}]){
@@ -480,4 +483,35 @@ test('PIN API accepts only exactly four ASCII digits including leading zeros; in
  assert.equal((await h.sendRaw({...set,pin:'99999'})).status,400);
  assert.equal(h.rows[0].pin_hash,previous);
  assert.equal((await h.sendRaw({...set,pin:null})).status,200);
+});
+
+test('an island above the grade opens only by passing its whole deck within the same enrollment',async()=>{
+ const h=harness([],{prepRows:prepRows()}),grant=await h.unlock();
+ const begin=async()=>(await(await h.sendRaw({action:'enrollment-begin',mode:'first-player',parent_grant:grant})).json()).enrollment_grant;
+ const quest=async(enrollment_grant,answers)=>{
+   const {questions}=await(await h.sendRaw({action:'preparation-start',grade:'e3'})).json();
+   let trail,pass;
+   for(const [i,answer] of answers.entries()){
+     const card=questions[i];
+     const body=await(await h.sendRaw({action:'preparation-answer',question_id:card.id,question_token:card.question_token,answer,enrollment_grant,...(trail?{trail}:{})})).json();
+     trail=body.trail;pass=body.pass??pass;
+   }
+   return pass?.signature;
+ };
+ const first={action:'first-player',nickname:'上の島',grade:'e2',start_grade:'e3',relation:'child',birth_date:'2018-05-01',consent_version:players.CONSENT_VERSION};
+ const other=await begin();
+ const elsewhere=await quest(other,['5','5','5']);
+ assert.match(elsewhere,/^[0-9a-f]{64}$/);
+ const enrollment_grant=await begin();
+ // Failed on the seventh with three right, and skipped answers count as wrong.
+ assert.equal(await quest(enrollment_grant,['5','1','5','1',null,'5','1']),undefined);
+ assert.equal(await quest(enrollment_grant,['5',null,null,null,null,'5','5']),undefined);
+ for(const preparation_pass of [undefined,'0'.repeat(64),elsewhere]){
+   const denied=await h.sendRaw({...first,enrollment_grant,preparation_pass});
+   assert.equal(denied.status,400);assert.equal((await denied.json()).code,'island_above');
+ }
+ const preparation_pass=await quest(enrollment_grant,['5','1','5','1','5']);
+ assert.equal((await h.sendRaw({...first,start_grade:'e4',enrollment_grant,preparation_pass})).status,400);
+ const opened=await h.sendRaw({...first,enrollment_grant,preparation_pass});
+ assert.equal(opened.status,200,await opened.clone().text());
 });

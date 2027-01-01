@@ -1,7 +1,10 @@
+import { learnerGradeOrder, learnerStageIds, checkpointGrades } from '../../../server/learner-road.mjs';
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
-import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions } from '../../../server/account-registration.mjs';
+import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
+import { asMember, guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage, serverResults } from '../../../server/member-play.mjs';
+import { playRound } from '../../../server/play.mjs';
 import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
@@ -11,18 +14,6 @@ const pool=new pg.Pool({connectionString:Deno.env.get('SUPABASE_DB_URL'),max:2,c
 pool.on('error',()=>console.error('Learner DB idle connection closed'));
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const school=/^(preschool|e[1-6]|j[1-3]|h[1-3])$/;
-// Canonical progression order matches worldCatalog, including the three moved e1 landmarks.
-const learnerGradeOrder=['preschool','e1','e2','e3','e4','e5','e6','j1','j2','j3','h1','h2','h3'];
-function learnerStageIds(grade){
-  const normals=Array.from({length:50},(_,i)=>grade+'.n'+String(i+1).padStart(2,'0'));
-  if(grade==='e1'){
-    normals.splice(0,3);
-    normals.splice(2,0,'e1.forest');
-    normals.splice(13,0,'e1.bridge');
-    normals.splice(24,0,'e1.tower');
-  }
-  return [...normals,...Array.from({length:10},(_,i)=>grade+'.x'+String(i+1).padStart(2,'0')),...Array.from({length:5},(_,i)=>grade+'.s'+String(i+1).padStart(2,'0'))];
-}
 // Japan's school year changes at midnight JST on April 1. Compute on read
 // from the enrollment or manual correction baseline, so skipped years and inactive users catch up
 // without a batch job or changes to adventure progress.
@@ -46,17 +37,16 @@ function learnerResultAllowed(startGrade,stageId,rows){
   if(start<0||target<0)return false;
   const scores=new Map(rows.map(row=>[row.stage_id,row]));
   const cleared=id=>(scores.get(id)?.best_correct??0)>=8;
-  const checksPassed=(id,order)=>Array.from({length:Math.min(10,Math.floor(order/5))},(_,i)=>id+'.checkpoint'+(i+1)).every(cleared);
+  const checksPassed=(id,order)=>!checkpointGrades.includes(id)||Array.from({length:Math.min(10,Math.floor(order/5))},(_,i)=>id+'.checkpoint'+(i+1)).every(cleared);
   if(target>start&&!learnerGradeOrder.slice(start,target).every(id=>learnerStageIds(id).slice(0,50).every(cleared)&&checksPassed(id,50)))return false;
   const route=learnerStageIds(grade);
   if(/^checkpoint(?:[1-9]|10)$/.test(part)){
-    if(!['preschool','e1'].includes(grade))return false;
+    if(!checkpointGrades.includes(grade))return false;
     const end=Number(part.slice(10))*5;
     return route.slice(0,end).every(cleared)&&checksPassed(grade,end-1);
   }
   const index=route.indexOf(stageId);
   if(index<0||(index>=50&&grade!=='preschool'))return false;
-  if(index>=60&&!route.slice(0,60).every(id=>scores.get(id)?.perfect===true&&scores.get(id)?.best_correct===10))return false;
   return route.slice(0,index).every(cleared)&&checksPassed(grade,index);
 }
 
@@ -140,7 +130,14 @@ async function enrollmentRequest(c,identity,account,data){
     if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先に保護者の確認をしてください。'}};
     const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
     if(data.action==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
-    created=await createPlayer(c,identity,data,occupied);
+    if(needsQuest(data.start_grade,data.grade)&&!await preparationVerify(identity,['passed',hash,data.start_grade],data.preparation_pass))
+      return {status:400,body:{code:'island_above',error:'はじめる場所は、今の学年のステージか、じゅんびクエストの おすすめから えらんでください。'}};
+    let guestKey;
+    if(Object.hasOwn(data,'guest_secret')){
+      guestKey=guestKeyHash(data.guest_secret);
+      if(!guestKey||data.action!=='first-player')return {status:400,body:{error:'Invalid request'}};
+    }
+    created=await createPlayer(c,identity,data,occupied,guestKey);
     const consumed=await c.query('update learner_accounts.enrollment_permits set consumed_player_id=$4 where user_id=$1 and session_id=$2 and token_hash=$3 and consumed_player_id is null',[identity.id,identity.session,hash,created]);
     if(consumed.rowCount!==1)throw new Error('Enrollment consume failed');
   }
@@ -155,6 +152,8 @@ async function enrollmentRequest(c,identity,account,data){
 // Derive independent server-secret keys for the salted verifier and access grant.
 const pinPattern=/^[0-9]{4}$/;
 const pinGrantSeconds=24*60*60;
+// Only a new account's first player is offered the device's guest record, and only this many tries.
+const HANDOVER_LIMIT=20;
 function pinMessage(id,version,pin){return new TextEncoder().encode('player-pin-v1:'+id+':'+version+':'+pin);}
 function signatureBytes(value){return Uint8Array.from(value.match(/../g),x=>parseInt(x,16));}
 function playerGrantMessage(identity,id,version,expires){return new TextEncoder().encode('player-access-v1:'+identity.id+':'+identity.session+':'+id+':'+version+':'+expires);}
@@ -235,17 +234,37 @@ async function preparationCard(identity,row){
   }
   return {...card,question_token:hex(await crypto.subtle.sign('HMAC',await parentKey('preparation-question-v1'),preparationTokenMessage(identity,row)))};
 }
+// The answers given on one island travel with the screen, signed, so that only a deck
+// passed as a whole opens it. Both are bound to one enrollment and cannot serve another.
+async function preparationSign(identity,parts){
+  return hex(await crypto.subtle.sign('HMAC',await parentKey('preparation-pass-v1'),new TextEncoder().encode(JSON.stringify([identity.id,identity.session,...parts]))));
+}
+async function preparationVerify(identity,parts,signature){
+  if(typeof signature!=='string'||!/^[0-9a-f]{64}$/.test(signature))return false;
+  return crypto.subtle.verify('HMAC',await parentKey('preparation-pass-v1'),signatureBytes(signature),new TextEncoder().encode(JSON.stringify([identity.id,identity.session,...parts])));
+}
+async function preparationRecord(identity,data,stage,question,correct){
+  const grant=data.enrollment_grant;
+  if(typeof grant!=='string'||!enrollmentTokenPattern.test(grant))return {};
+  const bound=await enrollmentHash(grant),grade=stage.split('.')[0];
+  let results=[];
+  const trail=data.trail;
+  if(Array.isArray(trail?.results)&&trail.results.length<7&&await preparationVerify(identity,['trail',bound,grade,trail.results],trail.signature))results=trail.results;
+  if(!results.some(r=>r[0]===question))results=[...results,[question,correct]];
+  return {trail:{results,signature:await preparationSign(identity,['trail',bound,grade,results])},
+    ...(questPassed(results.map(r=>r[1]))?{pass:{grade,signature:await preparationSign(identity,['passed',bound,grade])}}:{})};
+}
 const preparationUnavailable=()=>({status:409,body:{code:'preparation_unavailable',error:'準備クエストの問題を準備中です。'}});
 async function preparationRequest(c,identity,data,preview){
   if(data.action==='preparation-answer'){
-    if(!prepText(data.question_id,250)||typeof data.question_token!=='string'||!/^[0-9a-f]{64}$/.test(data.question_token)||typeof data.answer!=='string'||data.answer.length>250)return {status:400,body:{error:'こたえを たしかめてね。'}};
+    if(!prepText(data.question_id,250)||typeof data.question_token!=='string'||!/^[0-9a-f]{64}$/.test(data.question_token)||(data.answer!==null&&(typeof data.answer!=='string'||data.answer.length>250)))return {status:400,body:{error:'こたえを たしかめてね。'}};
     const row=(await c.query(preparationSelect+' and q.id=$3',[preparationStages,preview,data.question_id])).rows[0];
     if(!row||!preparationPayload(row)||!await crypto.subtle.verify('HMAC',await parentKey('preparation-question-v1'),signatureBytes(data.question_token),preparationTokenMessage(identity,row)))return preparationUnavailable();
-    const correct=preparationGradeAnswer(row.payload,data.answer);
+    const correct=data.answer===null?false:preparationGradeAnswer(row.payload,data.answer);
     if(correct===null)return {status:400,body:{code:'preparation_invalid_answer',error:'こたえの かきかたを たしかめてね。'}};
-    return {status:200,body:{correct}};
+    return {status:200,body:{correct,...await preparationRecord(identity,data,row.stage_id,row.id,correct)}};
   }
-  if(data.action==='preparation-start'&&!learnerGradeOrder.includes(data.grade))return {status:400,body:{error:'島を確認してください。'}};
+  if(data.action==='preparation-start'&&!learnerGradeOrder.includes(data.grade))return {status:400,body:{error:'はじめる場所を確認してください。'}};
   const decks=await preparationDecks(c,preview);
   const available=preparationStages.every(stage=>decks.get(stage)?.length===7);
   if(data.action==='preparation-ready')return {status:200,body:{available,preview}};
@@ -296,6 +315,42 @@ async function transaction(identity,work){
     if(e instanceof Refused)return e.result;
     throw e;
   }finally{c.release(broken);}
+}
+// A registered player's round. Everything is checked again in the transaction that reads or
+// writes the record: the account, the player, its PIN and that it is the one this device chose.
+async function memberPlay(identity,data){
+  const refusal=(status,code,error)=>[status,{code,error}];
+  const within=async(run,stageId)=>{
+    const r=await transaction(identity,async c=>{
+      const done=tuple=>tuple&&{status:tuple[0],body:tuple[1]};
+      await lockOwn(c,identity);
+      const account=(await c.query('select membership from learner_accounts.accounts where user_id=$1',[identity.id])).rows[0];
+      if(!account||!['test','free'].includes(account.membership))return done(refusal(403,undefined,'ログインし直してください。'));
+      const own=(await c.query('select start_grade,pin_hash,pin_version,relation,state,learner_id from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
+      if(!own)return done(refusal(404,'player_missing','プレイヤーを確認できません。'));
+      const refused=playRefusal(own);
+      if(refused)return refused;
+      if(own.pin_hash&&!await validPlayerGrant(identity,data.player_id,own.pin_version,data.player_grant))return done(refusal(403,'pin_required','ひみつのパスワードを いれてね。'));
+      const current=(await c.query('select player_id from learner_accounts.sessions where session_id=$1 and user_id=$2',[identity.session,identity.id])).rows[0];
+      if(current?.player_id!==data.player_id)return done(refusal(409,'player_changed','もういちど プレイヤーを えらんでね。'));
+      const stored=stageId?(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows:[];
+      await asMember(c,own.learner_id);
+      const learner=(await c.query('select id from learning.learners where id=$1 for update',[own.learner_id])).rows[0];
+      if(!learner)throw new Error('Learning record missing');
+      if(stageId){
+        const rows=mergeProgress(stored,await serverResults(c,own.learner_id),learnerStageIds);
+        const mapId=mapStageId(stageId,learnerStageIds);
+        if(!mapId||!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
+      }
+      await c.query('update learning.learners set last_used_at=now() where id=$1',[own.learner_id]);
+      return done(await run(c,own.learner_id))??{status:200,body:null};
+    });
+    return r.body===null?undefined:[r.status,r.body];
+  };
+  if(data.action==='play-start'&&!/^toc\.e[1-6]\.[nts]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
+  const [status,result]=await playRound(pool,within,data.action==='play-start'?'start':'answer',
+    {stageId:data.stage_id,discardAttempt:data.discard_attempt,attempt:data.attempt,seq:data.seq,answer:data.answer,usedHint:data.used_hint});
+  return {status,body:result};
 }
 const eligibleAccount=identity=>transaction(identity,async c=>{
   const account=await c.query('select user_id,membership from learner_accounts.accounts where user_id=$1',[identity.id]);
@@ -448,10 +503,17 @@ Deno.serve(async req=>{
     }
     const identity=await authenticate(req);
     if(!identity)return json(401,{error:'確認済みのアカウントでログインしてください。'});
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','update-player','delete-player','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer'].includes(data.action)))return json(400,{error:'Invalid request'});
     // Closing: nothing new starts, while a round already being played can still be saved.
     // A quest starts at the first island; a later grade continues one already being played.
     if(gate.mode==='closing'&&data?.action==='preparation-start'&&data.grade===learnerGradeOrder[0])return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい クエストは はじめられないよ。'});
+    if(['play-start','play-answer'].includes(data?.action)){
+      if(!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
+      // Closing: a round already being played can still be answered.
+      if(gate.mode==='closing'&&data.action==='play-start')return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい ぼうけんは はじめられないよ。'});
+      const result=await memberPlay(identity,data);
+      return json(result.status,result.body);
+    }
     if(data?.action==='link-status'){
       const result=await linkStatus(identity);
       return json(result.status,result.body);
@@ -506,6 +568,9 @@ Deno.serve(async req=>{
       typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|10)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
       !Number.isInteger(data.correct)||data.correct<0||data.correct>10||typeof data.perfect!=='boolean'||(data.perfect&&data.correct!==10)
     ))return json(400,{error:'Invalid result'});
+    if(data&&Object.hasOwn(data,'guest_secret')&&await overLimit(pool,[['handover:'+await rateHash('handover:'+identity.id),HANDOVER_LIMIT]]))return json(429,tooManyAttempts);
+    // The server judged these itself: a score sent by a screen is not taken for them.
+    if(data?.action==='save-progress'&&servedStage(data.stage_id))return json(400,{code:'server_graded',error:'この ステージの きろくは サーバーが つけています。'});
     const r=await transaction(identity,async(c,liveSessions)=>{
       // Serialize initialization and player creation for this account.
       if(data)await c.query('select pg_advisory_xact_lock(hashtextextended($1,904217))',[identity.id]);
@@ -538,33 +603,45 @@ Deno.serve(async req=>{
         return {status:200,body:{player:publicPlayer(p),player_grant:await issuePlayerGrant(identity,p.id,p.pin_version)}};
       }
       if(['load-progress','save-progress'].includes(data?.action)){
-        const own=await c.query('select start_grade,pin_hash,pin_version,relation,state from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        const own=await c.query('select start_grade,pin_hash,pin_version,relation,state,learner_id from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         const refused=playRefusal(own.rows[0]);
         if(refused)return refused;
         if(own.rows[0].pin_hash&&!await validPlayerGrant(identity,data.player_id,own.rows[0].pin_version,data.player_grant))return {status:403,body:{code:'pin_required',error:'ひみつのパスワードを いれてね。'}};
         if(data.action==='save-progress'){
           const existing=(await c.query('select stage_id,best_correct,perfect from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows;
-          if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,existing))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
+          let seen=existing;
+          if(own.rows[0].learner_id){
+            await asMember(c,own.rows[0].learner_id);
+            seen=mergeProgress(existing,await serverResults(c,own.rows[0].learner_id),learnerStageIds);
+            await c.query('set local role kazu_learner_api');
+          }
+          if(!learnerResultAllowed(own.rows[0].start_grade,data.stage_id,seen))return {status:403,body:{error:'このステージはまだ解放されていません。'}};
           await c.query(`insert into learner_accounts.stage_progress as p(user_id,player_id,stage_id,best_correct,perfect)
             values($1,$2,$3,$4,$5) on conflict(player_id,stage_id) do update
             set best_correct=greatest(p.best_correct,excluded.best_correct),perfect=p.perfect or excluded.perfect,updated_at=now()`,
             [identity.id,data.player_id,data.stage_id,data.correct,data.perfect]);
         }
         const rows=(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2 order by stage_id',[identity.id,data.player_id])).rows;
-        return {status:200,body:{progress:rows}};
+        if(!own.rows[0].learner_id)return {status:200,body:{progress:rows}};
+        await asMember(c,own.rows[0].learner_id);
+        return {status:200,body:{progress:mergeProgress(rows,await serverResults(c,own.rows[0].learner_id),learnerStageIds)}};
       }
       if(data?.action==='confirm-players')await confirmPlayers(c,identity,data);
       if(data?.action==='correct-birth-date'){
         // Recheck the grant after acquiring the account lock.
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
+        // A corrected date must not leave the child in a higher grade than it allows.
+        // The grade is never changed silently: the guardian lowers it first.
+        const child=(await c.query('select grade,created_at,grade_updated_at,relation from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
+        if(child?.relation==='child'&&gradeAbove(currentLearnerGrade(child.grade,child.grade_updated_at??child.created_at),data.birth_date))return {status:400,body:{code:'grade_above',error:'今の学年が、この生年月日の学年より上です。先に学年を下げてから、生年月日を訂正してください。'}};
         await correctBirthDate(c,identity,data);
       }
       if(data?.action==='update-player'){
         // Recheck the grant after acquiring the account lock. Never replace the
         // player or touch stage_progress; the existing UUID and slot stay fixed.
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
-        const own=await c.query('select start_grade,grade,created_at,grade_updated_at,relation from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
+        const own=await c.query('select start_grade,grade,created_at,grade_updated_at,relation,birth_date::text as birth_date from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id]);
         if(!own.rowCount)return {status:404,body:{error:'プレイヤーを確認できません。'}};
         const player=own.rows[0];
         if(Object.hasOwn(data,'start_grade')&&data.start_grade!==player.start_grade)return {status:400,body:{error:'開始学年は変更できません。'}};
@@ -572,6 +649,7 @@ Deno.serve(async req=>{
         let updated;
         if(Object.hasOwn(data,'grade')&&data.grade!==current){
           if(typeof data.grade!=='string'||!(school.test(data.grade)||['adult','other'].includes(data.grade)))return {status:400,body:{error:'現在の学年を確認してください。'}};
+          if(player.relation==='child'&&gradeAbove(data.grade,player.birth_date))return {status:400,body:{code:'grade_above',error:'学年は、生年月日の学年か、それより下を選んでください。'}};
           // Reset only the school-year baseline when explicitly corrected.
           // Never change adventure eligibility, IDs or progress.
           updated=await c.query('update learner_accounts.players set nickname=$3,grade=$4,grade_updated_at=now() where user_id=$1 and id=$2 returning id',[identity.id,data.player_id,data.nickname,data.grade]);

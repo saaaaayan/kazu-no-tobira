@@ -47,7 +47,9 @@ test('both enrollment flows use explicit final confirmation; unavailable prepara
  for(const id of ['player-form','add-player-form']){
   const form=html.slice(html.indexOf('<form id="'+id+'"'),html.indexOf('</form>',html.indexOf('<form id="'+id+'"')));
   assert.match(form,/data-enrollment-step="profile"/);
-  for(const step of ['profile','method','quest','recommend','island','confirm'])assert.ok(form.includes('data-step="'+step+'"'));
+  for(const step of ['profile','method','quest','recommend','confirm'])assert.ok(form.includes('data-step="'+step+'"'));
+  assert.doesNotMatch(form,/data-step="island"/); // REQ-0180: two ways in, no island to pick
+  assert.equal([...form.matchAll(/data-enrollment-action="own"/g)].length,2);
   assert.equal([...form.matchAll(/type="submit"/g)].length,1);
   assert.ok(form.indexOf('type="submit"')>form.indexOf('data-step="confirm"'));
   assert.match(form,/ただいま じゅんびちゅう/);
@@ -67,10 +69,10 @@ test('preparation UI only enables server-approved decks, supports pass/stop, and
  assert.match(screen,/start.hidden=!available;status.hidden=available/);
  assert.match(screen,/previewLabel.hidden=!\(available&&preview\)/);
  assert.equal([...html.matchAll(/data-prep-preview hidden/g)].length,2);
- assert.match(screen,/const correct=answer===null\?false:await gradePreparationAnswer\(card,answer\)/);
+ assert.match(screen,/const correct=await gradePreparationAnswer\(card,answer\)/);
  assert.match(screen,/const next=preparationNext\(state.grade,answers\)/);
  assert.match(screen,/preparationRuns.set\(form,\{recommended:next.grade\}\)/);
- assert.match(screen,/radio.checked=true;delete form.dataset.autoIsland;preparationRuns.delete\(form\);enrollmentStep\(form,'confirm'\)/);
+ assert.match(screen,/chooseIsland\(form,recommended\)/);
  assert.match(screen,/resumeFirstEnrollmentAfterParent=true;show\('parent-auth'/);
  assert.match(screen,/resumeEnrollmentAfterParent=true;show\('parent-auth'/);
  assert.match(build,/\['preparationQuest.ts','countingTokens.ts'\]/);
@@ -101,9 +103,9 @@ test('question controller treats pass as no independent correct answer and does 
  const preparationRuns=new WeakMap(),deck=Array.from({length:7},(_,i)=>({id:'p'+i}));
  preparationRuns.set(form,{grade:'preschool',deck,answers:[]});
  let gradesCalled=0;
- const answer=runInNewContext(code+';answerPreparation',{busy:false,maintenanceAllows:async()=>true,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async()=>{gradesCalled++;return true;},loadPreparationDeck:async()=>{throw Error('unexpected advance');},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError:e=>{throw Error(String(e));}});
+ const answer=runInNewContext(code+';answerPreparation',{busy:false,maintenanceAllows:async()=>true,preparationRuns,preparationNext,preparationGrades,enrollmentIslandNames:approvedWorldMapAreaNames,grades:preparationGrades.map(g=>[g,g]),run:async fn=>fn(),gradePreparationAnswer:async(card,value)=>{gradesCalled++;return value!==null;},loadPreparationDeck:async()=>{throw Error('unexpected advance');},enrollmentStep:(f,step)=>f.dataset.enrollmentStep=step,renderPreparation(){},prepError:e=>{throw Error(String(e));}});
  for(let i=0;i<4;i++)await answer(form,null);
- assert.equal(gradesCalled,0);
+ assert.equal(gradesCalled,4); // A pass is reported too, so the server counts it as the screen does.
  assert.equal(form.dataset.enrollmentStep,'recommend');
  assert.equal(preparationRuns.get(form).recommended,'preschool');
 });

@@ -3,6 +3,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { presentation, publishedQuestions, judge } from './published-bank.mjs';
 import { pickDevDraftRound } from '../src/domain/roundPick.ts';
+import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
+import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -88,19 +90,18 @@ async function openRound(client, learner) {
 
 // The same stage goes on where it stopped. Another stage, after any answer, starts only
 // when the player has agreed to give up the unfinished one.
-async function start(pool, { secret, stageId, discardAttempt }) {
+async function start(pool, within, { stageId, discardAttempt }) {
   if (!stagePattern.test(stageId ?? '')) return [400, { error: '地点の指定を確認してください。' }];
-  // The key is checked before anything about the stage is read or said.
-  if (!await work(pool, client => enter(client, secret))) return unknownPlayer;
+  // The player, and whether the stage is open to them, are checked before anything about it is read.
+  const refused = await within(async () => undefined, stageId);
+  if (refused) return refused;
   const questions = await publishedQuestions(pool, stageId);
   if (!questions.length) return [404, { error: '問題を準備中です。' }];
   const letter = stageId.split('.')[2][0];
   const picked = pickDevDraftRound(questions.map(item => item.question),
     letter === 'n' ? 10 : letter === 't' ? 5 : questions.length);
   const versions = new Map(questions.map(item => [item.question.id, item.versionId]));
-  return work(pool, async client => {
-    const learner = await enter(client, secret);
-    if (!learner) return unknownPlayer;
+  return within(async (client, learner) => {
     const open = await openRound(client, learner);
     if (open && !open.broken && open.stageId === stageId) {
       return [200, { attempt: open.attempt,
@@ -125,15 +126,13 @@ async function start(pool, { secret, stageId, discardAttempt }) {
         values ($1, $2, $3, $4)`, [attempt, seq, question.id, versions.get(question.id)]);
     }
     return [200, { attempt, questions: picked.map(presentation), results: [], usedHint: false }];
-  });
+  }, stageId);
 }
 
-async function answer(pool, { secret, attempt, seq, answer: input, usedHint }) {
+async function answer(within, { attempt, seq, answer: input, usedHint }) {
   if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
       typeof input !== 'string' || !input || input.length > 200) return [400, { error: 'こたえを確認してください。' }];
-  return work(pool, async client => {
-    const learner = await enter(client, secret);
-    if (!learner) return unknownPlayer;
+  return within(async (client, learner) => {
     const { rows: [item] } = await client.query(`select a.stage_id, a.status, v.payload_text,
         r.input, r.is_correct,
         exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
@@ -176,12 +175,52 @@ async function answer(pool, { secret, attempt, seq, answer: input, usedHint }) {
   });
 }
 
+// A guest opens stages in the same order as a registered player. The island the guest first
+// chose is kept and cannot be chosen again.
+async function closed(client, learner, stageId, chosen) {
+  // The trial road and the legend doors are not for guests (SR-G11), whatever the island.
+  if (stageId.split('.')[2][0] !== 'n') {
+    return [403, { code: 'stage_unavailable', error: 'この道は、いまは使えません。' }];
+  }
+  const { rows: [row] } = await client.query('select start_grade from learning.learners where id = $1', [learner]);
+  let startGrade = row?.start_grade;
+  if (!startGrade) {
+    if (!/^(preschool|e[1-6]|j[1-3]|h[1-3])$/.test(chosen ?? '')) {
+      return [400, { error: '画面を読み込み直してから、もう一度おしてね。' }];
+    }
+    await client.query('update learning.learners set start_grade = $2 where id = $1', [learner, chosen]);
+    startGrade = chosen;
+  }
+  const rows = mergeProgress([], await serverResults(client, learner), learnerStageIds);
+  const id = mapStageId(stageId, learnerStageIds);
+  if (!id || !roundAllowed(startGrade, id, rows, learnerGradeOrder, learnerStageIds, { guest: true })) {
+    return [403, { code: 'stage_locked', error: 'このステージは まだ ひらいていないよ。' }];
+  }
+}
+
+// `within(run, stageId)` opens one transaction as the player and calls run(client, learner).
+// It answers with its own refusal when the caller may not play (or not that stage).
+export async function playRound(pool, within, action, body) {
+  if (action === 'start') return start(pool, within, body);
+  if (action === 'answer') return answer(within, body);
+  return [404, { error: 'Not found' }];
+}
+
 export async function play(pool, action, body) {
   if (action === 'issue') return issue(pool);
   // A body that did not arrive whole says nothing about the player's key.
   if (!body || typeof body !== 'object') return [400, { error: 'もういちど おしてね。' }];
   if (!secretPattern.test(body?.secret ?? '')) return unknownPlayer;
-  if (action === 'start') return start(pool, body);
-  if (action === 'answer') return answer(pool, body);
-  return [404, { error: 'Not found' }];
+  const within = (run, stageId) => work(pool, async client => {
+    const learner = await enter(client, body.secret);
+    if (!learner) return unknownPlayer;
+    return (stageId && await closed(client, learner, stageId, body.start_grade)) || run(client, learner);
+  });
+  const reply = await playRound(pool, within, action, body);
+  // The worked steps and the notes on mistakes are not part of what a guest gets (DD_ENTITLEMENT 1).
+  if (action === 'answer' && reply[0] === 200) {
+    const { steps, mistakes, ...basic } = reply[1];
+    return [200, { ...basic, steps: [], mistakes: [] }];
+  }
+  return reply;
 }

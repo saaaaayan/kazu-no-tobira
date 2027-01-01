@@ -6,7 +6,7 @@ import {templateIslands as worldIslands,worldIslands as currentIslands} from '..
 import {learnerStageAvailable} from '../src/domain/trialEntry.ts';
 import {decodeLearnerProgress} from '../src/domain/learnerProgress.ts';
 const source=readFileSync(new URL('../supabase/functions/learner-account/index.mjs',import.meta.url),'utf8');
-const code=source.slice(source.indexOf('const learnerGradeOrder='),source.indexOf('async function body(req)'));
+const code=readFileSync(new URL('../server/learner-road.mjs',import.meta.url),'utf8').replace(/^export /gm,'')+source.slice(source.indexOf('function schoolYear'),source.indexOf('async function body(req)'));
 const {learnerStageIds,learnerResultAllowed}=runInNewContext(code+';({learnerStageIds,learnerResultAllowed})');
 const row=(stage_id,best_correct=8,perfect=false)=>({stage_id,best_correct,perfect,updated_at:'2026-12-01T00:00:00Z'});
 test('server route matches canonical client order including relocated first grade landmarks',()=>{
@@ -36,7 +36,7 @@ test('server accepts earlier islands but rejects skipped stages, locked future g
  assert.equal(learnerResultAllowed('e1','sage.n01',[]),false);
  const rows=[row(first)];
  for(const stage of worldIslands.find(g=>g.id==='e1').stages)assert.equal(learnerResultAllowed('e1',stage.id,rows),learnerStageAvailable(decodeLearnerProgress(rows),'e1',stage));
- assert.match(source,/learnerResultAllowed\(own.rows\[0\].start_grade,data.stage_id,existing\)/);
+ assert.match(source,/learnerResultAllowed\(own.rows\[0\].start_grade,data.stage_id,seen\)/);
 });
 
 test('school-level starting range and sequential clears agree on client and server',()=>{
@@ -51,8 +51,9 @@ test('school-level starting range and sequential clears agree on client and serv
   }
  }
  const rows=Array.from(learnerStageIds('e2')).slice(0,50).map(id=>row(id));
- assert.equal(learnerResultAllowed('e2','e3.n01',rows),false);
- assert.equal(learnerResultAllowed('e2','e3.n01',[...rows,...Array.from({length:10},(_,i)=>row('e2.checkpoint'+(i+1)))]),true);
+ // Grade two has no checkpoint tests yet, so its stages alone open grade three.
+ assert.equal(learnerResultAllowed('e2','e3.n01',rows.slice(0,49)),false);
+ assert.equal(learnerResultAllowed('e2','e3.n01',rows),true);
  assert.equal(learnerResultAllowed('e2','e4.n01',rows),false);
  assert.equal(learnerResultAllowed('e2','e3.n01',Array.from(learnerStageIds('e1')).slice(0,50).map(id=>row(id))),false);
  assert.equal(learnerResultAllowed('e2','e1.n02',[]),false);

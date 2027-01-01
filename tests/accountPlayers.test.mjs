@@ -113,18 +113,12 @@ test('the re-answer asks for a declaration, not the guardian date of birth',asyn
   assert.doesNotMatch(section,/name="birth_date"/);
 });
 
-test('the island of the school grade starts out chosen and a hand-made choice is kept',()=>{
+test('the way in without the quest is the island of the school grade, or the first one without a grade',()=>{
   const screen=read('account/screen.mjs');
-  const code=screen.slice(screen.indexOf('function preselectIsland('),screen.indexOf('// What still has to be answered about who is playing'));
-  const preselect=new Function(code+';return preselectIsland;')();
-  const radios=['preschool','e1','e2','e3'].map(value=>({value,checked:false}));
-  const form={dataset:{},querySelectorAll:()=>radios,querySelector:()=>({textContent:''})};
-  const chosen=()=>radios.filter(r=>r.checked).map(r=>r.value);
-  preselect(form,'e2');assert.deepEqual(chosen(),['e2']);
-  preselect(form,'e3');assert.deepEqual(chosen(),['e3']);
-  preselect(form,'adult');assert.deepEqual(chosen(),[]);
-  radios[1].checked=true;delete form.dataset.autoIsland;
-  preselect(form,'e3');assert.deepEqual(chosen(),['e1']);
+  const code=screen.slice(screen.indexOf('function ownIsland('),screen.indexOf('function formIsland('));
+  const own=new Function('childGradeOrder',code+';return ownIsland;')(['preschool','e1','e2','e3','adult']);
+  assert.equal(own('e1'),'e1');
+  assert.equal(own('adult'),'preschool');assert.equal(own('other'),'preschool');
 });
 
 test('children are not limited by age; an adult one is added, may be 成人 and can be corrected',async()=>{

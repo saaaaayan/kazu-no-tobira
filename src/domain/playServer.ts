@@ -2,6 +2,7 @@
 // key kept in this browser, or in this installed app; the server picks, records and judges.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { BankQuestion } from './questionBank';
+import { requestLearnerPlay } from './learnerProgress.ts';
 
 // Replaced by the development values when a development build is made.
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
@@ -46,23 +47,36 @@ async function secret(refused?: string): Promise<string> {
   return issuing;
 }
 
+// A signed-in player's round goes to their own record, never to this browser's guest key.
+async function asPlayer(action: 'play-start' | 'play-answer', fields: object) {
+  const { status, result } = await requestLearnerPlay(action, fields);
+  return { status, result, ok: Boolean(status && status < 300 && result),
+    error: () => new Error(result?.error ?? 'つながらなかったよ。もういちど おしてね。') };
+}
+
 // Nothing comes back when the player keeps the unfinished round of another stage.
-export async function startOnServer(name: string, giveUp: () => boolean) {
+export async function startOnServer(name: string, giveUp: () => boolean, signedIn = false, startGrade?: string) {
   const stageId = 'toc.' + name;
-  const used = await secret();
-  let reply = await call('start', { secret: used, stageId });
-  // Only a key the server says it does not know is replaced.
-  if (reply.result?.code === 'unknown_player') reply = await call('start', { secret: await secret(used), stageId });
+  const send = async (discardAttempt?: string) => {
+    if (signedIn) return asPlayer('play-start', { stageId, discardAttempt });
+    const used = await secret();
+    const first = await call('start', { secret: used, stageId, discardAttempt, start_grade: startGrade });
+    // Only a key the server says it does not know is replaced.
+    return first.result?.code === 'unknown_player'
+      ? call('start', { secret: await secret(used), stageId, discardAttempt, start_grade: startGrade }) : first;
+  };
+  let reply = await send();
   if (reply.status === 409 && reply.result?.pendingAttempt) {
     if (!giveUp()) return;
-    reply = await call('start', { secret: await secret(), stageId, discardAttempt: reply.result.pendingAttempt });
+    reply = await send(reply.result.pendingAttempt);
   }
   if (!reply.ok) throw reply.error();
   return reply.result as { attempt: string; questions: BankQuestion[]; results: boolean[]; usedHint: boolean };
 }
 
-export async function answerOnServer(attempt: string, seq: number, answer: string, usedHint: boolean) {
-  const reply = await call('answer', { secret: await secret(), attempt, seq, answer, usedHint });
+export async function answerOnServer(attempt: string, seq: number, answer: string, usedHint: boolean, signedIn = false) {
+  const fields = { attempt, seq, answer, usedHint };
+  const reply = signedIn ? await asPlayer('play-answer', fields) : await call('answer', { secret: await secret(), ...fields });
   if (!reply.ok) throw reply.error();
   return reply.result as { correct: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
 }

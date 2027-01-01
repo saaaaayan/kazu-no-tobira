@@ -37,7 +37,7 @@ export const adminAdventureTheme = String.raw`
 .kazu-admin-shell button:focus-visible,.kazu-admin-shell a:focus-visible,.kazu-admin-shell input:focus-visible,.kazu-admin-shell select:focus-visible,.kazu-admin-shell textarea:focus-visible {outline:3px solid #e6bf61;outline-offset:3px;}
 .kazu-admin-shell button:disabled:not(.kazu-plain *) {opacity:.46;cursor:not-allowed;}
 .kazu-admin-shell nav button[aria-current="page"] {background:linear-gradient(180deg,#ffe5a0,#ddb75a)!important;color:#112a45!important;border-color:#fff0bd!important;box-shadow:0 2px 12px #d7ac4b30;}
-.kazu-admin-dark-panels > section,.kazu-admin-login > form {
+.kazu-admin-dark-panels > section,.kazu-admin-login > form,.kazu-admin-login > section {
   background:linear-gradient(150deg,#102d50,#0a213e 80%)!important;color:#f7f1e2!important;
   border:1px solid #b49a61!important;border-radius:14px!important;padding:clamp(14px,2vw,22px)!important;
   box-shadow:0 7px 18px #0003,inset 0 0 0 3px #e6c4770b;margin:14px 0!important;
@@ -46,6 +46,7 @@ export const adminAdventureTheme = String.raw`
 .kazu-admin-dark-panels > section h2::before {content:"◇";font-size:.9em;color:#dfb85e;margin-right:9px;}
 .kazu-admin-dark-panels > section h3 {color:#f3d59a;font-size:16px;}
 .kazu-admin-dark-panels > section p,.kazu-admin-dark-panels > section small {color:#c6d7eb!important;line-height:1.65;}
+.kazu-admin-login > section p,.kazu-admin-login > section summary,.kazu-admin-login > section label {color:#c6d7eb!important;line-height:1.65;}
 .kazu-admin-dark-panels .kazu-admin-metric {
   background:linear-gradient(145deg,#1c4875,#103353)!important;border:1px solid #8e7950!important;
   border-radius:10px!important;color:#f7eed6!important;min-width:0!important;flex:1 1 160px;

@@ -39,6 +39,46 @@ export function ageInJapan(birthDate, now = new Date()) {
   return age >= 0 && age <= 130 ? age : null;
 }
 
+// The school grade for a date of birth (SR-G10). A school year runs April to March in
+// Japan and takes those born from April 2 to the next April 1.
+const gradeOrder = ['preschool', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'j1', 'j2', 'j3', 'h1', 'h2', 'h3', 'adult'];
+export function standardGrade(birthDate, now = new Date()) {
+  if (ageInJapan(birthDate, now) === null) return null;
+  const [year, month, day] = birthDate.split('-').map(Number);
+  const cohort = month > 4 || (month === 4 && day > 1) ? year : year - 1;
+  const today = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const school = today.getUTCFullYear() - (today.getUTCMonth() < 3 ? 1 : 0);
+  return gradeOrder[Math.min(Math.max(school - cohort - 6, 0), gradeOrder.length - 1)];
+}
+// A lower grade may be chosen for a child, never a higher one. 'other' is not a school grade.
+export function gradeAbove(grade, birthDate, now = new Date()) {
+  const standard = standardGrade(birthDate, now);
+  return standard !== null && gradeOrder.indexOf(grade) > gradeOrder.indexOf(standard);
+}
+
+// REQ-0180: a new player starts on the island of the present school grade, or where the
+// preparation quest recommends. Without a school grade (adults) that is the first island.
+export function ownIsland(grade) {
+  return gradeOrder.indexOf(grade) >= 0 && grade !== 'adult' ? grade : 'preschool';
+}
+// The first island is also what the quest recommends to someone who passes none.
+export function needsQuest(startGrade, grade) {
+  return startGrade !== 'preschool' && startGrade !== ownIsland(grade);
+}
+
+// The same pass rule as preparationOutcome on the screen (a test holds them together):
+// three right within five, or the sixth and seventh right.
+export function questPassed(answers) {
+  let right = 0, wrong = 0;
+  for (let i = 0; i < answers.length; i++) {
+    if (answers[i]) right++; else wrong++;
+    const passed = i < 5 ? right === 3 : answers[i] && i === 6;
+    const failed = i < 5 ? wrong === 4 : !answers[i];
+    if (passed || failed) return passed && i === answers.length - 1;
+  }
+  return false;
+}
+
 const refusal = (status, code, error) => ({ status, body: { code, error } });
 const reload = () => refusal(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
 const validPassword = password => typeof password === 'string' && [...password].length >= 8 && new TextEncoder().encode(password).length <= 72;

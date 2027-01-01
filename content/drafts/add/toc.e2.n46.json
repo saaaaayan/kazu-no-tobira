@@ -431,10 +431,7 @@
         "kind": "countingBoard",
         "rows": [
           {
-            "label": "1つぶん",
             "tokens": [
-              "candy",
-              "candy",
               "candy",
               "candy",
               "candy",
@@ -444,12 +441,17 @@
             ]
           },
           {
-            "label": "もう1つぶん",
             "tokens": [
               "candy",
               "candy",
               "candy",
               "candy",
+              "candy",
+              "candy"
+            ]
+          },
+          {
+            "tokens": [
               "candy",
               "candy",
               "candy",

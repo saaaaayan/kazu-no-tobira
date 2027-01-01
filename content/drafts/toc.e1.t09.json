@@ -181,7 +181,8 @@
         "description": "1列の図。れんさんを強調し、その前に5人、その後ろに7人いることを括りで示す図。",
         "beforeCount": 5,
         "afterCount": 7,
-        "ask": "total"
+        "ask": "total",
+        "name": "れんさん"
       }
     },
     {
@@ -375,7 +376,9 @@
         "totalCount": 15,
         "frontIndex": 4,
         "backIndex": 4,
-        "ask": "between"
+        "ask": "between",
+        "name": "さくらさん",
+        "nameB": "ゆうとさん"
       }
     },
     {

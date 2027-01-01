@@ -652,7 +652,8 @@
         "totalCount": 14,
         "frontCount": 6,
         "highlightIndex": 6,
-        "ask": "back"
+        "ask": "back",
+        "name": "ひまりさん"
       },
       "pattern": "n29-h"
     },
@@ -697,7 +698,8 @@
         "totalCount": 16,
         "frontCount": 7,
         "highlightIndex": 7,
-        "ask": "back"
+        "ask": "back",
+        "name": "れんさん"
       }
     }
   ]

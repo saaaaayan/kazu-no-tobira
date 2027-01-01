@@ -121,41 +121,39 @@
 </div>
 <div data-step="method" hidden>
 <h3 class="enrollment-heading">ぼうけんの いりぐち</h3>
-<p>どの島から ぼうけんを はじめようか？</p>
-<div class="enrollment-preparing" data-preparation-status><strong>おすすめの島を探す（準備クエスト）</strong><p data-preparation-message>ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。</p></div>
-<button type="button" data-prep-start hidden>おすすめの島を探す（準備クエスト）</button>
+<p>どこから ぼうけんを はじめようか？</p>
+<div class="enrollment-preparing" data-preparation-status><strong>おすすめの場所を探す（準備クエスト）</strong><p data-preparation-message>ただいま じゅんびちゅう。下のボタンから はじめてね。</p></div>
+<button type="button" data-prep-start hidden>おすすめの場所を探す（準備クエスト）</button>
 <p class="player-edit-help" data-prep-preview hidden>開発者限定・動作確認用（未審査教材を含みます）</p>
-<button type="button" data-enrollment-action="island">じぶんで 島を えらぶ</button>
+<p data-enrollment-error role="alert" class="enrollment-error"></p>
+<button type="button" data-enrollment-action="own"></button>
 <button type="button" class="secondary" data-enrollment-action="profile">もどる</button>
 </div>
 <div data-step="quest" hidden><p>ゲームを よみこんでいます…</p></div>
 <div data-step="recommend" hidden>
 <h3 class="enrollment-heading">ぼうけんの おすすめ</h3>
-<p>おつかれさま！ こんな島から はじめてみない？</p>
+<p>おつかれさま！ ここから はじめてみない？</p>
 <div class="prep-recommendation"><strong data-prep-recommended></strong><span data-prep-recommended-grade></span></div>
-<p>ほかの島から はじめても いいよ。</p>
-<button type="button" data-prep-use>この島から はじめる</button>
-<button type="button" class="secondary" data-enrollment-action="island">じぶんで 島を えらぶ</button>
+<button type="button" data-prep-use>ここから はじめる</button>
+<button type="button" class="secondary" data-enrollment-action="own"></button>
 </div>
-<div data-step="island" hidden>
-<h3 class="enrollment-heading">どの島から はじめる？</h3>
-<p>好きな島を えらんでね。</p>
-<div class="enrollment-islands" role="group" aria-label="冒険を始める島" data-enrollment-islands></div>
-<p data-enrollment-error role="alert" class="enrollment-error"></p>
-<button type="button" data-enrollment-action="confirm">つぎへ</button>
-<button type="button" class="secondary" data-enrollment-action="method">もどる</button>
-</div>
+<div hidden data-enrollment-islands></div>
 <div data-step="confirm" hidden>
 <h3 class="enrollment-heading">ここから ぼうけんを はじめよう！</h3>
-<dl class="enrollment-summary"><dt>遊ぶ人</dt><dd data-summary="relation"></dd><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる島</dt><dd data-summary="island"></dd></dl>
-<p class="player-edit-help">選んだ島までの島で遊べます。どの島も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
+<dl class="enrollment-summary"><dt>遊ぶ人</dt><dd data-summary="relation"></dd><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる場所</dt><dd data-summary="island"></dd></dl>
+<p class="player-edit-help">はじめる場所までは、どこでも遊べます。どの場所も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
 <div data-child-only hidden>
 <h3 class="enrollment-heading">保護者の方の同意</h3>
 <p class="consent-text">保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。やめるときは、保護者メニューでそのお子さまを削除してください。学習の記録も消えます。</p>
 <label class="consent-label"><input type="checkbox" name="child_consent">上の内容に同意します</label>
 </div>
+<fieldset id="handover-choice" class="relation-choice" hidden><legend>ゲストの記録</legend>
+<p class="player-edit-help">この端末には、ログインしないで遊んだ記録があります。引き継ぐと、この端末のゲストの記録をまとめてこのプレイヤーに移します。この端末だけに残した記録は移りません。</p>
+<label class="consent-label"><input type="radio" name="handover" value="yes">引き継ぐ</label>
+<label class="consent-label"><input type="radio" name="handover" value="no">引き継がない</label>
+</fieldset>
 <button type="submit">ここから ぼうけんを はじめる</button>
-<button type="button" class="secondary" data-enrollment-action="island">島を えらびなおす</button>
+<button type="button" class="secondary" data-enrollment-action="method">はじめ方を えらびなおす</button>
 <button type="button" class="secondary" data-enrollment-action="profile">プレイヤー情報を なおす</button>
 </div>
 </form>
@@ -201,41 +199,34 @@
 </div>
 <div data-step="method" hidden>
 <h3 class="enrollment-heading">ぼうけんの いりぐち</h3>
-<p>どの島から ぼうけんを はじめようか？</p>
-<div class="enrollment-preparing" data-preparation-status><strong>おすすめの島を探す（準備クエスト）</strong><p data-preparation-message>ただいま じゅんびちゅう。今は じぶんで 島を えらんでね。</p></div>
-<button type="button" data-prep-start hidden>おすすめの島を探す（準備クエスト）</button>
+<p>どこから ぼうけんを はじめようか？</p>
+<div class="enrollment-preparing" data-preparation-status><strong>おすすめの場所を探す（準備クエスト）</strong><p data-preparation-message>ただいま じゅんびちゅう。下のボタンから はじめてね。</p></div>
+<button type="button" data-prep-start hidden>おすすめの場所を探す（準備クエスト）</button>
 <p class="player-edit-help" data-prep-preview hidden>開発者限定・動作確認用（未審査教材を含みます）</p>
-<button type="button" data-enrollment-action="island">じぶんで 島を えらぶ</button>
+<p data-enrollment-error role="alert" class="enrollment-error"></p>
+<button type="button" data-enrollment-action="own"></button>
 <button type="button" class="secondary" data-enrollment-action="profile">もどる</button>
 </div>
 <div data-step="quest" hidden><p>ゲームを よみこんでいます…</p></div>
 <div data-step="recommend" hidden>
 <h3 class="enrollment-heading">ぼうけんの おすすめ</h3>
-<p>おつかれさま！ こんな島から はじめてみない？</p>
+<p>おつかれさま！ ここから はじめてみない？</p>
 <div class="prep-recommendation"><strong data-prep-recommended></strong><span data-prep-recommended-grade></span></div>
-<p>ほかの島から はじめても いいよ。</p>
-<button type="button" data-prep-use>この島から はじめる</button>
-<button type="button" class="secondary" data-enrollment-action="island">じぶんで 島を えらぶ</button>
+<button type="button" data-prep-use>ここから はじめる</button>
+<button type="button" class="secondary" data-enrollment-action="own"></button>
 </div>
-<div data-step="island" hidden>
-<h3 class="enrollment-heading">どの島から はじめる？</h3>
-<p>好きな島を えらんでね。</p>
-<div class="enrollment-islands" role="group" aria-label="冒険を始める島" data-enrollment-islands></div>
-<p data-enrollment-error role="alert" class="enrollment-error"></p>
-<button type="button" data-enrollment-action="confirm">つぎへ</button>
-<button type="button" class="secondary" data-enrollment-action="method">もどる</button>
-</div>
+<div hidden data-enrollment-islands></div>
 <div data-step="confirm" hidden>
 <h3 class="enrollment-heading">ここから ぼうけんを はじめよう！</h3>
-<dl class="enrollment-summary"><dt>遊ぶ人</dt><dd data-summary="relation"></dd><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる島</dt><dd data-summary="island"></dd></dl>
-<p class="player-edit-help">選んだ島までの島で遊べます。どの島も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
+<dl class="enrollment-summary"><dt>遊ぶ人</dt><dd data-summary="relation"></dd><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる場所</dt><dd data-summary="island"></dd></dl>
+<p class="player-edit-help">はじめる場所までは、どこでも遊べます。どの場所も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
 <div data-child-only hidden>
 <h3 class="enrollment-heading">保護者の方の同意</h3>
 <p class="consent-text">保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。やめるときは、保護者メニューでそのお子さまを削除してください。学習の記録も消えます。</p>
 <label class="consent-label"><input type="checkbox" name="child_consent">上の内容に同意します</label>
 </div>
 <button type="submit">ここから ぼうけんを はじめる</button>
-<button type="button" class="secondary" data-enrollment-action="island">島を えらびなおす</button>
+<button type="button" class="secondary" data-enrollment-action="method">はじめ方を えらびなおす</button>
 <button type="button" class="secondary" data-enrollment-action="profile">プレイヤー情報を なおす</button>
 </div>
 </form>
@@ -289,7 +280,7 @@
 <footer><a href="https://game.kazu-no-tobira.com/">ゲームのタイトルへ</a><p>お問い合わせ：<a href="mailto:support@kazu-no-tobira.com">support@kazu-no-tobira.com</a></p><p><a href="https://kazu-no-tobira.com/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a> ／ <a href="https://kazu-no-tobira.com/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a> ／ <a href="https://kazu-no-tobira.com/operator.html" target="_blank" rel="noopener noreferrer">運営者情報</a></p></footer>
 </main>
 <section id="preparation-game" hidden aria-label="じゅんびクエスト">
-  <div id="preparation-game-loading"><p role="status">ぼうけんの じゅんびを しているよ…</p><button type="button" class="secondary" id="cancel-preparation-load">島を えらぶ</button></div>
+  <div id="preparation-game-loading"><p role="status">ぼうけんの じゅんびを しているよ…</p><button type="button" class="secondary" id="cancel-preparation-load">もどる</button></div>
   <div id="preparation-game-frame"></div>
 </section>
 </body></html>

@@ -2,7 +2,7 @@
 // password re-check for sensitive operations. Every function here runs inside the
 // caller's transaction, after the account lock and as kazu_learner_api.
 // Nothing here logs a date of birth or a password.
-import { DOCUMENT_VERSIONS, ageInJapan } from './account-registration.mjs';
+import { DOCUMENT_VERSIONS, ageInJapan, gradeAbove } from './account-registration.mjs';
 
 // The version of the consent text shown for a child. The screen sends the one it showed.
 export const CONSENT_VERSION = 'draft-2026-12-31-2';
@@ -126,21 +126,30 @@ async function newLearner(c) {
   return (await c.query('select learner_accounts.new_learner() as id')).rows[0].id;
 }
 
+// The guest record this device's key opens, made the new player's own. Nothing changes
+// when it cannot be taken: the whole registration is undone and the guest plays on.
+async function claimedLearner(c, keyHash) {
+  const id = (await c.query('select learner_accounts.claim_guest_learner($1) as id', [keyHash])).rows[0]?.id;
+  if (!id) refuse(409, 'handover_unavailable', 'ゲストの記録は引き継げませんでした（90日以上使っていないか、引き継ぎ済みです）。「引き継がない」を選んで登録してください。');
+  return id;
+}
+
 // Creates the player, its learning record and (for a child) the consent together.
-export async function createPlayer(c, identity, data, occupied) {
+export async function createPlayer(c, identity, data, occupied, guestKey) {
   if (!['self', 'child'].includes(data.relation)) refuse(400, 'relation_required', 'だれが遊ぶかを選んでください。');
   let slot = 0;
   if (data.relation === 'self') {
     if (occupied.some(row => row.slot === 0)) refuse(409, 'limit', '自分のプレイヤーは登録済みです。');
   } else {
     checkChild(data);
+    if (gradeAbove(data.grade, data.birth_date)) refuse(400, 'grade_above', '学年は、生年月日の学年か、それより下を選んでください。');
     slot = [1, 2, 3].find(n => !occupied.some(row => row.slot === n));
     if (slot === undefined) refuse(409, 'limit', 'お子さまは3人まで登録できます。');
   }
   const child = data.relation === 'child';
   const inserted = await c.query(`insert into learner_accounts.players(user_id,slot,nickname,grade,start_grade,relation,birth_date,state,learner_id)
     values($1,$2,$3,$4,$5,$6,$7,'active',$8) returning id`,
-    [identity.id, slot, data.nickname, data.grade, data.start_grade, data.relation, child ? data.birth_date : null, await newLearner(c)]);
+    [identity.id, slot, data.nickname, data.grade, data.start_grade, data.relation, child ? data.birth_date : null, guestKey ? await claimedLearner(c, guestKey) : await newLearner(c)]);
   const id = inserted.rows[0]?.id;
   if (!id) throw new Error('Enrollment insert failed');
   if (child) {
