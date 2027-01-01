@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { carrySql } from './question-db-carry.mjs';
 
 process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS = '1'; // grade-one and grade-two titles
 const { worldIslands } = await import('../src/domain/worldCatalog.ts');
@@ -181,5 +182,8 @@ delete from question_catalog.publications p
 update question_catalog.questions q set active = false, updated_at = now()
   where q.active and q.id like 'draft:toc.%'
     and not exists (select 1 from jsonb_to_recordset(d) as i(question_id text) where i.question_id = q.id);`));
+
+// A version that only looks different keeps the AI content pass it had.
+write(carrySql());
 
 console.log(JSON.stringify({ islands: islands.length, stages: stages.length, questions: questions.length, files: files.length, release }));
