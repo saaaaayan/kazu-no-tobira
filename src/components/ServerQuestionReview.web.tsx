@@ -16,9 +16,12 @@ const ADMIN_HERO_ART = require('../../assets/euler-math-title.png');
 function AdminBannerArt(){return <div className="kazu-admin-banner-art" aria-hidden="true"><Image source={ADMIN_HERO_ART} resizeMode="cover" style={{width:'100%',height:'100%'}}/></div>;}
 function AdminTheme(){
   // The tab carries the decided name of this screen (DECISIONS「2つの管理用の画面の名前」).
-  useEffect(()=>{ document.title='数のトビラ ゲーム管理画面'; },[]);
+  useEffect(()=>{ document.title='数のトビラ　ゲーム管理画面'; },[]);
   return <style>{adminAdventureTheme}</style>;
 }
+// Every page has the same two lines: the name of this screen, then the page (owner, 2027-01-02).
+const SITE_NAME='数のトビラ　ゲーム管理画面';
+function Title({page}:{page:string}){return <h1>{SITE_NAME}<span style={{display:'block',fontSize:'0.82em'}}>{page}</span></h1>;}
 const panel = { border:'1px solid #cbd5e1', borderRadius:12, margin:'16px 0', padding:16, background:'#fff', color:'#172846' };
 // Explicit scroll container: Expo's root may keep body overflow hidden, and
 // a mobile device must still be able to reach the stage list and edit controls.
@@ -66,9 +69,9 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     <strong style={{background:here.color,color:'#fff',borderRadius:8,padding:'10px 16px',fontSize:18}}>{here.label}</strong>
     {tab('overview','全体概要')}
     {tab('check','問題制作・確認')}
-    {onlineReview && stageLessons().length>0 && tab('lessons','がくしゅう')}
-    {onlineReview && tab('play','全部開いて遊ぶ')}
+    {onlineReview && stageLessons().length>0 && tab('lessons','学習')}
     {onlineReview && tab('reports','問題の報告')}
+    {onlineReview && tab('play','全部開いて遊ぶ')}
     {onlineReview && tab('activity','利用者情報・利用履歴')}
     {onlineReview && tab('security','2段階認証')}
     <span style={{marginLeft:'auto',display:'flex',gap:12}}>
@@ -81,34 +84,34 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   if (section==='play') return <AdminPlayScreen onExit={()=>setSection('overview')}/>;
   // While a question is shown the admin colors are off, so it looks exactly as in the app.
   if (section==='check') return <main className={checking?undefined:'kazu-admin-shell'} style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 問題制作・確認</h1>{logout}</header>
+    <header style={{...line,justifyContent:'space-between'}}><Title page="問題制作・確認"/>{logout}</header>
     {menu}
     <QuestionCheck api={api} onPlaying={setChecking}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   if (section==='activity') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ 利用者情報・利用履歴</h1>{logout}</header>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><Title page="利用者情報・利用履歴"/>{logout}</header>
     {menu}<LearnerList api={api}/><h2>ゲストの利用履歴</h2><GuestActivityPanel/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   // A study page is looked at in the game's own colors inside its frame.
   if (section==='lessons') return <main className="kazu-admin-shell" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 学習ページの確認</h1>{logout}</header>
+    <header style={{...line,justifyContent:'space-between'}}><Title page="学習"/>{logout}</header>
     {menu}<LessonReview api={api}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   if (section==='reports') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 問題の報告</h1>{logout}</header>
+    <header style={{...line,justifyContent:'space-between'}}><Title page="問題の報告"/>{logout}</header>
     {menu}<ReportList api={api}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   if (section==='security') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><h1>数のトビラ 2段階認証</h1>{logout}</header>
+    <header style={{...line,justifyContent:'space-between'}}><Title page="2段階認証"/>{logout}</header>
     {menu}<section style={panel}><MfaSettings/></section>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ ゲーム管理画面</h1>{logout}</header>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><Title page="全体概要"/>{logout}</header>
     {menu}<AdminOverview api={api} online={onlineReview} onOpen={setSection}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
@@ -120,7 +123,7 @@ function AdminPlayScreen({onExit}:{onExit:()=>void}){
   // The web root lays its children in a row, so without a width this shrinks to its content.
   return <div style={{display:'flex',flexDirection:'column',width:'100%',minWidth:0,height:'100dvh'}}>
     <div style={{display:'flex',flexWrap:'wrap',gap:12,alignItems:'center',justifyContent:'space-between',padding:'6px 10px',background:'#17354e',color:'#fff'}}>
-      <strong>全部開いて遊ぶ（管理者）：記録は残りません</strong>
+      <h1 style={{margin:0,fontSize:14,lineHeight:1.5}}>{SITE_NAME}<span style={{display:'block'}}>全部開いて遊ぶ（記録は残りません）</span></h1>
       <button type="button" style={button} onClick={onExit}>管理者の画面へもどる</button>
     </div>
     <div style={{flex:1,minHeight:0,display:'flex',flexDirection:'column'}}>{ready&&<AdminPlay onExit={onExit}/>}</div>
@@ -179,7 +182,7 @@ export default function ServerQuestionReview() {
     finally { clearOnlineSession(); setSignedIn(false); }
   }}/>;
   if (codeStep) return <main className="kazu-admin-shell kazu-admin-login" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ ゲーム管理画面 ログイン</h1></header>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><Title page="ログイン"/></header>
     <section style={{...panel,maxWidth:420}}>
       <h2>2段階認証</h2>
       <AdminMfa onVerified={async tokens => { await acceptMfaTokens(tokens); setCodeStep(false); setSignedIn(true); }}/>
@@ -187,7 +190,7 @@ export default function ServerQuestionReview() {
     </section>
   </main>;
   return <main className="kazu-admin-shell kazu-admin-login" style={pageStyle}><AdminTheme/>
-    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><h1>数のトビラ ゲーム管理画面 ログイン</h1>{onlineReview && <a href="/kazu-no-tobira/">ゲームへ戻る</a>}</header>
+    <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><Title page="ログイン"/>{onlineReview && <a href="/kazu-no-tobira/">ゲームへ戻る</a>}</header>
     <form style={{...panel,maxWidth:420}} onSubmit={event => void login(event)}>
       <h2>管理者ログイン</h2>
       {mode==='supabase' && <label style={labelStyle}>メールアドレス

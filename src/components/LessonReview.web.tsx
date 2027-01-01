@@ -99,7 +99,7 @@ export default function LessonReview({ api }: { api: AdminApi }) {
   const lesson = lessons[index];
   const title = (at: number) => `ステージ${at + 1}　${rubyBase(lessons[at].title)}`;
   if (!lesson) return <section style={panel}>
-    <div style={{ ...row, justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>がくしゅう（小1　{lessons.length}ステージ）</h2>
+    <div style={{ ...row, justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>学習（小1　{lessons.length}ステージ）</h2>
       <button type="button" style={btn} onClick={() => setEpoch(value => value + 1)}>読み直す</button></div>
     {notice && <p role="alert">{notice}</p>}
     {!reviews && !notice && <p>読み込み中…</p>}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {overviewByGrade,duplicateIds,csvLine} from '../src/domain/questionChecks.ts';
+import {overviewByGrade,duplicateIds,csvLine,checkTallies} from '../src/domain/questionChecks.ts';
 const source=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 test('the admin page has three sections and the overview reads the records',()=>{
   const admin=source('../src/components/ServerQuestionReview.web.tsx');
@@ -26,4 +26,20 @@ test('likely duplicates and CSV cells',()=>{
   const item=(id,question)=>({id,question,answer:'3'});
   assert.deepEqual([...duplicateIds([item('a','なんこ ですか'),item('b','なんこですか'),item('c','ほか')])],['a','b']);
   assert.equal(csvLine(['=1+1','a"b']),'"\'=1+1","a""b"');
+});
+test('how many of each check are finished; a question to be fixed is counted apart',()=>{
+  const progress={contentPassed:true,contentFail:false,contentCount:2,screenPass:true,screenFail:true};
+  const tallies=checkTallies([{id:'draft:toc.e1.n01:001',progress},{id:'draft:toc.e1.n01:002'},{id:'draft:toc.preschool.n01:001',progress}],
+    {'draft:toc.e1.n01:001':{pc:'ok',phone:'fix'}});
+  assert.deepEqual(tallies.content,{done:2,fix:0,total:3});
+  assert.deepEqual(tallies.screen,{done:0,fix:2,total:3});
+  assert.deepEqual(tallies.pc,{done:1,fix:0,total:2});
+  assert.deepEqual(tallies.phone,{done:0,fix:1,total:2});
+});
+test('every admin page shows the screen name then the page, and the menu keeps the owner\'s order',()=>{
+  const admin=source('../src/components/ServerQuestionReview.web.tsx');
+  assert.ok(admin.includes("const SITE_NAME='数のトビラ　ゲーム管理画面';"));
+  for(const page of ['全体概要','問題制作・確認','学習','問題の報告','利用者情報・利用履歴','2段階認証','ログイン'])assert.ok(admin.includes('<Title page="'+page+'"/>'),page);
+  assert.deepEqual([...admin.matchAll(/tab\('\w+','([^']+)'\)/g)].map(match=>match[1]),
+    ['全体概要','問題制作・確認','学習','問題の報告','全部開いて遊ぶ','利用者情報・利用履歴','2段階認証']);
 });
