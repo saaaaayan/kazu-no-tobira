@@ -424,10 +424,10 @@ function ordinalAddition(d) {
   if (d.frontCount) {
     // 「まえに 4にん、うしろに 4にん」 does not count the person in between.
     const line = people(d.frontCount + 1 + d.behindCount, d.frontCount + 1, 36);
-    return { height: 76, body: line.body + text(line.x(d.frontCount), 66, 'ゆうさん', 12) };
+    return { height: 76, body: line.body + text(line.x(d.frontCount), 66, d.name ?? 'ゆうさん', 12) };
   }
   const row = people(d.frontInclusive + d.behind, d.frontInclusive, 36);
-  return { height: 76, body: row.body + text(row.x(d.frontInclusive - 1), 66, 'はなさん', 12) };
+  return { height: 76, body: row.body + text(row.x(d.frontInclusive - 1), 66, d.name ?? 'はなさん', 12) };
 }
 
 function ringToss(d) {
@@ -612,7 +612,21 @@ function pictureGraphLayout(d) {
 
 const gradeTwoMakers = gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BLUE, YELLOW, RED, GREEN, PAPER, WIDTH });
 
+// Number cards in a row; a named group gets its own row with its name in front.
+function numberCards(d) {
+  const colors = { red: RED, blue: BLUE, green: GREEN, yellow: YELLOW };
+  const named = d.groups.some(group => group.label), left = named ? 48 : 0;
+  const body = d.groups.map((group, row) => {
+    const step = Math.min(56, (WIDTH - 16 - left) / group.cards.length), y = 10 + row * 66;
+    const x0 = left + (WIDTH - left - step * group.cards.length) / 2;
+    return (group.label ? text(28, y + 35, group.label, 16) : '') + group.cards.map((card, i) =>
+      rect(x0 + i * step + 3, y, step - 6, 56, colors[group.color] ?? PAPER) + text(x0 + i * step + step / 2, y + 37, card, 24)).join('');
+  }).join('');
+  return { height: 10 + d.groups.length * 66, body };
+}
+
 const makers = {
+  numberCards,
   hundredChart, indirectComparePair, lengthCompare, capacityCompare, areaGridCompare, pictureGraphLayout,
   solidShapeShowcase: showcase, shapeBoard, positionGrid, numberLineStep5: numberLine, ordinalLine,
   ordinalAdditionLine: ordinalAddition, ringTossScore: ringToss, increaseUnknownGain: increase,

@@ -90,7 +90,25 @@
           "answer": "3",
           "explanation": "5は 1まいだけだから 5と 5の くみは つくれないよ。2くみだよ。"
         }
-      ]
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "numberCards",
+        "description": "問題の かずの カードを ならべた図。",
+        "groups": [
+          {
+            "label": "",
+            "color": "none",
+            "cards": [
+              "2",
+              "3",
+              "5",
+              "7",
+              "8"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.t11:003",
@@ -137,7 +155,25 @@
           "answer": "6",
           "explanation": "6は 4と あわせて 10の くみに なるよ。"
         }
-      ]
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "numberCards",
+        "description": "問題の かずの カードを ならべた図。",
+        "groups": [
+          {
+            "label": "",
+            "color": "none",
+            "cards": [
+              "1",
+              "3",
+              "4",
+              "6",
+              "9"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.t11:004",
@@ -344,7 +380,25 @@
           "answer": "4",
           "explanation": "4は もう 6と くみに なって いるよ。のこる 5の あいてを さがそう。"
         }
-      ]
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "numberCards",
+        "description": "問題の かずの カードを ならべた図。",
+        "groups": [
+          {
+            "label": "",
+            "color": "none",
+            "cards": [
+              "1",
+              "4",
+              "5",
+              "6",
+              "9"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.t11:008",
