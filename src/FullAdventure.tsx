@@ -596,6 +596,7 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
   // Shape names stay side by side under their pictures.
   const solidChoices=!diagram&&!question?.figure&&isSolidChoices(question?.choices);
   const longestChoice=Math.max(0,...(question?.choices??[]).map(choice=>rubyBase(choice).length));
+  const formulaChoices=Boolean(question?.choices?.length) && question!.choices!.every(choice=>/[0-9□△○)）]\s*[×÷＋−+\-＝=＜＞<>]\s*[0-9□△○(（]/.test(rubyBase(choice)));
   const spatialPictureChoices=Boolean(diagram?.kind==='countingBoard' &&
     (diagram.arrangement==='vertical-position' || diagram.arrangement==='position-row'));
   const hints = preparation ? [] : liveCard ? round?.liveHints ?? [] : bankQuestion?.hints ?? question?.guidedHints ?? (question ? [question.hint] : []);
@@ -1183,7 +1184,9 @@ function AdventureWorld({ review,preparation,onAdminExit }: { review?: ReviewPre
                                   longestChoice>5&&styles.inlineChoiceLong,
                                   longestChoice>9&&styles.inlineChoiceVeryLong,
                                   // Expressions have a row each; they can be read at a larger size than words.
-                                  longestChoice>9&&longestChoice<=24&&!shortRow&&question.choices!.every(choice=>/[×÷＋−+]/.test(choice))&&styles.inlineChoiceFormula,
+                                  // Every choice that is an expression is set large (owner, e2.t14:008).
+                                  formulaChoices&&(longestChoice<=9?styles.formulaChoiceShort
+                                    :longestChoice<=24?styles.inlineChoiceFormula:styles.formulaChoiceLong),
                                   directionalChoices&&styles.inlineDirectionalChoiceText,
                                   directionalChoices&&viewport<400&&styles.inlineDirectionalChoiceTextNarrow,
                                   shortRow&&styles.shortRowText]}/>
@@ -1629,7 +1632,9 @@ const styles = StyleSheet.create({
   inlineChoiceMedium:{fontSize:26},
   inlineChoiceLong:{fontSize:20},
   inlineChoiceVeryLong:{fontSize:13},
-  inlineChoiceFormula:{fontSize:19,lineHeight:28},
+  inlineChoiceFormula:{fontSize:24,lineHeight:34},
+  formulaChoiceShort:{fontSize:32,lineHeight:44},
+  formulaChoiceLong:{fontSize:18,lineHeight:26},
   inlineDirectionalChoiceText:{fontSize:30},
   inlineDirectionalChoiceTextNarrow:{fontSize:22},
   verticalPictureChoice:{alignItems:'center',justifyContent:'center',gap:3},
