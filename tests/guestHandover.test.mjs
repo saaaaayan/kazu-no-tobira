@@ -3,9 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
 import { guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage } from '../server/member-play.mjs';
 import { createPlayer, Refused } from '../server/account-players.mjs';
+import { learnerStageIds, learnerGradeOrder } from '../server/learner-road.mjs';
 import { worldIslands } from '../src/domain/worldCatalog.ts';
 import { learnerStageAvailable } from '../src/domain/trialEntry.ts';
 import { decodeLearnerProgress } from '../src/domain/learnerProgress.ts';
@@ -13,8 +13,6 @@ import { devBankName, hasDevDraftRound } from '../src/domain/devDrafts.ts';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const source = read('supabase/functions/learner-account/index.mjs');
-const { learnerStageIds, learnerGradeOrder } = runInNewContext(
-  source.slice(source.indexOf('const learnerGradeOrder='), source.indexOf('async function body(req)')) + ';({learnerStageIds,learnerGradeOrder})');
 const row = (stage_id, best_correct = 10, perfect = false) => ({ stage_id, best_correct, perfect, updated_at: '2027-01-01T00:00:00Z' });
 
 test('every stage with a server round is named the same on the map and refuses a reported score', () => {
@@ -35,7 +33,8 @@ test('the server opens every stage the map opens, and nothing further along the 
   for (const grade of ['e1', 'e2']) {
     const ids = learnerStageIds(grade);
     const rows = [...ids.slice(0, 7).map(id => row(id)), row(grade + '.checkpoint1', 8)];
-    for (const [done, open] of [[[], 1], [rows, 8], [rows.slice(0, 7), 5]]) {
+    // Without its first checkpoint grade one stops after five stages; grade two has no test yet.
+    for (const [done, open] of [[[], 1], [rows, 8], [rows.slice(0, 7), grade === 'e1' ? 5 : 8]]) {
       const progress = decodeLearnerProgress(done);
       for (const [index, stage] of worldIslands.find(island => island.id === grade).stages.slice(0, 60).entries()) {
         const allowed = roundAllowed(grade, stage.id, done, learnerGradeOrder, learnerStageIds);
