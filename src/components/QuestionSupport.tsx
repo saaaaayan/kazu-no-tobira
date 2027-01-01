@@ -1,3 +1,4 @@
+import { storyThing } from '../domain/storyThing';
 import { wholeWords } from './FitBox';
 import { ruby } from './Ruby';
 import { rubyBase, rubyReading } from '../domain/ruby';
@@ -30,8 +31,21 @@ const holder=(label?:string)=>{
     : /かご/.test(name) ? {borderBottomLeftRadius:18,borderBottomRightRadius:18,borderTopWidth:0} : undefined;
   // Only a rim is added: the width and the size of the things stay as they are.
   return shape ? [{paddingVertical:2,
-    backgroundColor:'#fff4de',borderColor:'#a8763a',borderWidth:2},shape,colorRim(label)] : undefined;
+    backgroundColor:'#fff4de',borderColor:'#a8763a',borderWidth:2,marginTop:10},shape,colorRim(label)] : undefined;
 };
+
+// What makes the rim a bag, a box or a basket: a tied neck, open flaps, a handle.
+function HolderParts({ label }: { label?: string }) {
+  const name=rubyBase(label??'');
+  if(/ふくろ|袋/.test(name))return <View pointerEvents="none" style={styles.bagNeck}><View style={styles.bagEar}/><View style={styles.bagKnot}/><View style={styles.bagEar}/></View>;
+  if(/はこ|箱/.test(name))return <><View pointerEvents="none" style={[styles.boxFlap,{left:-2,transform:[{rotate:'-20deg'}]}]}/><View pointerEvents="none" style={[styles.boxFlap,{right:-2,transform:[{rotate:'20deg'}]}]}/></>;
+  if(/かご/.test(name))return <View pointerEvents="none" style={styles.basketHandle}/>;
+  return null;
+}
+
+// What the story says carries the things of one row, shown beside the row's name.
+const carrierOf=(words:string)=>/ボート/.test(words) ? '🛶' : /じてんしゃ|じてん車|自転車/.test(words) ? '🚲'
+  : /タイヤ/.test(words) && /くるま|車/.test(words) ? '🚗' : undefined;
 
 const stacksPlates=(diagram:Extract<BankDiagram,{kind:'countingBoard'}>,plated:boolean[])=>!diagram.guide && !diagram.arrangement
   && diagram.rows.every(row=>Boolean(row.label)) && plated.includes(true);
@@ -93,6 +107,11 @@ function CountingBoard({ diagram, phase, story }: {
   const interactive=!positionRow && !verticalPosition && phase!=='solution';
   // Every explanation picture is counted out, except where the place matters, not the number.
   const numbered=phase==='solution' && !positionRow && !verticalPosition;
+  const carrier=carrierOf(rubyBase(story));
+  const tyres=/タイヤ/.test(rubyBase(story)), dumplings=/だんご/.test(rubyBase(story)) && /くし/.test(rubyBase(story));
+  // 「2つの おさらに わけて のせます」: the empty plates are there to be seen, without what goes on each.
+  const plates=diagram.rows.length===1 && !diagram.rows[0].label && /わけ/.test(rubyBase(story))
+    ? Number(/([2-5])(?:つ|まい)の おさら/.exec(rubyBase(story))?.[1]??0) : 0;
   const numbers=countingNumbers(diagram.rows,countsEachRow(story,diagram.arrangement),diagram.targetToken);
   const [taps,setTaps] = useState<{ forDiagram:BankDiagram; ids:Set<string> }>();
   const selected = taps?.forDiagram===diagram ? taps.ids : new Set<string>();
@@ -149,13 +168,16 @@ function CountingBoard({ diagram, phase, story }: {
       {ends(label) ? <View style={{alignSelf:'center',width:lineWidth(tokens.length),maxWidth:'100%',flexDirection:'row',justifyContent:'space-between'}}>
         {ends(label)!.map(end=><Text key={end} style={[{color:'#293f61',fontSize:18,fontWeight:'700'},oneLine]}>{ruby(end)}</Text>)}
       </View> : label && <Text style={[{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
-        compact && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}</Text>}
+        compact && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier ? ' '+carrier : ''}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : [styles.countingNoPlate,holder(label)],
         compact && plated[row] && styles.compactPlate,
         // A box or plate called by a color has a rim of that color.
         plated[row] && colorRim(label), compact && styles.compactCell,
         namedPlates && {flexGrow:0,flexBasis:'auto',width:widestPlate,maxWidth:'100%',flexShrink:1,alignSelf:'center'}]}>
+      {!plated[row] && <HolderParts label={label}/>}
+      {/* Dumplings stand on a skewer. */}
+      {dumplings && <View pointerEvents="none" style={styles.skewer}/>}
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
         width:'100%', minWidth:0, alignSelf:'center',
         maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : ends(label) ? lineWidth(tokens.length) : '100%',
@@ -188,9 +210,12 @@ function CountingBoard({ diagram, phase, story }: {
             position:'relative', ...countingTileAppearance() } as const;
           // 「●」の文字サイズはブラウザーやフォントによって小さく見える。
           // どの数え上げ図でも、丸はフォントに依存しない円形Viewを使う。
-          const icon = token==='dot'
+          const icon = token==='dot' && tyres
+            ? <View style={{ width:sizes.symbol+4, height:sizes.symbol+4, borderRadius:sizes.symbol,
+                borderWidth:Math.max(3,sizes.symbol*0.28), borderColor:lit?'#28735b':'#222831', backgroundColor:'#c9ced8' }} />
+            : token==='dot'
             ? <View style={{ width:sizes.symbol, height:sizes.symbol, borderRadius:sizes.symbol/2,
-                backgroundColor:lit?'#28735b':'#253e70' }} />
+                backgroundColor:lit?'#28735b':dumplings?'#c97d4a':'#253e70' }} />
             : tint && token==='candy' ? <CandyMark size={sizes.symbol} color={tint.color}/>
             : tint && token==='star' ? <StarMark size={sizes.symbol} color={tint.color}/>
             : <Text style={{ fontSize:sizes.symbol, color:tint?.color ?? (token==='marked' ? '#3f765b' : '#253e70') }}>{tint?.glyph ?? shape[0]}</Text>;
@@ -220,6 +245,9 @@ function CountingBoard({ diagram, phase, story }: {
     return split ? <View key={from} style={{flexShrink:1,minWidth:0,gap:compact?2:8}}>{rows}</View> : rows;
     })}
     </View>
+    {plates>0 && <View style={styles.sharePlates} accessible accessibilityLabel={'おさら '+plates+'まい'}>
+      {Array.from({length:plates},(_,i)=><View key={i} style={styles.sharePlate}/>)}
+    </View>}
   </View>;
 }
 
@@ -264,7 +292,12 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   if (diagram.kind === 'gradeOneCapacity') {
     // The picture is called what the question calls it.
     const vessel=rubyBase(story).includes('コップ')?'コップ':'いれもの';
+    const source=([['すいとう','🧴'],['ペットボトル','🧴'],['やかん','🫖'],['ビン','🍾'],['びん','🍾']] as const).find(([name])=>rubyBase(story).includes(name));
     return <View testID="grade-one-capacity" style={styles.gradeOneVisual}>
+      {/* What the water comes from: both are drawn alike, so that their sizes tell nothing. */}
+      {source && <View style={styles.gradeOneCapacityRow}>
+        {['A','B'].map(name=><Text key={name} style={styles.gradeOneSource} accessibilityLabel={source[0]+' '+name}>{source[1]} {name}</Text>)}
+      </View>}
       <Text style={styles.gradeOneVisualTitle}>おなじ おおきさの {vessel}</Text>
       <View style={styles.gradeOneCapacityRow}>
         {([{name:'あか',value:diagram.first,color:'#dc7564'},
@@ -361,9 +394,11 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
     </View>;
   }
   if (diagram.kind === 'countingBoard') return <CountingBoard diagram={diagram} phase={phase} story={story}/>;
-  if (diagram.kind === 'tenFrame') return <TenFrame first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red' || firstMarkIsRed(story)} numbered={phase==='solution'}/>;
+  if (diagram.kind === 'tenFrame') return <TenFrame thing={storyThing(rubyBase(story))} first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red' || firstMarkIsRed(story)} numbered={phase==='solution'}/>;
 
   const solved = phase === 'solution';
+  // The counted thing is drawn as itself, not as a dot.
+  const thing = storyThing(rubyBase(story));
   const taken = solved || ((diagram.kind === 'takeAway' || diagram.kind === 'borrowTen') && takenMustShow(story, diagram.used));
   if (diagram.kind === 'bundlesAndOnes') {
     return (
@@ -372,13 +407,13 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
           <Text style={styles.groupLabel}>10の まとまり</Text>
           <View style={styles.bundles}>
             {Array.from({ length: diagram.tens }, (_, i) => (
-              <View key={i} style={styles.bundle}><Text style={styles.bundleLabel}>10</Text></View>
+              <View key={i} style={styles.bundle}>{thing && <Text style={styles.bundleThing}>{thing}</Text>}<Text style={styles.bundleLabel}>10</Text></View>
             ))}
           </View>
         </View>
         <View style={styles.group}>
           <Text style={styles.groupLabel}>ばら</Text>
-          <TenFrame first={diagram.ones} second={0}/>
+          <TenFrame thing={thing} first={diagram.ones} second={0}/>
         </View>
       </View>
     );
@@ -399,13 +434,13 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   }
   if (diagram.kind === 'takeAway') {
     // Before answering, only what left is shown; which are left is what the child works out.
-    if (taken && !solved && diagram.used) return <TenFrame first={diagram.total - diagram.used} second={diagram.used} crossed oneColor/>;
+    if (taken && !solved && diagram.used) return <TenFrame thing={thing} first={diagram.total - diagram.used} second={diagram.used} crossed oneColor/>;
     return taken ? (
       <View style={[styles.group,{alignSelf:'center'}]}>
-        <Text style={styles.groupLabel}>{diagram.used ? 'あおは のこり、きいろは ひいた ぶん' : 'ひくのは 0こ。ぜんぶ のこるよ'}</Text>
-        <TenFrame first={diagram.total - diagram.used} second={diagram.used} crossed/>
+        <Text style={styles.groupLabel}>{diagram.used ? (thing ? '✕は ひいた ぶん' : 'あおは のこり、きいろは ひいた ぶん') : 'ひくのは 0こ。ぜんぶ のこるよ'}</Text>
+        <TenFrame thing={thing} first={diagram.total - diagram.used} second={diagram.used} crossed/>
       </View>
-    ) : <TenFrame first={diagram.total} second={0}/>;
+    ) : <TenFrame thing={thing} first={diagram.total} second={0}/>;
   }
   if (diagram.kind !== 'transferToTen') return null; // matchstick is drawn in the answer area
   const moved = solved ? 10 - diagram.inside : 0;
@@ -555,9 +590,9 @@ function CandyMark({ size, color }: { size: number; color: string }) {
     + '<path d="M11 14c2-4 7-4 9-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'}/>;
 }
 
-export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false, oneColor = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean; oneColor?: boolean }) {
+export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false, oneColor = false, thing }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean; oneColor?: boolean; thing?: string }) {
   const count = first + second + third;
-  const dot = useWindowDimensions().width >= 700 ? 28 : 21;
+  const dot = useWindowDimensions().width >= 700 ? (thing ? 34 : 28) : (thing ? 27 : 21);
   const label = oneColor ? `まる ${count}こ。そのうち ${second}こに ✕。1つの わくは 10こ。` : third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
     : second > 0
     ? 'あおの まる ' + first + 'こ、きいろの まる ' + second + 'こ。1つの わくは 10こ。'
@@ -574,7 +609,14 @@ export function TenFrame({ first, second, third = 0, red = false, numbered = fal
                 // An empty place is a bare square of the grid. A white circle there
                 // was read as one more circle to count.
                 return <View key={col} style={[styles.slot,{width:dot+6,height:dot+6}]}>
-                  {index < count && <View style={[
+                  {index < count && thing ? <View style={[styles.thing,{width:dot+3,height:dot+3},
+                    // The ring keeps the color that tells the groups apart.
+                    {borderColor:index < first ? (third || red ? '#c54a40' : '#244b97') : index < first + second ? (third || oneColor ? '#244b97' : '#d99a2b') : '#d99a2b'},
+                    gold && !oneColor && styles.thingGold]}>
+                    <Text style={[{fontSize:dot*0.68,lineHeight:dot*0.9},crossed && gold && styles.thingGone]}>{thing}</Text>
+                    {crossed && gold && <Text style={[styles.thingCross,{fontSize:dot*0.8,lineHeight:dot}]}>✕</Text>}
+                    {numbered && !(crossed && gold) && <Text style={styles.thingNumber}>{index+1}</Text>}
+                  </View> : index < count && <View style={[
                     styles.cell,
                     {width:dot,height:dot,borderRadius:dot/2},
                     index < first ? (third || red ? styles.red : styles.blue)
@@ -622,6 +664,14 @@ export function WorkedSolution({ question, wrongAnswer, kana }: { question: Bank
 
 const styles = StyleSheet.create({
   countingNoPlate:{width:'100%'},
+  bagNeck:{position:'absolute',top:-13,alignSelf:'center',flexDirection:'row',alignItems:'center'},
+  bagEar:{width:14,height:9,borderRadius:4,backgroundColor:'#c99456'},
+  bagKnot:{width:10,height:10,borderRadius:5,backgroundColor:'#8a5a2b'},
+  boxFlap:{position:'absolute',top:-8,width:'26%',height:6,borderRadius:2,backgroundColor:'#c99456'},
+  basketHandle:{position:'absolute',top:-12,alignSelf:'center',width:'46%',height:12,borderColor:'#8a5a2b',borderWidth:3,borderBottomWidth:0,borderTopLeftRadius:40,borderTopRightRadius:40},
+  skewer:{position:'absolute',left:0,right:0,top:'50%',marginTop:-2,height:4,borderRadius:2,backgroundColor:'#c9a27e'},
+  sharePlates:{flexDirection:'row',justifyContent:'center',gap:12,flexWrap:'wrap'},
+  sharePlate:{width:76,height:30,borderRadius:38,backgroundColor:'#ffffff',borderWidth:3,borderBottomWidth:7,borderColor:'#a9bbd8'},
   aloneGroup:{alignItems:'center'},
   namedPlateRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},
   compactRow:{flexDirection:'row',alignItems:'center',gap:4,paddingVertical:1,minHeight:0},
@@ -650,6 +700,7 @@ const styles = StyleSheet.create({
   gradeOneShape:{fontSize:48,lineHeight:58,color:'#355a96',textAlign:'center'},
   gradeOneCapacityRow:{flexDirection:'row',gap:20,justifyContent:'center'},
   gradeOneCapacityItem:{alignItems:'center',gap:8,minWidth:90},
+  gradeOneSource:{fontSize:28,color:'#293f61',fontWeight:'900',minWidth:90,textAlign:'center'},
   gradeOneCupLabel:{fontSize:20,fontWeight:'900',color:'#243e66'},
   gradeOneCup:{width:76,height:116,borderColor:'#526d8c',borderWidth:4,
     borderTopWidth:0,borderBottomLeftRadius:13,borderBottomRightRadius:13,
@@ -707,6 +758,7 @@ const styles = StyleSheet.create({
   group: { minWidth: 108, padding: 6, gap: 5, backgroundColor: '#eef3ff', borderRadius: 8 },
   bundles: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, maxWidth: 160 },
   bundle: { backgroundColor: '#244b97', borderRadius: 4, alignItems: 'center', width: 28, paddingVertical: 4 },
+  bundleThing:{fontSize:16,lineHeight:20},
   bundleLabel: { color: '#fff', fontWeight: '700' },
   groupLabel: { color: '#243458', fontWeight: '700', fontSize: 13 },
   looseBalls: { flexDirection: 'row', gap: 3, flexWrap: 'wrap', maxWidth: 98 },
@@ -715,6 +767,11 @@ const styles = StyleSheet.create({
   frame: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#b7c2df', borderRadius: 8, padding: 5 },
   frameRow: { flexDirection: 'row' },
   cell: { alignItems:'center', justifyContent:'center', width: 17, height: 17, borderWidth: 1, borderColor: '#8e9abc', borderRadius: 9 },
+  thing: { alignItems:'center', justifyContent:'center', borderWidth:2, borderRadius:999, backgroundColor:'#ffffff' },
+  thingGold: { backgroundColor:'#ffe7b0' },
+  thingGone: { opacity:0.45 },
+  thingCross: { position:'absolute', color:'#a3261b', fontWeight:'900' },
+  thingNumber: { position:'absolute', right:-3, bottom:-4, minWidth:13, paddingHorizontal:1, borderRadius:7, overflow:'hidden', backgroundColor:'#162d48', color:'#ffffff', fontSize:10, fontWeight:'900', textAlign:'center' },
   blue: { backgroundColor: '#244b97', borderColor: '#244b97' },
   red: { backgroundColor: '#c54a40', borderColor: '#78261e' },
   gold: { backgroundColor: '#efb857', borderColor: '#885517' },

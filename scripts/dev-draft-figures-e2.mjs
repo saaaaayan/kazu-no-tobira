@@ -1,3 +1,5 @@
+import { vesselShape } from './dev-draft-pictures.mjs';
+import { lying, namedIn } from './dev-draft-pictures.mjs';
 // DEV only (C37): drawings for K40's grade-two figures. A drawing shows only what
 // the question states; unknown values are drawn as ？.
 export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BLUE, YELLOW, RED, GREEN, PAPER, WIDTH, namedColor }) {
@@ -33,11 +35,16 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
         if (x + w > WIDTH - 8) { x = 10; rowTop += rowHeight + 6; rowHeight = 46; }
         body += draw(x, rowTop); rowHeight = Math.max(rowHeight, h); x += w + 5;
       };
+      // Sheets of paper and books are drawn as themselves, with the same sizes as the blocks.
+      const sheets = /おり｜?紙|おりがみ/.test(d.story ?? ''), books = /本/.test(d.story ?? '') && !sheets;
+      const stack = (a, b, w, h, fill) => rect(a + 4, b, w - 4, h - 4, fill) + rect(a + 2, b + 2, w - 4, h - 4, fill) + rect(a, b + 4, w - 4, h - 4, fill);
+      const book = (a, b, w, h, fill) => `<rect x="${a}" y="${b}" width="${w}" height="${h}" fill="${fill}" stroke="#29345d" stroke-width="1.5"/>` + thin(a + Math.max(2, w * 0.22), b, a + Math.max(2, w * 0.22), b + h);
       for (let i = 0; i < (g.thousands ?? 0); i++) place(48, 46, (a, b) => rect(a, b, 44, 44, '#c9b3ee') + text(a + 22, b + 27, '1000', 12));
-      for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => rect(a, b, 30, 34, own ?? GREEN) + text(a + 15, b + 21, '100', 11));
-      for (let i = 0; i < (g.tens ?? 0); i++) place(11, 46, (a, b) => rect(a, b, 11, 44, own ?? BLUE) + Array.from({ length: 9 }, (_, n) => thin(a, b + 4.4 * (n + 1), a + 11, b + 4.4 * (n + 1))).join(''));
+      for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => (sheets ? stack(a, b, 30, 34, own ?? GREEN) : rect(a, b, 30, 34, own ?? GREEN)) + text(a + 15, b + 21, '100', 11));
+      for (let i = 0; i < (g.tens ?? 0); i++) place(11, 46, (a, b) => books ? Array.from({ length: 10 }, (_, n) => book(a, b + 4.4 * n, 11, 4.4, own ?? BLUE)).join('')
+        : rect(a, b, 11, 44, own ?? BLUE) + (sheets ? rect(a, b + 18, 11, 8, PAPER) : Array.from({ length: 9 }, (_, n) => thin(a, b + 4.4 * (n + 1), a + 11, b + 4.4 * (n + 1))).join('')));
       if (lead && 10 + lead + (g.ones ?? 0) * 14 <= WIDTH - 8) x = Math.max(x, 10 + lead);
-      for (let i = 0; i < (g.ones ?? 0); i++) place(9, 10, (a, b) => rect(a, b, 9, 9, own ?? YELLOW));
+      for (let i = 0; i < (g.ones ?? 0); i++) place(9, 10, (a, b) => books ? book(a, b, 9, 13, own ?? YELLOW) : sheets ? rect(a, b, 9, 9, own ?? YELLOW) + thin(a + 5, b, a + 9, b + 4) : rect(a, b, 9, 9, own ?? YELLOW));
       y = rowTop + rowHeight + 10;
     }
     return { height: y, body };
@@ -75,14 +82,15 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   // A whole ruler with centimetres only, and under it the part round the end with each millimetre.
   function rulerWithCloseUp(d) {
     const x = v => 14 + v / (d.maxCm * 10) * 292;
-    let body = text(x(d.endMm / 2), 14, d.objectLabel ?? '', 13) + rect(x(0), 20, x(d.endMm) - x(0), 14, YELLOW)
+    const shape = lying[namedIn(lying, d.objectLabel)] ?? rect;
+    let body = text(x(d.endMm / 2), 14, d.objectLabel ?? '', 13) + shape(x(0), 20, x(d.endMm) - x(0), 14, YELLOW)
       + rect(8, 40, 304, 30, PAPER) + thin(x(d.endMm), 34, x(d.endMm), 40);
     for (let cm = 0; cm <= d.maxCm; cm++) body += thin(x(cm * 10), 40, x(cm * 10), 50)
       + text(x(cm * 10), 64, cm, d.maxCm > 20 ? 7 : 9);
     const from = Math.floor(d.endMm / 10) - 2, to = from + 4, z = v => 24 + (v - from * 10) / 40 * 272;
     body += `<path d="M${x(from * 10)} 72L12 92M${Math.min(x(to * 10), WIDTH - 6)} 72L308 92" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="4 3"/>`
       + text(160, 88, 'おおきく した ず', 11)
-      + rect(12, 98, z(d.endMm) - 12, 20, YELLOW) + thin(z(d.endMm), 118, z(d.endMm), 128) + rect(12, 128, 296, 50, PAPER);
+      + shape(12, 98, z(d.endMm) - 12, 20, YELLOW) + thin(z(d.endMm), 118, z(d.endMm), 128) + rect(12, 128, 296, 50, PAPER);
     for (let i = from * 10; i <= to * 10; i++) body += thin(z(i), 128, z(i), i % 10 === 0 ? 156 : i % 5 === 0 ? 149 : 142, 'stroke-width="1.2"')
       + (i % 10 === 0 ? text(z(i), 171, i / 10, 13) : '');
     return { height: 182, body };
@@ -217,7 +225,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const object = d.startMm !== undefined && d.endMm !== undefined;
     const left = object ? 14 : 44, mm = d.maxCm * 10, x = v => left + v / mm * (306 - left);
     let body = object ? text(x((d.startMm + d.endMm) / 2), 18, d.objectLabel ?? '', 13)
-      + rect(x(d.startMm), 24, x(d.endMm) - x(d.startMm), 18, YELLOW)
+      + (lying[namedIn(lying, d.objectLabel)] ?? rect)(x(d.startMm), 24, x(d.endMm) - x(d.startMm), 18, YELLOW)
       + rect(8, 48, 304, 44, PAPER) + thin(x(d.startMm), 42, x(d.startMm), 48) + thin(x(d.endMm), 42, x(d.endMm), 48)
       : rect(8, 48, 304, 44, PAPER);
     // Millimetres closer than this cannot be counted by a child: the end is shown large (owner's check).
@@ -227,6 +235,8 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       body += thin(x(i), 48, x(i), i % 10 === 0 ? 70 : i % 5 === 0 ? 64 : 58, mm > 200 ? 'stroke-width="0.5"' : 'stroke-width="1"');
       if (i % 10 === 0 && (i / 10) % every === 0) body += text(x(i), 85, i / 10, d.maxCm > 20 ? 8 : 11);
     }
+    // The crayon to be measured lies above the ruler, at neither of the places a choice names.
+    if (d.mode === 'emptyRulerWithMargin') body += lying.クレヨン(110, 16, 120, 18, RED);
     return { height: 98, body };
   }
 
@@ -297,8 +307,9 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
 
   // The thing to estimate is drawn about as many times the size of the 1L measure as it holds.
   function estimated(ratio) {
-    const h = Math.min(76, Math.round(44 * Math.sqrt(ratio))), w = Math.round(1760 * ratio / h);
-    return rect(213 - w / 2, 84 - h, w, h, '#e7eef8') + text(213, 84 - h / 2 + 8, '？', 22);
+    const h = Math.min(56, Math.round(44 * Math.sqrt(ratio))), w = Math.min(100, Math.round(1760 * ratio / h));
+    const x = 213 - w / 2, y = 84 - h;
+    return rect(x, y, w, h, '#e7eef8') + vesselShape('やかん', x, y, w, h) + text(213, 84 - h / 2 + 8, '？', 22);
   }
   function capacityMeasure(d) {
     const list = d.containers, unit = d.unit;
@@ -661,6 +672,10 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     // The unit goes into the title, so the table is low and is shown large on a phone.
     if (d.mode === 'table') return { height: 90, body: text(160, 18, `${d.title}（${d.unit}）`, 15)
       + table(d.categories, 2, 26, 316, '', d.showTotal ? total(d.categories) : undefined) };
+    // Number cards are drawn as cards (owner, 2027-01-02).
+    const cards = d.mode === 'codeGuide' && /かずカード/.test(d.title) ? d.title.match(/[0-9]/g) : undefined;
+    if (cards) return { height: 100, body: text(160, 22, 'かずカード', 14)
+      + cards.map((n, i) => rect(160 - cards.length * 29 + i * 58 + 5, 34, 48, 58, PAPER) + text(160 - cards.length * 29 + i * 58 + 29, 73, n, 28)).join('') };
     if (d.mode === 'codeGuide') return { height: 40 + (d.examples.length + 1) * 30, body: text(160, 18, d.title, 14)
       + [...d.examples, d.target].map((e, i) => rect(30, 28 + i * 30, 260, 28, i === d.examples.length ? '#ffeaa0' : PAPER)
         + text(160, 47 + i * 30, `${e.group}の ${e.item} → ${e.code}`, 13)).join('') };

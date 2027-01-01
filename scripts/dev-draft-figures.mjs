@@ -12,6 +12,7 @@ const WIDTH = 320;
 
 // Figure labels have no room for ruby: furigana words are drawn by their reading.
 const esc = text => String(text).replace(/｜[^｜《》]+《([^｜《》]+)》/g, '$1').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+import { lying, standing, namedIn, placeOf, ball, vesselShape } from './dev-draft-pictures.mjs';
 const text = (x, y, value, size = 14, extra = '') =>
   `<text x="${x}" y="${y}" font-size="${size}" font-weight="700" text-anchor="middle" fill="${INK}" ${extra}>${esc(value)}</text>`;
 const rect = (x, y, w, h, fill = 'none', extra = '') =>
@@ -158,7 +159,9 @@ const named = (item, x, y, face) => thing(item, x, y, face) + text(x + 40, y + 8
 
 function showcase(d) {
   const items = d.items;
-  if (d.scene === 'single') return { height: 100, body: named(items[0], 120, 4) };
+  // A box whose faces differ, so that no face of it reads as a circle or only as a square.
+  if (d.scene === 'single') return { height: 100, body: items[0].solidType === 'box' && !THINGS[items[0].objectName]
+    ? solid('cuboid', 120, 4) + text(160, 88, items[0].objectName, 12) : named(items[0], 120, 4) };
   if (d.scene === 'traceFace') {
     const item = items[0];
     const sides = item.solidType === 'triangularPrism' && /側面/.test(d.description)
@@ -389,10 +392,12 @@ function clockShowcase(d) {
   const rowHeight = r * 2 + (two ? 48 : 30);
   return { height: Math.ceil(d.clocks.length / columns) * rowHeight + 8, body: d.clocks.map((item, i) => {
     const cx = 4 + cell * (i % columns) + cell / 2, top = 6 + Math.floor(i / columns) * rowHeight;
+    // 「（7こ）」 is a number of stars.
+    const name = item.label?.replace(/（(\d+)こ）/, '（⭐$1こ）');
     return clock(cx, top + r, r, item.hour, item.minute)
       // Morning, noon or night is part of the time, so it is written with it.
-      + (two ? text(cx, top + r * 2 + 18, item.label ?? '', 13) + text(cx, top + r * 2 + 36, item.period ? `（${item.period}）` : '', 13)
-        : text(cx, top + r * 2 + 18, [item.label, item.period && `（${item.period}）`].filter(Boolean).join(''), 13));
+      + (two ? text(cx, top + r * 2 + 18, name ?? '', 13) + text(cx, top + r * 2 + 36, item.period ? `（${item.period}）` : '', 13)
+        : text(cx, top + r * 2 + 18, [name, item.period && `（${item.period}）`].filter(Boolean).join(''), 13));
   }).join('') };
 }
 
@@ -509,7 +514,7 @@ function unitBars(d) {
   return { height: d.items.length * 58 + 8, body: d.items.map((item, i) => {
     const y = 8 + i * 58, w = step * size(item.unitSize);
     return text(38, y + 24, item.label, 12) + rect(76, y + 4, w * item.units, 14, /あお/.test(item.label) ? BLUE : /き/.test(item.label) ? YELLOW : /みどり/.test(item.label) ? GREEN : RED)
-      + Array.from({ length: item.units }, (_, n) => rect(76 + n * w, y + 24, w - 1.5, 16, PAPER)).join('')
+      + Array.from({ length: item.units }, (_, n) => lying[d.unitName] ? lying[d.unitName](76 + n * w + 1, y + 24, w - 3, 16, YELLOW) : rect(76 + n * w, y + 24, w - 1.5, 16, PAPER)).join('')
       + text(76 + w * item.units / 2, y + 53, d.unitName, 11);
   }).join('') };
 }
@@ -519,7 +524,11 @@ function unitBars(d) {
 // parts: 'name' is one child, a number of people or ？ is a stretch, '' is a stretch without words.
 // braces: [first part, last part, words, above the band]
 function band(parts, braces, whole) {
-  const width = part => part.name ? Math.max(48, part.name.length * 12 + 8) : part.words ? 0 : 26;
+  const named = part => Math.max(48, part.name.length * 12 + 8);
+  const blanks = parts.filter(part => !part.name && !part.words).length;
+  // A stretch without words still holds several: as wide as a child where there is room.
+  const spare = 248 - parts.reduce((sum, part) => sum + (part.name ? named(part) : 0), 0) - 60 * parts.filter(part => !part.name && part.words).length;
+  const width = part => part.name ? named(part) : part.words ? 0 : Math.max(26, Math.min(74, spare / Math.max(1, blanks)));
   const open = parts.filter(part => !part.name && part.words).length;
   const taken = parts.reduce((sum, part) => sum + width(part), 0);
   const rest = (248 - taken) / Math.max(1, open || parts.filter(part => !part.name).length);
@@ -529,7 +538,8 @@ function band(parts, braces, whole) {
   const body = (whole ? text(164, 16, whole, 14) : '') + text(16, y + 25, 'まえ', 12)
     + (parts.some(part => part.name) ? text(301, y + 25, 'うしろ', 11) : '')
     + parts.map((part, i) => rect(xs[i], y, widths[i] - 2, 40, part.name ? RED : part.words?.startsWith('？') ? YELLOW : PAPER)
-      + (part.name || part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.name ?? part.words, part.name ? 12 : 13) : '')).join('')
+      + (part.name ? text(xs[i] + widths[i] / 2 - 1, y + 17, /いぬ/.test(part.name) ? '🐶' : /ねこ/.test(part.name) ? '🐱' : '🧒', 16) + text(xs[i] + widths[i] / 2 - 1, y + 34, part.name, 12)
+        : part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.words, 13) : '')).join('')
     + braces.map(([from, to, words, up]) => brace(xs[from] + 2, xs[to + 1] - 4, up ? y - 4 : y + 44, words, up)).join('');
   return { height: y + (braces.some(item => !item[3]) ? 74 : 48), body };
 }
@@ -618,7 +628,7 @@ function lengthCompare(d) {
     return { height: 180, body: line(20, ground, WIDTH - 20, ground) + items.map((item, i) => {
       const x = gap * (i + 1) - 22, base = (item.baseOffset || 0) * unit;
       return (base ? rect(x - 8, ground - base, 60, base, '#d9d9e3') : '')
-        + rect(x, ground - base - item.length * unit, 44, item.length * unit, FILL[item.color] || BLUE)
+        + (standing[namedIn(standing, item.label)] ?? rect)(x, ground - base - item.length * unit, 44, item.length * unit, FILL[item.color] || BLUE)
         + text(x + 22, ground + 20, item.label, 13);
     }).join('') };
   }
@@ -643,22 +653,26 @@ function lengthCompare(d) {
       body += item.curved
         ? `<polyline points="${wave(x, y + 14, item.visualSpan * unit, item.length * unit)}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>`
         : line(x, y + 14, x + item.visualSpan * unit, y + 14, `style="stroke:${color};stroke-width:6"`);
+      // Yarn comes off a ball.
+      if (/けいと/.test(item.label)) body += ball(x, y + 14, color);
       body += line(left, y - 2, left, y + 30, 'stroke-dasharray="3 4" style="stroke-width:1"')
         + line(left + item.visualSpan * unit, y - 2, left + item.visualSpan * unit, y + 30, 'stroke-dasharray="3 4" style="stroke-width:1"');
       y += 40;
     } else if (units) {
       const scale = item.unitScale || 1;
-      body += rect(x, y, (item.actualUnits || item.unitCount * scale) * unit, 14, color)
-        + Array.from({ length: item.unitCount }, (_, i) => rect(x + i * scale * unit, y + 18, scale * unit, 16, PAPER)).join('');
+      const measured = lying[namedIn(lying, item.label)], one = lying[d.unitName];
+      body += (measured ?? rect)(x, y, (item.actualUnits || item.unitCount * scale) * unit, 14, color)
+        + Array.from({ length: item.unitCount }, (_, i) => (one ? one(x + i * scale * unit + 1, y + 18, scale * unit - 2, 16, color) : rect(x + i * scale * unit, y + 18, scale * unit, 16, PAPER))).join('');
       y += 46;
     } else {
-      body += rect(x, y, item.length * unit, 16, color);
+      const drawn = lying[namedIn(lying, item.label)], place = d.originLabel && placeOf(item.label);
+      body += (drawn ?? rect)(x, y, item.length * unit, 16, color) + (place ? text(x + item.length * unit + 16, y + 15, place, 18) : '');
       y += 26;
     }
   }
   if (d.unitName) {
     const size = (items.find(item => item.unitCount)?.unitScale || 1) * unit;
-    body += rect(left, y, size, 16, PAPER) + text(left + size + 50, y + 13, d.unitName + ' 1こ', 12); y += 22;
+    body += (lying[d.unitName] ?? ((a, b, c, e) => rect(a, b, c, e, PAPER)))(left, y, size, 16) + text(left + size + 50, y + 13, d.unitName + ' 1こ', 12); y += 22;
   }
   return { height: y + 6, body };
 }
@@ -672,13 +686,17 @@ const NAMED_WATER = [[/あか|赤/, '#e9796f'], [/きいろ|黄/, '#f5cf45'], [/
 const namedColor = label => NAMED_WATER.find(([name]) => name.test(label ?? ''))?.[1];
 const waterOf = label => namedColor(label) ?? WATER;
 
+// What the vessel is: said in its name, or by its shape.
+const VESSEL_NAMES = [[/すいとう/, 'すいとう'], [/ペットボトル|ボトル/, 'ボトル'], [/びん|ビン/, 'びん'], [/やかん/, 'やかん'], [/なべ/, 'なべ'], [/コップ/, 'コップ']];
+const vesselKind = c => VESSEL_NAMES.find(([name]) => name.test(c.label ?? ''))?.[1]
+  ?? ({ kettle: 'やかん', pot: 'なべ', cupNarrow: 'コップ', cupWide: 'コップ', bottleNarrow: 'びん', bottleWide: 'びん', bottleSmall: 'びん', bottleLarge: 'びん', bottleTall: 'びん' })[c.shape];
+
 function vessel(cx, base, c) {
   const [w, shapeHeight] = VESSEL[c.shape] || [50, 70], h = c.height ?? shapeHeight;
   const x = cx - w / 2, y = base - h, level = c.fillLevel === undefined ? 0 : c.fillLevel * (h - 4);
   let body = rect(x, y, w, h, PAPER);
   if (level) body += `<rect x="${x + 2}" y="${base - 2 - level}" width="${w - 4}" height="${level}" fill="${waterOf(c.label)}"/>`;
-  if (c.shape === 'kettle') body += line(x + w, y + 18, x + w + 16, y + 4) + line(x + 10, y - 10, x + w - 10, y - 10);
-  if (c.shape === 'pot') body += line(x - 10, y + 10, x, y + 10) + line(x + w, y + 10, x + w + 10, y + 10);
+  if (!c.overflow) body += vesselShape(vesselKind(c), x, y, w, h);
   if (c.shape === 'bucket') body += `<path d="M${x} ${y}q${w / 2} -24 ${w} 0" fill="none" stroke="${INK}" stroke-width="2"/>`;
   if (c.shape === 'pitcher') body += `<path d="M${x + w} ${y + 16}q22 18 0 36" fill="none" stroke="${INK}" stroke-width="3"/>`;
   // Overflowing: the water stands above the rim, runs down both sides and lies in a pool below.
@@ -836,7 +854,11 @@ function indirectComparePair(d) {
   const full = /満杯/.test(d.description) ? 4 : 5;
   const item = (cx, label, value) => {
     const color = INDIRECT[label] || BLUE;
-    if (d.metric === 'area') { const side = 14 * value; return rect(cx - side / 2, 110 - side, side, side, color); }
+    if (d.metric === 'area') {
+      // A handkerchief: hemmed cloth.
+      const side = 14 * value;
+      return rect(cx - side / 2, 110 - side, side, side, color) + `<rect x="${cx - side / 2 + 4}" y="${114 - side}" width="${side - 8}" height="${side - 8}" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="3 3"/>`;
+    }
     const level = Math.min(value / full, 1) * 66;
     // An open cup of the same shape for each; its colour is a band at the foot, not a lid.
     return `<path d="M${cx - 22} 40V110H${cx + 22}V40" fill="${PAPER}" stroke="${INK}" stroke-width="2"/>`
@@ -851,8 +873,10 @@ function indirectComparePair(d) {
     return { height: 104, body: d.panels.map((p, i) => head(80 + i * 160, 18, i)
       + [[p.leftLabel, p.leftValue], [p.rightLabel, p.rightValue]].map(([label, value], k) => {
         const y = 32 + k * 36, x = i * 160 + 6;
+        const width = value * unit;
         return `<text x="${x}" y="${y + 17}" font-size="16" font-weight="700" fill="${INK}">${esc(label)}</text>`
-          + rect(x + 56, y, value * unit, 24, INDIRECT[label] || BLUE);
+          + (label === 'つくえ' ? rect(x + 56, y, width, 8, '#c9a27e') + rect(x + 60, y + 8, 5, 18, '#a9742f') + rect(x + 47 + width, y + 8, 5, 18, '#a9742f')
+            : rect(x + 56, y, width, 24, INDIRECT[label] || BLUE));
       }).join('') + line(i * 160 + 62, 26, i * 160 + 62, 100, 'style="stroke-width:1"')).join('') + line(160, 8, 160, 100, 'style="stroke-width:1"') };
   }
   return { height: 158, body: line(160, 10, 160, 150, 'style="stroke-width:1"') + d.panels.map((p, i) => {
