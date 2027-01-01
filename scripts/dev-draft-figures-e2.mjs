@@ -112,7 +112,11 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
         long += rect(14 + count * cell, 82, extra * cell, 24, YELLOW) + text(14 + (count + extra / 2) * cell, 99, `＋${extra}こ`, 11)
           + brace(14, 14 + (count + extra) * cell, 110, '？', false);
         height = 140;
-      } else if (d.unknown === 'target') long += text(d.multiple % 2 ? 14 + count * cell / 2 : 14 + (d.multiple + 1) * d.baseValue * cell / 2, 99, '？', 15);
+      } else if (d.unknown === 'target') {
+        // The whole longer tape is asked, not one part of it.
+        long += brace(14, 14 + count * cell, 110, amount('？'), false);
+        height = 140;
+      }
       return { height, body: text(60, 16, `${d.baseLabel} ${amount(d.baseValue)}`, 13) + tape(14, 22, d.baseValue, RED)
         + text(90, 74, d.unknown === 'multiple' ? `${d.targetLabel} ${amount(count)}` : d.targetLabel, 13) + long };
     }
