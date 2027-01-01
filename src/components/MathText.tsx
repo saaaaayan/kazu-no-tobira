@@ -79,7 +79,7 @@ export function MathText({ value, style, prefix = '', format = true, headline = 
 
 function MathLine({ value, style, prefix = '', format = true, formulaSize }: MathTextProps) {
   // Text written with spaces between words breaks only at those spaces (web).
-  if (/[ 　]/.test(value)) style=[style,{wordBreak:'keep-all',overflowWrap:'anywhere'} as TextStyle];
+  if (/[ 　]/.test(prefix+value)) style=[style,{wordBreak:'keep-all',overflowWrap:'anywhere'} as TextStyle];
   // Leave room for the readings above the line.
   if (hasRuby(value)) style=[style,{lineHeight:Math.round((StyleSheet.flatten(style)?.fontSize??16)*1.9)}];
   const [width, setWidth] = useState(Infinity);

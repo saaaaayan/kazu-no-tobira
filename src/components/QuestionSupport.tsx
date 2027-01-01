@@ -2,7 +2,7 @@ import { wholeWords } from './FitBox';
 import { ruby } from './Ruby';
 import { rubyBase, rubyReading } from '../domain/ruby';
 import { FillableFigure } from './FillableFigure';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { type BankDiagram, type BankQuestion, mistakenReason } from '../domain/questionBank';
 import type { SolutionStep } from '../domain/writtenSolution';
@@ -16,6 +16,22 @@ import { countingNumbers, countsEachRow, firstMarkIsRed, rowOnPlate, takenMustSh
 
 // A thing's name in a picture is never broken in the middle (owner, 2027-01-01).
 const oneLine={whiteSpace:'nowrap'} as object;
+
+const colorRim=(label?:string)=>{
+  const found=[['あか','#d9534f'],['あお','#3f7fd4'],['きいろ','#d9a800']].find(([name])=>rubyBase(label??'').startsWith(name));
+  return found ? {borderColor:found[1],borderWidth:4} : undefined;
+};
+
+// Things said to be in a bag, a box or a basket are drawn inside one (screen check item 28).
+const holder=(label?:string)=>{
+  const name=rubyBase(label??'');
+  const shape=/ふくろ|袋/.test(name) ? {borderTopLeftRadius:5,borderTopRightRadius:5,borderBottomLeftRadius:20,borderBottomRightRadius:20,borderTopWidth:6,borderStyle:'solid' as const}
+    : /はこ|箱/.test(name) ? {borderRadius:3,borderBottomWidth:6}
+    : /かご/.test(name) ? {borderBottomLeftRadius:18,borderBottomRightRadius:18,borderTopWidth:0} : undefined;
+  // Only a rim is added: the width and the size of the things stay as they are.
+  return shape ? [{paddingVertical:2,
+    backgroundColor:'#fff4de',borderColor:'#a8763a',borderWidth:2},shape,colorRim(label)] : undefined;
+};
 
 const stacksPlates=(diagram:Extract<BankDiagram,{kind:'countingBoard'}>,plated:boolean[])=>!diagram.guide && !diagram.arrangement
   && diagram.rows.every(row=>Boolean(row.label)) && plated.includes(true);
@@ -53,15 +69,20 @@ function CountingBoard({ diagram, phase, story }: {
   // On a low phone screen, a board of many rows or things is set small, each label beside its row.
   const compact=viewportWidth<600 && viewportHeight<640 && phase==='question' && !diagram.guide && !sideBySide
     && !verticalPosition && !positionRow && (diagram.rows.length>2 || diagram.rows.reduce((sum,row)=>sum+row.tokens.length,0)>=12);
+  const namedPlates=stacksPlates(diagram,plated);
   const fitted=fitCountingBoardSizes((plated.includes(true)?groupWidth-36:groupWidth)-(split&&compact&&labelled?52:0),Boolean(diagram.guide)||verticalPosition,
     sideBySide?2:perRow??maxColumns);
   const sizes=compact?{...fitted,tile:Math.min(fitted.tile,26),symbol:Math.min(fitted.symbol,18),gap:2}:fitted;
   const looseGap=compact?2:diagram.spacing==='wide'?20:8;
   // One group on its own stands in the middle, also when it goes on to a second line.
+  const ends=(label?:string)=>{
+    const parts=positionRow ? label?.split(/　{2,}/) : undefined;
+    return parts?.length===2 ? parts : undefined;
+  };
+  const lineWidth=(count:number)=>count*sizes.tile+(count-1)*looseGap;
   const alone=diagram.rows.length===1 && !diagram.guide && !diagram.arrangement && !diagram.layoutComparison;
   const longestLabel=Math.max(0,...diagram.rows.map(row=>rubyBase(row.label??'').length));
   // Named plates stand in the middle, their names beside them; all are as wide as the fullest one.
-  const namedPlates=stacksPlates(diagram,plated);
   const widestPlate=Math.min(maxColumns,perRow??maxColumns)*(sizes.tile+looseGap)+36;
   // Counting by touch stays available while a hint is open.
   const interactive=!positionRow && !verticalPosition && phase!=='solution';
@@ -119,15 +140,20 @@ function CountingBoard({ diagram, phase, story }: {
       style={sideBySide ? styles.sideBySideCountingGroup :
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox,
           compact && longestLabel<=8 && styles.compactRow, namedPlates && styles.namedPlateRow, alone && styles.aloneGroup]}>
-      {label && <Text style={[{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
+      {/* The two ends of a row are named above the things at those ends (owner, 2027-01-02). */}
+      {ends(label) ? <View style={{alignSelf:'center',width:lineWidth(tokens.length),maxWidth:'100%',flexDirection:'row',justifyContent:'space-between'}}>
+        {ends(label)!.map(end=><Text key={end} style={[{color:'#293f61',fontSize:18,fontWeight:'700'},oneLine]}>{ruby(end)}</Text>)}
+      </View> : label && <Text style={[{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
         compact && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
-        {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : styles.countingNoPlate,
-        compact && plated[row] && styles.compactPlate, compact && styles.compactCell,
+        {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : [styles.countingNoPlate,holder(label)],
+        compact && plated[row] && styles.compactPlate,
+        // A box or plate called by a color has a rim of that color.
+        plated[row] && colorRim(label), compact && styles.compactCell,
         namedPlates && {flexGrow:0,flexBasis:'auto',width:widestPlate,maxWidth:'100%',flexShrink:1,alignSelf:'center'}]}>
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
         width:'100%', minWidth:0, alignSelf:'center',
-        maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : '100%',
+        maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : ends(label) ? lineWidth(tokens.length) : '100%',
         justifyContent:verticalPosition?'center':alone||(namedPlates&&plated[row])?'center':comparison?.after==='left-packed'||stackedRows?'flex-start':diagram.guide?'center':'flex-start',
         gap:comparison?.after==='wide-gaps'?Math.max(10,sizes.gap+7):comparison?.after==='small'?2:diagram.guide ? sizes.gap : looseGap }}>
         {tokens.map((token,column) => {
@@ -397,21 +423,67 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
 }
 
 // Figures drawn at build time for DEV review of drafts (C37).
+// A drawing whose content sits to one side of its sheet is moved to the middle of the card; the
+// parts keep their places among themselves (screen check item 98, 2027-01-02). Web only.
+function useCentred(sheet:number){
+  const box=useRef<ComponentRef<typeof View>>(null);
+  useEffect(()=>{
+    const root=(box.current as unknown as Element|null)?.querySelector?.('svg') as SVGSVGElement|null|undefined;
+    if(!root) return;
+    // Put back what an earlier run moved, then measure again.
+    for(const part of Array.from(root.querySelectorAll('[data-was]'))){
+      part.setAttribute('transform',part.getAttribute('data-was')!);
+      part.removeAttribute('data-was');
+    }
+    const outer=root.getBoundingClientRect();
+    const view=root.viewBox.baseVal;
+    if(!outer.width || !view?.width) return;
+    // The sheet keeps its shape inside the box, so the scale is the tighter of the two sides.
+    const unit=Math.max(view.width/outer.width,view.height/outer.height);
+    const middle=outer.left+outer.width/2;
+    // A frame, sheet or rule as wide as the drawing stays where it is; what is inside it is moved.
+    const content:Element[]=[];
+    const collect=(parent:Element)=>{
+      for(const part of Array.from(parent.children)){
+        const at=part.getBoundingClientRect();
+        if(!at.width && !at.height) continue;
+        if(at.width*unit<sheet*0.9) content.push(part);
+        else if(part.tagName==='g') collect(part);
+      }
+    };
+    collect(root);
+    if(!content.length) return;
+    const boxes=content.map(part=>part.getBoundingClientRect());
+    const off=middle-(Math.min(...boxes.map(at=>at.left))+Math.max(...boxes.map(at=>at.right)))/2;
+    if(Math.abs(off*unit)<=4) return;
+    for(const part of content){
+      const own=(part.parentNode as SVGGraphicsElement).getScreenCTM()?.a;
+      if(!own) continue;
+      const was=part.getAttribute('transform')??'';
+      part.setAttribute('data-was',was);
+      part.setAttribute('transform','translate('+off/own+' 0) '+was);
+    }
+  });
+  return box;
+}
+
 function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) {
   // Sized from the card it sits in: beside the explanation the card is much
   // narrower than the window.
   const viewport=useWindowDimensions().width;
   const [measured,setMeasured]=useState<number>();
   const width=Math.min(400,measured??viewport-64);
+  const centred=useCentred(diagram.width);
   return <View style={{alignSelf:'stretch',minWidth:0}} onLayout={event=>{
     const next=Math.floor(event.nativeEvent.layout.width);
     if(next>0 && next!==measured) setMeasured(next);
   }}>
     {diagram.slots ? <FillableFigure diagram={diagram} width={Math.min(width-16,360)}/> :
     // The picture follows its box, so a column that narrows after answering never cuts it.
-    <View accessible accessibilityLabel={diagram.label}
+    <View ref={centred} accessible accessibilityLabel={diagram.label}
       style={{alignSelf:'center',width:'100%',maxWidth:400,aspectRatio:diagram.width/diagram.height}}>
-      <SvgXml xml={diagram.svg} width="100%" height="100%"/>
+      {/* A new drawing gets new elements: what was moved for the last one must not carry over. */}
+      <SvgXml key={diagram.svg} xml={diagram.svg} width="100%" height="100%"/>
     </View>}
   </View>;
 }
@@ -522,7 +594,7 @@ export function WrittenSolution({ steps, kana }: { steps: readonly SolutionStep[
     {steps.some(step => step.equations?.length) && <Text accessibilityRole="header" style={styles.modelTitle}>{kana ? 'こたえの かきかた' : '記述式の模範解答'}</Text>}
     {steps.map((step, index) => (
     <View key={step.title} style={styles.step}>
-      <Text accessibilityRole="header" style={styles.title}>{index + 1}．{ruby(step.title)}</Text>
+      <Text accessibilityRole="header" style={[styles.title,wholeWords]}>{index + 1}．{ruby(step.title)}</Text>
       <MathText value={step.body} style={[styles.body,wholeWords]} />
       {!!step.equations?.length && <View style={styles.equations}>
         {step.equations.map((latex, i) => <MathDisplay key={i} latex={latex} />)}
@@ -578,7 +650,7 @@ const styles = StyleSheet.create({
     borderTopWidth:0,borderBottomLeftRadius:13,borderBottomRightRadius:13,
     backgroundColor:'#fffefa',justifyContent:'flex-end',overflow:'hidden'},
   gradeOneGraph:{alignSelf:'center',maxWidth:'100%',gap:8},
-  gradeOneGraphStacked:{alignSelf:'stretch'},
+  gradeOneGraphStacked:{alignSelf:'center',alignItems:'flex-start'},
   gradeOneGraphRow:{flexDirection:'row',alignItems:'center',gap:8,minWidth:0},
   gradeOneGraphLabel:{width:60,fontSize:18,fontWeight:'900',color:'#233f68'},
   gradeOneGraphPictures:{flexDirection:'row',flexWrap:'wrap',gap:3,flex:1,minWidth:0},
