@@ -228,14 +228,16 @@ export function QuestionDiagram({ diagram, phase, story = '' }: {
   // A figure judged by its lines is filled in the answer area.
   if (diagram.kind === 'devFigure') return diagram.judge && phase==='question' ? null : <DevFigure diagram={diagram}/>;
   if (diagram.kind === 'gradeOneCapacity') {
+    // The picture is called what the question calls it.
+    const vessel=rubyBase(story).includes('コップ')?'コップ':'いれもの';
     return <View testID="grade-one-capacity" style={styles.gradeOneVisual}>
-      <Text style={styles.gradeOneVisualTitle}>おなじ おおきさの コップ</Text>
+      <Text style={styles.gradeOneVisualTitle}>おなじ おおきさの {vessel}</Text>
       <View style={styles.gradeOneCapacityRow}>
         {([{name:'あか',value:diagram.first,color:'#dc7564'},
            {name:'あお',value:diagram.second,color:'#5796d0'}] as const).map(cup=>
           <View key={cup.name} testID={'grade-one-capacity-'+cup.name}
             style={styles.gradeOneCapacityItem}
-            accessible accessibilityLabel={cup.name+'の コップ'}>
+            accessible accessibilityLabel={cup.name+'の '+vessel}>
             <Text style={styles.gradeOneCupLabel}>{cup.name}</Text>
             <View style={styles.gradeOneCup}>
               <View style={{height:cup.value*18,backgroundColor:cup.color,

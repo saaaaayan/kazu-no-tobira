@@ -83,7 +83,30 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       + (i % 10 === 0 ? text(z(i), 171, i / 10, 13) : '');
     return { height: 182, body };
   }
+  // Bars one above another, drawn to the size of their numbers, so that the relation the hint
+  // speaks of is in the picture. ★ marks a number met on the way; □ stays what is asked.
+  function tapeRows(d) {
+    const longest = Math.max(...d.rows.map(r => (r.offset ?? 0) + sum(r.parts.map(p => p.size))));
+    const unit = 290 / longest;
+    let body = '', y = 4;
+    for (const row of d.rows) {
+      const from = 15 + (row.offset ?? 0) * unit, to = from + sum(row.parts.map(p => p.size)) * unit;
+      if (row.over) { body += brace(from, to, y + 26, row.over, true); y += 32; }
+      let x = from;
+      row.parts.forEach(p => {
+        const w = p.size * unit;
+        body += rect(x, y, w, 30, p.text === '★' ? PAPER : BLUE) + text(x + w / 2, y + 20, p.text, 14)
+          + (p.label ? text(x + w / 2, y + 45, p.label, 11) : '');
+        x += w;
+      });
+      y += row.parts.some(p => p.label) ? 52 : 34;
+      if (row.under) { body += brace(from, to, y, row.under, false); y += 30; }
+      y += 6;
+    }
+    return { height: y, body };
+  }
   function tapeDiagram(d) {
+    if (d.rows) return tapeRows(d);
     const parts = d.parts, total = d.whole ?? d.total;
     // A number still to be worked out is a question mark, not its expression.
     const halfWay = v => typeof v === 'string' && /[0-9□][+＋−×÷-]/.test(v);
@@ -557,7 +580,14 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     return { body, height: end + 20 };
   }
 
+  // Paper folded in half again and again; how many parts it ends in is what is asked.
+  function folding() {
+    const step = (x, w, h, caption) => rect(x, 20 + (70 - h) / 2, w, h, PAPER) + text(x + w / 2, 110, caption, 12);
+    return { height: 120, body: step(14, 70, 70, 'はじめ') + arrow(108, 55) + step(134, 35, 70, '1かい おる')
+      + arrow(196, 55) + rect(228, 30, 76, 50, '#e7eef8') + text(266, 63, '？', 22) + text(266, 110, 'あと 2かい おる', 12) };
+  }
   function dataTableGraph(d) {
+    if (d.mode === 'folding') return folding();
     const total = categories => d.totalHidden ? '？' : sum(categories.map(c => c.count));
     if (d.mode === 'table') return { height: 110, body: text(160, 18, d.title, 14) + table(d.categories, 6, 26, 308, d.unit, d.showTotal ? total(d.categories) : undefined) };
     if (d.mode === 'codeGuide') return { height: 40 + (d.examples.length + 1) * 30, body: text(160, 18, d.title, 14)
