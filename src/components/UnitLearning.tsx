@@ -3,7 +3,8 @@ import { createTapGuard } from '../domain/tapGuard';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { MathText } from './MathText';
-import { TenFrame } from './QuestionSupport';
+import FitBox from './FitBox';
+import { QuestionDiagram, TenFrame } from './QuestionSupport';
 import { CompanionMoment } from './AdventureCompanion';
 import { SparkleBurst } from './AdventureJuice';
 import {
@@ -50,6 +51,11 @@ function Diagram({ diagram, action, revealed }: { diagram: LessonDiagram; action
       </View>)}
     </View>;
   }
+  // No story is passed: a lesson shows what was taken away with its marks, as its text says.
+  // It is shrunk, as on a question's screen, when the page would not fit.
+  if (diagram.kind === 'figure') return <FitBox active smallest={0.6} when={String(revealed)}>
+    <View style={styles.chart}><QuestionDiagram diagram={diagram.figure} phase="question"/></View>
+  </FitBox>;
   if (diagram.kind === 'frame') return <View style={styles.chart}><TenFrame first={diagram.count} second={0}/></View>;
   if (diagram.kind === 'row') return <View style={styles.chart}>
     <View style={styles.line} accessible accessibilityLabel={diagram.left + 'から ' + diagram.right + 'まで ' + diagram.count + 'にん。いろと わの ついた こ：' + diagram.left + 'から ' + diagram.marked.join('、') + 'ばんめ'}>
