@@ -8,7 +8,7 @@ const row = { display: 'flex', flexWrap: 'wrap' as const, gap: 10, alignItems: '
 export const shortStage = (label: string) => label.replace(/^段階\d+ /, '').replace('この環境に反映', '反映済み');
 
 export function CheckToolbar({ ownerLeft, onOwner, fixedCount, onFixed, onRandom, randomRange, busy, onClear, first, second }: {
-  ownerLeft?: { phone: number; pc: number }; onOwner: () => void; fixedCount: number; onFixed: () => void; onRandom: () => void; randomRange: string; busy: boolean;
+  ownerLeft?: { phone: number; pc: number }; onOwner: (device?: 'phone' | 'pc') => void; fixedCount: number; onFixed: () => void; onRandom: () => void; randomRange: string; busy: boolean;
   onClear: () => void; first: ReactNode; second: ReactNode;
 }) {
   const narrow = () => window.innerWidth < 640;
@@ -23,7 +23,10 @@ export function CheckToolbar({ ownerLeft, onOwner, fixedCount, onFixed, onRandom
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
       <h2 style={{ margin: 0, marginRight: 'auto' }}>問題の確認</h2>
       <div style={{ display: 'flex', gap: 8, ...(phone ? { width: '100%' } : {}) }}>
-      <button type="button" style={{ ...main, background: '#c8ecd5', ...(phone ? { flex: '3 1 0', padding: '8px 6px' } : {}) }} onClick={onOwner}>本人の確認{ownerLeft === undefined ? '' : '　残り スマホ' + ownerLeft.phone + '・PC' + ownerLeft.pc}</button>
+      {phone ? <button type="button" style={{ ...main, background: '#c8ecd5', flex: '3 1 0', padding: '8px 6px' }} onClick={() => onOwner()}>本人の確認{ownerLeft === undefined ? '' : '　残り スマホ' + ownerLeft.phone + '・PC' + ownerLeft.pc}</button>
+        // A wide screen chooses which to check.
+        : (['pc', 'phone'] as const).map(device => <button key={device} type="button" style={{ ...main, background: '#c8ecd5' }} onClick={() => onOwner(device)}>
+          本人の確認（{device === 'pc' ? 'PC' : 'スマホ'}）{ownerLeft === undefined ? '' : '　残り' + ownerLeft[device]}</button>)}
       <button type="button" style={{ ...main, ...(phone ? { flex: '2 1 0', padding: '8px 6px' } : {}) }} disabled={busy} title={randomRange} onClick={onRandom}>ランダムで出題</button>
       </div>
     </div>
