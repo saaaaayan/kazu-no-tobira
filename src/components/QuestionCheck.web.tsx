@@ -146,6 +146,14 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
   // A press shows at once; the saves go to the server one after another.
   const saves = useRef<Promise<unknown>>(Promise.resolve());
   const unsaved = useRef(0);
+  // The owner's check reads every question to say what is next, which takes seconds. It is read behind
+  // the presses, one reading at a time, and what it said last is kept with the presses saved before it.
+  type Asked = { id: string; stageId: string; review: string; screen: string; state: DeviceStates } | null;
+  type OwnerPlan = { next: Asked; remaining: { phone: number; pc: number } };
+  type OwnerView = OwnerPlan & { after?: OwnerPlan };
+  const saved = useRef(0);
+  const looking = useRef<Promise<unknown>>(Promise.resolve());
+  const looked = useRef<{ device: Device; view: OwnerView; saved: number; at: number }>(undefined);
   const checksRef = useRef<Record<string, Check>>({});
   const known = useRef<{ id: string; review: string; screen: string; state: DeviceStates }>(undefined);
   useEffect(() => {
@@ -423,9 +431,12 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         const read = await load.promise;
         if (!read) throw new Error('この問題はデータベースに無いので、記録できません。');
         const sent = { id: read.id, device, on: device, result: value, list: true, review: read.review, screen: read.screen, seconds };
-        const saved = await api<{ completed: boolean; state: DeviceStates; remaining?: { phone: number; pc: number } }>('owner-check', sent);
+        const answer = await api<{ completed: boolean; state: DeviceStates; remaining?: { phone: number; pc: number } }>('owner-check', sent);
         settle();
-        await recordDevice(target, question, value, saved, value === 'fix' ? '[本人検証・' + name + '] ' + note : note);
+        saved.current++;
+        // What comes next is read now, not when it is asked for. The last press of several reads it.
+        if (owner && !owner.ids && unsaved.current === 1) void look(owner.device ?? deviceInHand()).catch(() => {});
+        await recordDevice(target, question, value, answer, value === 'fix' ? '[本人検証・' + name + '] ' + note : note);
         // The counts are read afterwards: the press does not wait for them, and keeps if they fail.
         // Not during the owner's check: that reading takes seconds and would hold up the next question,
         // which brings the counts itself.
@@ -438,7 +449,7 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
           return left.length ? { ...rest, [id]: { devices: left } } : rest;
         });
         setNotice(value === 'fix' ? name + 'の直しを保存しました。' : value === 'none' ? name + 'を未確認に戻しました。'
-          : saved.completed ? 'スマホとPCの両方がOKになりました。' : name + 'のOKを保存しました。');
+          : answer.completed ? 'スマホとPCの両方がOKになりました。' : name + 'のOKを保存しました。');
       } catch (problem) {
         settle(); show(was);
         window.alert(id + ' の' + name + 'の記録を保存できませんでした。もう一度押してください。\n' + (problem as Error).message);
@@ -466,13 +477,37 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
 
   const deviceInHand = (): Device => window.innerWidth < 640 ? 'phone' : 'pc';
 
+  // Asks for what is next, after the presses being saved; the question files are read along with it.
+  function look(device: Device): Promise<OwnerView> {
+    const reading = looking.current.catch(() => {}).then(() => saves.current).then(async () => {
+      const count = saved.current;
+      const view = await api<OwnerView>('owner-check?device=' + device);
+      looked.current = { device, view, saved: count, at: Date.now() };
+      for (const item of [view.next, view.after?.next]) {
+        const pin = item && pinOf(item.stageId);
+        if (pin) void load(pin.stage).catch(() => {});
+      }
+      return view;
+    });
+    looking.current = reading;
+    return reading;
+  }
+
   // The next question the owner's check asks for, on the chosen device. A wide screen may check for the
   // smartphone too (owner, 2027-01-01): the question is then shown at the size of a small phone.
   async function ownerNext(ids = owner?.ids, fresh = false, device: Device = (!fresh && owner?.device) || deviceInHand()) {
+    // What this question was pressed with, when going on from it in the same check.
+    const current = !fresh && !ids && owner?.device === device ? playing?.question.id : undefined;
+    const state = current && ready?.id === current ? { ...ready.state, ...pending.current.get(current) } : undefined;
+    const kept = () => looked.current?.device === device && Date.now() - looked.current.at < 5 * 60_000 ? looked.current : undefined;
+    // After an OK what follows is already known; anything sent back is read again.
+    const followUp = () => state?.[device] === 'ok' && !Object.values(state).includes('fix') && kept()?.view.next?.id === current
+      ? kept()!.view.after : undefined;
     setBusy(true); setNotice('次の問題を読み込んでいます…');
     const passed = fresh || !owner ? [] : owner.seen.slice(0, owner.at + 1);
     try {
-      await saves.current;
+      let value: OwnerPlan | undefined = ids ? undefined : followUp();
+      if (!value) await saves.current;
       if (ids) {
         const id = ids.find(item => !passed.some(entry => entry.question.id === item));
         if (!id) { setOwner(undefined); setPlaying(undefined); setNotice('直し済みの見直しは最後まで出しました。'); return; }
@@ -484,19 +519,24 @@ export default function QuestionCheck({ api, onPlaying }: { api: AdminApi; onPla
         setOwner({ seen, at: seen.length - 1, ids, device });
         return;
       }
-      const value = await api<{ next: { id: string; stageId: string; review: string; screen: string; state: DeviceStates } | null; remaining: { phone: number; pc: number } }>(
-        'owner-check?device=' + device);
+      if (!value && state && Object.values(state).some(item => item !== 'none')) {
+        await looking.current.catch(() => {});
+        const last = kept();
+        // Read after every press saved so far.
+        if (last && last.saved === saved.current) value = last.view.next?.id === current ? followUp() : last.view;
+      }
+      value ??= await look(device);
       setOwnerLeft(value.remaining);
       if (!value.next) { setOwner(undefined); setPlaying(undefined); setNotice(value.remaining.phone + value.remaining.pc
         ? DEVICE_NAMES[device] + 'で確認する問題はありません。残り スマホ' + value.remaining.phone + '・PC' + value.remaining.pc + (device === 'pc'
           ? '（「本人の確認（スマホ）」を押すと出ます）。' : '（PCの分は横幅の広い画面で開くと出ます）。')
         : 'いま確認する問題はありません。'); return; }
-      const pin = pinOf(value.next.stageId);
-      const question = pin && (await load(pin.stage)).find(item => item.id === value.next!.id);
+      const asked = value.next, pin = pinOf(asked.stageId);
+      const question = pin && (await load(pin.stage)).find(item => item.id === asked.id);
       if (!pin || !question) { setNotice('問題を読み込めませんでした。開き直してください。'); return; }
       if (owner && question.id === playing?.question.id) { setNotice('この問題はまだ押していません。OKか直しを押すと次へ進みます。'); return; }
       const seen = [...passed, { stage: pin.stage, question }];
-      known.current = value.next;
+      known.current = asked;
       play(pin.stage, question, false);
       setOwner({ seen, at: seen.length - 1, device });
     } catch (problem) {
