@@ -261,7 +261,7 @@ function enrollmentStep(form,step){
   form.dataset.enrollmentStep=step;
   if(step==='method'||step==='recommend')offerOwnIsland(form);
   for(const panel of form.querySelectorAll('[data-step]'))panel.hidden=panel.dataset.step!==step;
-  const titles={profile:'1 / 3　プレイヤー情報',method:'2 / 3　冒険の入り口',quest:'2 / 3　じゅんびクエスト',recommend:'2 / 3　おすすめの島',confirm:'3 / 3　最終確認'};
+  const titles={profile:'1 / 3　プレイヤー情報',method:'2 / 3　冒険の入り口',quest:'2 / 3　じゅんびクエスト',recommend:'2 / 3　おすすめの場所',confirm:'3 / 3　最終確認'};
   form.querySelector('[data-enrollment-progress]').textContent=titles[step];
   if(step==='confirm'){
     const index=grades.findIndex(([id])=>id===selected.value);
@@ -290,15 +290,20 @@ function chooseIsland(form,value){
   if(!radio)return;
   radio.checked=true;preparationRuns.delete(form);enrollmentStep(form,'confirm');
 }
-// The way in without the quest says which island it is. Where the recommendation is
-// the same island, only one button is offered.
+// A way in names the school grade and the place. Not every place is an island, so the
+// words do not say so. Without a school grade no grade is named.
+function startLabel(id,grade){
+  const index=grades.findIndex(([value])=>value===id);
+  return (grade?grades[index][1]:'さいしょ')+'のステージ（'+enrollmentIslandNames[index]+'）から はじめる';
+}
+// Where the recommendation is the same place as the present grade, only one button is offered.
 function offerOwnIsland(form){
-  const own=formIsland(form),index=grades.findIndex(([id])=>id===own);
-  const text=form.elements.namedItem('grade').value===own?'今の学年の島':'さいしょの島';
+  const own=formIsland(form);
   for(const button of form.querySelectorAll('[data-enrollment-action=own]')){
-    button.textContent=text+'（'+enrollmentIslandNames[index]+'）から はじめる';
+    button.textContent=startLabel(own,form.elements.namedItem('grade').value===own);
   }
   const recommended=preparationRuns.get(form)?.recommended;
+  if(recommended)form.querySelector('[data-prep-use]').textContent=startLabel(recommended,recommended!==own||form.elements.namedItem('grade').value===own);
   const same=form.querySelector('[data-step=recommend] [data-enrollment-action=own]');
   if(same)same.hidden=recommended===own;
 }
