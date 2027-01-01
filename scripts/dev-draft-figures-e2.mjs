@@ -289,7 +289,10 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const figures = d.figures;
     const points = f => [...(f.segments ?? []).flat(), ...(f.curves ?? []).flatMap(c => [c.from, c.to, c.control]),
       ...(f.tiles ?? []).flatMap(t => t.points), ...(f.candidatePoints ?? []).map(p => p.coord), ...(f.edgeLabels ?? []).map(l => l.pos), ...(f.setSquare ? [f.setSquare.vertex, f.setSquare.leg1, f.setSquare.leg2] : []), ...(f.circles ?? []).flatMap(c => [[c.center[0] - c.r, c.center[1] - c.r], [c.center[0] + c.r, c.center[1] + c.r]])];
-    const perRow = figures.length === 1 ? 1 : 2;
+    // Many plain shapes sit three to a row, so the figure is not a tall column on a phone.
+    const three = figures.length >= 5 && !figures.some(f => f.sideLabels || f.edgeLabels || f.candidatePoints || f.setSquare);
+    const perRow = figures.length === 1 ? 1 : three ? 3 : 2;
+    const margin = three ? 28 : 56;
     const cellW = 312 / perRow;
     let body = '', height = 0, rowTop = 4, rowHeight = 0;
     figures.forEach((f, i) => {
@@ -297,7 +300,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       const gridded = d.grid?.showGrid;
       const minX = gridded ? 0 : Math.min(...all.map(p => p[0])), maxX = gridded ? d.grid.cols : Math.max(...all.map(p => p[0]));
       const minY = gridded ? 0 : Math.min(...all.map(p => p[1])), maxY = gridded ? d.grid.rows : Math.max(...all.map(p => p[1]));
-      let u = Math.min((cellW - 56) / Math.max(1, maxX - minX), 130 / Math.max(1, maxY - minY), 44);
+      let u = Math.min((cellW - margin) / Math.max(1, maxX - minX), 130 / Math.max(1, maxY - minY), 44);
       // A length written beside an upright side needs room between the side and the frame.
       if ((f.sideLabels ?? []).some(s => s.from[0] === s.to[0]) && (cellW - (maxX - minX) * u) / 2 < 40) u = (cellW - 84) / Math.max(1, maxX - minX);
       const h = (maxY - minY) * u + 56;

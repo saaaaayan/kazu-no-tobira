@@ -268,7 +268,32 @@
           "answer": "12と 6",
           "explanation": "12−6＝6 で 7より 1 ちいさいよ。"
         }
-      ]
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "numberCards",
+        "description": "問題の かずの カードを ならべた図。",
+        "groups": [
+          {
+            "label": "あか",
+            "color": "red",
+            "cards": [
+              "12",
+              "14",
+              "15"
+            ]
+          },
+          {
+            "label": "あお",
+            "color": "blue",
+            "cards": [
+              "6",
+              "7",
+              "9"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.t13:007",
@@ -305,7 +330,32 @@
           "answer": "1",
           "explanation": "あかの 3まい ぜんぶに、ちがいが 6に なる あおの カードが あるよ。"
         }
-      ]
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "numberCards",
+        "description": "問題の かずの カードを ならべた図。",
+        "groups": [
+          {
+            "label": "あか",
+            "color": "red",
+            "cards": [
+              "12",
+              "13",
+              "15"
+            ]
+          },
+          {
+            "label": "あお",
+            "color": "blue",
+            "cards": [
+              "6",
+              "7",
+              "9"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "draft:toc.e1.t13:008",
@@ -436,7 +486,33 @@
           "answer": "13と 7",
           "explanation": "13−7＝6 で ちがいが 7では ないよ。13−6＝7 だよ。"
         }
-      ]
+      ],
+      "diagram": {
+        "kind": "proposed",
+        "proposedKind": "numberCards",
+        "description": "問題の かずの カードを ならべた図。",
+        "groups": [
+          {
+            "label": "あか",
+            "color": "red",
+            "cards": [
+              "11",
+              "13",
+              "15"
+            ]
+          },
+          {
+            "label": "あお",
+            "color": "blue",
+            "cards": [
+              "6",
+              "7",
+              "8",
+              "9"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

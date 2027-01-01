@@ -1149,6 +1149,8 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                   longestChoice>2&&styles.inlineChoiceMedium,
                                   longestChoice>5&&styles.inlineChoiceLong,
                                   longestChoice>9&&styles.inlineChoiceVeryLong,
+                                  // Expressions have a row each; they can be read at a larger size than words.
+                                  longestChoice>9&&longestChoice<=24&&!shortRow&&question.choices!.every(choice=>/[×÷＋−+]/.test(choice))&&styles.inlineChoiceFormula,
                                   directionalChoices&&styles.inlineDirectionalChoiceText,
                                   directionalChoices&&viewport<400&&styles.inlineDirectionalChoiceTextNarrow,
                                   shortRow&&styles.shortRowText]}/>
@@ -1310,7 +1312,7 @@ function AdventureWorld({ review,preparation }: { review?: ReviewPreview;prepara
                                   <NumberPad kana={kana} secondGrade={secondGrade} compact={phoneFit} disabled={saving} onChange={key=>{
                                     setAnswer(value=>applyNumberPadKey(value,key));setMessage('');
                                   }}/>
-                                  {!youngest && <View style={styles.specialRow}>
+                                  {!youngest && !secondGrade && <View style={styles.specialRow}>
                                     <Pressable accessibilityRole="button" onPress={()=>setAnswer(value=>value.startsWith('-')?value.slice(1):'-'+value)} style={styles.specialKey}><Text style={styles.specialLabel}>±</Text></Pressable>
                                     <Pressable accessibilityRole="button" onPress={()=>setAnswer(value=>value.includes('.')?value:value+'.')} style={styles.specialKey}><Text style={styles.specialLabel}>.</Text></Pressable>
                                   </View>}
@@ -1581,6 +1583,7 @@ const styles = StyleSheet.create({
   inlineChoiceMedium:{fontSize:26},
   inlineChoiceLong:{fontSize:20},
   inlineChoiceVeryLong:{fontSize:13},
+  inlineChoiceFormula:{fontSize:19,lineHeight:28},
   inlineDirectionalChoiceText:{fontSize:30},
   inlineDirectionalChoiceTextNarrow:{fontSize:22},
   verticalPictureChoice:{alignItems:'center',justifyContent:'center',gap:3},
