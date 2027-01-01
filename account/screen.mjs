@@ -43,6 +43,21 @@ let progressPending=false;
 let launchTimer;
 const gameChannel='kazu-learner-launch-v1';
 const dialogChannel='kazu-account-dialog-v1';
+// The style sheet is a second request. Just after a release it can miss while the
+// page itself arrives, which leaves the form unreadable: ask for it again.
+function mendStylesheet(attempt=0){
+  const link=document.querySelector?.('link[href^="./account.css"]');
+  let styled=false;
+  try{styled=Boolean(link?.sheet?.cssRules.length);}catch{}
+  if(!link||styled||attempt>2)return;
+  setTimeout(()=>{
+    const next=document.createElement('link');
+    next.rel='stylesheet';next.href='./account.css?retry='+Date.now();
+    next.onload=next.onerror=()=>mendStylesheet(attempt+1);
+    link.replaceWith(next);
+  },[0,2000,8000][attempt]);
+}
+mendStylesheet();
 const embeddedDialog=(()=>{try{return new URLSearchParams(location.search).get('modal')==='1'&&window.parent!==window&&window.parent.location.origin===location.origin;}catch{return false;}})();
 if(embeddedDialog){document.body.classList.add('in-dialog');document.documentElement.classList.add('in-dialog');}
 function notifyDialog(payload){if(embeddedDialog)window.parent.postMessage({channel:dialogChannel,...payload},location.origin);}
