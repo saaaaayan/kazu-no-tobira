@@ -7,12 +7,12 @@ import { stagingBannerScript } from './staging-banner.mjs';
 const css='#kazu-staging-banner,.kazu-staging-dialog-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 22px;min-height:22px;width:100%;background:#1f7a4d;color:#fff;font:700 12px/22px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}.kazu-staging-dialog-banner{display:block;height:22px}.kazu-staging-dialog-banner[hidden]{display:none!important}dialog[data-kazu-staging-fullscreen]>iframe{height:calc(100% - 22px)!important}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}';
 
 // Call before hashing the pages.
-export function addDevelopmentBanner(target,version,releaseVersion){
+export function addDevelopmentBanner(target,version){
   writeFileSync(resolve(target,'development-environment.css'),css);
   writeFileSync(resolve(target,'development-environment.js'),stagingBannerScript);
   const link='<link rel="stylesheet" href="/development-environment.css?build='+version.slice(0,8)+'">';
   const script='<script src="/development-environment.js?build='+version.slice(0,8)+'"></script>';
-  const banner='<div id="kazu-staging-banner" data-environment-strip role="note">開発環境 ／ ver. '+releaseVersion+'</div>';
+  const banner='<div id="kazu-staging-banner" data-environment-strip role="note">開発環境</div>';
   for(const file of ['index.html','admin/index.html','account/index.html','account/'+version+'/index.html']){
     const path=resolve(target,file),gamePage=file==='index.html';
     let html=readFileSync(path,'utf8');
