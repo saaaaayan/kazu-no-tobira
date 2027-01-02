@@ -7,6 +7,7 @@
 //   追加の指定：--skip-build（直前に作った画面を使う）、--out <結果.json>
 //
 // 指摘か測れない問題があれば、終了コード 1。
+import { writeFixedIcons } from './fixed-icon-font.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, createReadStream, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -65,6 +66,9 @@ for (const { id, beforeVersion, question } of imported) {
 writeDevDrafts(drafts, work);
 
 process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS = '1';
+// The released screens draw some picture characters with their own font: measure with it.
+if (!readFileSync(join(site, 'index.html'), 'utf8').includes('KazuIcons')) writeFixedIcons(resolve(root, 'assets/fixed-icons'), site, ['index.html']);
+
 // Preschool questions are made in code; they are measured too (C75).
 const { preschoolBanks } = await import('./preschool-banks.mjs');
 for (const bank of preschoolBanks()) writeFileSync(join(work, 'dev-drafts', bank.stageId.slice(4) + '.json'), JSON.stringify(bank));
