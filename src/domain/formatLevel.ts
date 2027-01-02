@@ -15,7 +15,9 @@ const known = (table: object, name: unknown) => typeof name === 'string' && Obje
 
 export function canDraw(diagram: unknown): boolean {
   if (!diagram) return true;
-  const figure = diagram as { kind?: unknown; judge?: unknown; token?: unknown; targetToken?: unknown; rows?: readonly { token?: unknown; tokens?: readonly unknown[] }[] };
+  const figure = diagram as { picture?: unknown; kind?: unknown; judge?: unknown; token?: unknown; targetToken?: unknown; rows?: readonly { token?: unknown; tokens?: readonly unknown[] }[] };
+  // A figure that comes with its picture needs no part of its own.
+  if (figure.picture) return true;
   if (!known(diagramKinds, figure.kind)) return false;
   if (figure.kind === 'devFigure') return figure.judge === undefined || figure.judge === 'equalLineSums';
   const tokens = [figure.token, figure.targetToken,

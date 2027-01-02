@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { drawProposed, solutionFor } from './dev-draft-figures.mjs';
 import { SERVER_GRADES } from '../src/domain/serverStages.ts';
+import { withPicture } from './figure-pictures.mjs';
 
 // Version marks for the bundled approval (C47): SHA-256 of the question with sorted keys.
 // The shape mark `pattern` and the level `difficulty` are not part of the content:
@@ -44,8 +45,10 @@ export function convertDraft(draft, number, road = 'n', grade = 'e1') {
     return { ...rest, prompt: question.prompt + '（図は まだ ありません）' };
   });
   // The review mark is taken from the draft itself, the screen mark from what is shown.
-  return { stageId, unit: draft.unit, questions: questions.map((question, i) =>
-    ({ ...question, reviewVersion: versionOf(draft.questions[i]), screenVersion: versionOf(question) })) };
+  return { stageId, unit: draft.unit, questions: questions.map((question, i) => {
+    const shown = withPicture(stageId, question);
+    return { ...shown, reviewVersion: versionOf(draft.questions[i]), screenVersion: versionOf(shown) };
+  }) };
 }
 
 // Extra questions and shape marks come in a separate add/ folder.

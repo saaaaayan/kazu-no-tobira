@@ -7,7 +7,12 @@ import type { CountingToken } from './countingTokens.ts';
 import type { PictureNumberMatch } from './preschoolNumberConnections.ts';
 import type { PreschoolSequenceFill } from './preschoolSequenceFill.ts';
 export type { CountingToken } from './countingTokens.ts';
-export type BankDiagram = { kind:'gradeOneNumberLine'; start:number; end:number; hidden:number; step:1|10 }
+export type FigurePicture = { svg: string; width: number; height: number;
+  taps?: readonly { x: number; y: number; size: number; name: string; skip?: true; group?: number }[] };
+export type FigurePictures = FigurePicture & { hint?: FigurePicture; solution?: FigurePicture; low?: FigurePicture };
+// `picture`, where given, is drawn instead of the component's own drawing (C75).
+export type BankDiagram = BankFigure & { picture?: FigurePictures };
+export type BankFigure = { kind:'gradeOneNumberLine'; start:number; end:number; hidden:number; step:1|10 }
   | { kind:'gradeOneShapes'; symbols:readonly ('●'|'▲'|'■')[]; arrangement?:'row'|'house' }
   | { kind:'gradeOneCapacity'; first:number; second:number }
   | { kind:'gradeOnePictureGraph'; rows:readonly {label:string;token:CountingToken;count:number}[] }

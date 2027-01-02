@@ -15,6 +15,7 @@ import { countingTapNumber, countingTapNumberInRow, toggleCountingTap } from '..
 
 import { countingTokenArt as tokenArt, tintedCountingMark } from '../domain/countingTokens';
 import { canDraw } from '../domain/formatLevel';
+import type { FigurePicture, FigurePictures } from '../domain/questionBank';
 import { countingNumbers, countsEachRow, firstMarkIsRed, rowOnPlate, takenMustShow } from '../domain/countingMarks';
 
 // A thing's name in a picture is never broken in the middle (owner, 2027-01-01).
@@ -273,6 +274,7 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   compact?: boolean;
 }) {
   // A part this build does not have is left out rather than breaking the screen (C75).
+  if (diagram.picture) return <PictureFigure picture={diagram.picture} phase={phase}/>;
   if (!canDraw(diagram)) return null;
   if (diagram.kind === 'gradeOneNumberLine') {
     const values=Array.from({length:(diagram.end-diagram.start)/diagram.step+1},
@@ -556,6 +558,34 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
       {/* A new drawing gets new elements: what was moved for the last one must not carry over. */}
       <SvgXml key={diagram.svg} xml={diagram.svg} width="100%" height="100%"/>
     </View>}
+  </View>;
+}
+
+// A figure as picture data (C75): copied from the component's drawing at import, so that it can be
+// fixed without rebuilding the app. Things that are counted by touching keep their places to touch.
+function PictureFigure({picture,phase}:{picture:FigurePictures;phase:'question'|'hint'|'solution'}) {
+  const viewport=useGameViewport();
+  const shown:FigurePicture=phase==='solution' ? picture.solution??picture : phase==='hint' ? picture.hint??picture
+    : viewport.width<600 && viewport.height<640 ? picture.low??picture : picture;
+  const [taps,setTaps] = useState<{ svg:string; ids:Set<string> }>();
+  const selected = taps?.svg===shown.svg ? taps.ids : new Set<string>();
+  const centred=useCentred(shown.width);
+  return <View ref={centred} accessible={!shown.taps} accessibilityLabel="え"
+    style={{alignSelf:'center',width:'100%',maxWidth:400,aspectRatio:shown.width/shown.height}}>
+    <SvgXml key={shown.svg} xml={shown.svg} width="100%" height="100%"/>
+    {shown.taps?.map((spot,index)=>{
+      // Groups are counted each from one.
+      const id=(spot.group??0)+':'+index, number=spot.group===undefined ? countingTapNumber(selected,id) : countingTapNumberInRow(selected,id);
+      return <Pressable key={id} disabled={spot.skip} accessibilityRole="button"
+        accessibilityLabel={spot.name+(number!==undefined?'、'+number+'ばんめ':spot.skip?'、かぞえない え':'、まだ かぞえていない')}
+        onPress={()=>setTaps(previous=>({svg:shown.svg,ids:toggleCountingTap(previous?.svg===shown.svg?previous.ids:new Set<string>(),id)}))}
+        style={{position:'absolute',left:`${(spot.x-spot.size/2)/shown.width*100}%`,top:`${(spot.y-spot.size/2)/shown.height*100}%`,
+          width:`${spot.size/shown.width*100}%`,height:`${spot.size/shown.height*100}%`}}>
+        {number!==undefined && <View pointerEvents="none" style={{position:'absolute',right:0,bottom:0,width:30,height:30,borderRadius:15,
+          backgroundColor:'#28735b',alignItems:'center',justifyContent:'center'}}>
+          <Text style={{color:'#fff',fontSize:20,fontWeight:'900'}}>{number}</Text></View>}
+      </Pressable>;
+    })}
   </View>;
 }
 
