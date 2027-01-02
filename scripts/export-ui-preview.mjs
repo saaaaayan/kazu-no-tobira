@@ -1,4 +1,3 @@
-import { writeDevDrafts } from './dev-draft-banks.mjs';
 import { writeFixedIcons } from './fixed-icon-font.mjs';
 import { developmentText, localizePreview } from './development-preview.mjs';
 import { addDevelopmentBanner } from './development-banner.mjs';
@@ -25,9 +24,8 @@ const pages=profile==='--pages' || Boolean(local);
 // Every web site (development, test and production) plays through the question database, where the
 // server picks the round, judges the answers and keeps the record.
 const questionDatabase=pages;
-// Grade-one and grade-two questions in content/drafts are in every web build. They are not reviewed yet
-// (owner's decision, 2026-12-30: acceptable while the game is a prototype).
-const draftsDir=pages ? resolve('content/drafts') : undefined;
+// Grade-one and grade-two drafts are playable in every web build (owner's decision, 2026-12-30). The
+// questions come from the database; no draft file is read or put on the site, since it holds answers (C76).
 const inside=relative(resolve('.expo'),target);
 if (!inside || isAbsolute(inside) || inside==='..' || inside.startsWith('..'+sep) || existsSync(target)) {
   throw new Error('Choose a new output directory inside .expo.');
@@ -53,7 +51,7 @@ try {
     env:{...env,EXPO_NO_DOTENV:'1',KAZU_DB_ONLY_PREVIEW:'1',KAZU_PUBLIC_BANK_FILES:'1',
       EXPO_PUBLIC_FOLDER:'.expo/ui-preview-empty-public',
       EXPO_PUBLIC_KAZU_UI_PREVIEW:'1',EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA:version,
-      EXPO_PUBLIC_KAZU_DEV_DRAFTS:draftsDir?'1':'0',
+      EXPO_PUBLIC_KAZU_DEV_DRAFTS:pages?'1':'0',
       EXPO_PUBLIC_KAZU_QUESTION_DB:questionDatabase?'1':'0',
       // Sample stage lessons are tried on the development site only.
       EXPO_PUBLIC_KAZU_STAGE_LESSONS:local?'1':'0',
@@ -210,8 +208,11 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   preschoolPlushPixelV2:true,preschoolFantasyTownV1:true,toyIslandPixelV1:true,allIslandPixelThemesV1:true,
   ...(pages ? {learnerAccountMode:'free-registration-test',learnerAccountVersioned:true,learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
-// A development build reads its questions from the database, so it carries none of them.
-if (draftsDir) console.log('Draft questions: '+writeDevDrafts(draftsDir,target,{banks:!local})+' questions');
+// The check screen still asks for the reviews file. The results themselves are in the database.
+if (pages) {
+  mkdirSync(resolve(target,'dev-drafts'),{recursive:true});
+  writeFileSync(resolve(target,'dev-drafts','question-reviews.json'),JSON.stringify({schema:1,reviews:[],responses:[]})+'\n');
+}
 writeNotFoundPage(target);
 if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+RELEASE_VERSION+' ('+version+')');

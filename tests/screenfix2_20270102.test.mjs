@@ -5,14 +5,19 @@ import { join } from 'node:path';
 import { convertDraft, mergeAdditions } from '../scripts/dev-draft-banks.mjs';
 import { iconOf } from '../scripts/fixed-icon-font.mjs';
 import { countingNumbers, countsEachRow } from '../src/domain/countingMarks.ts';
+import { localDrafts } from '../scripts/drafts-dir.mjs';
+
+// The drafts are private (C76). Without them (GitHub's builds), the tests that read them are skipped.
+const drafts = localDrafts();
+const skip = !drafts && 'no question drafts on this PC';
 
 function loadStage(grade, road, num) {
   const name = `${grade}.${road}${String(num).padStart(2, '0')}.json`;
-  const base = JSON.parse(readFileSync(join('content/drafts', 'toc.' + name), 'utf8'));
+  const base = JSON.parse(readFileSync(join(drafts, 'toc.' + name), 'utf8'));
   let added;
-  try { added = JSON.parse(readFileSync(join('content/drafts/add', 'toc.' + name), 'utf8')); } catch {}
+  try { added = JSON.parse(readFileSync(join(drafts, 'add', 'toc.' + name), 'utf8')); } catch {}
   let patterns = {};
-  try { patterns = JSON.parse(readFileSync(join('content/drafts/add', `patterns.${grade}.json`), 'utf8')); } catch {}
+  try { patterns = JSON.parse(readFileSync(join(drafts, 'add', `patterns.${grade}.json`), 'utf8')); } catch {}
   return convertDraft(mergeAdditions(base, added, patterns), num, road, grade);
 }
 
@@ -46,7 +51,7 @@ test('QuestionSupport handles hidden cup, picture-graph icons, unframed 10-split
   assert.match(src, /const figure = question\.solutionFigure \?\? question\.diagram;/);
 });
 
-test('ordinalSolution produces countable 1..N explanation figures while keeping question band untouched (e1.t02:001 etc.)', () => {
+test('ordinalSolution produces countable 1..N explanation figures while keeping question band untouched (e1.t02:001 etc.)', { skip }, () => {
   const q1 = loadQuestion('e1', 't', 2, 'draft:toc.e1.t02:001');
   assert.match(q1.diagram.svg, /・・・/, 'question figure must keep uncountable band');
   assert.ok(q1.solutionFigure, 'e1.t02:001 must have countable solutionFigure');
@@ -71,7 +76,7 @@ test('ordinalSolution produces countable 1..N explanation figures while keeping 
   for (let n = 1; n <= 7; n++) assert.match(q21.solutionFigure.svg, new RegExp(`>${n}<`));
 });
 
-test('placeValueBlocks draws fixed candy/bag icons ONLY for e2.n05:012 (not expanded to other questions)', () => {
+test('placeValueBlocks draws fixed candy/bag icons ONLY for e2.n05:012 (not expanded to other questions)', { skip }, () => {
   const q = loadQuestion('e2', 'n', 5, 'draft:toc.e2.n05:012');
   assert.match(q.diagram.svg, /🍬/);
   assert.match(q.diagram.svg, /1ふくろ 10こ/);
@@ -86,7 +91,7 @@ test('placeValueBlocks draws fixed candy/bag icons ONLY for e2.n05:012 (not expa
   assert.doesNotMatch(n02.diagram.svg, /🛍/);
 });
 
-test('multiplicationGrid draws fixed bag & item icons ONLY for splitRows bag problems (e2.n25:006, 019)', () => {
+test('multiplicationGrid draws fixed bag & item icons ONLY for splitRows bag problems (e2.n25:006, 019)', { skip }, () => {
   const q6 = loadQuestion('e2', 'n', 25, 'draft:toc.e2.n25:006');
   assert.equal((q6.diagram.svg.match(/🍬/g) ?? []).length, 84);
   assert.match(q6.diagram.svg, /9ふくろ/);
@@ -106,7 +111,7 @@ test('multiplicationGrid draws fixed bag & item icons ONLY for splitRows bag pro
   assert.doesNotMatch(q5.diagram.svg, /🛍|📦/);
 });
 
-test('rulerWithCloseUp separates dashed lines from caption and uses 5cm labels when maxCm > 16', () => {
+test('rulerWithCloseUp separates dashed lines from caption and uses 5cm labels when maxCm > 16', { skip }, () => {
   for (const [num, id, sparse] of [
     [28, 'draft:toc.e2.n28:005', true],
     [28, 'draft:toc.e2.n28:010', false],
@@ -133,7 +138,7 @@ test('rulerWithCloseUp separates dashed lines from caption and uses 5cm labels w
   }
 });
 
-test('countsEachRow counts table-sorting rows from 1 without breaking e1.n49 targetToken rows', () => {
+test('countsEachRow counts table-sorting rows from 1 without breaking e1.n49 targetToken rows', { skip }, () => {
   assert.equal(countsEachRow('｜絵《え》の おかしを ｜分《わ》けて ひょうに します。ドーナツは ｜何《なん》こと ｜書《か》きますか？'), true);
   assert.equal(countsEachRow('したの くだものの えを、しゅるいごとに ならべます。みかんは なんこ ならびますか？'), false);
   const q13 = loadQuestion('e2', 'n', 48, 'draft:toc.e2.n48:013');
@@ -144,7 +149,7 @@ test('countsEachRow counts table-sorting rows from 1 without breaking e1.n49 tar
   assert.deepEqual(nums11.flat().filter(n => n > 0), [1, 2, 3, 4, 5]);
 });
 
-test('compareDotLayouts removes vertical squashing scale(1 0.75) and staggers labels onto 2 rows (e2.n49:001, 011)', () => {
+test('compareDotLayouts removes vertical squashing scale(1 0.75) and staggers labels onto 2 rows (e2.n49:001, 011)', { skip }, () => {
   for (const id of ['draft:toc.e2.n49:001', 'draft:toc.e2.n49:011']) {
     const q = loadQuestion('e2', 'n', 49, id);
     assert.doesNotMatch(q.diagram.svg, /scale\(1 0\.75\)/);
@@ -158,7 +163,7 @@ test('compareDotLayouts removes vertical squashing scale(1 0.75) and staggers la
   }
 });
 
-test('capacityMeasure splits long rules text onto 2 lines (e2.t18:004, 005)', () => {
+test('capacityMeasure splits long rules text onto 2 lines (e2.t18:004, 005)', { skip }, () => {
   for (const id of ['draft:toc.e2.t18:004', 'draft:toc.e2.t18:005']) {
     const q = loadQuestion('e2', 't', 18, id);
     assert.match(q.diagram.svg, />できること：いっぱいに する</);
@@ -167,7 +172,7 @@ test('capacityMeasure splits long rules text onto 2 lines (e2.t18:004, 005)', ()
   }
 });
 
-test('table header fractions render vertically ONLY in the 5 dataTableGraph table questions (not fractionVisual)', () => {
+test('table header fractions render vertically ONLY in the 5 dataTableGraph table questions (not fractionVisual)', { skip }, () => {
   for (const id of ['draft:toc.e2.t20:002', 'draft:toc.e2.t20:005', 'draft:toc.e2.t20:006', 'draft:toc.e2.t20:007', 'draft:toc.e2.t20:010']) {
     const q = loadQuestion('e2', 't', 20, id);
     assert.doesNotMatch(q.diagram.svg, />[^<]*\d+\/\d+[^<]*</, `${id} should not keep slanted fraction in table header`);
