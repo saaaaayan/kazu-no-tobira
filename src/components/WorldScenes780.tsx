@@ -633,8 +633,8 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const position=geometry.positions[grade.stages.findIndex(stage=>stage.id===guestNotice.id)];
           if(!position)return null;
           return <Pressable accessibilityRole="alert" onPress={()=>setGuestNotice(undefined)}
-            style={{position:'absolute',left:Math.max(4,Math.min(actual-194,position.x-90)),bottom:geometry.height-position.y+marker/2+6,width:190,zIndex:20,padding:8,borderRadius:8,borderWidth:2,borderColor:'#344454',backgroundColor:'#fff8e1'}}>
-            <Text style={{textAlign:'center',fontWeight:'700',color:'#243447'}}>{guestClosed(guestNotice)?'この道は、いまは使えません':'まだ ひらいていないよ。まえの ステージや テストを クリアすると ひらくよ。'}</Text>
+            style={{position:'absolute',left:Math.max(4,Math.min(actual-244,position.x-120)),bottom:geometry.height-position.y+marker/2+6,width:240,zIndex:20,padding:8,borderRadius:8,borderWidth:2,borderColor:'#344454',backgroundColor:'#fff8e1'}}>
+            <Text style={{textAlign:'center',fontWeight:'700',color:'#243447'}}>{guestClosed(guestNotice)?'この道は、いまは使えません':'まだ ひらいていないよ。\nまえの ステージや テストを\nクリアすると ひらくよ。'}</Text>
           </Pressable>;
         })()}
         {detailStage && (()=>{
