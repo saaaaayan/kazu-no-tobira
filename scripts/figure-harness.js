@@ -66,8 +66,10 @@
         const r = range.getBoundingClientRect();
         if (!r.width) continue;
         const line = lines.at(-1);
-        if (line && Math.abs(line.top - r.top) < 2) { line.s += segment; line.right = r.right; line.n += 1; }
-        else lines.push({ s: segment, left: r.left, right: r.right, top: r.top, height: r.height, n: 1 });
+        // A picture character stands at its own place: its width differs from one device's font to another's.
+        const own = /[\p{Extended_Pictographic}\p{Co}●▲■]/u.test(segment);
+        if (line && !own && !line.own && Math.abs(line.top - r.top) < 2) { line.s += segment; line.right = r.right; line.n += 1; }
+        else lines.push({ s: segment, left: r.left, right: r.right, top: r.top, height: r.height, n: 1, own });
       }
       for (const line of lines) {
         if (!line.s.trim()) continue;
