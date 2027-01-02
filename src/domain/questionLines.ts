@@ -32,7 +32,8 @@ export const hasFormula = (value: string) => formulaSegments(value).some(part =>
 // 「●＋▲＝10　●−▲＝4　● は？」: equations set side by side are each a line, of one size, and what follows
 // them is a line of its own (owner, 2027-01-01).
 function equationLines(line: string): string[] | undefined {
-  const parts = line.split(/[、。]|　+/).filter(part => part.trim()).map(part => part.trim());
+  // 「（4×11、5×11）」 is one bracket: it is not taken apart.
+  const parts = line.split(/(?:[、。]|　+)(?![^（(）)]*[）)])/).filter(part => part.trim()).map(part => part.trim());
   let count = 0;
   while (count < parts.length && isLeadLine(parts[count]) && /[＝=]/.test(parts[count])) count++;
   if (count < 2) return undefined;

@@ -167,7 +167,11 @@ function showcase(d) {
     const sides = item.solidType === 'triangularPrism' && /側面/.test(d.description)
       ? poly('132,30 190,32 190,64 132,62', '#f2b766') : '';
     const shape = item.solidType === 'box' && !/サイコロ/.test(item.objectName) ? 'cuboid' : item.solidType;
-    const drawn = THINGS[item.objectName] ? thing(item, 120, 4, item.highlightFace) : solid(shape, 120, 4, item.highlightFace);
+    // 「ちいさい そこの めんと、ほそながい よこの めん」: the box stands on its small face.
+    const standing = /底面/.test(d.description) && item.solidType === 'box';
+    const drawn = standing ? block(145, 24, 30, 50, { top: RED, front: '#f7a440', side: '#c9751c' }) + rect(149, 30, 22, 7, '#fff')
+      + circle(160, 54, 8, '#c98b45')
+      : THINGS[item.objectName] ? thing(item, 120, 4, item.highlightFace) : solid(shape, 120, 4, item.highlightFace);
     // The name stands above the thing, so that the picture stays in the middle.
     return { height: 148, body: text(160, 14, item.objectName, 12) + `<g transform="translate(0 18)">` + drawn + sides
       + rect(104, 82, 112, 44, PAPER) + text(160, 109, 'かみ', 12) + '</g>' };

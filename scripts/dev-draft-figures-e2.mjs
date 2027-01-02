@@ -436,8 +436,20 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     },
   };
 
+  // A rectangle written with its lengths is drawn in that proportion: 9cm by 4cm is not nearly a square.
+  function inProportion(f) {
+    const ends = (f.segments ?? []).flat(), labels = f.edgeLabels ?? [];
+    const xs = [...new Set(ends.map(p => p[0]))].sort((a, b) => a - b), ys = [...new Set(ends.map(p => p[1]))].sort((a, b) => a - b);
+    if (f.segments?.length !== 4 || xs.length !== 2 || ys.length !== 2 || !labels.length) return f;
+    const length = pick => +(/^([0-9]+)cm$/.exec(labels.find(pick)?.text)?.[1] ?? NaN);
+    const wide = length(l => l.pos[1] < ys[0] || l.pos[1] > ys[1]), tall = length(l => l.pos[0] < xs[0] || l.pos[0] > xs[1]);
+    const ratio = wide / tall / ((xs[1] - xs[0]) / (ys[1] - ys[0]));
+    if (!(Math.abs(ratio - 1) > 0.15)) return f;
+    const move = ([x, y]) => [x <= xs[0] ? x : x >= xs[1] ? x + (xs[1] - xs[0]) * (ratio - 1) : xs[0] + (x - xs[0]) * ratio, y];
+    return { ...f, segments: f.segments.map(s => s.map(move)), cutLine: f.cutLine?.map(move), edgeLabels: labels.map(l => ({ ...l, pos: move(l.pos) })) };
+  }
   function planeShapeGrid(d) {
-    const figures = d.figures;
+    const figures = d.figures.map(inProportion);
     const points = f => [...(f.segments ?? []).flat(), ...(f.curves ?? []).flatMap(c => [c.from, c.to, c.control]),
       ...(f.tiles ?? []).flatMap(t => t.points), ...(f.candidatePoints ?? []).map(p => p.coord), ...(f.edgeLabels ?? []).map(l => l.pos), ...(f.setSquare ? [f.setSquare.vertex, f.setSquare.leg1, f.setSquare.leg2] : []), ...(f.circles ?? []).flatMap(c => [[c.center[0] - c.r, c.center[1] - c.r], [c.center[0] + c.r, c.center[1] + c.r]])];
     // Many plain shapes sit three to a row, so the figure is not a tall column on a phone.
@@ -667,8 +679,15 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function table(categories, x, y, width, unit, total) {
     const all = total === undefined ? categories : [...categories, { label: 'ごうけい', count: total }];
     const w = width / all.length;
-    return all.map((c, i) => rect(x + i * w, y, w, 30, '#cfe0f8') + text(x + i * w + w / 2, y + 19, c.label, Math.min(14, Math.floor(w / c.label.length)))
-      + rect(x + i * w, y + 30, w, 30, PAPER) + text(x + i * w + w / 2, y + 50, c.hidden ? '？' : c.count, 14)).join('') + (unit ? text(x + width - 30, y + 76, `（${unit}）`, 11) : '');
+    // A long name gets a wider column, so that it is not set smaller than the others can be read.
+    const weights = all.map(c => Math.max(4, c.label.length) + 0.5), whole = sum(weights);
+    let left = x;
+    return all.map((c, i) => {
+      const own = width * weights[i] / whole, at = left;
+      left += own;
+      return rect(at, y, own, 30, '#cfe0f8') + text(at + own / 2, y + 19, c.label, Math.min(14, Math.floor((own - 2) / c.label.length)))
+        + rect(at, y + 30, own, 30, PAPER) + text(at + own / 2, y + 50, c.hidden ? '？' : c.count, 14);
+    }).join('') + (unit ? text(x + width - 30, y + 76, `（${unit}）`, 11) : '');
   }
   // Circles stacked from a common base line, with a guide line every few.
   function stacks(categories, x, width, guide, baseOffsets = true, step, nameSize = 11) {

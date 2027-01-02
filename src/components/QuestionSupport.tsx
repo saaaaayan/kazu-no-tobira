@@ -452,7 +452,7 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   if (diagram.kind === 'takeAway' && /(?:き|木)に (?:とま|のぼ)/.test(rubyBase(story))) {
     return <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}>
       <Text style={{fontSize:56}} accessibilityLabel="き">🌳</Text>
-      <QuestionDiagram diagram={diagram} phase={phase} story="とり"/>
+      <QuestionDiagram diagram={diagram} phase={phase} story="とりが"/>
     </View>;
   }
   if (diagram.kind === 'takeAway') {
