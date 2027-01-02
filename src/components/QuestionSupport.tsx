@@ -551,12 +551,32 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
   }}>
     {diagram.slots ? <FillableFigure diagram={diagram} width={Math.min(width-16,360)}/> :
     // The picture follows its box, so a column that narrows after answering never cuts it.
-    <View ref={centred} accessible accessibilityLabel={diagram.label}
+    <View ref={centred} accessible={!diagram.taps} accessibilityLabel={diagram.label}
       style={{alignSelf:'center',width:'100%',maxWidth:400,aspectRatio:diagram.width/diagram.height}}>
       {/* A new drawing gets new elements: what was moved for the last one must not carry over. */}
       <SvgXml key={diagram.svg} xml={diagram.svg} width="100%" height="100%"/>
+      {diagram.taps && <FigureTaps diagram={diagram}/>}
     </View>}
   </View>;
+}
+
+// Things in a picture that are counted by touching them; each says which it was.
+function FigureTaps({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) {
+  const [taps,setTaps] = useState<{ svg:string; ids:Set<string> }>();
+  const selected = taps?.svg===diagram.svg ? taps.ids : new Set<string>();
+  return <>{diagram.taps!.map((spot,index)=>{
+    // Groups are counted each from one.
+    const id=(spot.group??0)+':'+index, number=spot.group===undefined ? countingTapNumber(selected,id) : countingTapNumberInRow(selected,id);
+    return <Pressable key={id} disabled={spot.skip} accessibilityRole="button"
+      accessibilityLabel={spot.name+(number!==undefined?'、'+number+'ばんめ':spot.skip?'、かぞえない え':'、まだ かぞえていない')}
+      onPress={()=>setTaps(previous=>({svg:diagram.svg,ids:toggleCountingTap(previous?.svg===diagram.svg?previous.ids:new Set<string>(),id)}))}
+      style={{position:'absolute',left:`${(spot.x-spot.size/2)/diagram.width*100}%`,top:`${(spot.y-spot.size/2)/diagram.height*100}%`,
+        width:`${spot.size/diagram.width*100}%`,height:`${spot.size/diagram.height*100}%`}}>
+      {number!==undefined && <View pointerEvents="none" style={{position:'absolute',right:0,bottom:0,width:30,height:30,borderRadius:15,
+        backgroundColor:'#28735b',alignItems:'center',justifyContent:'center'}}>
+        <Text style={{color:'#fff',fontSize:20,fontWeight:'900'}}>{number}</Text></View>}
+    </Pressable>;
+  })}</>;
 }
 
 function GradeOneCapacity({ diagram, phase, story }: {
