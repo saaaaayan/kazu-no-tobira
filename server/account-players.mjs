@@ -23,7 +23,7 @@ const refuse = (status, code, message) => { throw new Refused(status, code, mess
 const contentFields = {
   'confirm-players': ['adult', 'terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
   'delete-player': [],
-  'restart-adventure': [],
+  'restart-adventure': ['start'],
   'delete-account': [],
   'set-device-kind': ['device_kind'],
 };
@@ -271,13 +271,11 @@ export async function deletePlayer(c, identity, data) {
   await c.query('update learner_accounts.players set delete_requested_at=coalesce(delete_requested_at,now()) where user_id=$1 and id=$2', [identity.id, data.player_id]);
 }
 
-// The guardian's own player begins again: the learning record goes and the start is
-// chosen once more. It cannot be taken back, so the password is asked every time.
-export async function restartAdventure(c, identity, data) {
-  const found = await c.query('select relation from learner_accounts.players where user_id=$1 and id=$2', [identity.id, data.player_id]);
-  if (found.rows[0] && found.rows[0].relation !== 'self') refuse(400, 'not_self', '保護者のプレイヤーだけができます。');
+// A player begins again: its learning record goes and the start is chosen once more,
+// as at registration (`island` is the present grade's, or null for the departure door). It cannot be taken back, so the password is asked every time.
+export async function restartAdventure(c, identity, data, island) {
   if (await useProof(c, identity, 'restart-adventure', data.player_id, data) === 'replayed') return;
-  const done = (await c.query('select learner_accounts.restart_adventure($1) as done', [data.player_id])).rows[0]?.done;
+  const done = (await c.query('select learner_accounts.restart_adventure($1,$2) as done', [data.player_id, island])).rows[0]?.done;
   if (!done) refuse(404, 'player_missing', 'プレイヤーを確認できません。');
 }
 

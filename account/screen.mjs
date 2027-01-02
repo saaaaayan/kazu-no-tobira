@@ -837,8 +837,14 @@ function renderParent(result){
   const removed=result.account.removed_children??0,taken=children+removed;
   byId('player-count').textContent='お子さま：'+children+' / 3人'+(hasSelf?'（ほかに保護者）':'')+(removed?'　削除した'+removed+'人の枠は、削除から30日後に空きます。':'');
   byId('open-add-player').hidden=taken>=3&&hasSelf;
-  // Only the guardian's own player begins again; a child's is deleted and added anew.
-  byId('open-restart').hidden=!result.players.some(p=>p.relation==='self'&&p.state==='active'&&!p.start_pending);
+  // Each player, the guardian's and a child's alike, can begin again from here only.
+  const restarts=byId('restart-buttons');restarts.replaceChildren();
+  for(const player of result.players.filter(p=>p.relation!==null&&p.state==='active'&&!p.start_pending)){
+    const button=document.createElement('button');button.type='button';button.className='secondary';
+    button.textContent=player.nickname+' の冒険を最初からやり直す';
+    button.addEventListener('click',()=>openRestart(player.id));
+    restarts.append(button);
+  }
   byId('player-limit').hidden=taken<3;
   byId('open-confirm-players').hidden=!result.account.needs_confirmation;
   showDeviceKind();
@@ -1254,16 +1260,20 @@ function cancelDeletePlayer(){
 byId('cancel-delete-player').addEventListener('click',cancelDeletePlayer);
 byId('keep-player').addEventListener('click',cancelDeletePlayer);
 function showRestartStep(sure){byId('restart-first').hidden=sure;byId('restart-form').hidden=!sure;byId('restart-form').reset();byId('restart-error').textContent='';}
-function openRestart(){
+function openRestart(id){
   if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
   if(!hasParentGrant()){show('parent-auth');return;}
-  const player=currentAccount.players.find(p=>p.relation==='self');
+  const player=currentAccount.players.find(p=>p.id===id);
   if(!player)return;
   // What would be lost is shown before anything else is asked.
   void run(async()=>{
     const preview=await previewLearnerDeletion(parentGrant);
     restartPlayerId=player.id;showRestartStep(false);
-    byId('restart-name').textContent=player.nickname+'（'+playerTag(player)+'）';
+    byId('restart-name').textContent=player.nickname+'（'+(player.relation==='self'?playerTag(player):'お子さま・'+currentGradeLabel(player.grade))+'）';
+    byId('restart-what').textContent='「'+player.nickname+'」の学習記録・攻略実績・称号を消して、はじめる場所を選ぶところからやり直します。ほかのプレイヤーの記録、登録、学年は消えません。';
+    byId('restart-sure').textContent='ほんとうに「'+player.nickname+'」の記録を消しますか？ もどせません。';
+    const island=ownIsland(player.grade);
+    byId('restart-own').textContent=startLabel(island,player.grade===island);
     byId('restart-summary').textContent=recordText(preview,player.id);
     show('restart-adventure');
   });
@@ -1272,7 +1282,6 @@ function cancelRestart(){
   if(busy||progressPending)return;
   restartPlayerId=null;showRestartStep(false);show('parent-menu');
 }
-byId('open-restart').addEventListener('click',openRestart);
 byId('restart-next').addEventListener('click',()=>{if(!busy&&!progressPending&&restartPlayerId){showRestartStep(true);byId('restart-sure').focus?.();}});
 for(const name of ['cancel-restart','restart-keep-first','restart-keep'])byId(name).addEventListener('click',cancelRestart);
 function finishRestart(result,id){
@@ -1280,7 +1289,8 @@ function finishRestart(result,id){
   byId('player-list').replaceChildren();
   renderParent(result);restartPlayerId=null;showRestartStep(false);
   show('parent-menu');
-  if(!byId('parent-menu').hidden)byId('parent-player-status').textContent='さいしょから やり直せます。プレイヤーを選ぶと、はじめる島を選べます。';
+  const done=result.players.find(p=>p.id===id);
+  if(!byId('parent-menu').hidden&&done)byId('parent-player-status').textContent='「'+done.nickname+'」の記録を消しました。'+(done.start_pending?'プレイヤーを選ぶと、旅立ちのトビラから始まります。':'プレイヤーを選ぶと、最初から始まります。');
 }
 bind('restart-form',async fields=>{
   if(progressPending||!currentAccount||!learnerSignedIn())return;
@@ -1288,7 +1298,7 @@ bind('restart-form',async fields=>{
   const id=restartPlayerId,before=currentAccount.players.find(p=>p.id===id);
   if(!before)throw new Error('プレイヤーを確認してください。');
   try{
-    const result=await restartLearnerAdventure(id,parentGrant,String(fields.get('password')??''));
+    const result=await restartLearnerAdventure(id,parentGrant,String(fields.get('password')??''),fields.get('start')==='departure'?'departure':'own');
     finishRestart(result,id);
   }catch(error){
     if(!learnerSignedIn()){show('login');throw error;}
