@@ -283,7 +283,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
   const officialLink=Platform.OS==='web' ? (
         <a href={OFFICIAL_WEBSITE_URL} target="_blank" rel="noopener noreferrer"
           aria-label="数のトビラ 公式ホームページ（新しいタブ）" data-testid="official-website-link"
-          style={{display:'flex',flexDirection:'column',minHeight:low?28:44,alignItems:'center',justifyContent:'center',boxSizing:'border-box',width:officialInRow?'auto':'100%',padding:low?'0 12px':'6px 12px',textDecoration:'none'}}>
+          style={{display:'flex',flexDirection:'column',minHeight:low?28:44,alignItems:'center',justifyContent:'center',boxSizing:'border-box',width:officialInRow?'auto':'100%',padding:officialInRow?'0 4px':low?'0 12px':'6px 12px',textDecoration:'none'}}>
           <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
           {!low && <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>}
         </a>
