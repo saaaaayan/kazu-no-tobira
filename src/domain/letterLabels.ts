@@ -3,13 +3,19 @@
  */
 export const LABEL_OPEN = '\ue100', LABEL_CLOSE = '\ue101';
 
-const EDGE = ' 　\\n\\u00a0\\u2060「」（）()、。・：？！＝＜＞→/';
+const EDGE = ' 　\\n\\u00a0\\u2060「」（）()、。・：？！＝＜＞＋−－×÷→/';
+const GAP = ' 　\\u00a0、';
 const LABEL = new RegExp(
-  // Hiragana: only when it stands alone, or 「あは 4」「あが 4」 of the two questions written so.
-  `(?<=^|[${EDGE}])(?:[あいうえ](?=$|[${EDGE}])|[あいう](?=[はが][ 　\\u00a0](?:[0-9]|くろ)))`
-  // Katakana and capitals: not a part of a longer word (アメ, cm).
-  + '|(?<![ァ-ヶー])[ア-カ](?<=[アイウエオカ])(?![ァ-ヶー])'
+  // Hiragana: only when it stands alone, or with its particle and then a gap (「うは、」「いは つくれない」).
+  // 「はなの え」 is a picture, not a name.
+  `(?<=^|[${EDGE}])(?!(?<=の[ 　\\u00a0])え)[あいうえ](?=$|[${EDGE}])`
+  + `|(?<=^|[${EDGE}])[あいう](?=[はがを][${GAP}])`
+  // Katakana: one name, or two side by side as in 「アイ」 of a number; not a part of a longer word (アメ).
+  + '|(?<![ァ-ヶー])(?:[アイウ]{2}|[ア-カ](?<=[アイウエオカ]))(?![ァ-ヶー])'
+  // Capitals, not a part of a unit or a word.
   + '|(?<![A-Za-z])[A-E](?![A-Za-z])', 'g');
 
+const boxed = (name: string) => [...name].map(letter => LABEL_OPEN + letter + LABEL_CLOSE).join('');
+
 export const markLabels = (text: string): string =>
-  text.split('$').map((part, at) => at % 2 ? part : part.replace(LABEL, LABEL_OPEN + '$&' + LABEL_CLOSE)).join('$');
+  text.split('$').map((part, at) => at % 2 ? part : part.replace(LABEL, boxed)).join('$');
