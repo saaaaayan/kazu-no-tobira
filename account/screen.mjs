@@ -1483,6 +1483,11 @@ async function acceptCallback(){
 onMaintenanceEnd(()=>void maintainLogin());
 void startAccount();
 
+// A child who came to the registration screen goes on to play without registering.
+byId('guest-play').addEventListener('click',()=>{
+  if(busy)return;
+  if(embeddedDialog)notifyDialog({action:'guest-play'});else location.assign('/');
+});
 function closeEmbeddedDialog(){
   if(!embeddedDialog||busy||progressPending)return;
   // Closing player/account settings returns to the authenticated adventure.

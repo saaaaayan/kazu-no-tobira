@@ -188,7 +188,12 @@ test('the screens ask only for the address, then the password with two separate 
   assert.deepEqual(inputs('signup'),['email','adult']);
   assert.deepEqual(inputs('finish-registration'),['password','agree_terms','confirm_privacy']);
   for(const name of ['adult','agree_terms','confirm_privacy'])assert.match(html,new RegExp('name="'+name+'" required>'));
-  assert.match(section('finish-registration'),/登録できるのは18歳以上の方です/);
+  assert.match(section('finish-registration'),/アカウントを登録する方は、18歳以上の方です/);
+  // Children of any age play: the screens say so, and a child has a way on without registering.
+  for(const id of ['signup','finish-registration'])assert.match(section(id),/お子さまは何歳でも遊べます/);
+  assert.match(section('signup'),/登録する私は18歳以上です/);
+  assert.match(section('age-child'),/id="guest-play">登録せずに あそぶ</);
+  assert.match(read('src/domain/learnerAccountDialog.ts'),/action==='guest-play'/);
   for(const id of ['signup','finish-registration'])assert.match(section(id),/data-screen="age-child"/);
   assert.doesNotMatch(section('age-child'),/<input|<form/);
   assert.doesNotMatch(html,/id="age-check"|id="resend"|name="observation"/);

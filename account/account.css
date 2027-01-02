@@ -39,6 +39,8 @@ body.in-dialog:not(.in-adventure) main{max-width:none;margin:0;padding:clamp(16p
 body.in-dialog:not(.in-adventure) footer{margin-top:12px;padding-top:12px}
 body.in-dialog:not(.in-adventure) label{margin-bottom:12px}
 body.in-dialog:not(.in-adventure) h2{font-size:1.25rem}
+/* The longer note about children still leaves this screen without a scroll on a 360x620 phone. */
+body.in-dialog:not(.in-adventure) #finish-registration form>p:not(.password-hint){margin-block:3px}
 
 .password-hint{font-size:.85rem;color:#dfc584;margin-top:-5px}
 

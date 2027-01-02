@@ -129,6 +129,7 @@ export function openLearnerAccountDialog(register=false,onTitleAccount?:(nicknam
     }else if(event.data.action==='busy'&&typeof event.data.busy==='boolean'){
       busy=event.data.busy;close.disabled=busy;
     }else if(event.data.action==='close'){cleanup();}
+    else if(event.data.action==='guest-play'){cleanup();window.dispatchEvent(new Event('kazu-guest-play'));}
   }
   close.addEventListener('click',requestClose);
   dialog.addEventListener('cancel',event=>{event.preventDefault();requestClose();});

@@ -237,6 +237,15 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     setStartChosen(false);
     setActivePanel('intro');
   }
+  // The account panel's own way into play without registering.
+  const guestPlay=useRef(()=>{});
+  guestPlay.current=()=>{if(onGuestContinue)onGuestContinue();else beginFirstPlay();};
+  useEffect(()=>{
+    if(Platform.OS!=='web')return;
+    const play=()=>guestPlay.current();
+    window.addEventListener('kazu-guest-play',play);
+    return ()=>window.removeEventListener('kazu-guest-play',play);
+  },[]);
   const playerPending=!signedIn&&titleAccountName!==null;
   // The grade tapped, shown back once before it is fixed: it cannot be changed later.
   const [pickedGrade,setPickedGrade]=useState<(typeof trialGradeOptions)[number]>();
