@@ -39,9 +39,9 @@ function Plate({ on, children }: { on: boolean; children: ReactNode }) {
   return on ? <View style={styles.plate}><View style={styles.plateWell}>{children}</View></View> : <>{children}</>;
 }
 
-// What the story says carries the things of one row, shown beside the row's name. Only pictures with a
-// made icon are used (owner, 2027-01-02).
-const carrierOf=(words:string)=>/タイヤ/.test(words) && /くるま|車/.test(words) ? '🚗' : undefined;
+// What the story says carries the things of one row, shown beside the row's name.
+const carrierOf=(words:string)=>/ボート/.test(words) ? '🛶' : /じてんしゃ|じてん車|自転車/.test(words) ? '🚲'
+  : /タイヤ/.test(words) && /くるま|車/.test(words) ? '🚗' : undefined;
 
 const stacksPlates=(diagram:Extract<BankDiagram,{kind:'countingBoard'}>,plated:boolean[])=>!diagram.guide && !diagram.arrangement
   && diagram.rows.every(row=>Boolean(row.label)) && plated.includes(true);
@@ -297,11 +297,11 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   if (diagram.kind === 'gradeOneCapacity') {
     // The picture is called what the question calls it.
     const vessel=rubyBase(story).includes('コップ')?'コップ':'いれもの';
-    const source=['すいとう','ペットボトル','やかん','ビン','びん'].find(name=>rubyBase(story).includes(name));
+    const source=([['すいとう','🧴'],['ペットボトル','🧴'],['やかん','🫖'],['ビン','🍾'],['びん','🍾']] as const).find(([name])=>rubyBase(story).includes(name));
     return <View testID="grade-one-capacity" style={styles.gradeOneVisual}>
       {/* What the water comes from: both are drawn alike, so that their sizes tell nothing. */}
       {source && <View style={styles.gradeOneCapacityRow}>
-        {['A','B'].map(name=><Text key={name} style={styles.gradeOneSource} accessibilityLabel={source+' '+name}>{source} {name}</Text>)}
+        {['A','B'].map(name=><Text key={name} style={styles.gradeOneSource} accessibilityLabel={source[0]+' '+name}>{source[1]} {name}</Text>)}
       </View>}
       <Text style={styles.gradeOneVisualTitle}>おなじ おおきさの {vessel}</Text>
       <View style={styles.gradeOneCapacityRow}>
@@ -441,7 +441,7 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   }
   if (diagram.kind === 'takeAway' && /(?:き|木)に (?:とま|のぼ)/.test(rubyBase(story))) {
     return <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}>
-      <Text style={{fontSize:56}} accessibilityLabel="き">🌲</Text>
+      <Text style={{fontSize:56}} accessibilityLabel="き">🌳</Text>
       <QuestionDiagram diagram={diagram} phase={phase} story="とりが"/>
     </View>;
   }

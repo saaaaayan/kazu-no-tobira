@@ -47,8 +47,7 @@ export const standing = {
 // The thing a label names, among those that have a picture.
 export const namedIn = (table, label) => Object.keys(table).find(name => (label ?? '').includes(name));
 
-// Only places with a made icon get a picture; the others are named in words (owner, 2027-01-02).
-const PLACES = { こうえん: '🌲', いえ: '🏠', としょかん: '📚' };
+const PLACES = { こうえん: '🌳', がっこう: '🏫', おみせ: '🏪', えき: '🚉', いえ: '🏠', としょかん: '📚', ゆうびんきょく: '🏣' };
 export const placeOf = label => PLACES[namedIn(PLACES, label)];
 
 export const ball = (cx, cy, color) => dot(cx, cy, 11, color)
