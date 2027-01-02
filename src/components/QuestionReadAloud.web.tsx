@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useAppSettings } from '../domain/appSettingsLoad';
 import { naturalJapaneseSpeechText, preferredJapaneseVoice } from '../domain/japaneseSpeech';
 
 const unavailableMessage='いまは おとが でないよ。';
@@ -9,6 +10,7 @@ const unavailableMessage='いまは おとが でないよ。';
  * 日本語の音声一覧が取得できないだけで「きく」を消さない。
  */
 export default function QuestionReadAloud({ text }: { text: string }) {
+  const { features }=useAppSettings();
   const [voice,setVoice]=useState<SpeechSynthesisVoice>();
   const [error,setError]=useState('');
   const activeUtterance=useRef<SpeechSynthesisUtterance | null>(null);
@@ -61,6 +63,7 @@ export default function QuestionReadAloud({ text }: { text: string }) {
     }
   };
 
+  if (!features.readAloud) return null;
   return <View style={{alignSelf:'flex-start',gap:5}}>
     <Pressable accessibilityRole="button" accessibilityLabel="よみあげを きく"
       onPress={read}

@@ -560,7 +560,8 @@ function band(parts, braces, whole) {
     widths = [first, own, free - first];
   }
   if (parts.length === 5) {
-    const own = [1, 3].map(i => Math.max(48, parts[i].name.length * 11 + 2)), middle = 46, ends = (248 - own[0] - own[1] - middle) / 2;
+    // A name at 12px takes 12px a letter: the box holds it, and the stretches beside it are narrower.
+    const own = [1, 3].map(i => Math.max(48, parts[i].name.length * 12 + 6)), middle = 44, ends = (248 - own[0] - own[1] - middle) / 2;
     widths = [ends, own[0], middle, own[1], ends];
   }
   const xs = widths.reduce((list, w) => [...list, list.at(-1) + w], [34]);
@@ -569,7 +570,7 @@ function band(parts, braces, whole) {
     + (parts.some(part => part.name) ? text(301, y + 25, 'うしろ', 11) : '')
     + parts.map((part, i) => rect(xs[i], y, widths[i] - 2, 40, part.name ? RED : part.words?.startsWith('？') ? YELLOW : PAPER)
       + (part.name ? text(xs[i] + widths[i] / 2 - 1, y + 17, /いぬ/.test(part.name) ? '🐶' : /ねこ/.test(part.name) ? '🐱' : '🧒', 16) + text(xs[i] + widths[i] / 2 - 1, y + 34, part.name, 12)
-        : part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.words, 13) : widths[i] >= 40 ? text(xs[i] + widths[i] / 2 - 1, y + 25, '・・・', 16) : '')).join('')
+        : part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.words, 13) : widths[i] >= 34 ? text(xs[i] + widths[i] / 2 - 1, y + 25, '・・・', Math.min(16, Math.floor((widths[i] - 6) / 3))) : '')).join('')
     + braces.map(([from, to, words, up]) => brace(xs[from] + 2, xs[to + 1] - 4, up ? y - 4 : y + 44, words, up)).join('');
   return { height: y + (braces.some(item => !item[3]) ? 74 : 48), body };
 }
@@ -960,6 +961,71 @@ function stickSolution(equation, answer) {
   return { height: 128, body: body + text(160, 118, 'あかい ぼうを うごかしたよ', 12) };
 }
 
+// Countable line of people (or animals) shown only in the explanation so the question diagram stays unspoiled.
+function ordinalSolution(d) {
+  const iconFor = name => /いぬ/.test(name ?? '') ? '🐶' : /ねこ/.test(name ?? '') ? '🐱' : '🧒';
+  const marks = new Map();
+  let total = 0, range = undefined;
+  const animalOnly = d.highlightA !== undefined;
+  if (d.proposedKind === 'ordinalAdditionLine') {
+    if (d.frontCount !== undefined) {
+      total = d.frontCount + 1 + d.behindCount;
+      marks.set(d.frontCount + 1, { name: d.name ?? 'このこ', icon: iconFor(d.name) });
+    } else {
+      total = d.frontInclusive + d.behind;
+      marks.set(d.frontInclusive, { name: d.name ?? 'このこ', icon: iconFor(d.name) });
+    }
+  } else if (d.highlightA !== undefined) {
+    total = d.highlightB;
+    marks.set(d.highlightA, { name: d.name ?? 'このこ', icon: iconFor(d.name) });
+    marks.set(d.highlightB, { name: d.nameB ?? 'このこ', icon: iconFor(d.nameB) });
+    range = [d.highlightA + 1, d.highlightB - 1];
+  } else if (d.ask === 'between') {
+    total = d.totalCount;
+    const p1 = d.frontIndex, p2 = d.totalCount - d.backIndex + 1;
+    marks.set(p1, { name: d.name ?? 'このこ', icon: iconFor(d.name) });
+    marks.set(p2, { name: d.nameB ?? 'このこ', icon: iconFor(d.nameB) });
+    range = [p1 + 1, p2 - 1];
+  } else if (d.beforeCount !== undefined) {
+    total = d.beforeCount + 1 + d.afterCount;
+    marks.set(d.beforeCount + 1, { name: d.name ?? 'このこ', icon: iconFor(d.name) });
+  } else if (d.ask === 'back') {
+    total = d.totalCount;
+    marks.set(d.frontCount, { name: d.name ?? 'このこ', icon: iconFor(d.name) });
+    range = [d.frontCount + 1, d.totalCount];
+  } else if (d.frontCount !== undefined) {
+    total = d.frontCount + d.backCount;
+    marks.set(d.frontCount, { name: d.name ?? 'このこ', icon: iconFor(d.name) });
+  } else {
+    total = d.totalCount ?? (d.frontIndex + d.backIndex - 1);
+    marks.set(d.frontIndex, { name: d.name ?? 'このこ', icon: iconFor(d.name) });
+  }
+  const perRow = total <= 8 ? total : Math.ceil(total / 2);
+  const rowCount = Math.ceil(total / perRow);
+  const step = Math.min(44, 292 / perRow), cw = Math.floor(step - 4);
+  const x0 = (WIDTH - perRow * step) / 2;
+  let body = `<text x="${x0}" y="16" font-size="11" font-weight="700" text-anchor="start" fill="${INK}">まえ →</text>`;
+  if (rowCount === 1) body += `<text x="${x0 + perRow * step}" y="16" font-size="11" font-weight="700" text-anchor="end" fill="${INK}">うしろ</text>`;
+  for (let i = 1; i <= total; i++) {
+    const row = Math.floor((i - 1) / perRow), col = (i - 1) % perRow;
+    const cx = x0 + col * step + step / 2, rowY = 24 + row * 68;
+    const hit = marks.get(i), inRange = range && i >= range[0] && i <= range[1];
+    const fill = hit ? RED : inRange ? YELLOW : PAPER;
+    body += rect(cx - cw / 2, rowY, cw, 42, fill);
+    if (hit) {
+      const half = hit.name.length * 5.5 + 4;
+      const nx = Math.max(half + 4, Math.min(WIDTH - half - 4, cx));
+      body += text(cx, rowY + 20, hit.icon, 17) + text(cx, rowY + 37, i, 11) + text(nx, rowY + 56, hit.name, 11);
+    } else if (animalOnly) {
+      body += circle(cx, rowY + 15, 6, inRange ? '#e5a93c' : BLUE) + text(cx, rowY + 37, i, 11);
+    } else {
+      body += text(cx, rowY + 20, '🧒', 17) + text(cx, rowY + 37, i, 11);
+    }
+  }
+  if (rowCount > 1) body += `<text x="${WIDTH - 12}" y="${24 + rowCount * 68 + 6}" font-size="11" font-weight="700" text-anchor="end" fill="${INK}">うしろ</text>`;
+  return { height: rowCount === 1 ? 90 : 24 + rowCount * 68 + 14, body };
+}
+
 const asFigure = ({ height, body }, label) => ({ kind: 'devFigure', width: WIDTH, height, label,
   svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}">${rect(1, 1, WIDTH - 2, height - 2, '#eef3ff')}${body}</svg>` });
 
@@ -969,6 +1035,7 @@ export function solutionFor(question) {
   if (d?.kind === 'matchstick') return asFigure(stickSolution(d.equation, question.answers?.[0] ?? question.answer), 'かいせつの え');
   if (d?.proposedKind === 'numberLineStep5') return asFigure(numberLine({ ...d, hidden: undefined }), 'かいせつの え');
   if (d?.proposedKind === 'magicTriangle') return asFigure(magicSolution(), 'かいせつの え');
+  if (d?.proposedKind === 'ordinalLine' || d?.proposedKind === 'ordinalAdditionLine') return asFigure(ordinalSolution(d), 'かいせつの え');
   if (d?.options && d.tileSize) return asFigure(tileSolution(d), 'かいせつの え');
   return undefined;
 }

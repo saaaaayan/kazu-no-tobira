@@ -1,16 +1,31 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { writeDevDrafts } from '../scripts/dev-draft-banks.mjs';
+import { localDrafts } from '../scripts/drafts-dir.mjs';
 
-test('the questions in content/drafts convert and every web build uses them', () => {
+// The drafts are private (C76). Without them (GitHub's builds), the tests that read them are skipped.
+const drafts = localDrafts();
+const skip = !drafts && 'no question drafts on this PC';
+
+test('the private question drafts convert and every web build uses them', { skip }, () => {
   const target = mkdtempSync(join(tmpdir(), 'kazu-drafts-'));
   try {
-    assert.equal(writeDevDrafts(resolve('content/drafts'), target), 2482);
+    assert.equal(writeDevDrafts(drafts, target), 2482);
   } finally { rmSync(target, { recursive: true, force: true }); }
-  assert.match(readFileSync('scripts/export-ui-preview.mjs', 'utf8'), /const draftsDir=pages \? resolve\('content\/drafts'\) : undefined;/);
+});
+
+test('the question drafts are not in this public repository', () => {
+  assert.equal(existsSync('content/drafts'), false, 'put drafts in the private repository (content/question-source.json)');
+  assert.equal(existsSync('content/figures'), false, 'put figures in the private repository (content/question-source.json)');
+});
+
+test('the web build puts no draft question on the site', () => {
+  const exporter = readFileSync('scripts/export-ui-preview.mjs', 'utf8');
+  assert.doesNotMatch(exporter, /writeDevDrafts|content\/drafts'/);
+  assert.match(exporter, /EXPO_PUBLIC_KAZU_DEV_DRAFTS:pages\?'1':'0'/);
 });
 
 test('production plays through the question database like the other web sites', () => {

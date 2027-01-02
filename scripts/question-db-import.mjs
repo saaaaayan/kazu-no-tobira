@@ -16,6 +16,7 @@ const { worldIslands } = await import('../src/domain/worldCatalog.ts');
 const { gradeCurricula } = await import('../src/domain/curriculumStages.ts');
 const { checkpointsFor } = await import('../src/domain/stageStructure.ts');
 const { writeDevDrafts } = await import('./dev-draft-banks.mjs');
+const { draftsDir } = await import('./drafts-dir.mjs');
 const { preschoolBanks } = await import('./preschool-banks.mjs');
 
 const out = process.argv[2];
@@ -25,7 +26,7 @@ const have = process.argv[5] ? JSON.parse(readFileSync(process.argv[5], 'utf8'))
 if (!out) throw new Error('Give an output folder.');
 mkdirSync(out, { recursive: true });
 const temp = mkdtempSync(join(tmpdir(), 'question-db-'));
-writeDevDrafts(resolve('content/drafts'), temp);
+writeDevDrafts(draftsDir(), temp);
 const banks = new Map(readdirSync(join(temp, 'dev-drafts'))
   .filter(name => /^[a-z]\d\.[nts]\d\d\.json$/.test(name))
   .map(name => JSON.parse(readFileSync(join(temp, 'dev-drafts', name), 'utf8')))
@@ -136,8 +137,17 @@ insert into question_catalog.test_ranges (test_stage_id, version, source_stage_i
   select test, 1, source from jsonb_to_recordset(d->'ranges') as t(test text, source text) on conflict do nothing;`));
 
 const send = diff ? diff.send : questions;
-for (let start = 0; start < send.length; start += 200) {
-  write(block(send.slice(start, start + 200), `
+// One request must stay small enough to be taken (a figure's picture is long): by count and by size.
+const chunks = [[]];
+let size = 0;
+for (const item of send) {
+  const length = Buffer.byteLength(JSON.stringify(item));
+  if (chunks.at(-1).length && (chunks.at(-1).length >= 200 || size + length > 600_000)) { chunks.push([]); size = 0; }
+  chunks.at(-1).push(item);
+  size += length;
+}
+for (const chunk of chunks.filter(chunk => chunk.length)) {
+  write(block(chunk, `
 create temporary table incoming on commit drop as
   select * from jsonb_to_recordset(d) as t(id text, stage text, "order" integer, payload text, fp text, stem text,
     format text, answer_format text, difficulty smallint, whole boolean, figure boolean, skill text, pattern text, role text,

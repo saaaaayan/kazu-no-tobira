@@ -17,6 +17,8 @@ export const guestDeviceKeys = [
   'kazu.soundEffects.enabled',
   'kazu.soundEffects.volume',
   screenSizeKey,
+  // What the server last sent to every screen (appSettings); it is received again.
+  'kazu-no-tobira:app-settings',
 ];
 // One saved question order per stage and mode.
 export const guestDeviceKeyPrefixes = ['kazu-no-tobira:question-deck:'];

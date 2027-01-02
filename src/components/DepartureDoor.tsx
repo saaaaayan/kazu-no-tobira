@@ -8,16 +8,17 @@ import { worldIslands, type WorldStage } from '../domain/worldCatalog';
 import { trialGradeOptions, islandHasQuestions } from '../domain/trialEntry';
 import type { BankQuestion } from '../domain/questionBank';
 import { MathText } from './MathText';
+import { PlayerNameTag } from './PlayerName';
 
 export type DepartureQuestion = { turn: number; stage: WorldStage; question: BankQuestion; index: number; total: number;
   title: string; pending: boolean; error: string; onAnswer: (answer: string) => void; onStop: () => void; onPrevious?: () => void };
 
 const islandName = (id: string) => trialGradeOptions.find(item => item.grade.id === id)?.label ?? id;
 
-export function DepartureDoor({ grade, signedIn = false, renderQuestion, renderFigure, onDone, onClose }: {
+export function DepartureDoor({ grade, signedIn = false, renderQuestion, renderFigure, onDone, onClose, onHome }: {
   grade?: string; signedIn?: boolean;
   renderQuestion: (question: DepartureQuestion) => ReactNode; renderFigure: (question: BankQuestion) => ReactNode;
-  onDone: (island: string) => void; onClose?: () => void;
+  onDone: (island: string) => void; onClose?: () => void; onHome?: () => void;
 }) {
   const [view, setView] = useState<DepartureView>();
   const [answers, setAnswers] = useState<string[]>([]);
@@ -102,6 +103,10 @@ export function DepartureDoor({ grade, signedIn = false, renderQuestion, renderF
   </Pressable>;
 
   return <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.scroll}><View style={styles.panel} testID="departure-door">
+    <View style={styles.top}>
+      {onHome && <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}><Text style={styles.note}>‹ トップへ もどる</Text></Pressable>}
+      <PlayerNameTag/>
+    </View>
     <Text accessibilityRole="header" style={styles.title}>たびだちの トビラ</Text>
     {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
     {chosen ? <>
@@ -144,6 +149,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#f0edf6' },
   scroll: { padding: 12, alignItems: 'center' },
   panel: { width: '100%', maxWidth: 560, backgroundColor: '#fffdf6', borderRadius: 14, padding: 14, gap: 10 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  back: { minHeight: 40, justifyContent: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: '#10253f', textAlign: 'center' },
   heading: { fontSize: 17, fontWeight: '800', color: '#10253f', marginTop: 6 },
   text: { fontSize: 15, color: '#1f2d45' },

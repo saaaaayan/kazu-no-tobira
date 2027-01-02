@@ -1,3 +1,4 @@
+import { appLines } from './appSettings.ts';
 export type CompanionMood = 'ready' | 'correct' | 'incorrect' | 'clear' | 'encourage';
 
 // Short, child-friendly dialogue. Keep each pool longer than a five-question round
@@ -58,7 +59,8 @@ const lines: Record<CompanionMood, readonly string[]> = {
 };
 
 export function companionSpeech(mood: CompanionMood, variation = 0): string {
-  const choices = lines[mood];
+  // The server can replace a pool of lines (appSettings).
+  const choices = appLines('companion.' + mood, lines[mood]);
   // Stable across renders but rotates as the question number changes.
   const turn = Number.isFinite(variation) ? Math.trunc(variation) : 0;
   return choices[((turn % choices.length) + choices.length) % choices.length];

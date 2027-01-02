@@ -1,5 +1,6 @@
+import { ruby } from './Ruby';
 import { useEffect, useId, useRef, useState, type ComponentRef } from 'react';
-import { Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, {Defs, LinearGradient, Stop, Path, Rect} from 'react-native-svg';
 import { worldIslands, type WorldGrade } from '../domain/worldCatalog';
 import { trialGradeOptions, islandHasQuestions } from '../domain/trialEntry';
@@ -13,6 +14,7 @@ import {askInstall,installLabel} from '../domain/installApp';
 import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
 import {holdAnywhere} from '../domain/holdAnywhere';
 import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
+import { useGameViewport } from './ScreenSizeFrame';
 import {showFreshStart,freshStartPress,savedLoginKey,type FreshStartStep} from '../domain/freshStart';
 import {browserNumber} from '../domain/ownerDevice';
 import {guestDeviceNumber} from '../domain/playServer';
@@ -66,7 +68,9 @@ export function ModeBadge({ mode }: { mode: PlayMode }) {
   return mode === 'test' ? <Text style={[styles.badge, styles.badgeTest]}>記録なし</Text> : null;
 }
 
-export default function AdventureHome({ mode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onDeparture, onGuestContinue, hasAdventureHistory = false, guest = false }: {
+export default function AdventureHome({ mode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onDeparture, onGuestContinue, hasAdventureHistory = false, guest = false, onGrowth }: {
+  // The growth path, for registered players (C72).
+  onGrowth?: () => void;
   /** Playing without an account: this browser's record can be erased. */
   guest?: boolean;
   /** A guest who has already chosen an island goes back to the map (SR-G08). */
@@ -83,6 +87,16 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
   soundLevel?: number; onSoundLevelChange?: (volume: number) => void;
   musicOn?: boolean; musicLevel?: number; onMusicChange?: (enabled: boolean) => void; onMusicLevelChange?: (volume: number) => void;
 }) {
+  // On a phone the whole title fits one screen (owner, 2027-01-02): the picture takes the room
+  // the controls leave, and on a low screen the controls are packed closer.
+  const room=useGameViewport();
+  // An ordinary Android phone with its bars showing is about 412×745; small ones go down to 320×500.
+  const low=compact&&room.height<800;
+  const tiny=low&&(room.height<600||room.width<340);
+  // The picture is as wide as the buttons under it. On a short screen its foot (the water) is cut
+  // off; the title and the door stay.
+  const pictureSide=tiny?8:12;
+  const pictureHeight=(Math.min(room.width-12,600)-pictureSide*2)/portraitTitleAspectRatio;
   const [activePanel, setActivePanel] = useState<HomePanel>(null);
   const [shareMessage, setShareMessage] = useState('');
   const [startChosen, setStartChosen] = useState(false);
@@ -131,7 +145,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     tell(true);
     return ()=>tell(false);
   },[signedIn]);
-  function titleArt(testID:string,style:object,image:React.ReactNode){
+  function titleArt(testID:string,style:StyleProp<ViewStyle>,image:React.ReactNode){
     return <View testID={testID} style={style}>{image}</View>;
   }
   function signOut(){
@@ -270,53 +284,74 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     }
   }
 
+  // On the smallest phones, with no "start over" beside it, the adding button shares its row with this link.
+  const officialInRow=tiny&&!canReset&&Platform.OS==='web';
+  const officialLink=Platform.OS==='web' ? (
+        <a href={OFFICIAL_WEBSITE_URL} target="_blank" rel="noopener noreferrer"
+          aria-label="数のトビラ 公式ホームページ（新しいタブ）" data-testid="official-website-link"
+          style={{display:'flex',flexDirection:'column',minHeight:low?28:44,alignItems:'center',justifyContent:'center',boxSizing:'border-box',width:officialInRow?'auto':'100%',padding:officialInRow?'0 4px':low?'0 12px':'6px 12px',textDecoration:'none'}}>
+          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
+          {!compact && <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>}
+        </a>
+      ) : (
+        <Pressable accessibilityRole="link" accessibilityLabel="数のトビラ 公式ホームページ" testID="official-website-link"
+          onPress={openOfficialWebsite} style={({pressed})=>[styles.officialWebsiteLink,pressed&&styles.portraitPressed]}>
+          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
+          <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
+        </Pressable>
+      );
+
   return (
     <View style={[styles.hero, compact && styles.portraitHero]}>
-      {accountEnabled && !signedIn && titleAccountName===null && <View style={styles.accountBar} testID="title-account-entry">
+      {accountEnabled && !signedIn && titleAccountName===null && <View style={[styles.accountBar,low&&styles.lowAccountBar,tiny&&styles.tinyAccountBar]} testID="title-account-entry">
         <Text style={styles.accountCaption}>とうろくなしで あそべるよ</Text>
         <View style={styles.accountActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="ログイン" onPress={()=>openAccount()} style={styles.accountButton}><Text style={styles.accountLabel}>ログイン</Text></Pressable>
         </View>
       </View>}
-      {(signedIn || titleAccountName!==null) && <View style={styles.accountBar} testID="title-player-entry">
-        <Text style={[styles.accountCaption,styles.playerCaption]}>{signedIn?(playerName ? playerName+' の ぼうけん' : 'ぼうけん'):(titleAccountName?titleAccountName+' の ぼうけん':'プレイヤーを えらんでね')}</Text>
-        {signedIn && kidDevice===false && <View style={styles.accountActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel="保護者メニュー" disabled={!signedIn} onPress={()=>{if(!signedIn)return;playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={styles.accountButton}><Text style={styles.accountLabel}>保護者メニュー</Text></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" disabled={!signedIn} onPress={signOut} style={styles.accountButton}><Text style={styles.accountLabel}>ログアウト</Text></Pressable>
+      {(signedIn || titleAccountName!==null) && <View style={[styles.accountBar,compact&&styles.phoneAccountBar,low&&styles.lowAccountBar]} testID="title-player-entry">
+        <Text style={[styles.accountCaption,styles.playerCaption,compact&&styles.phonePlayerCaption]}>{signedIn?(playerName ? playerName+' の ぼうけん' : 'ぼうけん'):(titleAccountName?titleAccountName+' の ぼうけん':'プレイヤーを えらんでね')}</Text>
+        {signedIn && kidDevice===false && <View style={[styles.accountActions,compact&&styles.phoneAccountActions]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="保護者メニュー" disabled={!signedIn} onPress={()=>{if(!signedIn)return;playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={[styles.accountButton,compact&&styles.phoneAccountButton]}><Text style={[styles.accountLabel,compact&&styles.phoneAccountLabel]}>保護者メニュー</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" disabled={!signedIn} onPress={signOut} style={[styles.accountButton,compact&&styles.phoneAccountButton]}><Text style={[styles.accountLabel,compact&&styles.phoneAccountLabel]}>ログアウト</Text></Pressable>
         </View>}
       </View>}
-      {compact ? titleArt('portrait-title-art',styles.portraitArtwork,
-        <Image source={EULER_PORTRAIT_ART} resizeMode="contain" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.illustration}/>)
+      {compact ? titleArt('portrait-title-art',[styles.portraitArtwork,{maxHeight:pictureHeight,minHeight:pictureHeight*(tiny?0.35:0.42),marginHorizontal:pictureSide}],
+        <View style={styles.portraitPicture}><Image source={EULER_PORTRAIT_ART} resizeMode="contain" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.illustration}/></View>)
       : titleArt('landscape-title-art',styles.landscapeArtwork,
         <Image source={EULER_HOME_ART} resizeMode="stretch" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.landscapeIllustration}/>)}
       {/* Only the artwork and available width vary by device. The same live
           controls, account state and callbacks are used in every layout. */}
-      <View testID="common-title-menu" style={[styles.titleMenu,compact&&styles.compactTitleMenu]}>
+      <View testID="common-title-menu" style={[styles.titleMenu,compact&&styles.compactTitleMenu,low&&styles.lowTitleMenu,tiny&&styles.tinyTitleMenu]}>
         {playerPending ? <Text accessibilityRole="header" style={styles.portraitPrompt}>だれが あそぶ？</Text> : signedIn ? <>
           <Pressable testID="title-adventure" accessibilityRole="button" accessibilityLabel={adventureLabel} disabled={loading} accessibilityState={{disabled:loading}}
-            onPress={onStart} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
+            onPress={onStart} style={({pressed})=>[styles.portraitAction,styles.portraitGold,low&&styles.lowGold,tiny&&styles.tinyAction,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
             <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ {adventureLabel}</Text>
           </Pressable>
+          {onGrowth && <Pressable testID="title-growth" accessibilityRole="button" accessibilityLabel="成長の道" onPress={onGrowth}
+            style={({pressed})=>[styles.portraitAction,low&&styles.lowAction,tiny&&styles.tinyAction,pressed&&styles.portraitPressed]}>
+            <TitleButtonFrame/><Text style={styles.portraitActionText}>{ruby('｜成長《せいちょう》の ｜道《みち》')}</Text>
+          </Pressable>}
           <View style={styles.portraitRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ" accessibilityState={{expanded:activePanel==='players'}} onPress={selectPlayers} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,pressed&&styles.portraitPressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ" accessibilityState={{expanded:activePanel==='players'}} onPress={selectPlayers} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,low&&styles.lowAction,tiny&&styles.tinyAction,pressed&&styles.portraitPressed]}>
               <TitleButtonFrame/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="players"/><Text style={styles.portraitActionText}>プレイヤー</Text></View><Text style={styles.portraitActionCaption}>きりかえ</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの" onPress={onTitles ?? onStart} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,pressed&&styles.portraitPressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="しょうごう あつめた たからもの" onPress={onTitles ?? onStart} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,low&&styles.lowAction,tiny&&styles.tinyAction,pressed&&styles.portraitPressed]}>
               <TitleButtonFrame/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="titles"/><Text style={styles.portraitActionText}>しょうごう</Text></View><Text style={styles.portraitActionCaption}>あつめた たからもの</Text>
             </Pressable>
           </View>
         </> : <>
           {/* Continue, then register, then play without registering (SR-G08). */}
           {onGuestContinue && <Pressable testID="title-continue" accessibilityRole="button" accessibilityLabel="つづきから" disabled={loading} accessibilityState={{disabled:loading}}
-            onPress={onGuestContinue} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
+            onPress={onGuestContinue} style={({pressed})=>[styles.portraitAction,styles.portraitGold,low&&styles.lowGold,tiny&&styles.tinyAction,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
             <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ つづきから</Text>
           </Pressable>}
           {accountEnabled && <Pressable accessibilityRole="button" accessibilityLabel="はじめて（登録）" onPress={()=>openAccount(true)}
-            style={({pressed})=>[styles.portraitAction,pressed&&styles.portraitPressed]}>
+            style={({pressed})=>[styles.portraitAction,low&&styles.lowAction,tiny&&styles.tinyAction,pressed&&styles.portraitPressed]}>
             <TitleButtonFrame/><Text style={styles.portraitActionText}>はじめて（登録）</Text><Text style={styles.portraitActionCaption}>ぼうけんの きろくを のこそう</Text>
           </Pressable>}
           {!onGuestContinue && <Pressable testID="title-first-play" accessibilityRole="button" accessibilityLabel="登録せずに あそぶ" disabled={loading} accessibilityState={{disabled:loading,expanded:activePanel==='intro'}}
-            onPress={beginFirstPlay} style={({pressed})=>[styles.portraitAction,styles.portraitGold,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
+            onPress={beginFirstPlay} style={({pressed})=>[styles.portraitAction,styles.portraitGold,low&&styles.lowGold,tiny&&styles.tinyAction,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
             <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ 登録せずに あそぶ</Text>
           </Pressable>}
         </>}
@@ -326,10 +361,13 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
           <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome}
             style={({pressed})=>[styles.portraitUtility,pressed&&styles.portraitPressed]}><TitleButtonFrame small/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="share" small/><Text style={styles.portraitUtilityText}>きょうゆう</Text></View></Pressable>
         </View>}
-        {Platform.OS==='web' && !playerPending && installing!=='added' && <Pressable testID="title-install" accessibilityRole="button" accessibilityLabel={installWords} onPress={pressInstall} style={styles.install}>
-          <InstallPicture name="app" size={18} color="#e7d5ad"/><Text style={styles.installLabel}>{installWords}</Text></Pressable>}
-        {canReset && <Pressable testID="title-fresh-start" accessibilityRole="button" accessibilityLabel="さいしょから やりなおす" onPress={()=>pressReset('open')}
-          style={styles.freshStart}><Text style={styles.freshStartLabel}>さいしょから やりなおす</Text></Pressable>}
+        <View style={low?styles.lowExtras:styles.extras}>
+          {Platform.OS==='web' && !playerPending && installing!=='added' && <Pressable testID="title-install" accessibilityRole="button" accessibilityLabel={installWords} onPress={pressInstall} style={[styles.install,low&&styles.lowExtra,tiny&&styles.tinyExtra]}>
+            <InstallPicture name="app" size={18} color="#e7d5ad"/><Text style={[styles.installLabel,tiny&&styles.tinyExtraText]}>{installWords}</Text></Pressable>}
+          {canReset && <Pressable testID="title-fresh-start" accessibilityRole="button" accessibilityLabel="さいしょから やりなおす" onPress={()=>pressReset('open')}
+            style={[styles.freshStart,low&&styles.lowExtra,tiny&&styles.tinyExtra]}><Text style={[styles.freshStartLabel,tiny&&styles.tinyExtraText]}>さいしょから やりなおす</Text></Pressable>}
+          {officialInRow && officialLink}
+        </View>
       </View>
       {(activePanel !== null || shareMessage !== '') && (
         <View style={compact ? styles.portraitOverlayHost : styles.desktopOverlayHost} pointerEvents="box-none">
@@ -469,23 +507,10 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
           </View>
         </View>
       )}
-      {Platform.OS==='web' ? (
-        <a href={OFFICIAL_WEBSITE_URL} target="_blank" rel="noopener noreferrer"
-          aria-label="数のトビラ 公式ホームページ（新しいタブ）" data-testid="official-website-link"
-          style={{display:'flex',flexDirection:'column',minHeight:44,alignItems:'center',justifyContent:'center',boxSizing:'border-box',width:'100%',padding:'6px 12px',textDecoration:'none'}}>
-          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
-          <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
-        </a>
-      ) : (
-        <Pressable accessibilityRole="link" accessibilityLabel="数のトビラ 公式ホームページ" testID="official-website-link"
-          onPress={openOfficialWebsite} style={({pressed})=>[styles.officialWebsiteLink,pressed&&styles.portraitPressed]}>
-          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
-          <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
-        </Pressable>
-      )}
-      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:12,paddingHorizontal:12,paddingVertical:8}}>
+      {!officialInRow && officialLink}
+      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',columnGap:12,paddingHorizontal:12,paddingVertical:low?0:8}}>
         {([['利用規約','terms.html'],['プライバシーポリシー','privacy.html'],['運営者情報','operator.html']] as const).map(([label,path])=>Platform.OS==='web' ? (
-          <a key={path} href={OFFICIAL_WEBSITE_URL+path} target="_blank" rel="noopener noreferrer" style={{padding:'8px 4px',color:'#f8e0ab',fontSize:12,textDecoration:'underline'}}>{label}</a>
+          <a key={path} href={OFFICIAL_WEBSITE_URL+path} target="_blank" rel="noopener noreferrer" style={{padding:low?(tiny?'5px 2px':'6px 4px'):'8px 4px',color:'#f8e0ab',fontSize:12,textDecoration:'underline'}}>{label}</a>
         ) : (
           <Pressable key={path} accessibilityRole="link" onPress={()=>{void Linking.openURL(OFFICIAL_WEBSITE_URL+path).catch(()=>setShareMessage(OFFICIAL_WEBSITE_URL+path));}} style={{minHeight:44,justifyContent:'center'}}>
             <Text style={styles.officialWebsiteLabel}>{label}</Text>
@@ -516,11 +541,31 @@ const styles = StyleSheet.create({
   officialWebsiteLink: { minHeight:44, justifyContent:'center', alignItems:'center', paddingHorizontal:12, paddingVertical:6, width:'100%' },
   officialWebsiteLabel: { fontFamily:titleFont,color:'#f8e0ab', fontSize:14, fontWeight:'700', textDecorationLine:'underline', textAlign:'center' },
   officialWebsiteUrl: { fontFamily:titleFont,color:'#e7d5ad', fontSize:11, textAlign:'center' },
-  portraitHero: { maxWidth:600, borderRadius:14, paddingBottom:4 },
-  portraitArtwork:{width:'100%',aspectRatio:portraitTitleAspectRatio,flexShrink:0,backgroundColor:'#0c2140'},
+  portraitHero: { maxWidth:600, borderRadius:14, paddingBottom:4, flexGrow:1 },
+  // Never taller than the picture itself, never so small that the title cannot be read.
+  portraitArtwork:{alignSelf:'stretch',flexGrow:1,flexShrink:1,flexBasis:0,overflow:'hidden',backgroundColor:'#0c2140'},
+  // Keeps the picture's own shape and hangs from the top, so what does not fit is cut at the foot.
+  portraitPicture:{width:'100%',aspectRatio:portraitTitleAspectRatio,flexShrink:0},
   titleMenu:{width:'100%',maxWidth:680,paddingHorizontal:12,paddingVertical:10,gap:9,backgroundColor:'#0c2140'},
   compactTitleMenu:{maxWidth:600},
   portraitRow:{flexDirection:'row',gap:9,alignItems:'stretch'},
+  extras:{gap:9},
+  lowExtras:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',alignItems:'center',columnGap:4},
+  lowExtra:{paddingHorizontal:6},
+  lowTitleMenu:{paddingVertical:4,gap:6},
+  lowAction:{minHeight:46,paddingVertical:9},
+  lowGold:{minHeight:48,paddingVertical:6},
+  lowAccountBar:{paddingVertical:3},
+  tinyAccountBar:{paddingVertical:1},
+  tinyTitleMenu:{paddingVertical:2,paddingHorizontal:8,gap:4},
+  tinyAction:{minHeight:44,paddingVertical:8},
+  tinyExtra:{paddingHorizontal:2},
+  tinyExtraText:{fontSize:12},
+  phoneAccountBar:{flexWrap:'nowrap',paddingHorizontal:8},
+  phonePlayerCaption:{flex:1,fontSize:13},
+  phoneAccountActions:{flexGrow:0,flexShrink:0,flexWrap:'nowrap',gap:6},
+  phoneAccountButton:{minHeight:40,paddingHorizontal:8},
+  phoneAccountLabel:{fontSize:12,fontWeight:'700'},
   portraitAction:{minHeight:56,justifyContent:'center',alignItems:'center',paddingVertical:12,paddingHorizontal:10},
   portraitGold:{minHeight:62},
   portraitIconLabel:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},

@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { formulaSegments, hasFormula, isFormulaLine, isLeadLine, questionLines } from '../src/domain/questionLines.ts';
+import { localDrafts } from '../scripts/drafts-dir.mjs';
+
+// The drafts are private (C76). Without them (GitHub's builds), the tests that read them are skipped.
+const drafts = localDrafts();
+const skip = !drafts && 'no question drafts on this PC';
 
 test('a formula and the question that follows it go on separate lines', () => {
   assert.deepEqual(questionLines('□＋□＋□＝□＋8　□は？（おなじ かず）'), ['□＋□＋□＝□＋8', '□は？（おなじ かず）']);
@@ -40,7 +45,7 @@ test('equations side by side become lines of one size', () => {
   assert.deepEqual(questionLines('●＋▲＝10　●−▲＝4　● は？'), ['●＋▲＝10', '●−▲＝4', '● は？']);
 });
 
-test('a formula with kana for numbers is never cut, in any question', () => {
+test('a formula with kana for numbers is never cut, in any question', { skip }, () => {
   const sign = '[＋−×÷＝=+\\-]';
   const cut = [];
   const walk = folder => readdirSync(folder, { withFileTypes: true }).forEach(entry => {
@@ -59,7 +64,7 @@ test('a formula with kana for numbers is never cut, in any question', () => {
       }
     }
   });
-  walk('content/drafts');
+  walk(drafts);
   assert.deepEqual(cut, []);
   assert.deepEqual(questionLines('あ×い＝24、い×う＝18、う×あ＝12。あ＋い＋うは いくつ？'), ['あ×い＝24', 'い×う＝18', 'う×あ＝12', 'あ＋い＋うは いくつ？']);
   assert.equal(formulaSegments('あ＋い＋うは いくつ？')[0].text, 'あ＋い＋う');

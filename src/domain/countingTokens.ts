@@ -10,10 +10,17 @@ const LABEL_COLORS: readonly (readonly [string, string])[] = [
   ['あか','#d6333f'], ['あお','#2563c9'], ['きいろ','#d19a00'], ['みどり','#2f8f4e'],
 ];
 const TINTABLE: Readonly<Record<string,string>> = { flower:'✿', star:'★', square:'■', candy:'●', heart:'♥' };
+// The web build has made icons for these in four colors (T20270102-K40-07: 161-176). They sit on private-use
+// characters that scripts/fixed-icon-font.mjs maps to the pictures; the order is the same there.
+const ICON_TOKENS: readonly string[] = ['candy', 'flower', 'star', 'heart'];
 export function tintedCountingMark(label: string | undefined, token: string) {
   const glyph = TINTABLE[token];
-  const color = LABEL_COLORS.find(([word]) => label?.startsWith(word))?.[1];
-  return glyph && color ? { glyph, color } : undefined;
+  const at = LABEL_COLORS.findIndex(([word]) => label?.startsWith(word));
+  if (!glyph || at < 0) return undefined;
+  const kind = ICON_TOKENS.indexOf(token);
+  // 161-168: candy and flower in four colors each; 169: red star; 170-172: the other stars; 173-176: hearts.
+  const icon = kind < 0 ? undefined : String.fromCodePoint(0xe000 + kind * 4 + at);
+  return { glyph, color: LABEL_COLORS[at]![1], icon };
 }
 
 export const countingTokenArt = {

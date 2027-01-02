@@ -7,7 +7,7 @@ test('a child device hides the guardian screens and logout, and is left by holdi
   assert.match(screen,/if\(kid&&currentAccount&&learnerSignedIn\(\)&&\['parent-auth','parent-menu',[^\]]*'confirm-players','player'\]\.includes\(id\)\)id='players';/);
   assert.match(css,/body\.kid-device \[data-logout\],body\.kid-device #open-parent-from-players\{display:none!important\}/);
   assert.match(screen,/onLongPress\(globalThis\.window,openKidExit\)/);
-  assert.match(home,/signedIn && kidDevice===false && <View style=\{styles\.accountActions\}>/);
+  assert.match(home,/signedIn && kidDevice===false && <View style=\{\[styles\.accountActions,compact&&styles\.phoneAccountActions\]\}>/);
   // The whole title screen of the game, and only while it is showing.
   assert.match(home,/if\(!signedIn\|\|!kidDevice\)return;[\s\S]{0,500}holdAnywhere\(window,/);
   // On the entrance screen a modal dialog covers the title picture: it passes the hold on.
@@ -15,7 +15,7 @@ test('a child device hides the guardian screens and logout, and is left by holdi
   assert.match(dialog,/if\(!titlePanel\|\|event\.button!==0\|\|event\.target!==dialog\)return;/);
   assert.match(dialog,/postMessage\(\{channel,action:'kid-exit'\},origin\),3000\)/);
   assert.match(screen,/event\.data\.action==='kid-exit'\)\{[^}]*openKidExit\(\);/);
-  assert.match(home,/signedIn && kidDevice===false && <View style=\{styles\.accountActions\}>/);
+  assert.match(home,/signedIn && kidDevice===false && <View style=\{\[styles\.accountActions,compact&&styles\.phoneAccountActions\]\}>/);
 });
 
 import {holdAnywhere} from '../src/domain/holdAnywhere.ts';

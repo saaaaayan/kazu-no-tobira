@@ -25,10 +25,10 @@ test('account notice has a class hidden only during the adventure in both test m
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test('embedded signed-in game has no duplicate account toolbar or footer consuming viewport',()=>{
+test('the signed-in game has no account bar or note around it',()=>{
  const css=read('account/account.css'),html=read('account/index.html'),home=read('src/components/AdventureHome.tsx');
- assert.match(css,/body\.in-dialog\.in-adventure \.adventure-toolbar,body\.in-dialog\.in-adventure \.adventure-note\{display:none\}/);
- assert.match(html,/id="back-to-players"/);
+ // No bar and no note around the game on any screen (owner, 2027-01-02).
+ assert.doesNotMatch(css+html,/adventure-toolbar|adventure-note|back-to-players/);
  assert.match(html,/<section id="players" hidden>[\s\S]*?<button data-logout>ログアウト<\/button>/);
  assert.match(home,/onPress=\{selectPlayers\}/);
  assert.match(home,/action:'players'/);
@@ -36,7 +36,7 @@ test('embedded signed-in game has no duplicate account toolbar or footer consumi
 
 test('signed-in title keeps player name and logout with one main player switch button',()=>{
  const home=read('src/components/AdventureHome.tsx'),screen=read('account/screen.mjs');
- assert.match(home,/\{\(signedIn \|\| titleAccountName!==null\) && <View style=\{styles.accountBar\} testID="title-player-entry">/);
+ assert.match(home,/\{\(signedIn \|\| titleAccountName!==null\) && <View style=\{\[styles.accountBar,compact&&styles.phoneAccountBar,low&&styles.lowAccountBar\]\} testID="title-player-entry">/);
  assert.match(home,/playerName\+' の ぼうけん'/);
  assert.doesNotMatch(home,/accessibilityLabel="プレイヤー切り替え" onPress=\{selectPlayers\}/);
  assert.equal([...home.matchAll(/accessibilityLabel="プレイヤー きりかえ"\s+accessibilityState=\{\{expanded:activePanel==='players'\}\} onPress=\{selectPlayers\}/g)].length,1);

@@ -1,4 +1,3 @@
-import { writeDevDrafts } from './dev-draft-banks.mjs';
 import { writeFixedIcons } from './fixed-icon-font.mjs';
 import { developmentText, localizePreview } from './development-preview.mjs';
 import { addDevelopmentBanner } from './development-banner.mjs';
@@ -25,9 +24,8 @@ const pages=profile==='--pages' || Boolean(local);
 // Every web site (development, test and production) plays through the question database, where the
 // server picks the round, judges the answers and keeps the record.
 const questionDatabase=pages;
-// Grade-one and grade-two questions in content/drafts are in every web build. They are not reviewed yet
-// (owner's decision, 2026-12-30: acceptable while the game is a prototype).
-const draftsDir=pages ? resolve('content/drafts') : undefined;
+// Grade-one and grade-two drafts are playable in every web build (owner's decision, 2026-12-30). The
+// questions come from the database; no draft file is read or put on the site, since it holds answers (C76).
 const inside=relative(resolve('.expo'),target);
 if (!inside || isAbsolute(inside) || inside==='..' || inside.startsWith('..'+sep) || existsSync(target)) {
   throw new Error('Choose a new output directory inside .expo.');
@@ -53,7 +51,7 @@ try {
     env:{...env,EXPO_NO_DOTENV:'1',KAZU_DB_ONLY_PREVIEW:'1',KAZU_PUBLIC_BANK_FILES:'1',
       EXPO_PUBLIC_FOLDER:'.expo/ui-preview-empty-public',
       EXPO_PUBLIC_KAZU_UI_PREVIEW:'1',EXPO_PUBLIC_KAZU_UI_PREVIEW_SHA:version,
-      EXPO_PUBLIC_KAZU_DEV_DRAFTS:draftsDir?'1':'0',
+      EXPO_PUBLIC_KAZU_DEV_DRAFTS:pages?'1':'0',
       EXPO_PUBLIC_KAZU_QUESTION_DB:questionDatabase?'1':'0',
       // Sample stage lessons are tried on the development site only.
       EXPO_PUBLIC_KAZU_STAGE_LESSONS:local?'1':'0',
@@ -145,6 +143,21 @@ if(approvedPortraitBytes.length!==319774||
    contentDigest(approvedPortraitBytes)!=='98b77117d5091f3f7db90f657452b4a3c41f79c985e81e9d71265901eef64085')
   throw new Error('Unexpected portrait title illustration bytes.');
 allowed.add(approvedPortraitFiles[0]);
+// The eight teachers of the growth path (C72): the official site's approved portraits, byte for byte.
+const teacherPortraitSha256={
+  euler:'b315fc1476462ba83b10f280fd573da42e720b129abc3189e5eb50abdd91353a',
+  gauss:'82ed26b2f76537305c6c9bd6f5ca66da7b8327a4ca2e1b7be71b63fb931f69c5',
+  pythagoras:'f84776e82aaeec5e5039e5f1b67fe474a09327b854ea4ae857a1604ca638acbc',
+  euclid:'c0199d6702133096c2576a6a16f78b4f2fd1051070426a47169b1afbdef840da',
+  fermat:'8f7cabc8c0f68bb8b9ed20971b29f85b9a2a63a4226b0af3ddc5c2dc6082d68c',
+  newton:'6f19d9304213ac345255b9764f75eec8c613837c0463c21c119165346b2ec598',
+  fibonacci:'ef2c2e2465c058add91a8fc49b4fbf8dfaff6a184b08ab8dcdcc56dd6a8448fc',
+  riemann:'eaca5fedadf109dc39d02e8637c6635fc2dd8e7e0e7cecfdc58c1ba3edff1177'};
+for(const [id,expected] of Object.entries(teacherPortraitSha256)){
+  const found=files.filter(file=>new RegExp('(?:^|/)characters-v8/'+id+'\\.[a-f0-9]{32}\\.webp$').test(file));
+  if(found.length!==1||contentDigest(readFileSync(resolve(target,found[0])))!==expected)throw new Error('Unexpected teacher portrait: '+id);
+  allowed.add(found[0]);
+}
 if (files.some(file=>!allowed.has(file) && !/^_expo\/static\/js\/web\/[A-Za-z0-9._-]+\.js$/.test(file) &&
     !/^question-banks\/(?:e1|sage)\.[a-z0-9]+\.v1\.json$/.test(file))) {
   throw new Error('Unexpected file in the sample-only preview artifact.');
@@ -176,7 +189,7 @@ if(pages){
   buildLearnerAccount(target,{enabled:true,registrationTest:true,version});
   if (local) {
     localizePreview(target,entry,version,local);
-    addDevelopmentBanner(target,version,RELEASE_VERSION);
+    addDevelopmentBanner(target,version);
   }
   for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
@@ -195,8 +208,11 @@ writeFileSync(resolve(target,'version.json'),JSON.stringify({
   preschoolPlushPixelV2:true,preschoolFantasyTownV1:true,toyIslandPixelV1:true,allIslandPixelThemesV1:true,
   ...(pages ? {learnerAccountMode:'free-registration-test',learnerAccountVersioned:true,learnerAccountSha256,adminSha256:contentDigest(readFileSync(resolve(target,'admin/index.html')))} : {}),
 })+'\n');
-// A development build reads its questions from the database, so it carries none of them.
-if (draftsDir) console.log('Draft questions: '+writeDevDrafts(draftsDir,target,{banks:!local})+' questions');
+// The check screen still asks for the reviews file. The results themselves are in the database.
+if (pages) {
+  mkdirSync(resolve(target,'dev-drafts'),{recursive:true});
+  writeFileSync(resolve(target,'dev-drafts','question-reviews.json'),JSON.stringify({schema:1,reviews:[],responses:[]})+'\n');
+}
 writeNotFoundPage(target);
 if (pages) addLegacyPathAlias(target);
 console.log('Verified public prototype with '+(publicBankIds.length*100)+' bank questions at '+RELEASE_VERSION+' ('+version+')');

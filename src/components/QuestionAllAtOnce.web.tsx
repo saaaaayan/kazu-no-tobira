@@ -25,7 +25,6 @@ export default function QuestionAllAtOnce({ question, gradeId }: { question: Ban
     {hints.map((hint, i) => <div key={i}><h4 style={head}>ヒント{i + 1}</h4><div>{ruby(hint)}</div></div>)}
     <h4 style={head}>解説</h4>
     <div style={{ whiteSpace: 'pre-wrap' }}>{ruby(question.explanation)}</div>
-    {question.solutionFigure && <QuestionDiagram story={question.question} diagram={question.solutionFigure} phase="solution"/>}
     <h4 style={head}>くわしい解説</h4>
     <WorkedSolution kana={kana} question={question}/>
     {(question.mistakes?.length ?? 0) > 0 && <><h4 style={head}>まちがえた答えごとの表示</h4>

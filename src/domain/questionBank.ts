@@ -7,7 +7,12 @@ import type { CountingToken } from './countingTokens.ts';
 import type { PictureNumberMatch } from './preschoolNumberConnections.ts';
 import type { PreschoolSequenceFill } from './preschoolSequenceFill.ts';
 export type { CountingToken } from './countingTokens.ts';
-export type BankDiagram = { kind:'gradeOneNumberLine'; start:number; end:number; hidden:number; step:1|10 }
+export type FigurePicture = { svg: string; width: number; height: number;
+  taps?: readonly { x: number; y: number; size: number; name: string; skip?: true; group?: number }[] };
+export type FigurePictures = FigurePicture & { hint?: FigurePicture; solution?: FigurePicture; low?: FigurePicture };
+// `picture`, where given, is drawn instead of the component's own drawing (C75).
+export type BankDiagram = BankFigure & { picture?: FigurePictures };
+export type BankFigure = { kind:'gradeOneNumberLine'; start:number; end:number; hidden:number; step:1|10 }
   | { kind:'gradeOneShapes'; symbols:readonly ('●'|'▲'|'■')[]; arrangement?:'row'|'house' }
   | { kind:'gradeOneCapacity'; first:number; second:number }
   | { kind:'gradeOnePictureGraph'; rows:readonly {label:string;token:CountingToken;count:number}[] }
@@ -73,6 +78,9 @@ export function isBankQuestion(question: MathQuestion): question is BankQuestion
 }
 
 export function mistakenReason(question: BankQuestion, answer: string): string | undefined {
-  const parsed = Number(answer.normalize('NFKC').trim().replaceAll('−', '-'));
-  return question.mistakes.find(item => item.answer !== undefined && Number(item.answer) === parsed)?.explanation;
+  const plain = (value: unknown) => String(value).normalize('NFKC').trim().replaceAll('−', '-');
+  const typed = plain(answer);
+  // Choice answers are words (「3まい」), so compare the text first and the number only after that.
+  return (question.mistakes.find(item => item.answer !== undefined && plain(item.answer) === typed)
+    ?? question.mistakes.find(item => item.answer !== undefined && Number(item.answer) === Number(typed)))?.explanation;
 }

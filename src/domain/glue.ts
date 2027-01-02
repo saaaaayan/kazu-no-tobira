@@ -10,11 +10,17 @@ function gluePlain(text: string): string {
   return text
     .replace(/[ 　](?=[＝=×÷＋−－→])/g, NB)
     .replace(/([＝=×÷＋−－→])[ 　]/g, '$1' + NB)
+    // 「あ ＜ い」: a comparison is not cut at its sign.
+    .replace(/[ 　]([＜＞])[ 　]/g, NB + '$1' + NB)
     // 4＋4＝20 written without spaces may still be cut after a sign.
     .replace(/([＝×÷＋−])(?=[0-9０-９（(□])/g, '$1' + WJ)
     .replace(/([＝＋−×÷])(?=[ぁ-んァ-ヶ])/g, '$1' + WJ)
-    // え＝8:30, an equation written without spaces is not cut before its sign either.
-    .replace(/(?<=[^ 　\u00a0\u2060])(?=[＝＋×→])/g, WJ)
+    // え＝8:30, 44−(15＋11＋6)＝12: an equation written without spaces is not cut before its sign either.
+    .replace(/(?<=[^ 　\u00a0\u2060])(?=[＝＋−×÷→])/g, WJ)
+    // Worded equations such as 「あるき 15 ＋ バス 11 ＋ じてんしゃ 6 ＝ 32人だよ。」 keep each label with its number.
+    .replace(/(?<![ぁ-んァ-ヶ一-龯｜《》])((?:[ぁ-んァ-ヶ一-龯｜《》]+(?<![はがをのにでとも、。]))(?:[ 　][ぁ-んァ-ヶ一-龯｜《》]+(?<![はがをのにでとも、。]))?)[ 　](?=[0-9０-９]+[ 　\u00a0\u2060]*[＋−×÷＝=](?:(?:[ 　\u00a0\u2060]*[ぁ-んァ-ヶ一-龯｜《》]+){1,2}[ 　\u00a0\u2060]*[0-9０-９]+|[ 　\u00a0\u2060]*[0-9０-９]+))/g, (m, label) => {
+      return /[はがをのにでとも、。]$/.test(label) ? m : label.replace(/[ 　]/g, NB) + NB;
+    })
     .replace(/([0-9０-９])[ 　](?=｜(?:目|分|時|人|本|枚|円)《)/g, '$1' + NB)
     // 5時 15分, 5｜時《じ》 □｜分《ふん》
     .replace(/(時(?:《[^》]*》)?)[ 　](?=[0-9０-９□]+｜?分)/g, '$1' + NB)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useFixedScreen } from './ScreenSizeFrame';
 import { fixedScreen } from '../domain/screenSize';
@@ -13,15 +13,58 @@ const styles = StyleSheet.create({ apart: { gap: 12 } });
 // Whatever is marked "question-optional-tool" may stay below the fold.
 // wholeWindow: the check screen puts its own buttons around the question, so the picture is
 // sized as if the question had the whole window, the way a child sees it.
+// Shrinking a picture must not shrink its words past reading (e1.n42:014): what would show smaller
+// than this is written larger inside the same picture. Readings over words stay as they are.
+const LEAST_WORDS = 9.2;
+function keepReadable(picture: HTMLElement, scale: number) {
+  picture.querySelectorAll<HTMLElement | SVGElement>('*').forEach(node => {
+    if (node.closest('rt') || ![...node.childNodes].some(child => child.nodeType === 3 && child.textContent?.trim())) return;
+    const own = node.getAttribute('data-own-size');
+    if (own !== null) node.style.fontSize = own;
+    const drawing = node.closest('svg');
+    const view = drawing?.viewBox.baseVal;
+    const box = drawing?.getBoundingClientRect();
+    // A drawing is already scaled by its own width; its box on screen includes the shrinking.
+    const shown = view?.width && box ? Math.min(box.width / view.width, box.height / view.height) : scale;
+    const size = parseFloat(getComputedStyle(node).fontSize);
+    if (!shown || size * shown >= LEAST_WORDS) return;
+    node.setAttribute('data-own-size', node.style.fontSize);
+    node.style.fontSize = LEAST_WORDS / shown + 'px';
+  });
+}
+
 // Words in a picture or on a button break at spaces and marks, not inside a word (owner, 2027-01-01).
 export const wholeWords={wordBreak:'keep-all',overflowWrap:'anywhere'} as object;
 
 export default function FitBox({ active, wholeWindow = false, when, smallest = SMALLEST, children }: { smallest?: number; active: boolean; wholeWindow?: boolean; when?: string; children: ReactNode }) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const fixed = useFixedScreen();
-  useEffect(() => {
-    if (!active || Platform.OS !== 'web' || typeof ResizeObserver === 'undefined') return;
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || active) return;
     const element = box.current as unknown as HTMLElement | null;
+    if (!element) return;
+    element.style.zoom = '';
+    element.style.width = '';
+    element.style.alignSelf = '';
+    element.querySelectorAll<HTMLElement | SVGElement>('[data-own-size]').forEach(node => {
+      node.style.fontSize = node.getAttribute('data-own-size') ?? '';
+      node.removeAttribute('data-own-size');
+    });
+  }, [active]);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const element = box.current as unknown as HTMLElement | null;
+    const reset = () => {
+      if (!element) return;
+      element.style.zoom = '';
+      element.style.width = '';
+      element.style.alignSelf = '';
+      element.querySelectorAll<HTMLElement | SVGElement>('[data-own-size]').forEach(node => {
+        node.style.fontSize = node.getAttribute('data-own-size') ?? '';
+        node.removeAttribute('data-own-size');
+      });
+    };
+    if (!active || typeof ResizeObserver === 'undefined') { reset(); return; }
     let scroller = element?.parentElement ?? null;
     while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
     if (!element || !scroller) return;
@@ -31,8 +74,9 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
       element.style.zoom = '1';
       element.style.width = '';
       element.style.alignSelf = '';
-      // Two passes: a picture does not always shrink exactly in proportion.
-      for (let pass = 0; pass < 2; pass++) {
+      keepReadable(element, 1);
+      // A few passes: a picture does not always shrink exactly in proportion.
+      for (let pass = 0; pass < 4; pass++) {
         const memo = view.querySelector<HTMLElement>('[data-testid="question-optional-tool"]');
         const optional = memo?.offsetHeight ?? 0;
         // On a phone the memo is the last thing and may stay below the fold (owner): only what is
@@ -50,6 +94,7 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
         // without end (owner, 2027-01-01, e1.n15:014). A drawing also only shrinks with its width.
         element.style.width = scale * 100 + '%';
         element.style.alignSelf = 'center';
+        keepReadable(element, scale);
       }
     };
     fit();
@@ -57,7 +102,7 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
     observer.observe(element);
     observer.observe(view);
     const later = setTimeout(fit, 250);
-    return () => { observer.disconnect(); clearTimeout(later); };
+    return () => { observer.disconnect(); clearTimeout(later); reset(); };
   }, [active, wholeWindow, when, smallest, fixed]);
   return <View ref={box} testID="question-figure" style={[styles.apart,wholeWords]}>{children}</View>;
 }

@@ -1,3 +1,4 @@
+import { PlayerNameTag } from './PlayerName';
 import { ruby } from './Ruby';
 import { rubyReading } from '../domain/ruby';
 import { useEffect, useState } from 'react';
@@ -23,7 +24,7 @@ import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
 import { stageLessonFor } from '../domain/stageLessons';
 import { featureAccess } from '../domain/accessPlan';
-import {islandHasQuestions, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, learnerExamAvailable, checkpointPassed } from '../domain/trialEntry';
+import {islandHasQuestions, stageHasQuestions, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, learnerExamAvailable, checkpointPassed } from '../domain/trialEntry';
 import { CHECK_GRADES, EXAM_GRADES, roundSize } from '../domain/serverStages';
 
 const EXAM_GAP=76;
@@ -110,6 +111,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
       <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
         <Text style={styles.backText}>‹ トップへ もどる</Text>
       </Pressable>
+      <PlayerNameTag/>
       <Text style={styles.worldMapHint}>しまを えらんでね</Text>
     </View>
     <View style={[styles.atlas,{height:imageHeight},{width:'100%',alignSelf:'center'},compact&&styles.portraitAtlas]} onLayout={event=>{
@@ -284,7 +286,9 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   const guestClosed=(stage:WorldStage)=>hideTitles&&stage.kind!=='normal';
   // The closed place a guest tapped: the reason is shown right beside it.
   const [guestNotice,setGuestNotice]=useState<WorldStage>();
-  const onStart=(stage:WorldStage)=>{setGuestNotice(guestClosed(stage)?stage:undefined);if(!guestClosed(stage))startStage(stage);};
+  // A stage that has questions but is not open yet can be pressed, to say how it opens.
+  const waiting=(stage:WorldStage):boolean=>!guestClosed(stage) && stageHasQuestions(stage) && (learnerStartGrade ? !learnerReady(stage) : !preview && worldStageAction(mode,progress,stage,access)==='locked');
+  const onStart=(stage:WorldStage)=>{const closed=guestClosed(stage)||waiting(stage);setGuestNotice(closed?stage:undefined);if(!closed)startStage(stage);};
   const learnerReady=(stage:WorldStage)=>learnerStartGrade!==undefined && !guestClosed(stage) && learnerStageAvailable(progress,learnerStartGrade,stage);
   const next = learnerStartGrade ? grade.stages.find(stage=>learnerReady(stage)&&!progress.stages[stage.id]?.clearedAt) : testing ? undefined : grade.stages.find(stage => ['play', 'learn'].includes(worldStageAction(mode, progress, stage, access)) && !progress.stages[stage.id]);
   const lessons = unitLessons.filter(lesson => lesson.grade === grade.id);
@@ -386,6 +390,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
         <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
           <Text style={styles.backText}>{standardPixelMap?'‹ せかいちずへ もどる':'‹ 世界地図に もどる'}</Text>
         </Pressable>
+        <PlayerNameTag/>
         <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
           <Text style={styles.backText}>‹ トップへ もどる</Text>
         </Pressable>
@@ -597,7 +602,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const record=(testing && !learnerStartGrade ? undefined : progress.stages[stage.id]) as {clearedAt?:string;perfectAt?:string}|undefined;
           const action=worldStageAction(mode,progress,stage,access);
           const unlocked=learnerStartGrade ? learnerReady(stage) : preview ? Boolean(uiPreviewSampleKind(stage)) || hasStageBank(stage.id) || hasDevDraftRound(stage.gradeId,stage.kind,stage.order) : action === 'play' || action === 'learn';
-          const selectable=guestClosed(stage) || (preview ? unlocked : unlocked || action === 'premium');
+          const selectable=waiting(stage) || guestClosed(stage) || (preview ? unlocked : unlocked || action === 'premium');
           const state=stageMapState(unlocked,record,!learnerStartGrade&&legacy.has(stage.id));
           const color=stageMapPalette[state];
           const cleared=state==='cleared'||state==='perfect';
@@ -631,8 +636,8 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const position=geometry.positions[grade.stages.findIndex(stage=>stage.id===guestNotice.id)];
           if(!position)return null;
           return <Pressable accessibilityRole="alert" onPress={()=>setGuestNotice(undefined)}
-            style={{position:'absolute',left:Math.max(4,position.x-90),top:position.y-marker-16,width:190,zIndex:20,padding:8,borderRadius:8,borderWidth:2,borderColor:'#344454',backgroundColor:'#fff8e1'}}>
-            <Text style={{textAlign:'center',fontWeight:'700',color:'#243447'}}>この道は、いまは使えません</Text>
+            style={{position:'absolute',left:Math.max(4,Math.min(actual-244,position.x-120)),bottom:geometry.height-position.y+marker/2+6,width:240,zIndex:20,padding:8,borderRadius:8,borderWidth:2,borderColor:'#344454',backgroundColor:'#fff8e1'}}>
+            <Text style={{textAlign:'center',fontWeight:'700',color:'#243447'}}>{guestClosed(guestNotice)?'この道は、いまは使えません':'まだ ひらいていないよ。\nまえの ステージや テストを\nクリアすると ひらくよ。'}</Text>
           </Pressable>;
         })()}
         {detailStage && (()=>{
@@ -703,7 +708,7 @@ const styles=StyleSheet.create({
   hintText:{color:'#5c657d',fontSize:13,lineHeight:20},
   ocean:{borderRadius:22,backgroundColor:'#548cab',overflow:'hidden',position:'relative',borderWidth:3,borderColor:'#d1dbdd'},
   islandCoordinateCanvas:{position:'relative',alignSelf:'stretch',minWidth:244},
-  islandNavigation:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6},
+  islandNavigation:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
   fantasyOcean:{backgroundColor:'#2d4e3f',borderColor:'#b99c61',borderRadius:12},
   fantasyTitle:{backgroundColor:'#f3e3b9',borderColor:'#b89a5d',borderWidth:3,borderRadius:12},
   fantasyZoneName:{backgroundColor:'#173b36',color:'#f4e5bd',borderColor:'#c8ac70',borderRadius:9,borderWidth:2},
@@ -722,8 +727,8 @@ const styles=StyleSheet.create({
   preschoolMapTopNameCompact:{fontSize:17,lineHeight:21},
   // Cancel only the 13px screen gap directly above the map, without scaling art.
   atlas:{borderRadius:22,backgroundColor:'#244e68',overflow:'hidden',position:'relative',borderWidth:0,marginTop:-13},
-  worldMapControls:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:4,paddingHorizontal:4},
-  worldMapHint:{color:'#344454',fontSize:15,fontWeight:'800',paddingHorizontal:6},
+  worldMapControls:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4,paddingHorizontal:4},
+  worldMapHint:{flexShrink:1,color:'#344454',fontSize:15,fontWeight:'800',paddingHorizontal:6},
   mapZoomToggle:{paddingVertical:9,paddingHorizontal:11,minHeight:39,borderRadius:10,backgroundColor:'#e7e6db',
     borderWidth:1,borderColor:'#a3afad'},
   mapZoomText:{color:'#30516a',fontWeight:'900',fontSize:12},
@@ -754,7 +759,7 @@ const styles=StyleSheet.create({
   islandCount:{fontSize:10,color:'#3c625b',fontWeight:'800',textAlign:'center',lineHeight:14},
   book:{minHeight:47,padding:12,alignItems:'center',justifyContent:'center',borderRadius:13,backgroundColor:'#f1d18b'},
   bookText:{color:'#433d60',fontSize:15,fontWeight:'900'},
-  back:{alignSelf:'flex-start',minHeight:44,justifyContent:'center',paddingHorizontal:6},
+  back:{alignSelf:'flex-start',flexShrink:1,minHeight:44,justifyContent:'center',paddingHorizontal:6},
   backText:{color:'#345d80',fontSize:15,fontWeight:'900'},
   studyCard:{borderRadius:18,backgroundColor:'#fff2ce',borderWidth:1,borderColor:'#e5c682',padding:15,gap:9},
   previewCard:{borderRadius:17,backgroundColor:'#fff6dc',borderWidth:2,borderColor:'#d7ad5a',padding:15,gap:9},
