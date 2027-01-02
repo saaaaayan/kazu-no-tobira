@@ -278,6 +278,23 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     }
   }
 
+  // On the smallest phones, with no "start over" beside it, the adding button shares its row with this link.
+  const officialInRow=tiny&&!canReset&&Platform.OS==='web';
+  const officialLink=Platform.OS==='web' ? (
+        <a href={OFFICIAL_WEBSITE_URL} target="_blank" rel="noopener noreferrer"
+          aria-label="数のトビラ 公式ホームページ（新しいタブ）" data-testid="official-website-link"
+          style={{display:'flex',flexDirection:'column',minHeight:low?28:44,alignItems:'center',justifyContent:'center',boxSizing:'border-box',width:officialInRow?'auto':'100%',padding:low?'0 12px':'6px 12px',textDecoration:'none'}}>
+          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
+          {!low && <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>}
+        </a>
+      ) : (
+        <Pressable accessibilityRole="link" accessibilityLabel="数のトビラ 公式ホームページ" testID="official-website-link"
+          onPress={openOfficialWebsite} style={({pressed})=>[styles.officialWebsiteLink,pressed&&styles.portraitPressed]}>
+          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
+          <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
+        </Pressable>
+      );
+
   return (
     <View style={[styles.hero, compact && styles.portraitHero]}>
       {accountEnabled && !signedIn && titleAccountName===null && <View style={[styles.accountBar,low&&styles.lowAccountBar,tiny&&styles.tinyAccountBar]} testID="title-account-entry">
@@ -339,6 +356,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
             <InstallPicture name="app" size={18} color="#e7d5ad"/><Text style={[styles.installLabel,tiny&&styles.tinyExtraText]}>{installWords}</Text></Pressable>}
           {canReset && <Pressable testID="title-fresh-start" accessibilityRole="button" accessibilityLabel="さいしょから やりなおす" onPress={()=>pressReset('open')}
             style={[styles.freshStart,low&&styles.lowExtra,tiny&&styles.tinyExtra]}><Text style={[styles.freshStartLabel,tiny&&styles.tinyExtraText]}>さいしょから やりなおす</Text></Pressable>}
+          {officialInRow && officialLink}
         </View>
       </View>
       {(activePanel !== null || shareMessage !== '') && (
@@ -479,20 +497,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
           </View>
         </View>
       )}
-      {Platform.OS==='web' ? (
-        <a href={OFFICIAL_WEBSITE_URL} target="_blank" rel="noopener noreferrer"
-          aria-label="数のトビラ 公式ホームページ（新しいタブ）" data-testid="official-website-link"
-          style={{display:'flex',flexDirection:'column',minHeight:low?28:44,alignItems:'center',justifyContent:'center',boxSizing:'border-box',width:'100%',padding:low?'0 12px':'6px 12px',textDecoration:'none'}}>
-          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
-          {!low && <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>}
-        </a>
-      ) : (
-        <Pressable accessibilityRole="link" accessibilityLabel="数のトビラ 公式ホームページ" testID="official-website-link"
-          onPress={openOfficialWebsite} style={({pressed})=>[styles.officialWebsiteLink,pressed&&styles.portraitPressed]}>
-          <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
-          <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>
-        </Pressable>
-      )}
+      {!officialInRow && officialLink}
       <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',columnGap:12,paddingHorizontal:12,paddingVertical:low?0:8}}>
         {([['利用規約','terms.html'],['プライバシーポリシー','privacy.html'],['運営者情報','operator.html']] as const).map(([label,path])=>Platform.OS==='web' ? (
           <a key={path} href={OFFICIAL_WEBSITE_URL+path} target="_blank" rel="noopener noreferrer" style={{padding:low?(tiny?'5px 2px':'6px 4px'):'8px 4px',color:'#f8e0ab',fontSize:12,textDecoration:'underline'}}>{label}</a>
@@ -528,7 +533,7 @@ const styles = StyleSheet.create({
   officialWebsiteUrl: { fontFamily:titleFont,color:'#e7d5ad', fontSize:11, textAlign:'center' },
   portraitHero: { maxWidth:600, borderRadius:14, paddingBottom:4, flexGrow:1 },
   // Never taller than the picture itself, never so small that the title cannot be read.
-  portraitArtwork:{width:'100%',flexGrow:1,flexShrink:1,flexBasis:0,minHeight:80,backgroundColor:'#0c2140'},
+  portraitArtwork:{width:'100%',flexGrow:1,flexShrink:1,flexBasis:0,minHeight:76,backgroundColor:'#0c2140'},
   titleMenu:{width:'100%',maxWidth:680,paddingHorizontal:12,paddingVertical:10,gap:9,backgroundColor:'#0c2140'},
   compactTitleMenu:{maxWidth:600},
   portraitRow:{flexDirection:'row',gap:9,alignItems:'stretch'},
