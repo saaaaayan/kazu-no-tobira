@@ -44,6 +44,7 @@ import { MatchstickBoard } from './components/MatchstickBoard';
 import { isMatchstickSolution } from './domain/matchstick';
 import { FillableFigure } from './components/FillableFigure';
 import { isEqualLineSums, judgedByLines } from './domain/lineSums';
+import { canAsk, canDraw } from './domain/formatLevel';
 import QuestionReadAloud from './components/QuestionReadAloud';
 import { canAccessFeature, canAccessStage, freeAccess, hasPremium, type Entitlement } from './domain/accessPlan';
 import { readServerEntitlement } from './domain/serverEntitlement';
@@ -758,6 +759,8 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   const canReadWorkedSolution = review ? review.detailed : uiPreview || canAccessFeature(access, 'workedSolutions');
   const liveCard=round?.live?.round.questions[round.index];
   const diagram=preparation?.diagram ?? bankQuestion?.diagram ?? liveCard?.diagram;
+  // A part this build does not have: the question is not asked, with a way back (C75).
+  const updateNeeded=Boolean(question && (!canDraw(diagram) || (bankQuestion && !canAsk(bankQuestion))));
   const preschoolStage=Boolean(round?.stage.gradeId==='preschool' && (preschoolGuideTitles[round.stage.id] || uiPreview));
   const countingGuide=Boolean(preschoolStage && diagram?.kind==='countingBoard' && diagram.guide);
   // Grade one reads these labels in kana.
@@ -1222,6 +1225,11 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                   {round.growth && <Text style={styles.hintNote}>{round.growth.kind === 'weak' ? 'もとの もんだいに せいかいすると、にがての いちらんから きえるよ。' : round.growth.kind === 'check' ? 'せいかいした もんだいは、日を おいて もう一ど たしかめるよ。' : 'きょうの がくしゅう、1かい おわったよ。'}</Text>}
                   <GameButton label={review ? '審査に戻る' : round.growth ? (round.growth.kind === 'weak' ? 'にがての いちらんへ' : '成長の道へ') : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
                 </View>
+              ) : updateNeeded ? (
+                <View testID="format-update-needed" style={styles.questionFlow}>
+                  <Text style={styles.updateText}>この もんだいは、アプリを あたらしくすると あそべるよ。</Text>
+                  <GameButton label={review ? '審査に戻る' : 'もどる'} onPress={goToIsland}/>
+                </View>
               ) : round.exam?.confirming ? (
                 <TestSubmitPanel answers={round.exam.answers} disabled={saving} message={message}
                   onMove={to=>void keepTest(undefined,to)} onSubmit={()=>void handInTest()}/>
@@ -1659,7 +1667,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
           )}
         </View>
       </ScrollView>
-      {round && question && !round.complete && (isolated || canAccessStage(access,round.stage)) &&
+      {round && question && !updateNeeded && !round.complete && (isolated || canAccessStage(access,round.stage)) &&
         (round.feedback || (!countingGuide && !numeralGuide && !inlineChoice && !sequenceFill && !autoTraceEnabled && !autoGradePreschoolChoice)) && (
         <View testID="question-action-dock" style={[styles.actionDock,scrollGutter,phoneFit&&styles.phoneDock]}>
           <View style={styles.actionDockInner}>
@@ -1949,6 +1957,7 @@ const styles = StyleSheet.create({
   hintButtonText: { color: '#4d4e79', fontWeight: '900', fontSize: 17 },
   hintBox: { borderRadius: 10, backgroundColor: '#e9edf6', padding: 12 },
   hintText: { color: '#3d4663', fontSize: 15, lineHeight: 23, fontWeight: '700' },
+  updateText: { color: '#223c52', fontSize: 17, fontWeight: '900', textAlign: 'center', padding: 8 },
   hintNote: { color: '#775a43', fontSize: 14, textAlign: 'center' },
   error: { color: '#a42641', fontWeight: '800', fontSize: 14 },
   button: { minHeight: 50, borderRadius: 13, backgroundColor: '#465a9a', justifyContent: 'center', alignItems: 'center', padding: 12 },

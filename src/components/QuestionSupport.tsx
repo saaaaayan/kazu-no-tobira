@@ -14,6 +14,7 @@ import { fitCountingBoardSizes, countingTileAppearance } from '../domain/countin
 import { countingTapNumber, countingTapNumberInRow, toggleCountingTap } from '../domain/countingTapOrder';
 
 import { countingTokenArt as tokenArt, tintedCountingMark } from '../domain/countingTokens';
+import { canDraw } from '../domain/formatLevel';
 import { countingNumbers, countsEachRow, firstMarkIsRed, rowOnPlate, takenMustShow } from '../domain/countingMarks';
 
 // A thing's name in a picture is never broken in the middle (owner, 2027-01-01).
@@ -271,6 +272,8 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   /** Another picture stands above it, so it takes as little height as it can. */
   compact?: boolean;
 }) {
+  // A part this build does not have is left out rather than breaking the screen (C75).
+  if (!canDraw(diagram)) return null;
   if (diagram.kind === 'gradeOneNumberLine') {
     const values=Array.from({length:(diagram.end-diagram.start)/diagram.step+1},
       (_,i)=>diagram.start+i*diagram.step);
