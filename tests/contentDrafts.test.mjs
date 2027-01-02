@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { writeDevDrafts } from '../scripts/dev-draft-banks.mjs';
@@ -10,11 +10,16 @@ import { localDrafts } from '../scripts/drafts-dir.mjs';
 const drafts = localDrafts();
 const skip = !drafts && 'no question drafts on this PC';
 
-test('the questions in content/drafts convert and every web build uses them', { skip }, () => {
+test('the private question drafts convert and every web build uses them', { skip }, () => {
   const target = mkdtempSync(join(tmpdir(), 'kazu-drafts-'));
   try {
     assert.equal(writeDevDrafts(drafts, target), 2482);
   } finally { rmSync(target, { recursive: true, force: true }); }
+});
+
+test('the question drafts are not in this public repository', () => {
+  assert.equal(existsSync('content/drafts'), false, 'put drafts in the private repository (content/question-source.json)');
+  assert.equal(existsSync('content/figures'), false, 'put figures in the private repository (content/question-source.json)');
 });
 
 test('the web build puts no draft question on the site', () => {
