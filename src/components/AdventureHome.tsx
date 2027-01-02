@@ -7,6 +7,7 @@ import type { PlayMode } from '../domain/playMode';
 import type { GuestActivity } from '../domain/guestActivity';
 import { playSound } from '../domain/gameSound';
 import VersionNotice from './VersionNotice';
+import SettingsExtras from './SettingsExtras';
 import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
 import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
 import {showFreshStart,freshStartPress,savedLoginKey,type FreshStartStep} from '../domain/freshStart';
@@ -426,6 +427,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               <Text style={styles.noteText}>{mode === 'test'
                 ? 'テストモードでは きろくは のこらないよ。'
                 : 'あそんだ きろくを のこして すすもう。'}</Text>
+              <SettingsExtras />
               {deviceNumber && <Text testID="device-number" selectable style={styles.noteText}>この たんまつの ばんごう：{deviceNumber}</Text>}
               {guestActivity && <View style={{gap:6,borderTopWidth:1,borderTopColor:'#7a745c',paddingTop:10,marginTop:8}}>
                 <Text style={styles.noteTitle}>保護者の方へ：利用状況</Text>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { useFixedScreen } from './ScreenSizeFrame';
+import { fixedScreen } from '../domain/screenSize';
 
 // Never smaller than this: the numbers inside a diagram must stay readable.
 const SMALLEST = 0.7;
@@ -16,6 +18,7 @@ export const wholeWords={wordBreak:'keep-all',overflowWrap:'anywhere'} as object
 
 export default function FitBox({ active, wholeWindow = false, when, smallest = SMALLEST, children }: { smallest?: number; active: boolean; wholeWindow?: boolean; when?: string; children: ReactNode }) {
   const box = useRef<ComponentRef<typeof View>>(null);
+  const fixed = useFixedScreen();
   useEffect(() => {
     if (!active || Platform.OS !== 'web' || typeof ResizeObserver === 'undefined') return;
     const element = box.current as unknown as HTMLElement | null;
@@ -34,7 +37,7 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
         const optional = memo?.offsetHeight ?? 0;
         // On a phone the memo is the last thing and may stay below the fold (owner): only what is
         // above it has to fit. The room under it must not make the picture smaller.
-        const above = memo && window.innerWidth < 600
+        const above = memo && (fixed ? Math.min(window.innerWidth, fixedScreen.width) : window.innerWidth) < 600
           ? memo.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop : undefined;
         const around = wholeWindow ? Math.max(0, window.innerHeight - (view.parentElement?.clientHeight ?? window.innerHeight)) : 0;
         const excess = (above ?? view.scrollHeight - optional) - view.clientHeight - around;
@@ -55,6 +58,6 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
     observer.observe(view);
     const later = setTimeout(fit, 250);
     return () => { observer.disconnect(); clearTimeout(later); };
-  }, [active, wholeWindow, when, smallest]);
+  }, [active, wholeWindow, when, smallest, fixed]);
   return <View ref={box} testID="question-figure" style={[styles.apart,wholeWords]}>{children}</View>;
 }

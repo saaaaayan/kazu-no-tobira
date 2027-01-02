@@ -2,7 +2,8 @@ import { ruby } from './Ruby';
 import { rubyReading } from '../domain/ruby';
 import { useEffect, useState } from 'react';
 import { gradeOneKana } from '../domain/gradeOneKana';
-import { Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useGameViewport } from './ScreenSizeFrame';
 import Svg, {Circle,Defs,G,LinearGradient,Path,Rect,Stop,Text as SvgText} from 'react-native-svg';
 import { CompanionAvatar } from './AdventureCompanion';
 import { WorldMapViewport } from './WorldMapViewport';
@@ -79,7 +80,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
   onGrade: (grade: WorldGrade) => void; onTitles: () => void; onHome:()=>void; preview?: boolean; learnerStartGrade?:string; hideTitles?: boolean;
 }) {
   const [width,setWidth]=useState(0);
-  const {width:viewportWidth,height:viewportHeight}=useWindowDimensions();
+  const {width:viewportWidth,height:viewportHeight}=useGameViewport();
   const [discoveryReady,setDiscoveryReady]=useState(false);
   const [loadedMap,setLoadedMap]=useState<string>('');
   const map=responsiveWorldMapForWidth(viewportWidth,viewportHeight);
@@ -257,7 +258,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   const [canvasTop,setCanvasTop]=useState(0);
   const [detailStageId,setDetailStageId]=useState<string|null>(null);
   // A width measured before the window got narrower must not push the map off the screen.
-  const {width:windowWidth}=useWindowDimensions();
+  const {width:windowWidth}=useGameViewport();
   const actual=measuredWidth(Math.min(width||360,windowWidth-16));
   const compactStageMap=compactIslandStageMap(actual);
   const standardPixelMap=isStandardPixelIsland(grade.id);

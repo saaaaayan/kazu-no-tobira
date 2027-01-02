@@ -1,6 +1,7 @@
 import { stageLabels } from '../domain/stageStructure';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useGameViewport } from './ScreenSizeFrame';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { CompanionAvatar } from './AdventureCompanion';
 import { worldGrades, stageCounts, type WorldGrade, type WorldStage } from '../domain/worldCatalog';
@@ -43,7 +44,7 @@ function MiniIsland({ index }: { index: number }) {
 export function WorldMap780({ progress, onGrade, onTitles }: {
   progress: Progress; onGrade: (grade: WorldGrade) => void; onTitles: () => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width } = useGameViewport();
   const narrow = width < 620;
   const summary = unlockSummary(progress);
   return (
