@@ -2,6 +2,15 @@
   "appId": "com.kazunotobira.trial.dev",
   "appName": "数のトビラ試作",
   "webDir": "../.expo/c71-web",
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "updateUrl": "http://localhost:8788/none",
+      "channelUrl": "http://localhost:8788/none",
+      "httpsOnly": false
+    }
+  },
   "server": {
     "androidScheme": "https",
     "hostname": "dev-game.kazu-no-tobira.com"

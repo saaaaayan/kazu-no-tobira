@@ -55,6 +55,9 @@ try {
       EXPO_PUBLIC_KAZU_QUESTION_DB:questionDatabase?'1':'0',
       // Sample stage lessons are tried on the development site only.
       EXPO_PUBLIC_KAZU_STAGE_LESSONS:local?'1':'0',
+      // The app trial's update address and public key (C75); empty in every web build.
+      EXPO_PUBLIC_KAZU_UPDATE_URL:process.env.KAZU_TRIAL_UPDATE_URL??'',
+      EXPO_PUBLIC_KAZU_UPDATE_KEY:process.env.KAZU_TRIAL_UPDATE_KEY??'',
       EXPO_PUBLIC_KAZU_LEARNER_AUTH:pages?'1':'0',EXPO_PUBLIC_KAZU_ONLINE_REVIEW:pages?'1':'0'},
   });
 } finally {

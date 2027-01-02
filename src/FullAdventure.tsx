@@ -59,6 +59,7 @@ import { TitleAlbum, WorldChest } from './components/WorldMap780';
 import { WorldMap780, IslandStageMap } from './components/WorldScenes780';
 import VersionNotice from './components/VersionNotice';
 import NoticeButton from './components/NoticeButton';
+import { startLiveUpdate } from './domain/liveUpdate';
 import { appText } from './domain/appSettings';
 import { loadAppSettings, useAppSettings } from './domain/appSettingsLoad';
 import ScreenSizeFrame, { useGameViewport } from './components/ScreenSizeFrame';
@@ -281,6 +282,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   },[screen,onAdminExit]);
   useAppSettings();
   useEffect(() => { void loadAppSettings(); }, []);
+  useEffect(() => { void startLiveUpdate(); }, []);
   const musicScene = round || screen === 'lesson' ? 'study' : screen === 'home' ? 'title' : screen === 'admin' ? undefined : 'world';
   useEffect(() => {
     if (!review && !lessonLook) setMusicScene(musicScene);
