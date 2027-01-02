@@ -1,6 +1,7 @@
 // Fixed icons (K50): the app's emoji are drawn with them by packing the pictures into a
 // colour bitmap font (sbix), so no screen or question has to change. The pictures are in
 // assets/fixed-icons and every web build (development, test and production) uses them.
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -90,9 +91,11 @@ export function writeFixedIcons(iconsDir, target, pages) {
   mkdirSync(resolve(target, 'fonts'), { recursive: true });
   const font = buildIconFont(n => readFileSync(resolve(iconsDir, 'icon-' + String(n).padStart(2, '0') + '.png')));
   writeFileSync(resolve(target, 'fonts', 'kazu-icons.ttf'), font);
+  // The address changes with the pictures: a browser otherwise keeps the old file for hours.
+  const url = '/kazu-no-tobira/fonts/kazu-icons.ttf?v=' + createHash('sha256').update(font).digest('hex').slice(0, 8);
   for (const page of pages) {
     const path = resolve(target, page);
-    writeFileSync(path, readFileSync(path, 'utf8').replace('</head>', () => pageScript('/kazu-no-tobira/fonts/kazu-icons.ttf') + '</head>'));
+    writeFileSync(path, readFileSync(path, 'utf8').replace('</head>', () => pageScript(url) + '</head>'));
   }
   return new Set(Object.values(iconOf)).size;
 }
