@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkQuestions, checkSchedule, growthRoundSize, similarQuestions, weakUnits } from '../server/growth.mjs';
+import { checkQuestions, checkSchedule, dailyCounts, dailyRounds, openRoadStages, shareOut, unitState, growthRoundSize, similarQuestions, weakUnits } from '../server/growth.mjs';
 
 const row = (question_id, unit_id, grade_id, unit_position, stage_id = 'toc.e1.n01') =>
   ({ question_id, unit_id, unit_name: unit_id, grade_id, unit_position, stage_id });
@@ -54,4 +54,28 @@ test('checks are counted by Japan day, and use a question the player has not bee
   const banks = new Map([['toc.e1.n01', [question('m1'), question('m2'), question('seen'), question('fresh')]]]);
   const picked = checkQuestions(due, banks, ['seen']);
   assert.deepEqual(picked.map(item => [item.question.id, item.weak, item.purpose]), [['fresh', 'm1', 'retention'], ['m2', 'm2', 'retention']]);
+});
+
+test("today's study shares a round as designed and fills what is missing", () => {
+  const list = (kind, n) => Array.from({ length: n }, (_, i) => ({ id: kind + i }));
+  const pools = { weak: list('w', 20), retention: list('r', 20), strong: list('s', 20), new: list('n', 20), basic: list('b', 20) };
+  assert.deepEqual(dailyCounts(shareOut(pools, 10)), { weak: 4, retention: 2, strong: 2, new: 1, basic: 1 });
+  assert.deepEqual(dailyCounts(shareOut(pools, 5)), { weak: 2, retention: 1, strong: 1, new: 1, basic: 0 });
+  // A new player has nothing missed, due or strong: basics first, then new ones.
+  const newcomer = { weak: [], retention: [], strong: [], new: list('n', 3), basic: list('b', 3) };
+  assert.deepEqual(dailyCounts(shareOut(newcomer, 10)), { weak: 0, retention: 0, strong: 0, new: 3, basic: 3 });
+  assert.equal(new Set(shareOut({ ...pools, basic: pools.weak }, 10).map(item => item.id)).size, 10);
+  assert.deepEqual([5, 15, 30, 60].map(minutes => [dailyRounds(minutes, Math.min(10, minutes === 5 ? 5 : 10)), dailyRounds(minutes, 5)]),
+    [[1, 1], [1, 2], [2, 4], [4, 8]]);
+});
+
+test('only open road stages are used, and a unit is strong by its latest results', () => {
+  const stages = openRoadStages('e1', [], false);
+  assert.ok(stages.includes('toc.e1.n01'));
+  assert.ok(!stages.includes('toc.e1.n20') && !stages.includes('toc.e2.n01'));
+  assert.ok(openRoadStages('e1', [], true).includes('toc.e2.n50'));
+  const history = (unit_id, results) => results.map(right_last => ({ unit_id, right_last, source_stage_id: 'toc.e1.n01', answered_at: '2027-01-02' }));
+  const units = unitState([...history('a', [true, true, true, true, false]), ...history('b', [true, true, true, true]),
+    ...history('c', [true, true, true, false, false])]);
+  assert.deepEqual(['a', 'b', 'c'].map(id => units.get(id).strong), [true, false, false]);
 });

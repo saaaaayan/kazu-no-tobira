@@ -149,9 +149,18 @@ export async function growthHome() {
 }
 
 // Nothing comes back when the player keeps the unfinished round of something else.
-export async function startGrowthRound(unit: string | undefined, giveUp: () => boolean) {
-  // Without a unit it is the round of the questions due to be checked.
-  const send = (discardAttempt?: string) => asPlayer('play-growth', unit ? { op: 'start', unit, discardAttempt } : { op: 'check', discardAttempt });
+export type GrowthDaily = { minutes: number; done: number; rounds: number; size: number; count: number;
+  kinds: Record<'weak' | 'retention' | 'strong' | 'new' | 'basic', number>; unfinished: boolean };
+// What today's next round would hold; a time given here is remembered.
+export async function growthPreview(minutes?: number) {
+  const reply = await asPlayer('play-growth', { op: 'preview', minutes });
+  if (!reply.ok) throw reply.error();
+  return reply.result as GrowthDaily;
+}
+
+export async function startGrowthRound(round: { kind: 'daily' | 'check' } | { kind: 'weak'; unit: string }, giveUp: () => boolean) {
+  const send = (discardAttempt?: string) => asPlayer('play-growth', round.kind === 'weak'
+    ? { op: 'start', unit: round.unit, discardAttempt } : { op: round.kind, discardAttempt });
   let reply = await send();
   if (reply.status === 409 && reply.result?.pendingAttempt) {
     if (!giveUp()) return;

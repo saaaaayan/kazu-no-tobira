@@ -370,7 +370,7 @@ async function memberStart(c,learner,own){
 async function memberPlay(identity,data,userAgent){
   const refusal=(status,code,error)=>[status,{code,error}];
   // Every registered player may use the growth path during the beta (owner, 2027-01-02).
-  const within=async(run,stageId,{chosenStart=Boolean(stageId)}={})=>{
+  const within=async(run,stageId,{chosenStart=Boolean(stageId),progress=false}={})=>{
     const r=await transaction(identity,async c=>{
       const done=tuple=>tuple&&{status:tuple[0],body:tuple[1]};
       await lockOwn(c,identity);
@@ -384,8 +384,8 @@ async function memberPlay(identity,data,userAgent){
       if(own.pin_hash&&!await validPlayerGrant(identity,data.player_id,own.pin_version,data.player_grant))return done(refusal(403,'pin_required','ひみつのパスワードを いれてね。'));
       const current=(await c.query('select player_id from learner_accounts.sessions where session_id=$1 and user_id=$2',[identity.session,identity.id])).rows[0];
       if(current?.player_id!==data.player_id)return done(refusal(409,'player_changed','もういちど プレイヤーを えらんでね。'));
-      const allOpen=stageId?await allOpenPlayer(c,data.player_id):false;
-      const stored=stageId?(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows:[];
+      const allOpen=stageId||progress?await allOpenPlayer(c,data.player_id):false;
+      const stored=stageId||progress?(await c.query('select stage_id,best_correct,perfect,updated_at from learner_accounts.stage_progress where user_id=$1 and player_id=$2',[identity.id,data.player_id])).rows:[];
       await asMember(c,own.learner_id);
       const learner=(await c.query('select id from learning.learners where id=$1 for update',[own.learner_id])).rows[0];
       if(!learner)throw new Error('Learning record missing');
@@ -398,7 +398,7 @@ async function memberPlay(identity,data,userAgent){
         if(!mapId||(!allOpen&&!roundAllowed(own.start_grade,mapId,rows,learnerGradeOrder,learnerStageIds)))return done(refusal(403,'stage_locked','このステージは まだ ひらいていないよ。'));
       }
       await c.query(touchLearner,[own.learner_id]);
-      return done(await run(c,own.learner_id,own))??{status:200,body:null};
+      return done(await run(c,own.learner_id,own,{stored,allOpen}))??{status:200,body:null};
     });
     return r.body===null?undefined:[r.status,r.body];
   };
@@ -408,7 +408,7 @@ async function memberPlay(identity,data,userAgent){
     return {status,body:result};
   }
   if(data.action==='play-growth'){
-    const [status,result]=await growth(pool,run=>within(run,undefined,{chosenStart:true}),{op:data.op,unit:data.unit,discardAttempt:data.discard_attempt});
+    const [status,result]=await growth(pool,(run,options)=>within(run,undefined,{chosenStart:true,...options}),{op:data.op,unit:data.unit,minutes:data.minutes,discardAttempt:data.discard_attempt});
     return {status,body:result};
   }
   const [status,result]=await playRound(pool,within,data.action.slice('play-'.length),
@@ -589,7 +589,7 @@ Deno.serve(async req=>{
     if(['play-start','play-answer','play-report','play-save','play-submit','play-departure','play-growth'].includes(data?.action)){
       if(!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
       // Closing: a round already being played can still be answered.
-      if(gate.mode==='closing'&&(data.action==='play-start'||data.action==='play-departure'&&data.op==='start'||data.action==='play-growth'&&data.op!=='home'))return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい ぼうけんは はじめられないよ。'});
+      if(gate.mode==='closing'&&(data.action==='play-start'||data.action==='play-departure'&&data.op==='start'||data.action==='play-growth'&&['start','check','daily'].includes(data.op)))return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい ぼうけんは はじめられないよ。'});
       const result=await memberPlay(identity,data,req.headers.get('user-agent'));
       return json(result.status,result.body);
     }
