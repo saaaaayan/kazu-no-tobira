@@ -21,7 +21,8 @@ export function fitCountingBoardSizes(containerWidth: number, guided: boolean, c
   const innerWidth=Math.max(1,containerWidth-20);
   const gap=Math.min(base.gap,Math.max(0,Math.floor(innerWidth/(count*6))));
   const tile=Math.max(1,Math.min(base.tile,Math.floor((innerWidth-gap*(count-1))/count)));
-  const symbol=Math.min(base.symbol,Math.max(1,Math.floor(tile*0.73)));
+  // A counted thing is not drawn smaller than it can be told apart.
+  const symbol=Math.min(base.symbol,Math.max(Math.min(10,tile),Math.floor(tile*0.73)));
   return { tile, symbol, gap };
 }
 

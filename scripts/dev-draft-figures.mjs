@@ -560,7 +560,8 @@ function band(parts, braces, whole) {
     widths = [first, own, free - first];
   }
   if (parts.length === 5) {
-    const own = [1, 3].map(i => Math.max(48, parts[i].name.length * 11 + 2)), middle = 46, ends = (248 - own[0] - own[1] - middle) / 2;
+    // A name at 12px takes 12px a letter: the box holds it, and the stretches beside it are narrower.
+    const own = [1, 3].map(i => Math.max(48, parts[i].name.length * 12 + 6)), middle = 44, ends = (248 - own[0] - own[1] - middle) / 2;
     widths = [ends, own[0], middle, own[1], ends];
   }
   const xs = widths.reduce((list, w) => [...list, list.at(-1) + w], [34]);
@@ -569,7 +570,7 @@ function band(parts, braces, whole) {
     + (parts.some(part => part.name) ? text(301, y + 25, 'うしろ', 11) : '')
     + parts.map((part, i) => rect(xs[i], y, widths[i] - 2, 40, part.name ? RED : part.words?.startsWith('？') ? YELLOW : PAPER)
       + (part.name ? text(xs[i] + widths[i] / 2 - 1, y + 17, /いぬ/.test(part.name) ? '🐶' : /ねこ/.test(part.name) ? '🐱' : '🧒', 16) + text(xs[i] + widths[i] / 2 - 1, y + 34, part.name, 12)
-        : part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.words, 13) : widths[i] >= 40 ? text(xs[i] + widths[i] / 2 - 1, y + 25, '・・・', 16) : '')).join('')
+        : part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.words, 13) : widths[i] >= 34 ? text(xs[i] + widths[i] / 2 - 1, y + 25, '・・・', Math.min(16, Math.floor((widths[i] - 6) / 3))) : '')).join('')
     + braces.map(([from, to, words, up]) => brace(xs[from] + 2, xs[to + 1] - 4, up ? y - 4 : y + 44, words, up)).join('');
   return { height: y + (braces.some(item => !item[3]) ? 74 : 48), body };
 }
