@@ -56,7 +56,7 @@ test('all devices use the same state-aware live controls',()=>{
  assert.match(source,/const OFFICIAL_WEBSITE_URL = 'https:\/\/kazu-no-tobira\.com\/'/);
 });
 test('portrait and landscape artwork adapt independently from shared menu',()=>{
- assert.match(source,/source=\{EULER_PORTRAIT_ART\} resizeMode="cover"/);
+ assert.match(source,/source=\{EULER_PORTRAIT_ART\} resizeMode="contain"/);
  // The picture takes the room the controls leave, never taller than itself (C68: the title fits one phone screen).
  assert.match(source,/portraitArtwork:\{alignSelf:'stretch',flexGrow:1,flexShrink:1,flexBasis:0,overflow:'hidden'/);
  assert.match(source,/styles\.portraitArtwork,\{maxHeight:pictureHeight,/);

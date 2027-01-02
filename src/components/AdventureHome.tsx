@@ -314,7 +314,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
         </View>}
       </View>}
       {compact ? titleArt('portrait-title-art',[styles.portraitArtwork,{maxHeight:pictureHeight,minHeight:pictureHeight*(tiny?0.35:0.42),marginHorizontal:pictureSide}],
-        <Image source={EULER_PORTRAIT_ART} resizeMode="cover" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.portraitIllustration}/>)
+        <View style={styles.portraitPicture}><Image source={EULER_PORTRAIT_ART} resizeMode="contain" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.illustration}/></View>)
       : titleArt('landscape-title-art',styles.landscapeArtwork,
         <Image source={EULER_HOME_ART} resizeMode="stretch" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.landscapeIllustration}/>)}
       {/* Only the artwork and available width vary by device. The same live
@@ -537,7 +537,8 @@ const styles = StyleSheet.create({
   portraitHero: { maxWidth:600, borderRadius:14, paddingBottom:4, flexGrow:1 },
   // Never taller than the picture itself, never so small that the title cannot be read.
   portraitArtwork:{alignSelf:'stretch',flexGrow:1,flexShrink:1,flexBasis:0,overflow:'hidden',backgroundColor:'#0c2140'},
-  portraitIllustration:{width:'100%',aspectRatio:portraitTitleAspectRatio},
+  // Keeps the picture's own shape and hangs from the top, so what does not fit is cut at the foot.
+  portraitPicture:{width:'100%',aspectRatio:portraitTitleAspectRatio,flexShrink:0},
   titleMenu:{width:'100%',maxWidth:680,paddingHorizontal:12,paddingVertical:10,gap:9,backgroundColor:'#0c2140'},
   compactTitleMenu:{maxWidth:600},
   portraitRow:{flexDirection:'row',gap:9,alignItems:'stretch'},
