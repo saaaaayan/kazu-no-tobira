@@ -9,13 +9,13 @@ export class LearnerRequestError extends Error{
   status:number;
   constructor(status:number,message:string){super(message);this.status=status;}
 }
-export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;pin_required?:boolean;
+export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;record_epoch?:number;pin_required?:boolean;
   relation?:'self'|'child'|null;state?:'active'|'held'};
 export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null;removed_children?:number;device_kind?:'guardian'|'kid'|'shared'}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string;departure?:boolean};
 // One password re-check for one operation; sent back with that operation.
 export type LearnerProof = {proof_id:string;operation_id:string};
-export type ReauthOperation = 'confirm-players'|'delete-player'|'delete-account'|'set-device-kind';
+export type ReauthOperation = 'confirm-players'|'delete-player'|'delete-account'|'set-device-kind'|'restart-adventure';
 // The consent text a child's guardian is shown. The server holds the same value.
 export const consentVersion='draft-2026-12-31-2';
 // A player the guardian has not answered about, or one left stopped, cannot play.
@@ -249,7 +249,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
 const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','consent_outdated','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
   'player_held','player_unconfirmed','grade_above','island_above','invalid_password','password_refused','password_unknown','link_expired',
-  'deletion_due','account_deleting','player_deleting','already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused','handover_unavailable'];
+  'deletion_due','record_restarted','account_deleting','player_deleting','already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused','handover_unavailable'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 // The documents the sign-up screen shows. The server holds the same values.
 export const documentVersions={terms:'draft-2026-12-31',privacy:'draft-2026-12-31'};
@@ -536,6 +536,10 @@ export async function updateLearnerPlayer(id:string,player:Pick<NewLearnerPlayer
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'update-player',nickname:player.nickname,...(player.grade===undefined?{}:{grade:player.grade}),player_id:id,parent_grant:parentGrant},true)).json();
 }
+export async function restartLearnerAdventure(id:string,parentGrant:string,password:string,start:'departure'|'own'):Promise<LearnerAccount>{
+  const proof=await reauthLearner(password,'restart-adventure',id,{start});
+  return playerOperation('restart-adventure',{player_id:id,parent_grant:parentGrant,confirm:true,start,...proof});
+}
 export async function deleteLearnerPlayer(id:string,parentGrant:string,password:string):Promise<LearnerAccount>{
   const proof=await reauthLearner(password,'delete-player',id,{});
   return playerOperation('delete-player',{player_id:id,parent_grant:parentGrant,confirm:true,...proof});
@@ -617,16 +621,17 @@ export async function loadLearnerProgress(playerId:string,playerGrant?:string){
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'load-progress',player_id:playerId,...(playerGrant?{player_grant:playerGrant}:{})},true)).json();
 }
-export async function saveLearnerProgress(playerId:string,stageId:string,correct:number,perfect:boolean,playerGrant?:string){
+export async function saveLearnerProgress(playerId:string,stageId:string,correct:number,perfect:boolean,playerGrant?:string,epoch?:number){
   requireLogin();
-  return (await request('/functions/v1/learner-account',{action:'save-progress',player_id:playerId,stage_id:stageId,correct,perfect,...(playerGrant?{player_grant:playerGrant}:{})},true)).json();
+  return (await request('/functions/v1/learner-account',{action:'save-progress',player_id:playerId,stage_id:stageId,correct,perfect,...(epoch?{record_epoch:epoch}:{}),...(playerGrant?{player_grant:playerGrant}:{})},true)).json();
 }
 
 // Results the server has not confirmed stay on the device until it has. Only
 // internal ids and the score are kept. The server keeps the best score, so
 // sending the same result again never records it twice.
 const pendingKey='kazu.learner.pending.v1';
-export type PendingResult={user:string;player:string;stage:string;correct:number;perfect:boolean};
+// epoch: how often the player had begun the adventure again when it was played.
+export type PendingResult={user:string;player:string;stage:string;correct:number;perfect:boolean;epoch?:number};
 // Kept in localStorage even where the login is not (no navigator.locks): a
 // result belongs to an account id and is only sent by that account.
 function pendingStorage():Storage|undefined{
@@ -641,7 +646,8 @@ function readPending():PendingResult[]{
 function writePending(list:PendingResult[]){
   try{if(list.length)pendingStorage()?.setItem(pendingKey,JSON.stringify(list.slice(-200)));else pendingStorage()?.removeItem(pendingKey);}catch{}
 }
-const sameResult=(a:PendingResult,b:PendingResult)=>a.user===b.user&&a.player===b.player&&a.stage===b.stage;
+const sameResult=(a:PendingResult,b:PendingResult)=>a.user===b.user&&a.player===b.player&&a.stage===b.stage&&(a.epoch??0)===(b.epoch??0);
+export function dropPendingLearnerResults(user:string,player:string){writePending(readPending().filter(v=>v.user!==user||v.player!==player));}
 export function pendingLearnerResults(user:string,player:string){return readPending().filter(v=>v.user===user&&v.player===player);}
 function keepResult(result:PendingResult){
   const list=readPending(),old=list.find(v=>sameResult(v,result));
@@ -657,11 +663,11 @@ function dropResult(sent:PendingResult){
 // accept (400), for example after resuming on the previous version, or a player
 // that no longer exists (404). Everything else, a 403 asking to log in again
 // included, is kept and sent later.
-function refusedForGood(error:unknown){return error instanceof LearnerRequestError&&[400,404].includes(error.status);}
+function refusedForGood(error:unknown){return error instanceof LearnerRequestError&&[400,404].includes(error.status)||(error as {code?:string})?.code==='record_restarted';}
 export async function saveLearnerResult(result:PendingResult,playerGrant?:string){
   keepResult(result);
   try{
-    const saved=await saveLearnerProgress(result.player,result.stage,result.correct,result.perfect,playerGrant);
+    const saved=await saveLearnerProgress(result.player,result.stage,result.correct,result.perfect,playerGrant,result.epoch);
     dropResult(result);
     return saved;
   }catch(error){
@@ -680,10 +686,12 @@ export async function sendPendingLearnerResults(user:string,player:string,player
 async function sendPendingNow(user:string,player:string,playerGrant?:string){
   let sent=0,refused=0;
   for(const result of pendingLearnerResults(user,player)){
-    try{await saveLearnerProgress(player,result.stage,result.correct,result.perfect,playerGrant);dropResult(result);sent++;}
+    try{await saveLearnerProgress(player,result.stage,result.correct,result.perfect,playerGrant,result.epoch);dropResult(result);sent++;}
     catch(error){
       if(!refusedForGood(error))break;
-      dropResult(result);refused++;
+      dropResult(result);
+      // A result from before the adventure was begun again is gone by choice: nothing to report.
+      if((error as {code?:string})?.code!=='record_restarted')refused++;
     }
   }
   return {sent,refused};

@@ -23,6 +23,7 @@ const refuse = (status, code, message) => { throw new Refused(status, code, mess
 const contentFields = {
   'confirm-players': ['adult', 'terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
   'delete-player': [],
+  'restart-adventure': ['start'],
   'delete-account': [],
   'set-device-kind': ['device_kind'],
 };
@@ -133,7 +134,7 @@ export async function setDeviceKind(c, identity, data) {
   else await c.query('insert into learner_accounts.device_marks(user_id,mark_hash,mode) values($1,$2,$3) on conflict(user_id,mark_hash) do update set mode=excluded.mode', [identity.id, hash, data.device_kind]);
 }
 
-export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state,delete_requested_at,start_pending`;
+export const playerColumns = `id,slot,nickname,grade,start_grade,created_at,grade_updated_at,pin_hash is not null as pin_required,relation,state,delete_requested_at,start_pending,record_epoch`;
 
 export async function listPlayers(c, userId) {
   return (await c.query(`select ${playerColumns} from learner_accounts.players p where p.user_id=$1 order by p.slot`, [userId])).rows;
@@ -268,6 +269,14 @@ export async function deletePlayer(c, identity, data) {
   if (!found.rows[0]) refuse(404, 'player_missing', 'プレイヤーを確認できません。');
   // Asking again keeps the first date.
   await c.query('update learner_accounts.players set delete_requested_at=coalesce(delete_requested_at,now()) where user_id=$1 and id=$2', [identity.id, data.player_id]);
+}
+
+// A player begins again: its learning record goes and the start is chosen once more,
+// as at registration (`island` is the present grade's, or null for the departure door). It cannot be taken back, so the password is asked every time.
+export async function restartAdventure(c, identity, data, island) {
+  if (await useProof(c, identity, 'restart-adventure', data.player_id, data) === 'replayed') return;
+  const done = (await c.query('select learner_accounts.restart_adventure($1,$2) as done', [data.player_id, island])).rows[0]?.done;
+  if (!done) refuse(404, 'player_missing', 'プレイヤーを確認できません。');
 }
 
 // A withdrawal can be taken back until its date.

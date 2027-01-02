@@ -189,6 +189,7 @@
 <p id="device-kind-status" role="status"></p><button type="button" class="secondary" id="open-kid-device">この端末を お子さん用にする</button>
 <div id="kid-device-confirm" hidden><p>この端末では、保護者メニューとログアウトが出なくなります。ふつうの端末に戻すには、トップ画面の絵（「数のトビラ」の題）を3秒ほど押し続けて、アカウントのパスワードを入れます。</p><p>「パスワードなしで開く」はオフになります。ブラウザのデータを消すと、この指定は外れます。</p><button type="button" id="confirm-kid-device">お子さん用にする</button><button type="button" class="secondary" id="cancel-kid-device">やめる</button></div><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
 <p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>お子さまは3人まで登録できます。</p>
+<div id="restart-buttons"></div>
 <button type="button" class="secondary" id="open-confirm-players" hidden>確認待ちのプレイヤーに答える</button>
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
 <button type="button" class="secondary" id="parent-revoke-sessions">ほかの端末をログアウトする</button>
@@ -281,6 +282,28 @@
 <p id="delete-player-error" role="alert"></p>
 <button type="submit" class="danger-button">このプレイヤーを削除する</button>
 <button type="button" class="secondary" id="keep-player">削除せずに戻る</button>
+</form>
+</section>
+<section id="restart-adventure" hidden>
+<div class="player-selector-heading"><h2>冒険を最初からやり直す</h2><button type="button" class="secondary" id="cancel-restart">× とじる</button></div>
+<p id="restart-name" class="delete-player-name"></p>
+<div id="restart-first">
+<p id="restart-summary"></p>
+<p id="restart-what"></p>
+<p><strong>消した記録は、もどせません。</strong></p>
+<button type="button" class="danger-button" id="restart-next">つぎへ</button>
+<button type="button" class="secondary" id="restart-keep-first">やめる</button>
+</div>
+<form id="restart-form" hidden>
+<p><strong id="restart-sure" tabindex="-1"></strong></p>
+<fieldset class="relation-choice"><legend>どこから ぼうけんを はじめますか</legend>
+<label class="consent-label"><input type="radio" name="start" value="departure" required> 旅立ちのトビラを うける</label>
+<label class="consent-label"><input type="radio" name="start" value="own" required> <span id="restart-own"></span></label>
+</fieldset>
+<label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label>
+<p id="restart-error" role="alert"></p>
+<button type="submit" class="danger-button">記録を消して、最初からやり直す</button>
+<button type="button" class="secondary" id="restart-keep">やめる</button>
 </form>
 </section>
 <section id="delete-account" hidden>

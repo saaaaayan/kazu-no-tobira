@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import AdminOverview from './AdminOverview.web';
 import QuestionCheck from './QuestionCheck.web';
 import LearnerList from './LearnerList.web';
+import AdminFold from './AdminFold.web';
 import ReportList from './ReportList.web';
 import LessonReview from './LessonReview.web';
 import { stageLessons } from '../domain/stageLessons';
@@ -91,7 +92,7 @@ function ReviewDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   </main>;
   if (section==='activity') return <main className="kazu-admin-shell kazu-admin-dark-panels" style={pageStyle}><AdminTheme/>
     <header style={{...line,justifyContent:'space-between'}}><AdminBannerArt/><Title page="利用者情報・利用履歴"/>{logout}</header>
-    {menu}<LearnerList api={api}/><h2>ゲストの利用履歴</h2><GuestActivityPanel/>
+    {menu}<GuestActivityPanel/><LearnerList api={api}/>
     {notice&&<p role="alert">{notice}</p>}
   </main>;
   // A study page is looked at in the game's own colors inside its frame.
@@ -221,16 +222,16 @@ function GuestActivityPanel(){
     return()=>c.abort();
   },[epoch]);
   const labels:Record<string,string>={access:'アクセス',stage_start:'プレイ開始',stage_complete:'プレイ終了'};
-  return <section style={panel}>
+  return <AdminFold id="activity" title="ゲストの利用履歴" label="ゲストの利用履歴" style={panel} summary={data?`直近${data.rows.length}件`:undefined}>
     <p>記録を停止していないゲストの利用状況。人数は端末・ブラウザに保存したランダムID単位です（実人数ではありません）。直近90日、時刻は日本時間。プレイ終了はステージを最後まで進めたことを表します。</p>
     <button type="button" style={button} onClick={()=>refresh(v=>v+1)}>更新</button>
     {notice&&<p role="alert">{notice}</p>}
     {!data&&!notice&&<p>読み込み中…</p>}
     {data&&<><div style={{...line,margin:'16px 0'}}>
       {Object.entries({'ゲスト数（90日）':data.summary.guests,'本日のゲスト数':data.summary.today_guests,'本日のアクセス':data.summary.today_accesses,'本日のプレイ開始':data.summary.today_starts}).map(([k,v])=><div key={k} className="kazu-admin-metric" style={{...panel,minWidth:120,margin:0}}><small>{k}</small><strong style={{display:'block'}}>{v.toLocaleString('ja-JP')}</strong></div>)}
-    </div><h2>直近200件の履歴</h2>
+    </div><h3>直近200件の履歴</h3>
     <div className="kazu-sticky-table"><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['日時（日本時間）','ゲストID','セッションID','操作','ステージ'].map(t=><th key={t} style={{textAlign:'left',padding:8}}>{t}</th>)}</tr></thead>
     <tbody>{data.rows.map(row=><tr key={row.event_id}>{[new Date(row.recorded_at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}),row.guest_id,row.session_id,labels[row.event_type]??row.event_type,row.stage_id??'—'].map((v,i)=><td key={i} style={{padding:8,borderTop:'1px solid #cbd5e1',fontSize:13}}>{v}</td>)}</tr>)}</tbody></table></div>
     {!data.rows.length&&<p>まだ記録はありません。</p>}</>}
-  </section>;
+  </AdminFold>;
 }
