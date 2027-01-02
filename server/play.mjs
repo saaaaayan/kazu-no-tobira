@@ -167,10 +167,11 @@ async function start(pool, within, { stageId, discardAttempt }) {
     const attempt = randomUUID();
     await client.query('insert into learning.attempts (id, learner_id, stage_id) values ($1, $2, $3)',
       [attempt, learner, stageId]);
-    for (const [seq, question] of picked.entries()) {
-      await client.query(`insert into learning.attempt_items (attempt_id, seq, question_id, version_id)
-        values ($1, $2, $3, $4)`, [attempt, seq, question.id, versions.get(question.id)]);
-    }
+    // One write for the whole round: a write for each question was a trip to the database each (C66).
+    await client.query(`insert into learning.attempt_items (attempt_id, seq, question_id, version_id)
+      select $1, t.seq, t.question_id, t.version_id
+      from unnest($2::int[], $3::text[], $4::bigint[]) as t (seq, question_id, version_id)`,
+      [attempt, picked.map((_, seq) => seq), picked.map(question => question.id), picked.map(question => versions.get(question.id))]);
     return [200, { attempt, questions: picked.map(exam ? testQuestion : presentation), results: [], usedHint: false,
       ...(exam && { exam: { answers: [], position: 0, rev: 0 } }) }];
   }, stageId);
