@@ -837,14 +837,6 @@ function renderParent(result){
   const removed=result.account.removed_children??0,taken=children+removed;
   byId('player-count').textContent='お子さま：'+children+' / 3人'+(hasSelf?'（ほかに保護者）':'')+(removed?'　削除した'+removed+'人の枠は、削除から30日後に空きます。':'');
   byId('open-add-player').hidden=taken>=3&&hasSelf;
-  // Each player, the guardian's and a child's alike, can begin again from here only.
-  const restarts=byId('restart-buttons');restarts.replaceChildren();
-  for(const player of result.players.filter(p=>p.relation!==null&&p.state==='active'&&!p.start_pending)){
-    const button=document.createElement('button');button.type='button';button.className='secondary';
-    button.textContent=player.nickname+' の冒険を最初からやり直す';
-    button.addEventListener('click',()=>openRestart(player.id));
-    restarts.append(button);
-  }
   byId('player-limit').hidden=taken<3;
   byId('open-confirm-players').hidden=!result.account.needs_confirmation;
   showDeviceKind();
@@ -1078,6 +1070,9 @@ function openEditPlayer(id){
   byId('birth-date-form').reset();
   const child=player.relation==='child';
   byId('child-settings').hidden=!child;
+  // Each player, the guardian's and a child's alike, can begin again from here only.
+  byId('restart-settings').hidden=!(player.relation!==null&&player.state==='active'&&!player.start_pending);
+  byId('open-restart').textContent=player.nickname+' の冒険を最初からやり直す';
   show('edit-player');
 }
 function editedChild(){
@@ -1290,14 +1285,15 @@ function openRestart(id){
 }
 function cancelRestart(){
   if(busy||progressPending)return;
-  restartPlayerId=null;showRestartStep(false);show('parent-menu');
+  restartPlayerId=null;showRestartStep(false);show('edit-player');
 }
+byId('open-restart').addEventListener('click',()=>openRestart(editPlayerId));
 byId('restart-next').addEventListener('click',()=>{if(!busy&&!progressPending&&restartPlayerId){showRestartStep(true);byId('restart-sure').focus?.();}});
 for(const name of ['cancel-restart','restart-keep-first','restart-keep'])byId(name).addEventListener('click',cancelRestart);
 function finishRestart(result,id){
   currentAccount=result;dropPendingLearnerResults(result.account.user_id,id);detachDeletedPlayer(id);
   byId('player-list').replaceChildren();
-  renderParent(result);restartPlayerId=null;showRestartStep(false);
+  renderParent(result);restartPlayerId=null;editPlayerId=null;byId('edit-player-form').reset();showRestartStep(false);
   show('parent-menu');
   const done=result.players.find(p=>p.id===id);
   if(!byId('parent-menu').hidden&&done)byId('parent-player-status').textContent='「'+done.nickname+'」の記録を消しました。'+(done.start_pending?'プレイヤーを選ぶと、旅立ちのトビラから始まります。':'プレイヤーを選ぶと、最初から始まります。');
