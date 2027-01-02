@@ -249,7 +249,7 @@ async function request(path:string,body?:unknown,authenticated=false,method?:str
 const shownRefusals=['reauth_failed','proof_required','invalid_birth_date','consent_outdated','relation_required',
   'limit','already_done','confirm_required','under_age','outdated_documents','agreement_required','invalid_players','player_missing','self_player','not_child',
   'player_held','player_unconfirmed','grade_above','island_above','invalid_password','password_refused','password_unknown','link_expired',
-  'deletion_due','record_restarted','not_self','account_deleting','player_deleting','already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused','handover_unavailable'];
+  'deletion_due','record_restarted','account_deleting','player_deleting','already_registered','email_change_pending','registration_retry','finish_first','adult_required','signup_refused','handover_unavailable'];
 const redirect = '?redirect_to='+encodeURIComponent(accountURL);
 // The documents the sign-up screen shows. The server holds the same values.
 export const documentVersions={terms:'draft-2026-12-31',privacy:'draft-2026-12-31'};
@@ -536,9 +536,9 @@ export async function updateLearnerPlayer(id:string,player:Pick<NewLearnerPlayer
   requireLogin();
   return (await request('/functions/v1/learner-account',{action:'update-player',nickname:player.nickname,...(player.grade===undefined?{}:{grade:player.grade}),player_id:id,parent_grant:parentGrant},true)).json();
 }
-export async function restartLearnerAdventure(id:string,parentGrant:string,password:string):Promise<LearnerAccount>{
-  const proof=await reauthLearner(password,'restart-adventure',id,{});
-  return playerOperation('restart-adventure',{player_id:id,parent_grant:parentGrant,confirm:true,...proof});
+export async function restartLearnerAdventure(id:string,parentGrant:string,password:string,start:'departure'|'own'):Promise<LearnerAccount>{
+  const proof=await reauthLearner(password,'restart-adventure',id,{start});
+  return playerOperation('restart-adventure',{player_id:id,parent_grant:parentGrant,confirm:true,start,...proof});
 }
 export async function deleteLearnerPlayer(id:string,parentGrant:string,password:string):Promise<LearnerAccount>{
   const proof=await reauthLearner(password,'delete-player',id,{});

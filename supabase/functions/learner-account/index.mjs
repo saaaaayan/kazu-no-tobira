@@ -660,6 +660,7 @@ Deno.serve(async req=>{
     if(data?.action==='set-player-pin'&&data.pin!==null&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
     if(data?.action==='select-player'&&Object.hasOwn(data,'pin')&&(typeof data.pin!=='string'||!pinPattern.test(data.pin)))return json(400,{error:'ひみつのパスワードは数字4桁で入力してください。'});
     if(data?.action==='set-device-kind'&&!deviceKinds.includes(data.device_kind))return json(400,{error:'Invalid request'});
+    if(data?.action==='restart-adventure'&&!['departure','own'].includes(data.start))return json(400,{error:'はじめかたを えらんでください。'});
     if(['delete-player','restart-adventure','delete-account'].includes(data?.action)&&data.confirm!==true)return json(400,{error:'削除の確認が必要です。'});
     if(data?.action==='save-progress'&&(
       typeof data.stage_id!=='string'||!/^(?:(?:preschool|e[1-6]|j[1-3]|h[1-3]|sage|champion|cosmos)\.(?:n(?:0[1-9]|[1-4][0-9]|50)|x(?:0[1-9]|1[0-9]|20)|s0[1-5]|checkpoint(?:[1-9]|10))|e1\.(?:forest|bridge|tower))$/.test(data.stage_id)||
@@ -782,7 +783,10 @@ Deno.serve(async req=>{
       }
       if(data?.action==='restart-adventure'){
         if(!await validParentGrant(identity,data.parent_grant))return {status:403,body:{error:'保護者の認証が必要です。'}};
-        await restartAdventure(c,identity,data);
+        const own=(await c.query('select grade,grade_updated_at,created_at from learner_accounts.players where user_id=$1 and id=$2',[identity.id,data.player_id])).rows[0];
+        const grade=own&&currentLearnerGrade(own.grade,own.grade_updated_at??own.created_at);
+        // The island is decided here, never by what a screen sends.
+        await restartAdventure(c,identity,data,data.start==='departure'?null:learnerGradeOrder.includes(grade)?grade:'preschool');
       }
       if(['delete-account','cancel-withdrawal'].includes(data?.action)){
         // Recheck the grant after acquiring the account lock.
