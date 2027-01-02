@@ -10,6 +10,7 @@ if(process.env.CF_PAGES_BRANCH!=='staging')throw Error('Staging deployment only.
 if(!/^24\./.test(process.versions.node))throw Error('Use Node 24 for the existing production build.');
 import {stagingText as rewrite,verifyProduction,immutableInventory,posixPath} from './release-environment.mjs';
 import {stagingBannerScript,stagingBannerAssets} from './staging-banner.mjs';
+import {installAdminAppIcons,installApprovedAppIcons} from './approved-app-icons.mjs';
 
 const node=(script,...args)=>execFileSync(process.execPath,[script,...args],{stdio:'inherit'});
 node('scripts/verify-approved-baseline.mjs');
@@ -95,6 +96,16 @@ function refreshManifest(dir){
 refreshManifest(root);
 refreshManifest(join(root,'kazu-no-tobira'));
 if(JSON.stringify(immutableInventory(root))!==JSON.stringify(originalInventory))throw Error('Staging modified a shared image, binary or question bank.');
+// Only after the check above: the test site swaps in its own app pictures and names (C70),
+// exact pinned files, so that an installed test app is told apart from the production one.
+for(const dir of [root,join(root,'kazu-no-tobira')]){
+ const file=join(dir,'version.json'),manifest=JSON.parse(readFileSync(file,'utf8'));
+ manifest.approvedAppIconSha256=installApprovedAppIcons(dir,'/kazu-no-tobira/','stg');
+ manifest.adminAppIconSha256=installAdminAppIcons(dir,'stg');
+ manifest.appEnvironment='stg';
+ writeFileSync(file,JSON.stringify(manifest)+'\n');
+ refreshManifest(dir);
+}
 if(productionManifest.releaseVersion!==baseRelease)throw Error('Environment release version mismatch');
 node('scripts/verify-staging-output.mjs',root);
 console.log('Staging artifact built; live authentication, API and visual parity still require verification.');
