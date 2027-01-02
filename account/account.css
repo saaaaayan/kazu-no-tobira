@@ -204,3 +204,10 @@ body.kid-device header,body.kid-device #players,body.kid-device #pin-entry,body.
 
 /* A very narrow phone (320 wide, the card is 296): the guardian and three children still fit a low screen. */
 @media(max-width:320px){body.in-dialog.title-behind:not(.in-adventure) main{padding-top:10px;padding-bottom:8px}body.in-dialog #players .player-selector-heading{margin-bottom:8px}body.in-dialog #players button{min-height:44px;margin-bottom:6px;padding-top:6px;padding-bottom:6px}body.in-dialog #player-list{margin-bottom:8px}}
+
+/* The game's title screen has its own name, player switch and logout, so the bar and the note
+   around it are shown on the other screens only (owner, 2027-01-02). */
+body.in-adventure.game-title .adventure-toolbar,body.in-adventure.game-title .adventure-note{display:none}
+/* An environment strip above the page takes its room from the game, not from a second scrollbar. */
+body.in-adventure{display:flex;flex-direction:column;height:100dvh}
+body.in-adventure main{flex:1 1 0;height:auto}

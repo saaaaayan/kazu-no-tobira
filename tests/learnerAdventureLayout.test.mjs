@@ -28,6 +28,8 @@ test('account notice has a class hidden only during the adventure in both test m
 test('embedded signed-in game has no duplicate account toolbar or footer consuming viewport',()=>{
  const css=read('account/account.css'),html=read('account/index.html'),home=read('src/components/AdventureHome.tsx');
  assert.match(css,/body\.in-dialog\.in-adventure \.adventure-toolbar,body\.in-dialog\.in-adventure \.adventure-note\{display:none\}/);
+ // Opened as its own page, the title screen still shows neither; the map and the other screens keep the way back.
+ assert.match(css,/body\.in-adventure\.game-title \.adventure-toolbar,body\.in-adventure\.game-title \.adventure-note\{display:none\}/);
  assert.match(html,/id="back-to-players"/);
  assert.match(html,/<section id="players" hidden>[\s\S]*?<button data-logout>ログアウト<\/button>/);
  assert.match(home,/onPress=\{selectPlayers\}/);
