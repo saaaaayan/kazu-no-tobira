@@ -93,7 +93,10 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
   // An ordinary Android phone with its bars showing is about 412×745; small ones go down to 320×500.
   const low=compact&&room.height<800;
   const tiny=low&&(room.height<600||room.width<340);
-  const pictureHeight=Math.min(room.width,600)/portraitTitleAspectRatio;
+  // The picture is as wide as the buttons under it. On a short screen its foot (the water) is cut
+  // off; the title and the door stay.
+  const pictureSide=tiny?8:12;
+  const pictureHeight=(Math.min(room.width-12,600)-pictureSide*2)/portraitTitleAspectRatio;
   const [activePanel, setActivePanel] = useState<HomePanel>(null);
   const [shareMessage, setShareMessage] = useState('');
   const [startChosen, setStartChosen] = useState(false);
@@ -288,7 +291,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
           aria-label="数のトビラ 公式ホームページ（新しいタブ）" data-testid="official-website-link"
           style={{display:'flex',flexDirection:'column',minHeight:low?28:44,alignItems:'center',justifyContent:'center',boxSizing:'border-box',width:officialInRow?'auto':'100%',padding:officialInRow?'0 4px':low?'0 12px':'6px 12px',textDecoration:'none'}}>
           <Text style={styles.officialWebsiteLabel}>公式ホームページ ↗</Text>
-          {!low && <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>}
+          {!compact && <Text style={styles.officialWebsiteUrl}>{OFFICIAL_WEBSITE_URL}</Text>}
         </a>
       ) : (
         <Pressable accessibilityRole="link" accessibilityLabel="数のトビラ 公式ホームページ" testID="official-website-link"
@@ -313,8 +316,8 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
           <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" disabled={!signedIn} onPress={signOut} style={[styles.accountButton,compact&&styles.phoneAccountButton]}><Text style={[styles.accountLabel,compact&&styles.phoneAccountLabel]}>ログアウト</Text></Pressable>
         </View>}
       </View>}
-      {compact ? titleArt('portrait-title-art',[styles.portraitArtwork,{maxHeight:pictureHeight}],
-        <Image source={EULER_PORTRAIT_ART} resizeMode="contain" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.illustration}/>)
+      {compact ? titleArt('portrait-title-art',[styles.portraitArtwork,{maxHeight:pictureHeight,minHeight:pictureHeight*(tiny?0.35:0.42),marginHorizontal:pictureSide}],
+        <View style={styles.portraitPicture}><Image source={EULER_PORTRAIT_ART} resizeMode="contain" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.illustration}/></View>)
       : titleArt('landscape-title-art',styles.landscapeArtwork,
         <Image source={EULER_HOME_ART} resizeMode="stretch" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.landscapeIllustration}/>)}
       {/* Only the artwork and available width vary by device. The same live
@@ -540,7 +543,9 @@ const styles = StyleSheet.create({
   officialWebsiteUrl: { fontFamily:titleFont,color:'#e7d5ad', fontSize:11, textAlign:'center' },
   portraitHero: { maxWidth:600, borderRadius:14, paddingBottom:4, flexGrow:1 },
   // Never taller than the picture itself, never so small that the title cannot be read.
-  portraitArtwork:{width:'100%',flexGrow:1,flexShrink:1,flexBasis:0,minHeight:76,backgroundColor:'#0c2140'},
+  portraitArtwork:{alignSelf:'stretch',flexGrow:1,flexShrink:1,flexBasis:0,overflow:'hidden',backgroundColor:'#0c2140'},
+  // Keeps the picture's own shape and hangs from the top, so what does not fit is cut at the foot.
+  portraitPicture:{width:'100%',aspectRatio:portraitTitleAspectRatio,flexShrink:0},
   titleMenu:{width:'100%',maxWidth:680,paddingHorizontal:12,paddingVertical:10,gap:9,backgroundColor:'#0c2140'},
   compactTitleMenu:{maxWidth:600},
   portraitRow:{flexDirection:'row',gap:9,alignItems:'stretch'},
@@ -548,19 +553,19 @@ const styles = StyleSheet.create({
   lowExtras:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',alignItems:'center',columnGap:4},
   lowExtra:{paddingHorizontal:6},
   lowTitleMenu:{paddingVertical:4,gap:6},
-  lowAction:{minHeight:46,paddingVertical:4},
+  lowAction:{minHeight:46,paddingVertical:9},
   lowGold:{minHeight:48,paddingVertical:6},
-  lowAccountBar:{paddingVertical:4},
+  lowAccountBar:{paddingVertical:3},
   tinyAccountBar:{paddingVertical:1},
   tinyTitleMenu:{paddingVertical:2,paddingHorizontal:8,gap:4},
-  tinyAction:{minHeight:44,paddingVertical:2},
+  tinyAction:{minHeight:44,paddingVertical:8},
   tinyExtra:{paddingHorizontal:2},
   tinyExtraText:{fontSize:12},
   phoneAccountBar:{flexWrap:'nowrap',paddingHorizontal:8},
   phonePlayerCaption:{flex:1,fontSize:13},
   phoneAccountActions:{flexGrow:0,flexShrink:0,flexWrap:'nowrap',gap:6},
-  phoneAccountButton:{paddingHorizontal:8},
-  phoneAccountLabel:{fontSize:12},
+  phoneAccountButton:{minHeight:40,paddingHorizontal:8},
+  phoneAccountLabel:{fontSize:12,fontWeight:'700'},
   portraitAction:{minHeight:56,justifyContent:'center',alignItems:'center',paddingVertical:12,paddingHorizontal:10},
   portraitGold:{minHeight:62},
   portraitIconLabel:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},
