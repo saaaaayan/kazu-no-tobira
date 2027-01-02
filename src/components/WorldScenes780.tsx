@@ -1,3 +1,4 @@
+import { PlayerNameTag } from './PlayerName';
 import { ruby } from './Ruby';
 import { rubyReading } from '../domain/ruby';
 import { useEffect, useState } from 'react';
@@ -110,6 +111,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
       <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
         <Text style={styles.backText}>‹ トップへ もどる</Text>
       </Pressable>
+      <PlayerNameTag/>
       <Text style={styles.worldMapHint}>しまを えらんでね</Text>
     </View>
     <View style={[styles.atlas,{height:imageHeight},{width:'100%',alignSelf:'center'},compact&&styles.portraitAtlas]} onLayout={event=>{
@@ -388,6 +390,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
         <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
           <Text style={styles.backText}>{standardPixelMap?'‹ せかいちずへ もどる':'‹ 世界地図に もどる'}</Text>
         </Pressable>
+        <PlayerNameTag/>
         <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
           <Text style={styles.backText}>‹ トップへ もどる</Text>
         </Pressable>
@@ -705,7 +708,7 @@ const styles=StyleSheet.create({
   hintText:{color:'#5c657d',fontSize:13,lineHeight:20},
   ocean:{borderRadius:22,backgroundColor:'#548cab',overflow:'hidden',position:'relative',borderWidth:3,borderColor:'#d1dbdd'},
   islandCoordinateCanvas:{position:'relative',alignSelf:'stretch',minWidth:244},
-  islandNavigation:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6},
+  islandNavigation:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
   fantasyOcean:{backgroundColor:'#2d4e3f',borderColor:'#b99c61',borderRadius:12},
   fantasyTitle:{backgroundColor:'#f3e3b9',borderColor:'#b89a5d',borderWidth:3,borderRadius:12},
   fantasyZoneName:{backgroundColor:'#173b36',color:'#f4e5bd',borderColor:'#c8ac70',borderRadius:9,borderWidth:2},
@@ -724,8 +727,8 @@ const styles=StyleSheet.create({
   preschoolMapTopNameCompact:{fontSize:17,lineHeight:21},
   // Cancel only the 13px screen gap directly above the map, without scaling art.
   atlas:{borderRadius:22,backgroundColor:'#244e68',overflow:'hidden',position:'relative',borderWidth:0,marginTop:-13},
-  worldMapControls:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:4,paddingHorizontal:4},
-  worldMapHint:{color:'#344454',fontSize:15,fontWeight:'800',paddingHorizontal:6},
+  worldMapControls:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4,paddingHorizontal:4},
+  worldMapHint:{flexShrink:1,color:'#344454',fontSize:15,fontWeight:'800',paddingHorizontal:6},
   mapZoomToggle:{paddingVertical:9,paddingHorizontal:11,minHeight:39,borderRadius:10,backgroundColor:'#e7e6db',
     borderWidth:1,borderColor:'#a3afad'},
   mapZoomText:{color:'#30516a',fontWeight:'900',fontSize:12},
@@ -756,7 +759,7 @@ const styles=StyleSheet.create({
   islandCount:{fontSize:10,color:'#3c625b',fontWeight:'800',textAlign:'center',lineHeight:14},
   book:{minHeight:47,padding:12,alignItems:'center',justifyContent:'center',borderRadius:13,backgroundColor:'#f1d18b'},
   bookText:{color:'#433d60',fontSize:15,fontWeight:'900'},
-  back:{alignSelf:'flex-start',minHeight:44,justifyContent:'center',paddingHorizontal:6},
+  back:{alignSelf:'flex-start',flexShrink:1,minHeight:44,justifyContent:'center',paddingHorizontal:6},
   backText:{color:'#345d80',fontSize:15,fontWeight:'900'},
   studyCard:{borderRadius:18,backgroundColor:'#fff2ce',borderWidth:1,borderColor:'#e5c682',padding:15,gap:9},
   previewCard:{borderRadius:17,backgroundColor:'#fff6dc',borderWidth:2,borderColor:'#d7ad5a',padding:15,gap:9},

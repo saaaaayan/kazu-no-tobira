@@ -1,3 +1,4 @@
+import { PlayerNameTag } from './PlayerName';
 import { useState, useRef } from 'react';
 import { createTapGuard } from '../domain/tapGuard';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -168,9 +169,12 @@ export function UnitLearning(props: LessonProps) {
   const end = lessonEnd(lesson);
   return <View style={[styles.panel, low && styles.lowGap]}>
     <View style={[styles.hero, low && styles.lowHero]}>
-      <Pressable accessibilityRole="button" disabled={busy} onPress={onBack} style={styles.back}>
-        <Text style={styles.backText}>{lesson.grade==='e1'?'‹ しまの マップへ':'‹ 島の マップへ'}</Text>
-      </Pressable>
+      <View style={styles.top}>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={onBack} style={styles.back}>
+          <Text style={styles.backText}>{lesson.grade==='e1'?'‹ しまの マップへ':'‹ 島の マップへ'}</Text>
+        </Pressable>
+        <PlayerNameTag/>
+      </View>
       {!low && <Text style={styles.eyebrow}>✦ オイラーの まなびの とびら</Text>}
       <Text accessibilityRole="header" style={[styles.title, low && styles.lowTitle]}>{lesson.title}</Text>
       <Text style={styles.progressText}>{props.practice ? 'おためし・きろくなし　' : ''}{Math.min(progress.page + 1, end + 1)} / {end + 1}</Text>
@@ -244,6 +248,7 @@ function LessonContent({ lesson, progress, busy, onChange, onChallenge }: Lesson
 const styles = StyleSheet.create({
   panel: { alignSelf: 'center', width: '100%', maxWidth: 720, gap: 12 },
   hero: { backgroundColor: '#29355f', padding: 16, borderRadius: 20, gap: 6 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch' },
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   backText: { color: '#dbe5ff', fontWeight: '800', fontSize: 15 },
   eyebrow: { color: '#ffdc92', fontWeight: '900', fontSize: 14 },

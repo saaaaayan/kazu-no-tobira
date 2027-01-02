@@ -190,7 +190,7 @@ function show(id,message=''){
   // Never launch a player or load learning records merely to obtain a background.
   const titleBehind=authenticated&&!overlay&&['players','kid-exit','parent-auth','parent-menu','add-player','change-password','edit-player','delete-player','restart-adventure','delete-account','confirm-players','player','pin-entry'].includes(id);
   if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();activeGrant=undefined;gameOnTitle=false;document.body.classList.remove?.('game-title');}
-  if(id==='login'){resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;resetEnrollment(byId('player-form'));resetEnrollment(byId('add-player-form'));lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
+  if(id==='login'){resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;resetEnrollment(byId('player-form'));resetEnrollment(byId('add-player-form'));lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
   byId('resume-player').hidden=!overlay;
@@ -645,7 +645,6 @@ async function launchPlayer(player,pin){
         if(activePlayer!==verified.id||frame!==byId('adventure-frame').querySelector('iframe'))return;
         if(currentAccount){adventureReady=false;void run(async()=>{await showAccount(currentAccount,false);notice.textContent='ゲームを読み込めませんでした。もう一度プレイヤーを選んでください。';});}
       };
-      byId('adventure-title').textContent=verified.nickname+' の ぼうけん';
       activePlayer=verified.id;
       activeGrant=verified.player_grant;
       launchedProfile={id:verified.id,nickname:verified.nickname,start_grade:verified.start_grade,record_epoch:verified.record_epoch??0};
@@ -1355,7 +1354,6 @@ bind('delete-player-form',async fields=>{
 byId('resume-player').addEventListener('click',()=>{
   if(!busy&&!progressPending&&adventureReady&&activePlayer&&learnerSignedIn())show('adventure');
 });
-byId('back-to-players').addEventListener('click',()=>{if(!busy&&!progressPending&&currentAccount)void run(()=>showAccount(currentAccount,false));});
 for(const button of document.querySelectorAll('[data-screen]'))button.addEventListener('click',()=>{if(!busy){for(const el of document.querySelectorAll('input[type=password]'))el.value='';
   // Still signed in (the reset was asked from a child's device): go back to the players.
   if(button.dataset.screen==='login'&&currentAccount&&learnerSignedIn()){void run(()=>showAccount(currentAccount,false));return;}
@@ -1562,8 +1560,6 @@ window.addEventListener('message',async event=>{
   };
   if(progressPending){reply({ok:false});return;}
   progressPending=true;
-  byId('back-to-players').disabled=true;
-  for(const button of byId('adventure').querySelectorAll('[data-logout]'))button.disabled=true;
   try{
     const result=message.action==='load'?await loadLearnerProgress(player,activeGrant):
       await saveLearnerResult({user:currentAccount.account.user_id,player,stage:message.stageId,correct:message.correct,perfect:message.perfect,epoch:launchedProfile?.id===player?launchedProfile.record_epoch:undefined},activeGrant);
@@ -1578,8 +1574,6 @@ window.addEventListener('message',async event=>{
     }else if(!learnerSignedIn()){discardReplacedLearnerLogin();show('login','ログインを確認できませんでした。保護者の方がログインしてください。');}}
   finally{
     progressPending=false;
-    byId('back-to-players').disabled=false;
-    for(const button of byId('adventure').querySelectorAll('[data-logout]'))button.disabled=false;
   }
 });
 
