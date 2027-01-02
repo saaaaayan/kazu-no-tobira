@@ -615,7 +615,7 @@ export function TenFrame({ first, second, third = 0, red = false, numbered = fal
                     {borderColor:index < first ? (third || red ? '#c54a40' : '#244b97') : index < first + second ? (third || oneColor ? '#244b97' : '#d99a2b') : '#d99a2b'},
                     gold && !oneColor && styles.thingGold]}>
                     <Text style={[{fontSize:dot*0.68,lineHeight:dot*0.9},crossed && gold && styles.thingGone]}>{thing}</Text>
-                    {crossed && gold && <Text style={[styles.thingCross,{fontSize:dot*0.8,lineHeight:dot}]}>✕</Text>}
+                    {crossed && gold && <Text style={[styles.thingCross,{fontSize:dot*0.55,lineHeight:dot*0.7}]}>✕</Text>}
                     {numbered && !(crossed && gold) && <Text style={styles.thingNumber}>{index+1}</Text>}
                   </View> : index < count && <View style={[
                     styles.cell,
@@ -770,8 +770,8 @@ const styles = StyleSheet.create({
   cell: { alignItems:'center', justifyContent:'center', width: 17, height: 17, borderWidth: 1, borderColor: '#8e9abc', borderRadius: 9 },
   thing: { alignItems:'center', justifyContent:'center', borderWidth:2, borderRadius:999, backgroundColor:'#ffffff' },
   thingGold: { backgroundColor:'#ffe7b0' },
-  thingGone: { opacity:0.45 },
-  thingCross: { position:'absolute', color:'#a3261b', fontWeight:'900' },
+  thingGone: { opacity:0.75 },
+  thingCross: { position:'absolute', right:-3, bottom:-5, color:'#c0271b', fontWeight:'900' },
   thingNumber: { position:'absolute', right:-3, bottom:-4, minWidth:13, paddingHorizontal:1, borderRadius:7, overflow:'hidden', backgroundColor:'#162d48', color:'#ffffff', fontSize:10, fontWeight:'900', textAlign:'center' },
   blue: { backgroundColor: '#244b97', borderColor: '#244b97' },
   red: { backgroundColor: '#c54a40', borderColor: '#78261e' },
