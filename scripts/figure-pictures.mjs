@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { draftsDir } from './drafts-dir.mjs';
+import { availableDrafts, draftsDir } from './drafts-dir.mjs';
 
 // The pictures carry what the questions say, so they are kept with the drafts, outside this public
 // repository (C76): KAZU_QUESTION_FIGURES, or the figures folder beside the drafts.
@@ -24,7 +24,11 @@ const read = new Map();
 export function withPicture(stageId, question) {
   if (!needsPicture(question.diagram)) return question;
   if (!read.has(stageId)) {
-    const path = join(figuresDir(), stageId + '.json');
+    // Never fetches the private repository: building a question in a test must not need it. The tools
+    // that need the pictures (the import, the measurements) call draftsDir() before building.
+    const drafts = availableDrafts();
+    if (!process.env.KAZU_QUESTION_FIGURES && !drafts) return question;
+    const path = join(process.env.KAZU_QUESTION_FIGURES || join(drafts, '..', 'figures'), stageId + '.json');
     read.set(stageId, existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {});
   }
   const entry = read.get(stageId)[question.id];
