@@ -3,8 +3,8 @@ import { glue } from '../domain/glue';
 import { LABEL_CLOSE, LABEL_OPEN, markLabels } from '../domain/letterLabels';
 import { hasRuby, rubyBase, splitRuby } from '../domain/ruby';
 
-const SQUARE = { display: 'inline-block', background: '#ffffff', color: '#27335d', border: '1.5px solid #27335d',
-  borderRadius: 5, padding: '0 0.25em', margin: '0 0.12em', lineHeight: 1.35 } as const;
+const SQUARE = { background: '#ffffff', color: '#27335d', border: '1.5px solid #27335d',
+  borderRadius: 5, padding: '0 0.2em', margin: '0 0.08em' } as const;
 
 /** The text with each marked letter name in its white square. */
 function squares(text: string, key: string): ReactNode[] {

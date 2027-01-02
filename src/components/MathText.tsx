@@ -113,7 +113,7 @@ function MathLine({ value, style, prefix = '', format = true, formulaSize }: Mat
   if (marked && pieces.every(piece=>plainLine(piece.parts)!==undefined)) return <Text style={style}>{prefix}{pieces.map((piece,index)=>{
     const text=plainLine(piece.parts)!;
     return piece.formula
-      ? <Text key={index} style={[styles.formulaInline,{fontSize:formulaSize}]}>{text.replace(/ /g,'\u00a0')}</Text>
+      ? <Text key={index} style={[styles.formulaInline,{fontSize:formulaSize}]}>{ruby(text.replace(/ /g,'\u00a0'))}</Text>
       : <Text key={index}>{ruby(text)}</Text>;
   })}</Text>;
   const centered=textStyle.textAlign==='center';
@@ -159,7 +159,7 @@ function MathLine({ value, style, prefix = '', format = true, formulaSize }: Mat
     });
     else {
       const sign=signBesideFigure(parts,index) ?? plainArithmetic(part.latex,followsSquare(parts,index));
-      if (sign) add(<Text key={index} accessible={false} style={look}>{sign}</Text>, textEm(sign));
+      if (sign) add(<Text key={index} accessible={false} style={look}>{ruby(sign)}</Text>, textEm(sign));
       else add(<View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Formula latex={part.latex} fallback={part.text} fontSize={partSize} color={partColor} maxWidth={width}/>
       </View>, textEm(part.text));
