@@ -17,6 +17,8 @@ export const iconOf = {
   // when a screen starts using another. 93 and 156 carry a red cross; the owner said to use them (2027-01-02).
   '🍰': 71, '🥚': 72, '🍙': 73, '🦆': 74, '🐠': 75, '🕊': 76, '✏': 77, '🖍': 78, '⚽': 79, '📘': 80, '🌰': 81, '🐚': 82, '🧒': 83, '🛶': 84, '🚲': 85, '🧴': 86, '🫖': 87, '🍾': 88, '🌳': 89, '🏫': 90, '🏪': 91, '🚉': 92, '🏣': 94, '🏥': 93, '🚑': 156, '🏺': 159,
   '🥛': 144, '🧺': 146, '📦': 147, '🛍': 148, '🥣': 149,
+  // Colored candy, flower, star and heart (161-176), on private-use characters (src/domain/countingTokens.ts).
+  ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String.fromCodePoint(0xe000 + i), 161 + i])),
   '☁': 64, '🪄': 65, '📈': 66, '🔮': 67, '⚖': 68, '📐': 69,
 };
 

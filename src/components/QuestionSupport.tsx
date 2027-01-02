@@ -4,7 +4,7 @@ import { ruby } from './Ruby';
 import { rubyBase, rubyReading } from '../domain/ruby';
 import { FillableFigure } from './FillableFigure';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useGameViewport } from './ScreenSizeFrame';
 import { type BankDiagram, type BankQuestion, mistakenReason } from '../domain/questionBank';
 import type { SolutionStep } from '../domain/writtenSolution';
@@ -224,6 +224,7 @@ function CountingBoard({ diagram, phase, story }: {
             ? <View style={{ width:sizes.symbol, height:sizes.symbol, borderRadius:sizes.symbol/2,
                 backgroundColor:lit?'#28735b':dumplings?'#c97d4a':'#253e70' }} />
             // A candy is shown with the made icon (the 🍬 character, drawn by the fixed-icon font).
+            : tint?.icon && Platform.OS==='web' ? <Text style={{ fontSize:sizes.symbol }}>{tint.icon}</Text>
             : tint && token==='candy' ? <CandyMark size={sizes.symbol} color={tint.color}/>
             : tint && token==='star' ? <StarMark size={sizes.symbol} color={tint.color}/>
             : <Text style={{ fontSize:sizes.symbol, color:tint?.color ?? (token==='marked' ? '#3f765b' : '#253e70') }}>{tint?.glyph ?? shape[0]}</Text>;
@@ -650,10 +651,11 @@ function PictureGraph({diagram,numbered,compact}:{diagram:Extract<BankDiagram,{k
           {Array.from({length:row.count},(_,i)=>{
             const tint=tintedCountingMark(row.label,row.token);
             const Mark=row.token==='candy'?CandyMark:row.token==='star'?StarMark:undefined;
-            if(tint && Mark) return <View key={i} style={{alignItems:'center'}}><Mark size={size} color={tint.color}/>
+            // The made colored icon on the web; the drawn mark only where the icon font is not there.
+            if(tint && Mark && !(tint.icon && Platform.OS==='web')) return <View key={i} style={{alignItems:'center'}}><Mark size={size} color={tint.color}/>
               {numbered && <Text style={{fontSize:Math.max(12,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}</View>;
             const picture=<Text style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tint?.color}}>
-              {tint?.glyph ?? tokenArt[row.token][0]}</Text>;
+              {(Platform.OS==='web' ? tint?.icon : undefined) ?? tint?.glyph ?? tokenArt[row.token][0]}</Text>;
             return <View key={i} style={{alignItems:'center'}}>
               {picture}
               {numbered && <Text style={{fontSize:Math.max(12,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}
