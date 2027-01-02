@@ -867,7 +867,11 @@ function tileSolution(d) {
     let part = text(left - 18, top + 14, option.label, 16);
     if (pieces) {
       part += pieces.map(([[r1, c1], [r2, c2]], k) => rect(left + c1 * size + 1, top + r1 * size + 1,
-        (c2 - c1 + 1) * size - 2, (r2 - r1 + 1) * size - 2, PIECES[k % 4])).join('');
+        (c2 - c1 + 1) * size - 2, (r2 - r1 + 1) * size - 2, PIECES[k % 4])
+        // Each tile is two squares: the middle line shows it, as on the four tiles of the question.
+        + (r1 === r2
+          ? line(left + c2 * size, top + r1 * size + 1, left + c2 * size, top + (r1 + 1) * size - 1, 'style="stroke-width:2"')
+          : line(left + c1 * size + 1, top + r2 * size, left + (c1 + 1) * size - 1, top + r2 * size, 'style="stroke-width:2"'))).join('');
       part += text(left + 40, top + 122, 'ならべられる', 12);
     } else {
       const dark = option.cells.filter(([r, c]) => (r + c) % 2 === 0).length;
