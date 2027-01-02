@@ -138,6 +138,18 @@ export async function overLimit(pool, buckets) {
   });
 }
 
+// A sign-up not finished within seven days is removed (owner, 2027-01-02). Only
+// what noteSignup marked can be removed, and the database decides that. Neither
+// of these may stop the request they come with.
+export async function noteSignup(pool, userId) {
+  await asLearnerApi(pool, null, c => c.query('select learner_accounts.note_signup($1)', [userId]))
+    .catch(error => console.error('Sign-up not noted', error?.code ?? error?.name));
+}
+export async function purgeUnfinishedSignups(pool) {
+  await asLearnerApi(pool, null, c => c.query('select learner_accounts.purge_unfinished_signups(true)'))
+    .catch(error => console.error('Unfinished sign-ups were not removed', error?.code ?? error?.name));
+}
+
 const sent = () => ({ status: 200, body: { status: 'sent' } });
 const unavailable = () => ({ status: 503, body: { error: 'ただいま接続できません。もう一度お試しください。' } });
 
@@ -202,6 +214,7 @@ export async function register(data, { pool, fetcher = fetch, backend, key, orig
   // Auth answers a confirmed address with a placeholder user that has no identities.
   const user = result.user ?? result;
   if (!uuid.test(user.id ?? '') || !Array.isArray(user.identities) || !user.identities.length) return resetInstead();
+  await noteSignup(pool, user.id);
   return answer(sent());
 }
 

@@ -2,7 +2,7 @@ import { learnerGradeOrder, learnerStageIds, checkpointGrades } from '../../../s
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
-import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
+import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, noteSignup, overLimit, purgeUnfinishedSignups, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
 import { asMember, guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage, serverResults } from '../../../server/member-play.mjs';
 import { playRound, touchLearner } from '../../../server/play.mjs';
 import { departure } from '../../../server/departure.mjs';
@@ -446,6 +446,8 @@ async function linkStatus(identity){
   if(await overLimit(pool,[['link:'+await rateHash('link:'+identity.id),LINK_LIMIT]]))return {status:429,body:tooManyAttempts};
   const found=await transaction(identity,async c=>({status:200,body:{account:await hasAccount(c,identity)}}));
   if(found.status!==200)return found;
+  // Opening the link restarts the seven days of a sign-up that is not finished.
+  if(!found.body.account)await noteSignup(pool,identity.id);
   return {status:200,body:{account:found.body.account,administrator:await isAdministrator(identity)}};
 }
 // The only way an account is created. The person holding the mail link sets the
@@ -561,6 +563,8 @@ Deno.serve(async req=>{
   try{
     const data=req.method==='POST'?await body(req):null;
     // Signing up is the one operation without a signed-in user.
+    // Unfinished sign-ups are removed as the service is used, like the booked deletions below.
+    if(data?.action==='register'||data?.action==='initialize')await purgeUnfinishedSignups(pool);
     if(data?.action==='register'){
       const result=await register(data,{pool,fetcher:fetch,backend,key,origin,address:callerAddress(req),hash:rateHash});
       return json(result.status,result.body);
