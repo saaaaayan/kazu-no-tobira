@@ -17,7 +17,8 @@ const ADMIN_HERO_ART = require('../../assets/euler-math-title.png');
 function AdminBannerArt(){return <div className="kazu-admin-banner-art" aria-hidden="true"><Image source={ADMIN_HERO_ART} resizeMode="cover" style={{width:'100%',height:'100%'}}/></div>;}
 function AdminTheme(){
   // The tab carries the decided name of this screen (DECISIONS「2つの管理用の画面の名前」).
-  useEffect(()=>{ document.title='数のトビラ　ゲーム管理画面'; },[]);
+  // On test and development the page already carries the environment's name (C70).
+  useEffect(()=>{ document.title=document.querySelector<HTMLMetaElement>('meta[name="application-name"]')?.content??'数のトビラ　ゲーム管理画面'; },[]);
   return <style>{adminAdventureTheme}</style>;
 }
 // Every page has the same two lines: the name of this screen, then the page (owner, 2027-01-02).

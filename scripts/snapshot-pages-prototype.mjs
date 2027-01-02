@@ -32,14 +32,17 @@ if (manifest.profile!=='ui-preview') {
   if(approvedMap)writeFileSync(resolve(directory,approvedMap.file),approvedMap.data);
   for(const {file,data} of responsiveMaps)writeFileSync(resolve(directory,file),data);
   if(approvedTitleMusic)writeFileSync(resolve(directory,approvedTitleMusic.file),approvedTitleMusic.data);
-  for(const {file,data} of appIcons)writeFileSync(resolve(directory,file),data);
+  for(const {file,data} of appIcons){
+    mkdirSync(dirname(resolve(directory,file)),{recursive:true});
+    writeFileSync(resolve(directory,file),data);
+  }
   if(publishedBanks.length){
     mkdirSync(resolve(directory,'question-banks'),{recursive:true});
     for(const {file,data} of publishedBanks)
       writeFileSync(resolve(directory,'question-banks',file),data);
   }
   if (admin) {
-    mkdirSync(resolve(directory,'admin'));
+    mkdirSync(resolve(directory,'admin'),{recursive:true});
     writeFileSync(resolve(directory,'admin/index.html'),admin);
   }
   if(learnerAccountFiles.length){

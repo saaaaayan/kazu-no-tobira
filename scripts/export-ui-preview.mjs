@@ -13,7 +13,7 @@ import { readdirSync,readFileSync,writeFileSync,mkdirSync,copyFileSync } from 'n
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { isAbsolute,relative,resolve,sep } from 'node:path';
-import { installApprovedAppIcons } from './approved-app-icons.mjs';
+import { installAdminAppIcons,installApprovedAppIcons } from './approved-app-icons.mjs';
 import { writePagesAdminEntry } from './pages-admin-entry.mjs';
 import { assertSampleBundle,contentDigest } from './ui-preview-isolation.mjs';
 
@@ -117,7 +117,8 @@ for(const spec of [...responsiveWorldMapAssets,...layeredWorldMapAssets]){
   copyFileSync(resolve('public',spec.filename),resolve(target,spec.filename));
   responsiveWorldMapSha256[spec.filename]=contentDigest(bytes);
 }
-const approvedAppIconSha256=installApprovedAppIcons(target,pages?'/kazu-no-tobira/':'./');
+const appEnvironment=local?'dev':'prod';
+const approvedAppIconSha256=installApprovedAppIcons(target,pages?'/kazu-no-tobira/':'./',appEnvironment);
 const allowed=new Set(['index.html','metadata.json','world-map-approved-20261122.png','world-map-rich-20261123.png',titleMusicFile]);
 for(const spec of [...responsiveWorldMapAssets,...layeredWorldMapAssets])allowed.add(spec.filename);
 for(const file of Object.keys(approvedAppIconSha256))allowed.add(file);
@@ -180,11 +181,14 @@ if(pages){
   for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
 }
+// The management screen is its own app (C70).
+const adminAppIconSha256=pages ? installAdminAppIcons(target,appEnvironment) : undefined;
 if (pages) console.log('Fixed icons: '+writeFixedIcons(resolve('assets/fixed-icons'),target,['index.html','admin/index.html']));
 writeFileSync(resolve(target,'version.json'),JSON.stringify({
   version,releaseVersion:RELEASE_VERSION,profile:local?'local-dev':'ui-preview',indexSha256:contentDigest(readFileSync(index)),entrySha256:contentDigest(local ? readFileSync(resolve(target,entry)) : bundle),
   publishedBankQuestions:publicBankIds.length*100,bankSha256:bankFiles,
   responsiveWorldMapSha256,approvedEulerHeroSha256:contentDigest(approvedHeroBytes),approvedAppIconSha256,
+  appEnvironment,...(adminAppIconSha256?{adminAppIconSha256}:{}),
   wildlifeReviewSha256:contentDigest(readFileSync(resolve(target,'art-review/index.html'))),
   approvedTitleMusicSha256:contentDigest(titleMusic),
   pixelSceneryV2:true,

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { departureOnServer, type DepartureView } from '../domain/playServer';
-import { ownIsland } from '../domain/departure';
+import { ownIsland, startChoices } from '../domain/departure';
 import { worldIslands, type WorldStage } from '../domain/worldCatalog';
 import { trialGradeOptions, islandHasQuestions } from '../domain/trialEntry';
 import type { BankQuestion } from '../domain/questionBank';
@@ -91,9 +91,11 @@ export function DepartureDoor({ grade, signedIn = false, renderQuestion, renderF
   }
 
   const own = view?.own ?? ownIsland(view?.grade ?? grade ?? 'preschool');
-  const choices = view?.state === 'result' && view.recommended && view.recommended !== own
-    ? [{ id: view.recommended, label: 'おすすめの しま' }, { id: own, label: 'いまの がくねんの しま' }]
-    : [{ id: own, label: view?.state === 'result' ? 'おすすめで、いまの がくねんの しま' : 'いまの がくねんの しま' }];
+  const recommended = view?.state === 'result' ? view.recommended : undefined;
+  // The islands in order, from the present grade's to the recommended one.
+  const choices = startChoices(own, recommended).map(id => ({ id,
+    label: id === recommended ? (id === own ? 'おすすめで、いまの がくねんの しま：' : 'おすすめの しま：')
+      : id === own ? 'いまの がくねんの しま：' : 'しま：' }));
   const button = (label: string, press: () => void, plain = false) => <Pressable accessibilityRole="button" disabled={pending}
     onPress={press} style={[styles.button, plain && styles.plain, pending && styles.dim]}>
     <Text style={styles.buttonText}>{label}</Text>
@@ -121,7 +123,7 @@ export function DepartureDoor({ grade, signedIn = false, renderQuestion, renderF
         {button('▶ トビラを うける', () => void send('start', { grade: view.grade ?? grade }))}
       </>}
       <Text style={styles.heading}>どの しまから はじめる？</Text>
-      {choices.map(choice => <View key={choice.id}>{button(choice.label + '：' + islandName(choice.id), () => setChosen(choice.id), view.state === 'none')}</View>)}
+      {choices.map(choice => <View key={choice.id}>{button(choice.label + islandName(choice.id), () => setChosen(choice.id), choice.id !== recommended)}</View>)}
       {onClose && button('あとで きめる', onClose, true)}
       {view.state === 'result' && <>
         <Text style={styles.heading}>こたえあわせ</Text>
