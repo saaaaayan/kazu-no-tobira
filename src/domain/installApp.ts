@@ -49,7 +49,7 @@ export async function askInstall(host: Host | undefined = hostWindow()): Promise
   keeper.listeners.forEach(listener => listener());
 }
 
-// Only chooses which steps to explain.
+// Only chooses the words and which steps to explain.
 export type InstallPlatform = 'ios' | 'android' | 'computer' | 'mac-safari' | 'other';
 export function installPlatform(userAgent: string, touchPoints = 0): InstallPlatform {
   if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return 'ios';
@@ -57,4 +57,10 @@ export function installPlatform(userAgent: string, touchPoints = 0): InstallPlat
   if (/Edg\/|Chrome\//.test(userAgent)) return 'computer';
   if (/Macintosh/.test(userAgent) && /Safari\//.test(userAgent)) return 'mac-safari';
   return 'other';
+}
+
+// What the button says, by where the app goes on this device (owner, 2027-01-02: 「アプリにする」 was unclear).
+export function installLabel(platform: InstallPlatform): string {
+  if (platform === 'ios' || platform === 'android') return 'ホーム画面に追加';
+  return platform === 'mac-safari' ? 'Dockに追加' : 'デスクトップに追加';
 }

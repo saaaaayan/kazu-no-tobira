@@ -12,7 +12,7 @@ const WIDTH = 320;
 
 // Figure labels have no room for ruby: furigana words are drawn by their reading.
 const esc = text => String(text).replace(/｜[^｜《》]+《([^｜《》]+)》/g, '$1').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-import { lying, standing, namedIn, placeOf, ball, vesselShape } from './dev-draft-pictures.mjs';
+import { lying, standing, namedIn, placeOf, ball, vesselShape, kettle, cup } from './dev-draft-pictures.mjs';
 const text = (x, y, value, size = 14, extra = '') =>
   `<text x="${x}" y="${y}" font-size="${size}" font-weight="700" text-anchor="middle" fill="${INK}" ${extra}>${esc(value)}</text>`;
 const rect = (x, y, w, h, fill = 'none', extra = '') =>
@@ -379,16 +379,19 @@ function clock(cx, cy, r, hour, minute) {
   const at = (deg, length) => [cx + Math.sin(deg * Math.PI / 180) * length, cy - Math.cos(deg * Math.PI / 180) * length];
   const [hx, hy] = at((hour % 12) * 30 + minute / 2, r * 0.45);
   const [mx, my] = at(minute * 6, r * 0.66);
+  // The numbers grow with the face, so that they are read also when the picture is set small.
+  const size = Math.max(11, Math.round(r * 0.28));
   return circle(cx, cy, r, PAPER)
-    + Array.from({ length: 12 }, (_, i) => { const [x, y] = at((i + 1) * 30, r - 11); return text(x, y + 5, i + 1, 13); }).join('')
+    + Array.from({ length: 12 }, (_, i) => { const [x, y] = at((i + 1) * 30, r - size + 1); return text(x, y + Math.round(size * 0.38), i + 1, size); }).join('')
     + line(cx, cy, hx, hy, 'style="stroke-width:5"') + line(cx, cy, mx, my, 'style="stroke:#c8452f;stroke-width:3"') + circle(cx, cy, 3, INK);
 }
 
 function clockShowcase(d) {
-  const columns = d.clocks.length === 1 ? 1 : d.clocks.length === 3 ? 3 : 2;
-  const cell = 312 / columns, r = columns === 3 ? 48 : 58;
+  // Four stand in one row: a low picture is not set small on a phone.
+  const columns = d.clocks.length === 1 ? 1 : d.clocks.length === 3 ? 3 : d.clocks.length === 4 ? 4 : 2;
+  const cell = 312 / columns, r = columns === 4 ? 37 : columns === 3 ? 48 : 58;
   // Three clocks leave no room for a long name beside the time of day: it goes on its own line.
-  const two = columns === 3 && d.clocks.some(item => item.period && `${item.label ?? ''}（${item.period}）`.length > 7);
+  const two = columns >= 3 && d.clocks.some(item => item.period && `${item.label ?? ''}（${item.period}）`.length > (columns === 4 ? 5 : 7));
   const rowHeight = r * 2 + (two ? 48 : 30);
   return { height: Math.ceil(d.clocks.length / columns) * rowHeight + 8, body: d.clocks.map((item, i) => {
     const cx = 4 + cell * (i % columns) + cell / 2, top = 6 + Math.floor(i / columns) * rowHeight;
@@ -403,7 +406,7 @@ function clockShowcase(d) {
 
 // Grade-two legend figures: one clock, one coin of each kind, and a row that goes on.
 function analogClock(d) {
-  return { height: 140, body: clock(160, 70, 62, d.hour, d.minute) };
+  return { height: 132, body: clock(160, 66, 63, d.hour, d.minute) };
 }
 
 function coinTypes(d) {
@@ -532,20 +535,32 @@ function band(parts, braces, whole) {
   const open = parts.filter(part => !part.name && part.words).length;
   const taken = parts.reduce((sum, part) => sum + width(part), 0);
   const rest = (248 - taken) / Math.max(1, open || parts.filter(part => !part.name).length);
-  const widths = parts.map(part => width(part) + (open ? (!part.name && part.words ? rest : 0) : part.name ? 0 : rest));
+  let widths = parts.map(part => width(part) + (open ? (!part.name && part.words ? rest : 0) : part.name ? 0 : rest));
+  // A stretch of several people is wider than one child, so that the child is not read as the second
+  // (screen check item 28). The two ends share the rest by how many they hold.
+  if (parts.length === 3 && parts[1].name && parts[0].count > 1) {
+    const own = named(parts[1]), free = 248 - own, both = parts[2].count ?? parts[0].count;
+    const least = Math.min(own * 1.5, free / 2);
+    const first = Math.max(least, Math.min(free - least, free * parts[0].count / (parts[0].count + both)));
+    widths = [first, own, free - first];
+  }
+  if (parts.length === 5) {
+    const own = [1, 3].map(i => Math.max(48, parts[i].name.length * 11 + 2)), middle = 46, ends = (248 - own[0] - own[1] - middle) / 2;
+    widths = [ends, own[0], middle, own[1], ends];
+  }
   const xs = widths.reduce((list, w) => [...list, list.at(-1) + w], [34]);
   const y = whole ? 52 : 36;
   const body = (whole ? text(164, 16, whole, 14) : '') + text(16, y + 25, 'まえ', 12)
     + (parts.some(part => part.name) ? text(301, y + 25, 'うしろ', 11) : '')
     + parts.map((part, i) => rect(xs[i], y, widths[i] - 2, 40, part.name ? RED : part.words?.startsWith('？') ? YELLOW : PAPER)
       + (part.name ? text(xs[i] + widths[i] / 2 - 1, y + 17, /いぬ/.test(part.name) ? '🐶' : /ねこ/.test(part.name) ? '🐱' : '🧒', 16) + text(xs[i] + widths[i] / 2 - 1, y + 34, part.name, 12)
-        : part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.words, 13) : '')).join('')
+        : part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.words, 13) : widths[i] >= 40 ? text(xs[i] + widths[i] / 2 - 1, y + 25, '・・・', 16) : '')).join('')
     + braces.map(([from, to, words, up]) => brace(xs[from] + 2, xs[to + 1] - 4, up ? y - 4 : y + 44, words, up)).join('');
   return { height: y + (braces.some(item => !item[3]) ? 74 : 48), body };
 }
 
 const child = d => ({ name: d.name ?? 'このこ' });
-const people = count => ({ words: count + 'にん' });
+const people = count => ({ words: count + 'にん', count });
 
 function ordinalLine(d) {
   const blank = { words: '' };
@@ -554,8 +569,8 @@ function ordinalLine(d) {
   if (d.ask === 'between') return band([blank, child(d), { words: '？にん' }, { name: d.nameB ?? 'このこ' }, blank],
     [[0, 1, `まえから ${d.frontIndex}ばんめ`, true], [3, 4, `うしろから ${d.backIndex}ばんめ`, false]], `ぜんぶで ${d.totalCount}にん`);
   if (d.beforeCount !== undefined) return band([people(d.beforeCount), child(d), people(d.afterCount)], [], 'みんなで ？にん');
-  if (d.ask === 'back') return band([blank, child(d), { words: '？にん' }], [[0, 1, `まえから ${d.frontCount}ばんめ`, true]], `ぜんぶで ${d.totalCount}にん`);
-  if (d.frontCount !== undefined) return band([blank, child(d), people(d.backCount)], [[0, 1, `まえから ${d.frontCount}ばんめ`, true]], 'みんなで ？にん');
+  if (d.ask === 'back') return band([{ words: '', count: d.frontCount - 1 }, child(d), { words: '？にん' }], [[0, 1, `まえから ${d.frontCount}ばんめ`, true]], `ぜんぶで ${d.totalCount}にん`);
+  if (d.frontCount !== undefined) return band([{ words: '', count: d.frontCount - 1 }, child(d), people(d.backCount)], [[0, 1, `まえから ${d.frontCount}ばんめ`, true]], 'みんなで ？にん');
   const counted = [[0, 1, `まえから ${d.frontIndex}ばんめ`, true],
     [1, 2, `うしろから ${d.ask === 'backIndex' ? '？' : d.backIndex}ばんめ`, false]];
   return band([blank, child(d), blank], counted, d.totalCount ? `ぜんぶで ${d.totalCount}にん` : 'みんなで ？にん');
@@ -564,7 +579,7 @@ function ordinalLine(d) {
 function ordinalAddition(d) {
   // 「まえに 4にん、うしろに 4にん」 does not count the person in between.
   if (d.frontCount) return band([people(d.frontCount), child(d), people(d.behindCount)], [], 'みんなで ？にん');
-  return band([{ words: '' }, child(d), people(d.behind)], [[0, 1, `まえから ${d.frontInclusive}ばんめ`, true]], 'みんなで ？にん');
+  return band([{ words: '', count: d.frontInclusive - 1 }, child(d), people(d.behind)], [[0, 1, `まえから ${d.frontInclusive}ばんめ`, true]], 'みんなで ？にん');
 }
 
 function ringToss(d) {
@@ -628,7 +643,7 @@ function lengthCompare(d) {
     return { height: 180, body: line(20, ground, WIDTH - 20, ground) + items.map((item, i) => {
       const x = gap * (i + 1) - 22, base = (item.baseOffset || 0) * unit;
       return (base ? rect(x - 8, ground - base, 60, base, '#d9d9e3') : '')
-        + (standing[namedIn(standing, item.label)] ?? rect)(x, ground - base - item.length * unit, 44, item.length * unit, FILL[item.color] || BLUE)
+        + (standing[namedIn(standing, item.label) ?? namedIn(standing, d.story)] ?? rect)(x, ground - base - item.length * unit, 44, item.length * unit, FILL[item.color] || BLUE)
         + text(x + 22, ground + 20, item.label, 13);
     }).join('') };
   }
@@ -660,12 +675,12 @@ function lengthCompare(d) {
       y += 40;
     } else if (units) {
       const scale = item.unitScale || 1;
-      const measured = lying[namedIn(lying, item.label)], one = lying[d.unitName];
+      const measured = lying[namedIn(lying, item.label) ?? (namedIn(lying, d.story) !== d.unitName ? namedIn(lying, d.story) : undefined)], one = lying[d.unitName];
       body += (measured ?? rect)(x, y, (item.actualUnits || item.unitCount * scale) * unit, 14, color)
         + Array.from({ length: item.unitCount }, (_, i) => (one ? one(x + i * scale * unit + 1, y + 18, scale * unit - 2, 16, color) : rect(x + i * scale * unit, y + 18, scale * unit, 16, PAPER))).join('');
       y += 46;
     } else {
-      const drawn = lying[namedIn(lying, item.label)], place = d.originLabel && placeOf(item.label);
+      const drawn = lying[namedIn(lying, item.label) ?? namedIn(lying, d.story)], place = d.originLabel && placeOf(item.label);
       body += (drawn ?? rect)(x, y, item.length * unit, 16, color) + (place ? text(x + item.length * unit + 16, y + 15, place, 18) : '');
       y += 26;
     }
@@ -694,19 +709,20 @@ const vesselKind = c => VESSEL_NAMES.find(([name]) => name.test(c.label ?? ''))?
 function vessel(cx, base, c) {
   const [w, shapeHeight] = VESSEL[c.shape] || [50, 70], h = c.height ?? shapeHeight;
   const x = cx - w / 2, y = base - h, level = c.fillLevel === undefined ? 0 : c.fillLevel * (h - 4);
-  let body = rect(x, y, w, h, PAPER);
+  let body = vesselKind(c) === 'やかん' && !c.fillLevel ? '' : rect(x, y, w, h, PAPER);
   if (level) body += `<rect x="${x + 2}" y="${base - 2 - level}" width="${w - 4}" height="${level}" fill="${waterOf(c.label)}"/>`;
-  if (!c.overflow) body += vesselShape(vesselKind(c), x, y, w, h);
+  if (c.overflow && vesselKind(c) === 'コップ') body += `<path d="M${x + w} ${y + 8}q16 2 14 16q-2 10 -14 10" fill="none" stroke="${INK}" stroke-width="3.5"/>`;
+    if (!c.overflow) body += vesselKind(c) === 'やかん' && !c.fillLevel ? kettle(x, y, w, h, PAPER) : vesselShape(vesselKind(c), x, y, w, h);
   if (c.shape === 'bucket') body += `<path d="M${x} ${y}q${w / 2} -24 ${w} 0" fill="none" stroke="${INK}" stroke-width="2"/>`;
   if (c.shape === 'pitcher') body += `<path d="M${x + w} ${y + 16}q22 18 0 36" fill="none" stroke="${INK}" stroke-width="3"/>`;
   // Overflowing: the water stands above the rim, runs down both sides and lies in a pool below.
   if (c.overflow) {
     const water = waterOf(c.label);
-    body += `<ellipse cx="${cx}" cy="${base + 1}" rx="${w / 2 + 16}" ry="5" fill="${water}"/>`
-      + `<path d="M${x - 5} ${y + 2}Q${x - 3} ${y - 9} ${cx} ${y - 11}Q${x + w + 3} ${y - 9} ${x + w + 5} ${y + 2}`
-      + `Q${x + w + 9} ${y + h * 0.5} ${x + w + 8} ${base}L${x + w + 1} ${base}L${x + w} ${y + 2}L${x} ${y + 2}`
-      + `L${x - 1} ${base}L${x - 8} ${base}Q${x - 9} ${y + h * 0.5} ${x - 5} ${y + 2}Z" fill="${water}"/>`
-      + rect(x, y, w, h, 'none');
+    const drop = (a, b) => `<path d="M${a} ${b - 9}q7 9 0 12q-7 -3 0 -12Z" fill="${water}" stroke="${INK}" stroke-width="1"/>`;
+    body += `<ellipse cx="${cx}" cy="${base + 3}" rx="${w / 2 + 18}" ry="5" fill="${water}" stroke="${INK}" stroke-width="1"/>`
+      + rect(x, y, w, h, water)
+      + `<path d="M${x - 4} ${y + 1}Q${cx} ${y - 14} ${x + w + 4} ${y + 1}Z" fill="${water}" stroke="${INK}" stroke-width="1.5"/>`
+      + drop(x - 9, y + 14) + drop(x - 12, y + 34) + drop(x - 10, y + h - 4) + drop(x + w + 22, y + 22) + drop(x + w + 24, y + h - 2);
   }
   return body;
 }
@@ -726,7 +742,7 @@ function capacityCompare(d) {
   }
   const cell = WIDTH / list.length;
   if (list.every(c => c.cupCount === undefined)) {
-    return { height: 140, body: list.map((c, i) => vessel(cell * (i + 0.5), 112, c) + text(cell * (i + 0.5), 130, c.label, 12)).join('') };
+    return { height: 152, body: list.map((c, i) => vessel(cell * (i + 0.5), 124, c) + text(cell * (i + 0.5), 142, c.label, 12)).join('') };
   }
   const rows = Math.ceil(Math.max(...list.map(c => c.cupCount)) / 5);
   // A tall bottle needs a lower base line so that its top stays in the picture.
@@ -734,7 +750,7 @@ function capacityCompare(d) {
   return { height: 130 + down + rows * 26, body: list.map((c, i) => {
     const cx = cell * (i + 0.5);
     return vessel(cx, base, c) + text(cx, base + 16, c.label, 12) + Array.from({ length: c.cupCount }, (_, n) =>
-      rect(cx - 62 + (n % 5) * 26, base + 26 + Math.floor(n / 5) * 26, 18, 20, WATER)).join('');
+      cup(cx - 62 + (n % 5) * 26, base + 26 + Math.floor(n / 5) * 26, 17, 20, WATER)).join('');
   }).join('') };
 }
 
@@ -879,9 +895,19 @@ function indirectComparePair(d) {
             : rect(x + 56, y, width, 24, INDIRECT[label] || BLUE));
       }).join('') + line(i * 160 + 62, 26, i * 160 + 62, 100, 'style="stroke-width:1"')).join('') + line(160, 8, 160, 100, 'style="stroke-width:1"') };
   }
+  // 「かさねて くらべました」: the smaller cloth lies on the larger, with one corner together.
+  const laid = d.metric === 'area' && /かさね/.test(d.story ?? '');
+  const onTop = (cx, p) => {
+    const pairs = [[p.leftLabel, p.leftValue], [p.rightLabel, p.rightValue]].sort((a, b) => b[1] - a[1]);
+    const x = cx - pairs[0][1] * 9;
+    return pairs.map(([label, value]) => {
+      const side = 18 * value;
+      return rect(x, 112 - side, side, side, INDIRECT[label] || BLUE) + `<rect x="${x + 4}" y="${116 - side}" width="${side - 8}" height="${side - 8}" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="3 3"/>`;
+    }).join('');
+  };
   return { height: 158, body: line(160, 10, 160, 150, 'style="stroke-width:1"') + d.panels.map((p, i) => {
     const left = 45 + i * 160, right = 115 + i * 160;
-    return head(80 + i * 160, 18, i) + `<g transform="translate(0 16)">` + item(left, p.leftLabel, p.leftValue) + item(right, p.rightLabel, p.rightValue)
+    return head(80 + i * 160, 18, i) + `<g transform="translate(0 16)">` + (laid ? onTop(80 + i * 160, p) : item(left, p.leftLabel, p.leftValue) + item(right, p.rightLabel, p.rightValue))
       + text(left, 134, p.leftLabel, 12) + text(right, 134, p.rightLabel, 12) + '</g>';
   }).join('') };
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { askInstall, installPlatform, installState, listenForInstall } from '../src/domain/installApp.ts';
+import { askInstall, installLabel, installPlatform, installState, listenForInstall } from '../src/domain/installApp.ts';
 
 const page = (standalone = false) => Object.assign(new EventTarget(), { navigator: {}, matchMedia: () => ({ matches: standalone }) });
 
@@ -23,6 +23,12 @@ test('the offer of the browser is kept, asked once, and the button goes away onc
 
 test('a game opened as an app offers nothing', () => {
   assert.equal(installState(page(true)), 'added');
+});
+
+test('the button names where the app goes', () => {
+  assert.equal(installLabel('android'), 'ホーム画面に追加');
+  assert.equal(installLabel('ios'), 'ホーム画面に追加');
+  assert.equal(installLabel('computer'), 'デスクトップに追加');
 });
 
 test('the steps follow the device and browser', () => {

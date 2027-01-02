@@ -8,8 +8,8 @@ const WJ = '\u2060';   // joins its two neighbours, and is not seen
 
 function gluePlain(text: string): string {
   return text
-    .replace(/[ 　](?=[＝=×÷＋−→])/g, NB)
-    .replace(/([＝=×÷＋−→])[ 　]/g, '$1' + NB)
+    .replace(/[ 　](?=[＝=×÷＋−－→])/g, NB)
+    .replace(/([＝=×÷＋−－→])[ 　]/g, '$1' + NB)
     // 4＋4＝20 written without spaces may still be cut after a sign.
     .replace(/([＝×÷＋−])(?=[0-9０-９（(□])/g, '$1' + WJ)
     .replace(/([＝＋−×÷])(?=[ぁ-んァ-ヶ])/g, '$1' + WJ)
@@ -17,7 +17,10 @@ function gluePlain(text: string): string {
     .replace(/(?<=[^ 　\u00a0\u2060])(?=[＝＋×→])/g, WJ)
     .replace(/([0-9０-９])[ 　](?=｜(?:目|分|時|人|本|枚|円)《)/g, '$1' + NB)
     // 5時 15分, 5｜時《じ》 □｜分《ふん》
-    .replace(/(時|時》)[ 　](?=[0-9０-９□]+｜?分)/g, '$1' + NB)
+    .replace(/(時(?:《[^》]*》)?)[ 　](?=[0-9０-９□]+｜?分)/g, '$1' + NB)
+    // 23 （cm）, 8 × 4 から
+    .replace(/([0-9０-９])[ 　](?=[（(](?:cm|mm|mL|dL|m|L)[）)]|から[ 　])/g, '$1' + NB)
+    .replace(/([0-9０-９])(?=[（(](?:cm|mm|mL|dL|m|L)[）)])/g, '$1' + WJ)
     .replace(/□[ 　](?=に)/g, '□' + NB)
     // 16 えん, 10まい: the number keeps what counts it.
     .replace(/([0-9０-９])[ 　](?=(?:えん|まい|こ[ にだ。、]|ひき|にん|ほん)(?![ぁ-ん]*ぴつ))/g, '$1' + NB)

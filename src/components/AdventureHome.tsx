@@ -8,8 +8,8 @@ import type { GuestActivity } from '../domain/guestActivity';
 import { playSound } from '../domain/gameSound';
 import VersionNotice from './VersionNotice';
 import SettingsExtras from './SettingsExtras';
-import InstallSteps, {InstallPicture,useInstallState} from './InstallSteps';
-import {askInstall} from '../domain/installApp';
+import InstallSteps, {InstallPicture,currentPlatform,useInstallState} from './InstallSteps';
+import {askInstall,installLabel} from '../domain/installApp';
 import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
 import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
 import {showFreshStart,freshStartPress,savedLoginKey,type FreshStartStep} from '../domain/freshStart';
@@ -198,8 +198,9 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     setActivePanel(current => current === panel ? null : panel);
   }
 
-  // 「アプリにする」: the browser's own question where it has one, otherwise the steps.
+  // Adding to the home screen or desktop: the browser's own question where it has one, otherwise the steps.
   const installing=useInstallState();
+  const installWords=installLabel(currentPlatform());
   // The panel opens at the top of the title picture; this button may be further down the page.
   const panel=useRef<ComponentRef<typeof View>>(null);
   useEffect(()=>{if(activePanel==='install')(panel.current as unknown as HTMLElement|null)?.scrollIntoView?.({block:'nearest'});},[activePanel]);
@@ -315,8 +316,8 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
           <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome}
             style={({pressed})=>[styles.portraitUtility,pressed&&styles.portraitPressed]}><TitleButtonFrame small/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="share" small/><Text style={styles.portraitUtilityText}>きょうゆう</Text></View></Pressable>
         </View>}
-        {Platform.OS==='web' && !playerPending && installing!=='added' && <Pressable testID="title-install" accessibilityRole="button" accessibilityLabel="アプリにする" onPress={pressInstall} style={styles.install}>
-          <InstallPicture name="app" size={18} color="#e7d5ad"/><Text style={styles.installLabel}>アプリにする</Text></Pressable>}
+        {Platform.OS==='web' && !playerPending && installing!=='added' && <Pressable testID="title-install" accessibilityRole="button" accessibilityLabel={installWords} onPress={pressInstall} style={styles.install}>
+          <InstallPicture name="app" size={18} color="#e7d5ad"/><Text style={styles.installLabel}>{installWords}</Text></Pressable>}
         {canReset && <Pressable testID="title-fresh-start" accessibilityRole="button" accessibilityLabel="さいしょから やりなおす" onPress={()=>pressReset('open')}
           style={styles.freshStart}><Text style={styles.freshStartLabel}>さいしょから やりなおす</Text></Pressable>}
       </View>
@@ -402,7 +403,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
               {resetFailed && <Text style={styles.noteText}>この ブラウザでは けせなかったよ。</Text>}
             </>}
             {activePanel === 'install' && <>
-              <Text accessibilityRole="header" style={styles.noteTitle}>アプリにする</Text>
+              <Text accessibilityRole="header" style={styles.noteTitle}>{installWords}</Text>
               <InstallSteps />
             </>}
             {activePanel === 'players' && <>
