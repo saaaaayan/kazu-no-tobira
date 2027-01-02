@@ -189,7 +189,7 @@ function show(id,message=''){
   // Before a player is chosen, use the actual outer title as the modal background.
   // Never launch a player or load learning records merely to obtain a background.
   const titleBehind=authenticated&&!overlay&&['players','kid-exit','parent-auth','parent-menu','add-player','change-password','edit-player','delete-player','restart-adventure','delete-account','confirm-players','player','pin-entry'].includes(id);
-  if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();activeGrant=undefined;}
+  if(id!=='adventure'&&!overlay){clearTimeout(launchTimer);activePlayer=null;adventureReady=false;byId('adventure-frame').replaceChildren();activeGrant=undefined;gameOnTitle=false;document.body.classList.remove?.('game-title');}
   if(id==='login'){resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;resetEnrollment(byId('player-form'));resetEnrollment(byId('add-player-form'));lastPlayerId=null;currentAccount=null;byId('player-list').replaceChildren();byId('adventure-title').textContent='ぼうけん';}
   for(const name of ids)byId(name).hidden=name!==id&&!(overlay&&name==='adventure');
   byId('adventure').inert=overlay;
@@ -930,20 +930,30 @@ function tellGame(){
 }
 // A child's device shows no way to the guardian's screens. Holding the title for three seconds
 // asks for the password.
+// The finger or button that was holding is still down when the password screen appears, maybe
+// over another frame. Letting go must not press anything there: a click counts only after a new press.
+let awaitingPress=false;
+globalThis.window?.addEventListener?.('pointerdown',()=>{awaitingPress=false;},true);
+// A click made by the keyboard has no pointer press behind it (detail is 0).
+globalThis.window?.addEventListener?.('click',event=>{if(!awaitingPress||event.detail===0)return;event.preventDefault();event.stopImmediatePropagation();},true);
 function openKidExit(){
-  if(!busy&&!progressPending&&currentAccount?.account?.device_kind==='kid'&&learnerSignedIn())show('kid-exit');
+  if(!busy&&!progressPending&&currentAccount?.account?.device_kind==='kid'&&learnerSignedIn()){awaitingPress=true;show('kid-exit');}
 }
-function onLongPress(element,action,allowed){
-  if(!element?.addEventListener)return;
+// A three second hold anywhere on the title screen of a child's device, buttons included.
+// Moving or scrolling gives it up.
+let gameOnTitle=false; // the game says so: only then is the bar around it part of the title screen
+const kidTitleShown=()=>Boolean(document.body.classList.contains?.('kid-device'))&&
+  (!byId('players').hidden||!byId('pin-entry').hidden||(gameOnTitle&&!byId('adventure').hidden&&!byId('adventure').inert));
+function onLongPress(target,action){
+  if(!target?.addEventListener)return;
   let timer,x,y;
   const stop=()=>clearTimeout(timer);
-  element.addEventListener('pointerdown',event=>{stop();if(event.button!==0||!allowed(event.target))return;x=event.clientX;y=event.clientY;timer=setTimeout(action,3000);});
-  element.addEventListener('pointermove',event=>{if(Math.hypot(event.clientX-x,event.clientY-y)>24)stop();});
-  for(const type of ['pointerup','pointercancel','pointerleave'])element.addEventListener(type,stop);
-  element.addEventListener('contextmenu',event=>{if(document.body.classList.contains('kid-device')&&allowed(event.target))event.preventDefault();});
+  target.addEventListener('pointerdown',event=>{stop();if(!event.isPrimary||event.button!==0||!kidTitleShown())return;x=event.clientX;y=event.clientY;timer=setTimeout(action,3000);},true);
+  target.addEventListener('pointermove',event=>{if(Math.hypot(event.clientX-x,event.clientY-y)>24)stop();},true);
+  for(const type of ['pointerup','pointercancel','scroll','wheel'])target.addEventListener(type,stop,true);
+  for(const type of ['contextmenu','dragstart'])target.addEventListener(type,event=>{if(kidTitleShown())event.preventDefault();},true);
 }
-// Anywhere around the title and the choice of player, but never on a control.
-onLongPress(document.body,openKidExit,target=>Boolean(target?.closest)&&!target.closest('button,a,input,label,select,textarea,form')&&(!byId('players').hidden||Boolean(target.closest('header'))));
+onLongPress(globalThis.window,openKidExit);
 function leaveParent(){
   if(busy||progressPending)return;
   lockParent();
@@ -1528,6 +1538,11 @@ window.addEventListener('message',async event=>{
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&['parent-menu','change-password'].includes(message.action)){
     if(!busy&&!progressPending&&currentAccount&&adventureReady&&!byId('adventure').inert&&learnerSignedIn())openParent();
+    return;
+  }
+  if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='title-screen'){
+    gameOnTitle=message.shown===true;
+    document.body.classList.toggle('game-title',gameOnTitle);
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-account-v1'&&message.action==='kid-exit'){

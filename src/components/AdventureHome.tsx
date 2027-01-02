@@ -11,6 +11,7 @@ import SettingsExtras from './SettingsExtras';
 import InstallSteps, {InstallPicture,currentPlatform,useInstallState} from './InstallSteps';
 import {askInstall,installLabel} from '../domain/installApp';
 import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
+import {holdAnywhere} from '../domain/holdAnywhere';
 import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
 import {showFreshStart,freshStartPress,savedLoginKey,type FreshStartStep} from '../domain/freshStart';
 import {browserNumber} from '../domain/ownerDevice';
@@ -113,16 +114,25 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     window.parent.postMessage({channel:'kazu-learner-account-v1',action:'player-info'},window.location.origin);
     return ()=>window.removeEventListener('message',receive);
   },[signedIn]);
-  // On a child's device the guardian holds the title picture for three seconds to get back.
-  function openKidExit(){
-    window.parent.postMessage({channel:'kazu-learner-account-v1',action:'kid-exit'},window.location.origin);
-  }
+  // On a child's device the guardian holds anywhere on this title screen for three seconds to get
+  // back. The map, the questions and the other screens do not have this component, so no hold there.
+  useEffect(()=>{
+    if(!signedIn||!kidDevice)return;
+    const page=document.documentElement,before=page.getAttribute('style');
+    // No selected text and no phone menu while the finger stays.
+    for(const name of ['user-select','-webkit-user-select','-webkit-touch-callout'])page.style.setProperty(name,'none');
+    const release=holdAnywhere(window,()=>window.parent.postMessage({channel:'kazu-learner-account-v1',action:'kid-exit'},window.location.origin));
+    return ()=>{release();if(before===null)page.removeAttribute('style');else page.setAttribute('style',before);};
+  },[signedIn,kidDevice]);
+  // The bar around the game is part of the title screen only while this is showing.
+  useEffect(()=>{
+    if(!signedIn)return;
+    const tell=(shown:boolean)=>window.parent.postMessage({channel:'kazu-learner-account-v1',action:'title-screen',shown},window.location.origin);
+    tell(true);
+    return ()=>tell(false);
+  },[signedIn]);
   function titleArt(testID:string,style:object,image:React.ReactNode){
-    return signedIn&&kidDevice ? <Pressable testID={testID} style={[style,{cursor:'auto',userSelect:'none',WebkitUserSelect:'none',WebkitTouchCallout:'none'} as object]} focusable={false} delayLongPress={3000} onLongPress={openKidExit}>
-        {/* The picture itself takes no touch, so a phone offers no image menu. */}
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>{image}</View>
-      </Pressable>
-      : <View testID={testID} style={style}>{image}</View>;
+    return <View testID={testID} style={style}>{image}</View>;
   }
   function signOut(){
     if(!signedIn)return;

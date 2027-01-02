@@ -103,7 +103,7 @@ export function openLearnerAccountDialog(register=false,onTitleAccount?:(nicknam
   });
   dialog.addEventListener('pointermove',event=>{if(Math.hypot(event.clientX-holdX,event.clientY-holdY)>24)stopHold();});
   for(const type of ['pointerup','pointercancel'])dialog.addEventListener(type,stopHold);
-  dialog.addEventListener('contextmenu',event=>{if(titlePanel)event.preventDefault();});
+  for(const type of ['contextmenu','dragstart'])dialog.addEventListener(type,event=>{if(titlePanel)event.preventDefault();});
   function requestClose(){
     if(closed||busy||adventure)return;
     if(!ready){cleanup();return;}
