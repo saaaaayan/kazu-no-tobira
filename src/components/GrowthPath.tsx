@@ -2,17 +2,25 @@
 // named here, only the school year and the unit (DD_GROWTH 10).
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { growthHome, type GrowthChecks, type GrowthUnit } from '../domain/playServer';
+import { growthHome, growthPreview, type GrowthChecks, type GrowthDaily, type GrowthUnit } from '../domain/playServer';
 import { ruby } from './Ruby';
 
 const gradeNames: Record<string, string> = { preschool: 'ようじ', e1: '小1', e2: '小2', e3: '小3', e4: '小4', e5: '小5', e6: '小6',
   j1: '中1', j2: '中2', j3: '中3', h1: '高1', h2: '高2', h3: '高3', sage: '' };
 
+const times = [5, 15, 30, 60];
+// Each kind of question in today's study, with why it is there (DD_GROWTH 4.2).
+const kinds = [['weak', 'この前 まちがえた 所'], ['retention', '前に できた 問題を、もう一度'], ['strong', 'とくいな 所'],
+  ['new', 'あたらしい 問題'], ['basic', 'どだいを たしかめる']] as const;
+
 const later = (days: number) => days === 1 ? 'あした' : days + '日ご';
 
-export function GrowthPath({ busy, onStart, onCheck, onBack }: {
-  busy: boolean; onStart: (unit: GrowthUnit) => void; onCheck: () => void; onBack: () => void }) {
-  const [page, setPage] = useState<'top' | 'weak' | 'checks'>('top');
+export function GrowthPath({ busy, onStart, onCheck, onDaily, onBack }: {
+  busy: boolean; onStart: (unit: GrowthUnit) => void; onCheck: () => void; onDaily: () => void; onBack: () => void }) {
+  const [page, setPage] = useState<'top' | 'weak' | 'checks' | 'daily'>('top');
+  const [daily, setDaily] = useState<GrowthDaily>();
+  // The time tapped last; without one the remembered time is shown.
+  const [minutes, setMinutes] = useState<number>();
   const [units, setUnits] = useState<GrowthUnit[]>();
   const [checks, setChecks] = useState<GrowthChecks>();
   const [failed, setFailed] = useState('');
@@ -24,6 +32,15 @@ export function GrowthPath({ busy, onStart, onCheck, onBack }: {
       error => { if (current) setFailed(error instanceof Error ? error.message : 'つながらなかったよ。もういちど おしてね。'); });
     return () => { current = false; };
   }, [attempt]);
+  useEffect(() => {
+    if (page !== 'daily') return;
+    let current = true;
+    setDaily(undefined);
+    setFailed('');
+    growthPreview(minutes).then(next => { if (current) setDaily(next); },
+      error => { if (current) setFailed(error instanceof Error ? error.message : 'つながらなかったよ。もういちど おしてね。'); });
+    return () => { current = false; };
+  }, [page, minutes, attempt]);
   const total = units?.reduce((sum, unit) => sum + unit.count, 0) ?? 0;
 
   const button = (label: string, press: () => void, options: { main?: boolean; testID?: string; name?: string } = {}) =>
@@ -37,12 +54,30 @@ export function GrowthPath({ busy, onStart, onCheck, onBack }: {
     <Pressable accessibilityRole="button" onPress={page === 'top' ? onBack : () => setPage('top')} style={styles.back}>
       <Text style={styles.backText}>{ruby(page === 'top' ? '‹ もどる' : '‹ ｜成長《せいちょう》の ｜道《みち》')}</Text>
     </Pressable>
-    <Text accessibilityRole="header" style={styles.title}>{ruby(page === 'top' ? '｜成長《せいちょう》の ｜道《みち》' : page === 'weak' ? '｜苦手《にがて》｜克服《こくふく》' : '｜定着《ていちゃく》｜確認《かくにん》')}</Text>
+    <Text accessibilityRole="header" style={styles.title}>{ruby(page === 'top' ? '｜成長《せいちょう》の ｜道《みち》' : page === 'daily' ? '｜今日《きょう》の ｜学習《がくしゅう》' : page === 'weak' ? '｜苦手《にがて》｜克服《こくふく》' : '｜定着《ていちゃく》｜確認《かくにん》')}</Text>
     {!!failed && <>
       <Text accessibilityLiveRegion="polite" style={styles.error}>{failed}</Text>
       {button('もういちど', () => setAttempt(value => value + 1))}
     </>}
     {!failed && !units && <Text accessibilityLiveRegion="polite" style={styles.note}>よみこんでいるよ…</Text>}
+    {units && page === 'top' && button('｜今日《きょう》の ｜学習《がくしゅう》', () => setPage('daily'), { main: true, testID: 'growth-daily' })}
+    {units && page === 'top' && <Text style={styles.note}>{ruby('じかんを えらぶと、きょうの おすすめの もんだいが でるよ。')}</Text>}
+    {page === 'daily' && <View style={styles.times}>{times.map(time => {
+      const on = (minutes ?? daily?.minutes) === time;
+      return <Pressable key={time} testID={'growth-minutes-' + time} accessibilityRole="button" accessibilityState={{ selected: on, disabled: busy }}
+        disabled={busy} onPress={() => setMinutes(time)} style={[styles.time, on && styles.main]}>
+        <Text style={[styles.buttonText, on && styles.mainText]}>{time}分</Text>
+      </Pressable>;
+    })}</View>}
+    {page === 'daily' && !daily && !failed && <Text accessibilityLiveRegion="polite" style={styles.note}>よみこんでいるよ…</Text>}
+    {page === 'daily' && daily && <>
+      {kinds.filter(([kind]) => daily.kinds[kind] > 0).map(([kind, reason]) => <View key={kind} style={styles.unit}>
+        <Text style={styles.unitName}>{ruby(reason)}</Text><Text style={styles.count}>{daily.kinds[kind]}もん</Text>
+      </View>)}
+      <Text style={styles.note}>{'1かい ' + daily.count + 'もん。きょうは ' + daily.rounds + 'かいが めやすで、' + daily.done + 'かい おわったよ。'}</Text>
+      {daily.count === 0 && !daily.unfinished ? <Text style={styles.note}>{ruby('きょう だせる もんだいは ぜんぶ おわったよ。')}</Text>
+        : button(daily.unfinished ? 'つづきから' : 'はじめる', onDaily, { main: true, testID: 'growth-daily-start' })}
+    </>}
     {units && page === 'top' && button('｜苦手《にがて》｜克服《こくふく》　' + total + 'もん', () => setPage('weak'), { main: true, testID: 'growth-weak' })}
     {units && page === 'top' && <Text style={styles.note}>{ruby('まちがえた もんだいを、もう ｜一度《いちど》 とけるよ。')}</Text>}
     {checks && page === 'top' && button('｜定着《ていちゃく》｜確認《かくにん》　' + checks.due + 'もん', () => setPage('checks'), { main: true, testID: 'growth-checks' })}
@@ -76,6 +111,8 @@ const styles = StyleSheet.create({
   unit: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: '#d9d3ea', borderRadius: 14, padding: 10 },
   unitName: { flex: 1, color: '#29345d', fontWeight: '700', fontSize: 15, lineHeight: 24 },
   count: { color: '#3c4b61', fontSize: 13 },
+  times: { flexDirection: 'row', gap: 8 },
+  time: { flex: 1, minHeight: 48, borderRadius: 13, backgroundColor: '#e8e2f3', justifyContent: 'center', alignItems: 'center' },
   button: { minHeight: 50, borderRadius: 13, backgroundColor: '#e8e2f3', justifyContent: 'center', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14 },
   main: { backgroundColor: '#465a9a' },
   buttonText: { fontWeight: '900', color: '#29345d', fontSize: 16, textAlign: 'center' },
