@@ -171,7 +171,7 @@ function CountingBoard({ diagram, phase, story }: {
       {ends(label) ? <View style={{alignSelf:'center',width:lineWidth(tokens.length),maxWidth:'100%',flexDirection:'row',justifyContent:'space-between'}}>
         {ends(label)!.map(end=><Text key={end} style={[{color:'#293f61',fontSize:18,fontWeight:'700'},oneLine]}>{ruby(end)}</Text>)}
       </View> : label && <Text style={[{ color:'#293f61', fontSize:compact?(manyHeld?17:13):18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
-        compact && !splitHeld && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier==='🛶' ? <> <BoatMark/></> : carrier ? <Text style={{fontSize:22}}>{' '+carrier}</Text> : ''}</Text>}
+        compact && !splitHeld && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier ? <Text style={{fontSize:22}}>{' '+carrier}</Text> : ''}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : [styles.countingNoPlate,holder(label)],
         compact && plated[row] && styles.compactPlate,
@@ -220,8 +220,7 @@ function CountingBoard({ diagram, phase, story }: {
             : token==='dot'
             ? <View style={{ width:sizes.symbol, height:sizes.symbol, borderRadius:sizes.symbol/2,
                 backgroundColor:lit?'#28735b':dumplings?'#c97d4a':'#253e70' }} />
-            // The candy emoji is a few specks when it is small: the drawn one keeps its shape.
-            : token==='candy' ? <CandyMark size={sizes.symbol} color={tint?.color ?? '#d6456a'}/>
+            : tint && token==='candy' ? <CandyMark size={sizes.symbol} color={tint.color}/>
             : tint && token==='star' ? <StarMark size={sizes.symbol} color={tint.color}/>
             : <Text style={{ fontSize:sizes.symbol, color:tint?.color ?? (token==='marked' ? '#3f765b' : '#253e70') }}>{tint?.glyph ?? shape[0]}</Text>;
           const ignored=Boolean(diagram.targetToken && token!==diagram.targetToken);
@@ -604,13 +603,6 @@ function PictureGraph({diagram,numbered,compact}:{diagram:Extract<BankDiagram,{k
 function StarMark({ size, color }: { size: number; color: string }) {
   return <SvgXml width={size*1.25} height={size*1.25} xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="'+color+'">'
     + '<path d="m16 2 4.1 9.2 10 1-7.5 6.7 2.2 9.8L16 23.6 7.2 28.7l2.2-9.8L1.9 12.2l10-1z"/></svg>'}/>;
-}
-
-// The boat emoji is not known as a boat when it is small.
-function BoatMark() {
-  return <SvgXml width={44} height={26} xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 26">'
-    + '<path d="M2 9h40l-8 12H10z" fill="#b5651d" stroke="#29345d" stroke-width="2" stroke-linejoin="round"/>'
-    + '<path d="M2 23q5-4 10 0t10 0t10 0t10 0" fill="none" stroke="#2f7fd1" stroke-width="2.5"/></svg>'}/>;
 }
 
 // A candy named by a color keeps the shape of a candy (the emoji cannot be recolored).
