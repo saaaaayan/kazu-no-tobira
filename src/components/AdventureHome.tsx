@@ -1,3 +1,4 @@
+import { ruby } from './Ruby';
 import { useEffect, useId, useRef, useState, type ComponentRef } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, {Defs, LinearGradient, Stop, Path, Rect} from 'react-native-svg';
@@ -67,7 +68,9 @@ export function ModeBadge({ mode }: { mode: PlayMode }) {
   return mode === 'test' ? <Text style={[styles.badge, styles.badgeTest]}>記録なし</Text> : null;
 }
 
-export default function AdventureHome({ mode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onDeparture, onGuestContinue, hasAdventureHistory = false, guest = false }: {
+export default function AdventureHome({ mode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onDeparture, onGuestContinue, hasAdventureHistory = false, guest = false, onGrowth }: {
+  // The growth path, for registered players (C72).
+  onGrowth?: () => void;
   /** Playing without an account: this browser's record can be erased. */
   guest?: boolean;
   /** A guest who has already chosen an island goes back to the map (SR-G08). */
@@ -322,6 +325,10 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
             onPress={onStart} style={({pressed})=>[styles.portraitAction,styles.portraitGold,low&&styles.lowGold,tiny&&styles.tinyAction,loading&&styles.portraitDisabled,pressed&&styles.portraitPressed]}>
             <TitleButtonFrame gold/><Text style={[styles.portraitActionText,styles.portraitGoldText]}>▶ {adventureLabel}</Text>
           </Pressable>
+          {onGrowth && <Pressable testID="title-growth" accessibilityRole="button" accessibilityLabel="成長の道" onPress={onGrowth}
+            style={({pressed})=>[styles.portraitAction,low&&styles.lowAction,tiny&&styles.tinyAction,pressed&&styles.portraitPressed]}>
+            <TitleButtonFrame/><Text style={styles.portraitActionText}>{ruby('｜成長《せいちょう》の ｜道《みち》')}</Text>
+          </Pressable>}
           <View style={styles.portraitRow}>
             <Pressable accessibilityRole="button" accessibilityLabel="プレイヤー きりかえ" accessibilityState={{expanded:activePanel==='players'}} onPress={selectPlayers} style={({pressed})=>[styles.portraitAction,styles.portraitHalf,low&&styles.lowAction,tiny&&styles.tinyAction,pressed&&styles.portraitPressed]}>
               <TitleButtonFrame/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="players"/><Text style={styles.portraitActionText}>プレイヤー</Text></View><Text style={styles.portraitActionCaption}>きりかえ</Text>
