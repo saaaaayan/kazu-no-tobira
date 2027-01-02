@@ -395,11 +395,11 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
     </View>;
   }
   if (diagram.kind === 'countingBoard') return <CountingBoard diagram={diagram} phase={phase} story={story}/>;
-  if (diagram.kind === 'tenFrame') return <TenFrame thing={storyThing(rubyBase(story))} first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red' || firstMarkIsRed(story)} numbered={phase==='solution'}/>;
+  if (diagram.kind === 'tenFrame') return <TenFrame thing={storyThing(rubyBase(story))} blocks={/ブロック/.test(rubyBase(story))} first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red' || firstMarkIsRed(story)} numbered={phase==='solution'}/>;
 
   const solved = phase === 'solution';
   // The counted thing is drawn as itself, not as a dot.
-  const thing = storyThing(rubyBase(story));
+  const thing = storyThing(rubyBase(story)), blocks = /ブロック/.test(rubyBase(story));
   const taken = solved || ((diagram.kind === 'takeAway' || diagram.kind === 'borrowTen') && takenMustShow(story, diagram.used));
   if (diagram.kind === 'bundlesAndOnes') {
     return (
@@ -414,7 +414,7 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
         </View>
         <View style={styles.group}>
           <Text style={styles.groupLabel}>ばら</Text>
-          <TenFrame thing={thing} first={diagram.ones} second={0}/>
+          <TenFrame thing={thing} blocks={blocks} first={diagram.ones} second={0}/>
         </View>
       </View>
     );
@@ -435,13 +435,13 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   }
   if (diagram.kind === 'takeAway') {
     // Before answering, only what left is shown; which are left is what the child works out.
-    if (taken && !solved && diagram.used) return <TenFrame thing={thing} first={diagram.total - diagram.used} second={diagram.used} crossed oneColor/>;
+    if (taken && !solved && diagram.used) return <TenFrame thing={thing} blocks={blocks} first={diagram.total - diagram.used} second={diagram.used} crossed oneColor/>;
     return taken ? (
       <View style={[styles.group,{alignSelf:'center'}]}>
         <Text style={styles.groupLabel}>{diagram.used ? (thing ? '✕は ひいた ぶん' : 'あおは のこり、きいろは ひいた ぶん') : 'ひくのは 0こ。ぜんぶ のこるよ'}</Text>
-        <TenFrame thing={thing} first={diagram.total - diagram.used} second={diagram.used} crossed/>
+        <TenFrame thing={thing} blocks={blocks} first={diagram.total - diagram.used} second={diagram.used} crossed/>
       </View>
-    ) : <TenFrame thing={thing} first={diagram.total} second={0}/>;
+    ) : <TenFrame thing={thing} blocks={blocks} first={diagram.total} second={0}/>;
   }
   if (diagram.kind !== 'transferToTen') return null; // matchstick is drawn in the answer area
   const moved = solved ? 10 - diagram.inside : 0;
@@ -591,7 +591,7 @@ function CandyMark({ size, color }: { size: number; color: string }) {
     + '<path d="M11 14c2-4 7-4 9-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'}/>;
 }
 
-export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false, oneColor = false, thing }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean; oneColor?: boolean; thing?: string }) {
+export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false, oneColor = false, thing, blocks = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean; oneColor?: boolean; thing?: string; blocks?: boolean }) {
   const count = first + second + third;
   const dot = useWindowDimensions().width >= 700 ? (thing ? 34 : 28) : (thing ? (count > 10 ? 21 : 25) : 21);
   const label = oneColor ? `まる ${count}こ。そのうち ${second}こに ✕。1つの わくは 10こ。` : third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
@@ -619,7 +619,7 @@ export function TenFrame({ first, second, third = 0, red = false, numbered = fal
                     {numbered && !(crossed && gold) && <Text style={styles.thingNumber}>{index+1}</Text>}
                   </View> : index < count && <View style={[
                     styles.cell,
-                    {width:dot,height:dot,borderRadius:dot/2},
+                    {width:dot,height:dot,borderRadius:blocks ? 3 : dot/2},
                     index < first ? (third || red ? styles.red : styles.blue)
                       : index < first + second ? (third || oneColor ? styles.blue : styles.gold)
                         : styles.gold,
