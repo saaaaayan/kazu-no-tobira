@@ -33,7 +33,8 @@ export function ruby(written: string): ReactNode {
       if (part.base === '時') hour = span;
       nodes.push(span);
     });
-    const short = rubyBase(word).replaceAll('\u2060', '').length <= (word.includes('\u00a0') ? 14 : spaced ? 10 : 6);
+    const equation = /[＋−×÷＝=]/.test(word);
+    const short = equation || rubyBase(word).replaceAll('\u2060', '').length <= (word.includes('\u00a0') ? 14 : spaced ? 10 : 6);
     return createElement('span', { key: at, style: short ? { whiteSpace: 'nowrap' } : undefined }, ...nodes);
   });
 }

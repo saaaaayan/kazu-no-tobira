@@ -129,7 +129,7 @@ function measure(f, job, scene) {
         let p = i - 1; while (p >= 0 && /\s/.test(t[p])) p--;
         let n = i; while (n < t.length && /\s/.test(t[n])) n++;
         const before = t[p] || '', rest = t.slice(n);
-        if (/[＝=＋+－×]/.test(before) || (/[＋+－×＝=]/.test(rest[0] || '') && /[0-9０-９]/.test(before))
+        if (/[＝=＋+－−×÷]/.test(before) || (/[＋+－−×÷＝=]/.test(rest[0] || '') && /[0-9０-９]/.test(before))
           || (/[0-9０-９]/.test(before) && /^(こ|まい|えん|円|にん|人|ほん|ぽん|ぼん|本|ひき|ぴき|びき|匹|だい|台|さつ|冊|とう|わ|cm|mm|じ|時|ふん|ぷん|分|かい|回|ばん|番|つ|ｍ|m|L|dL|mL)/.test(rest)))
           out.push('式や単位で改行:' + t.slice(Math.max(0, p - 7), p + 1) + '／' + rest.slice(0, 7));
       }
