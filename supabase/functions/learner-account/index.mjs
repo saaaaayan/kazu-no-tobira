@@ -2,7 +2,7 @@ import { learnerGradeOrder, learnerStageIds, checkpointGrades } from '../../../s
 import { allowedOrigins, assertOwnProject } from '../../../server/environment.mjs';
 import pg from 'npm:pg@8.23.1';
 import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mjs';
-import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, noteSignup, overLimit, purgeUnfinishedSignups, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
+import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, purgeUnfinishedSignups, touchSignup, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
 import { asMember, guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage, serverResults } from '../../../server/member-play.mjs';
 import { playRound, touchLearner } from '../../../server/play.mjs';
 import { departure } from '../../../server/departure.mjs';
@@ -447,7 +447,7 @@ async function linkStatus(identity){
   const found=await transaction(identity,async c=>({status:200,body:{account:await hasAccount(c,identity)}}));
   if(found.status!==200)return found;
   // Opening the link restarts the seven days of a sign-up that is not finished.
-  if(!found.body.account)await noteSignup(pool,identity.id);
+  if(!found.body.account)await touchSignup(pool,identity.id);
   return {status:200,body:{account:found.body.account,administrator:await isAdministrator(identity)}};
 }
 // The only way an account is created. The person holding the mail link sets the
@@ -464,6 +464,7 @@ async function completeRegistration(req,identity,data){
   // Reading the page again would lose the link, so ask for a new mail instead.
   if(problem)return problem.body.code==='outdated_documents'?{status:409,body:{code:'outdated_documents',error:'規約が新しくなりました。メールをもう一度送って、リンクから開き直してください。'}}:problem;
   if(await overLimit(pool,[['complete:'+await rateHash('complete:'+identity.id),COMPLETE_LIMIT]]))return {status:429,body:tooManyAttempts};
+  await touchSignup(pool,identity.id);
   const authorization=req.headers.get('authorization');
   const endAll=async()=>{try{return (await authCall('/auth/v1/logout?scope=global','POST',authorization)).ok;}catch{return false;}};
   // A password Auth will not take, the previous one included, creates nothing.
@@ -563,8 +564,6 @@ Deno.serve(async req=>{
   try{
     const data=req.method==='POST'?await body(req):null;
     // Signing up is the one operation without a signed-in user.
-    // Unfinished sign-ups are removed as the service is used, like the booked deletions below.
-    if(data?.action==='register'||data?.action==='initialize')await purgeUnfinishedSignups(pool);
     if(data?.action==='register'){
       const result=await register(data,{pool,fetcher:fetch,backend,key,origin,address:callerAddress(req),hash:rateHash});
       return json(result.status,result.body);
@@ -575,6 +574,8 @@ Deno.serve(async req=>{
     // unused guest records are. A failure must not stop the request.
     if(data?.action==='initialize')await transaction(identity,async c=>{await c.query('select learner_accounts.purge_deletions()');return {status:200,body:{}};})
       .catch(e=>console.error('Booked deletions were not carried out',e?.code??e?.name));
+    // Unfinished sign-ups are removed the same way (and on register, after its limits).
+    if(data?.action==='initialize')await purgeUnfinishedSignups(pool);
     if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','parent-renew','set-device-kind','update-player','delete-player','restart-adventure','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer','play-report','play-save','play-submit','play-departure'].includes(data.action)))return json(400,{error:'Invalid request'});
     // Closing: nothing new starts, while a round already being played can still be saved.
     // A quest starts at the first island; a later grade continues one already being played.
