@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { growthRoundSize, similarQuestions, weakUnits } from '../server/growth.mjs';
+import { checkQuestions, checkSchedule, growthRoundSize, similarQuestions, weakUnits } from '../server/growth.mjs';
 
 const row = (question_id, unit_id, grade_id, unit_position, stage_id = 'toc.e1.n01') =>
   ({ question_id, unit_id, unit_name: unit_id, grade_id, unit_position, stage_id });
@@ -42,4 +42,16 @@ test('a registered player is offered the growth path', () => {
   assert.match(open, /accountProgress/);
   // The registered player's frame plays with playMode 'test'.
   assert.doesNotMatch(open, /testing/);
+});
+
+test('checks are counted by Japan day, and use a question the player has not been given', () => {
+  assert.deepEqual(checkSchedule([{ days_left: -2 }, { days_left: 0 }, { days_left: 3 }, { days_left: 1 }, { days_left: 1 }]),
+    { due: 2, next: { days: 1, count: 2 } });
+  assert.deepEqual(checkSchedule([]), { due: 0, next: null });
+  const question = id => ({ question: { id, pattern: 'p' }, versionId: id });
+  const due = [{ row: row('m1', 'e1.u01', 'e1', 1), question: { id: 'm1', pattern: 'p' } },
+    { row: row('m2', 'e1.u01', 'e1', 1), question: { id: 'm2', pattern: 'p' } }];
+  const banks = new Map([['toc.e1.n01', [question('m1'), question('m2'), question('seen'), question('fresh')]]]);
+  const picked = checkQuestions(due, banks, ['seen']);
+  assert.deepEqual(picked.map(item => [item.question.id, item.weak, item.purpose]), [['fresh', 'm1', 'retention'], ['m2', 'm2', 'retention']]);
 });

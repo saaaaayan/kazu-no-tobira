@@ -141,15 +141,17 @@ export async function answerOnServer(attempt: string, seq: number, answer: strin
 
 // The growth path (C72), for a signed-in player only.
 export type GrowthUnit = { unit: string; name: string; grade: string; count: number };
+export type GrowthChecks = { due: number; next: { days: number; count: number } | null };
 export async function growthHome() {
   const reply = await asPlayer('play-growth', { op: 'home' });
   if (!reply.ok) throw reply.error();
-  return reply.result as { weak: GrowthUnit[] };
+  return reply.result as { weak: GrowthUnit[]; checks: GrowthChecks };
 }
 
 // Nothing comes back when the player keeps the unfinished round of something else.
-export async function startWeakRound(unit: string, giveUp: () => boolean) {
-  const send = (discardAttempt?: string) => asPlayer('play-growth', { op: 'start', unit, discardAttempt });
+export async function startGrowthRound(unit: string | undefined, giveUp: () => boolean) {
+  // Without a unit it is the round of the questions due to be checked.
+  const send = (discardAttempt?: string) => asPlayer('play-growth', unit ? { op: 'start', unit, discardAttempt } : { op: 'check', discardAttempt });
   let reply = await send();
   if (reply.status === 409 && reply.result?.pendingAttempt) {
     if (!giveUp()) return;

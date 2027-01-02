@@ -589,7 +589,7 @@ Deno.serve(async req=>{
     if(['play-start','play-answer','play-report','play-save','play-submit','play-departure','play-growth'].includes(data?.action)){
       if(!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
       // Closing: a round already being played can still be answered.
-      if(gate.mode==='closing'&&(data.action==='play-start'||(data.action==='play-departure'||data.action==='play-growth')&&data.op==='start'))return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい ぼうけんは はじめられないよ。'});
+      if(gate.mode==='closing'&&(data.action==='play-start'||data.action==='play-departure'&&data.op==='start'||data.action==='play-growth'&&data.op!=='home'))return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい ぼうけんは はじめられないよ。'});
       const result=await memberPlay(identity,data,req.headers.get('user-agent'));
       return json(result.status,result.body);
     }
