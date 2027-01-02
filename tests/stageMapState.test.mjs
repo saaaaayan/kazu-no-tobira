@@ -91,3 +91,9 @@ test('checkpoint paper keeps a recognisable folded sheet and answer fields in ev
  assert.match(paper,/y=\{32\} fontSize=\{number>=10\?12:13\}/);
  assert.match(paper,/y=\{66\} fontSize=\{11\}/);
 });
+
+test('a stage that is not open yet can be pressed and says how it opens',()=>{
+ const s=readFileSync('src/components/WorldScenes780.tsx','utf8');
+ assert.match(s,/const selectable=waiting\(stage\) \|\|/);
+ assert.match(s,/まえの ステージや テストを クリアすると ひらくよ。/);
+});
