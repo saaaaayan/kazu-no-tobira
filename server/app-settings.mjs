@@ -6,7 +6,7 @@ export const appSettings = {
   // false switches a feature that is already in the app off. Never switch on what a store review has not seen.
   features: { readAloud: true, report: true, notices: true },
   // { id, title, body, from: 'YYYY-MM-DD', until: 'YYYY-MM-DD' } — both days included, Japan time.
-  notices: [],
+  notices: [{ id: 'c75-check', title: 'おしらせの ためし', body: 'これは 開発で ためしている おしらせです。' }],
   // Replaces a sentence the app holds, by its key (see the callers of appText). The app's own is used without one.
   texts: {},
   // [as written, how it is read], applied before the app's own reading rules.
