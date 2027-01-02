@@ -501,7 +501,7 @@ function townMap(d) {
     return { height: d.rows * 64 + 8, body: d.cells.map(cell => {
       const x = 4 + (cell.col - 1) * 105, y = 4 + (cell.row - 1) * 64;
       return rect(x, y, 102, 60, PAPER) + `<g transform="translate(${x + 1} ${y + 5}) scale(0.62)">${solid(cell.shape, 0, 0)}</g>`
-        + text(x + 74, y + 39, cell.label, 23);
+        + text(x + 72, y + 39, cell.label, Math.min(21, Math.floor(58 / ([...cell.label].length - 0.4))));
     }).join('') };
   }
   // A shelf of things (owner, 2027-01-02: 「棚と身の回りの物」): each is drawn as itself, on a board.
@@ -512,7 +512,7 @@ function townMap(d) {
     const x = 10 + (cell.col - 1) * 101, y = 6 + (cell.row - 1) * 92;
     const marked = ref && ref.row === cell.row && ref.col === cell.col;
     return rect(x, y, 96, 88, marked ? YELLOW : PAPER)
-      + (things ? '' : `<g transform="translate(${x + 20} ${y + 2}) scale(0.7)">${solid(cell.shape, 0, 0)}</g>`) + text(x + 48, y + (things ? 82 : 83), cell.label, things ? 22 : 17);
+      + (things ? '' : `<g transform="translate(${x + 20} ${y + 2}) scale(0.7)">${solid(cell.shape, 0, 0)}</g>`) + text(x + 48, y + (things ? 82 : 83), cell.label, Math.min(things ? 20 : 17, Math.floor(90 / [...cell.label].length)));
   }).join('') + boards + (things ? d.cells.map(cell =>
     `<g transform="translate(${10 + (cell.col - 1) * 101 + 20} ${6 + (cell.row - 1) * 92 + 13}) scale(0.72)">${THINGS[cell.label](0, 0)}</g>`).join('') : '') };
 }
