@@ -1550,7 +1550,7 @@ window.addEventListener('message',async event=>{
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-play-v1'&&
-    typeof message.id==='string'&&['play-start','play-answer','play-report','play-save','play-submit','play-departure'].includes(message.action)){
+    typeof message.id==='string'&&['play-start','play-answer','play-report','play-save','play-submit','play-departure','play-growth'].includes(message.action)){
     void relayPlay(frame,activePlayer,message);
     return;
   }
@@ -1592,7 +1592,8 @@ async function relayPlay(frame,player,message){
       frame.contentWindow?.postMessage({channel:'kazu-learner-play-v1',id:message.id,...payload},location.origin);
   };
   try{
-    const fields=message.action==='play-departure'?{op:message.fields?.op,block:message.fields?.block,answers:message.fields?.answers,island:message.fields?.island}
+    const fields=message.action==='play-growth'?{op:message.fields?.op,unit:message.fields?.unit,discard_attempt:message.fields?.discardAttempt}
+      :message.action==='play-departure'?{op:message.fields?.op,block:message.fields?.block,answers:message.fields?.answers,island:message.fields?.island}
       :message.action==='play-start'?{stage_id:message.fields?.stageId,discard_attempt:message.fields?.discardAttempt}
       :message.action==='play-save'?{attempt:message.fields?.attempt,seq:message.fields?.seq,answer:message.fields?.answer,rev:message.fields?.rev,position:message.fields?.position}
       :message.action==='play-submit'?{attempt:message.fields?.attempt}

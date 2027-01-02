@@ -1,0 +1,37 @@
+// The growth path, first part (C72). The SQL itself is run against PostgreSQL by hand before a
+// release; these keep the parts that need no database.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { growthRoundSize, similarQuestions, weakUnits } from '../server/growth.mjs';
+
+const row = (question_id, unit_id, grade_id, unit_position, stage_id = 'toc.e1.n01') =>
+  ({ question_id, unit_id, unit_name: unit_id, grade_id, unit_position, stage_id });
+
+test('the list is grouped by unit, in school order, without any stage id', () => {
+  const units = weakUnits([row('a', 'e2.u01', 'e2', 1), row('b', 'e1.u02', 'e1', 2), row('c', 'e1.u02', 'e1', 2)]);
+  assert.deepEqual(units, [{ unit: 'e1.u02', name: 'e1.u02', grade: 'e1', count: 2 }, { unit: 'e2.u01', name: 'e2.u01', grade: 'e2', count: 1 }]);
+});
+
+test('similar questions share the pattern, never repeat, and go round the missed ones', () => {
+  const question = (id, pattern) => ({ question: { id, pattern }, versionId: id });
+  const missed = [{ row: row('m1', 'e1.u01', 'e1', 1), question: { id: 'm1', pattern: 'p' } },
+    { row: row('m2', 'e1.u01', 'e1', 1), question: { id: 'm2', pattern: 'q' } }];
+  const banks = new Map([['toc.e1.n01', [question('m1', 'p'), question('a', 'p'), question('b', 'p'), question('c', 'q'), question('d', 'x'), question('e')]]]);
+  const picked = similarQuestions(missed, banks, 8);
+  assert.deepEqual(picked.map(item => item.question.id).sort(), ['a', 'b', 'c']);
+  assert.equal(picked.find(item => item.question.id === 'c').weak, 'm2');
+  assert.equal(similarQuestions(missed, banks, 1).length, 1);
+  assert.equal(growthRoundSize('preschool'), 5);
+  assert.equal(growthRoundSize('e1'), 10);
+});
+
+test('the records are written only by functions, and finishing a round enters it', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20270103300000_growth_weak.sql', import.meta.url), 'utf8');
+  for (const table of ['weak_items', 'weak_events', 'question_stats']) {
+    assert.match(sql, new RegExp('alter table learning\\.' + table + ' enable row level security'));
+    assert.doesNotMatch(sql, new RegExp('grant[^;]*on learning\\.' + table));
+  }
+  const play = readFileSync(new URL('../server/play.mjs', import.meta.url), 'utf8');
+  assert.equal(play.match(/await reflect\(client, attempt\)/g).length, 2);
+});

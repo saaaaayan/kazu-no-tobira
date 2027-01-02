@@ -36,7 +36,7 @@ export async function serverResults(client, learner) {
       bool_or(r.correct = r.total and not exists (select 1 from learning.attempt_answers a
         where a.attempt_id = r.attempt_id and a.used_hint)) as perfect,
       max(r.confirmed_at) as updated_at
-    from learning.results r where r.learner_id = $1 group by r.stage_id`, [learner]);
+    from learning.results r where r.learner_id = $1 and r.stage_id is not null group by r.stage_id`, [learner]);
   return rows;
 }
 
