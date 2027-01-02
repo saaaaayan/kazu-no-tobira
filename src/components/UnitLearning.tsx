@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { createTapGuard } from '../domain/tapGuard';
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useGameViewport } from './ScreenSizeFrame';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { MathText } from './MathText';
 import FitBox from './FitBox';
@@ -159,7 +160,7 @@ type LessonProps = {
 
 // A phone that cannot show a whole page at the usual sizes tightens the heading and the gaps
 // (owner, 2026-12-31: fit the screen).
-const useLowPhone = () => { const { width, height } = useWindowDimensions(); return width < 600 && height < 700; };
+const useLowPhone = () => { const { width, height } = useGameViewport(); return width < 600 && height < 700; };
 
 export function UnitLearning(props: LessonProps) {
   const low = useLowPhone();

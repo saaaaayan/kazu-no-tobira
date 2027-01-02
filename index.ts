@@ -1,6 +1,10 @@
 import { registerRootComponent } from 'expo';
 import App from './src/FullAdventure';
 import { startGameMaintenanceGate } from './src/domain/gameMaintenance';
+import { listenForInstall } from './src/domain/installApp';
+
+// The browser offers to add the app before the screens are drawn.
+listenForInstall();
 
 // This product is written in Japanese. Browser auto-translation can replace
 // React-managed text nodes, corrupt labels, and interfere with button events.

@@ -6,7 +6,7 @@ import SolidChoice, { isSolidChoices } from './components/SolidChoice';
 import { questionLines } from './domain/questionLines';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { createTapGuard } from './domain/tapGuard';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { worldGrades, worldIslands, worldStageById, type WorldGrade, type WorldStage } from './domain/worldCatalog';
 import { isStandardPixelIsland } from './domain/standardPixelIslandMap';
@@ -55,6 +55,7 @@ import { applyNumberPadKey } from './domain/answerInput';
 import { TitleAlbum, WorldChest } from './components/WorldMap780';
 import { WorldMap780, IslandStageMap } from './components/WorldScenes780';
 import VersionNotice from './components/VersionNotice';
+import ScreenSizeFrame, { useGameViewport } from './components/ScreenSizeFrame';
 import { RELEASE_VERSION } from './releaseVersion';
 import { releaseNotice } from './releaseStage';
 import { CompanionMoment } from './components/AdventureCompanion';
@@ -213,7 +214,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   const [mapStageOffset, setMapStageOffset] = useState<number | undefined>();
   const [scrollViewportHeight, setScrollViewportHeight] = useState(0);
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
-  const {width:viewport,height:viewportHeight}=useWindowDimensions();
+  const {width:viewport,height:viewportHeight}=useGameViewport();
   const wide = !review?.phone && viewport > 800;
   const activity=useGuestActivity(!review && !learnerStart && !__DEV__ && !preparation && !adminPlay);
   const activityRound=useRef<{id:string;complete:boolean}|undefined>(undefined);
@@ -1700,7 +1701,7 @@ function PreparationGame({launch}:{launch:string}){
 }
 export default function FullAdventure() {
   const [launch]=useState(preparationFrameLaunch);
-  return <SafeAreaProvider>{launch?<PreparationGame launch={launch}/>:<AdventureWorld/>}</SafeAreaProvider>;
+  return <SafeAreaProvider><ScreenSizeFrame>{launch?<PreparationGame launch={launch}/>:<AdventureWorld/>}</ScreenSizeFrame></SafeAreaProvider>;
 }
 
 export function AdminPlay({ onExit }: { onExit: () => void }) {

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentRef } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import Svg, {Defs, LinearGradient, Stop, Path, Rect} from 'react-native-svg';
 import { worldIslands, type WorldGrade } from '../domain/worldCatalog';
@@ -7,6 +7,9 @@ import type { PlayMode } from '../domain/playMode';
 import type { GuestActivity } from '../domain/guestActivity';
 import { playSound } from '../domain/gameSound';
 import VersionNotice from './VersionNotice';
+import SettingsExtras from './SettingsExtras';
+import InstallSteps, {InstallPicture,useInstallState} from './InstallSteps';
+import {askInstall} from '../domain/installApp';
 import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
 import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
 import {showFreshStart,freshStartPress,savedLoginKey,type FreshStartStep} from '../domain/freshStart';
@@ -18,7 +21,7 @@ const EULER_HOME_ART = require('../../assets/euler-math-title.png');
 const EULER_PORTRAIT_ART = require('../../assets/kazu-title-portrait-20261203.webp');
 const PUBLIC_HOME_URL = 'https://saaaaayan.github.io/kazu-no-tobira/';
 const OFFICIAL_WEBSITE_URL = 'https://kazu-no-tobira.com/';
-type HomePanel = 'intro' | 'players' | 'settings' | 'reset' | null;
+type HomePanel = 'intro' | 'players' | 'settings' | 'reset' | 'install' | null;
 function hasSavedLogin(){try{return window.localStorage.getItem(savedLoginKey)!==null;}catch{return false;}}
 const titleFont=Platform.select({web:'"Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif',ios:'Hiragino Sans',android:'sans-serif-medium',default:'sans-serif'});
 // Live SVG frames keep the stepped gold edges sharp at any button size.
@@ -195,6 +198,16 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     setActivePanel(current => current === panel ? null : panel);
   }
 
+  // 「アプリにする」: the browser's own question where it has one, otherwise the steps.
+  const installing=useInstallState();
+  // The panel opens at the top of the title picture; this button may be further down the page.
+  const panel=useRef<ComponentRef<typeof View>>(null);
+  useEffect(()=>{if(activePanel==='install')(panel.current as unknown as HTMLElement|null)?.scrollIntoView?.({block:'nearest'});},[activePanel]);
+  function pressInstall(){
+    if(installing==='ready'){playSound('tap');void askInstall();return;}
+    togglePanel('install');
+  }
+
   function beginFirstPlay(){
     playSound('tap');
     setShareMessage('');
@@ -302,12 +315,14 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
           <Pressable accessibilityRole="button" accessibilityLabel="きょうゆう" onPress={shareHome}
             style={({pressed})=>[styles.portraitUtility,pressed&&styles.portraitPressed]}><TitleButtonFrame small/><View style={styles.portraitIconLabel}><TitleMenuIcon kind="share" small/><Text style={styles.portraitUtilityText}>きょうゆう</Text></View></Pressable>
         </View>}
+        {Platform.OS==='web' && !playerPending && installing!=='added' && <Pressable testID="title-install" accessibilityRole="button" accessibilityLabel="アプリにする" onPress={pressInstall} style={styles.install}>
+          <InstallPicture name="app" size={18} color="#e7d5ad"/><Text style={styles.installLabel}>アプリにする</Text></Pressable>}
         {canReset && <Pressable testID="title-fresh-start" accessibilityRole="button" accessibilityLabel="さいしょから やりなおす" onPress={()=>pressReset('open')}
           style={styles.freshStart}><Text style={styles.freshStartLabel}>さいしょから やりなおす</Text></Pressable>}
       </View>
       {(activePanel !== null || shareMessage !== '') && (
         <View style={compact ? styles.portraitOverlayHost : styles.desktopOverlayHost} pointerEvents="box-none">
-          <View style={[styles.overlayPanel, (activePanel === 'settings' || activePanel === 'intro' || activePanel === 'reset') && styles.settingsOverlay, compact && styles.portraitOverlay]}>
+          <View ref={panel} style={[styles.overlayPanel, (activePanel === 'settings' || activePanel === 'intro' || activePanel === 'reset' || activePanel === 'install') && styles.settingsOverlay, compact && styles.portraitOverlay]}>
             <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:7}}>
             <Pressable accessibilityRole="button" accessibilityLabel="メニューを とじる"
               onPress={closePanel} style={styles.closeButton}>
@@ -386,6 +401,10 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
               </>}
               {resetFailed && <Text style={styles.noteText}>この ブラウザでは けせなかったよ。</Text>}
             </>}
+            {activePanel === 'install' && <>
+              <Text accessibilityRole="header" style={styles.noteTitle}>アプリにする</Text>
+              <InstallSteps />
+            </>}
             {activePanel === 'players' && <>
               <Text style={styles.noteTitle}>プレイヤー</Text>
               {accountEnabled && !signedIn ?
@@ -421,6 +440,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
               <Text style={styles.noteText}>{mode === 'test'
                 ? 'ここでは きろくは のこらないよ。'
                 : 'あそんだ きろくを のこして すすもう。'}</Text>
+              <SettingsExtras />
               {deviceNumber && <Text testID="device-number" selectable style={styles.noteText}>この たんまつの ばんごう：{deviceNumber}</Text>}
               {deviceNumber && /^[0-9A-F]{6}$/.test(deviceNumber) && <Pressable testID="device-number-copy" accessibilityRole="button" onPress={copyNumber} style={styles.modeButton}>
                 <Text style={styles.modeLabel}>{copied === true ? 'コピーしたよ' : copied === false ? 'コピーできなかったよ（ばんごうを てで うってね）' : 'ばんごうを コピー'}</Text>
@@ -500,6 +520,8 @@ const styles = StyleSheet.create({
   portraitUtility:{flex:1,minHeight:44,alignItems:'center',justifyContent:'center'},
   portraitUtilityText:{fontFamily:titleFont,color:'#fff0c8',fontSize:15,fontWeight:'700'},
   portraitPrompt:{fontFamily:titleFont,color:'#fff0c8',fontSize:20,fontWeight:'800',textAlign:'center'},
+  install:{alignSelf:'center',minHeight:44,paddingHorizontal:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,borderWidth:1,borderColor:'#ad9156',borderRadius:6},
+  installLabel:{fontFamily:titleFont,color:'#e7d5ad',fontSize:13,fontWeight:'700'},
   freshStart:{alignSelf:'center',minHeight:44,paddingHorizontal:16,justifyContent:'center'},
   freshStartLabel:{fontFamily:titleFont,color:'#e7d5ad',fontSize:13,textDecorationLine:'underline'},
   freshRow:{flexDirection:'row',gap:16,alignItems:'stretch'},

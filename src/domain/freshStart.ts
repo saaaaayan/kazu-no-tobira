@@ -3,6 +3,7 @@
 // question checks and a parent's choice about usage records stay. Nothing on
 // the server is touched: without its key the old guest record is never read again.
 import { guestRecordKey } from './guestRecord.ts';
+import { screenSizeKey } from './screenSize.ts';
 
 export const guestDeviceKeys = [
   'kazu.playSecret',
@@ -15,6 +16,7 @@ export const guestDeviceKeys = [
   'kazu.bgm.volume',
   'kazu.soundEffects.enabled',
   'kazu.soundEffects.volume',
+  screenSizeKey,
 ];
 // One saved question order per stage and mode.
 export const guestDeviceKeyPrefixes = ['kazu-no-tobira:question-deck:'];

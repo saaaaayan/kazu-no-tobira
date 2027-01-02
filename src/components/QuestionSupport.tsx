@@ -4,7 +4,8 @@ import { ruby } from './Ruby';
 import { rubyBase, rubyReading } from '../domain/ruby';
 import { FillableFigure } from './FillableFigure';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useGameViewport } from './ScreenSizeFrame';
 import { type BankDiagram, type BankQuestion, mistakenReason } from '../domain/questionBank';
 import type { SolutionStep } from '../domain/writtenSolution';
 import { SvgXml } from 'react-native-svg';
@@ -53,7 +54,7 @@ const stacksPlates=(diagram:Extract<BankDiagram,{kind:'countingBoard'}>,plated:b
 function CountingBoard({ diagram, phase, story }: {
   diagram: Extract<BankDiagram,{ kind:'countingBoard' }>; phase: 'question' | 'hint' | 'solution'; story: string;
 }) {
-  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useGameViewport();
   // 解説は画面そのものより狭いカード内に表示される。ウィンドウ幅ではなく
   // 図の実際の表示幅でサイズを決め、横並びのオブジェクトをはみ出させない。
   const [boardWidth,setBoardWidth] = useState<number>();
@@ -515,7 +516,7 @@ function useCentred(sheet:number){
 function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) {
   // Sized from the card it sits in: beside the explanation the card is much
   // narrower than the window.
-  const viewport=useWindowDimensions().width;
+  const viewport=useGameViewport().width;
   const [measured,setMeasured]=useState<number>();
   const width=Math.min(400,measured??viewport-64);
   const centred=useCentred(diagram.width);
@@ -535,7 +536,7 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
 
 function PictureGraph({diagram,numbered,compact}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>;numbered:boolean;compact:boolean}) {
   const most=Math.max(1,...diagram.rows.map(row=>row.count));
-  const viewport=useWindowDimensions().width;
+  const viewport=useGameViewport().width;
   // On a phone the names are set a little smaller so that the pictures can be larger (owner, 2027-01-01).
   const labelSize=viewport<600?15:18;
   const [nameWidth,setNameWidth]=useState(0);
@@ -597,7 +598,7 @@ function CandyMark({ size, color }: { size: number; color: string }) {
 
 export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false, oneColor = false, thing, blocks = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean; oneColor?: boolean; thing?: string; blocks?: boolean }) {
   const count = first + second + third;
-  const dot = useWindowDimensions().width >= 700 ? (thing ? 34 : 28) : (thing ? (count > 10 ? 21 : 25) : 21);
+  const dot = useGameViewport().width >= 700 ? (thing ? 34 : 28) : (thing ? (count > 10 ? 21 : 25) : 21);
   const label = oneColor ? `まる ${count}こ。そのうち ${second}こに ✕。1つの わくは 10こ。` : third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
     : second > 0
     ? 'あおの まる ' + first + 'こ、きいろの まる ' + second + 'こ。1つの わくは 10こ。'
