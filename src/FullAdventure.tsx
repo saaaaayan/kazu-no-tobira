@@ -1016,7 +1016,9 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   }
 
   // For registered players, whose rounds the server records (C72).
-  const growthOpen = Boolean(accountProgress && questionDatabaseEnabled && !guest && !testing && !review);
+  // A registered player's screen counts as an isolated one, so `testing` is true there: it cannot
+  // be used to hide the growth path.
+  const growthOpen = Boolean(accountProgress && questionDatabaseEnabled && !review);
   function openGrowth() { playSound('tap'); resetAnswer(); setStartError(''); setScreen('growth'); }
 
   const perfect = Boolean(round && round.correct === round.problems.length && !round.usedHint);
