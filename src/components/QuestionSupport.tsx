@@ -39,15 +39,6 @@ function Plate({ on, children }: { on: boolean; children: ReactNode }) {
   return on ? <View style={styles.plate}><View style={styles.plateWell}>{children}</View></View> : <>{children}</>;
 }
 
-// What makes the rim a bag, a box or a basket: a tied neck, open flaps, a handle.
-function HolderParts({ label }: { label?: string }) {
-  const name=rubyBase(label??'');
-  if(/ふくろ|袋/.test(name))return <View pointerEvents="none" style={styles.bagNeck}><View style={styles.bagEar}/><View style={styles.bagKnot}/><View style={styles.bagEar}/></View>;
-  if(/はこ|箱/.test(name))return <><View pointerEvents="none" style={[styles.boxFlap,{left:-2,transform:[{rotate:'-20deg'}]}]}/><View pointerEvents="none" style={[styles.boxFlap,{right:-2,transform:[{rotate:'20deg'}]}]}/></>;
-  if(/かご/.test(name))return <View pointerEvents="none" style={styles.basketHandle}/>;
-  return null;
-}
-
 // What the story says carries the things of one row, shown beside the row's name.
 const carrierOf=(words:string)=>/ボート/.test(words) ? '🛶' : /じてんしゃ|じてん車|自転車/.test(words) ? '🚲'
   : /タイヤ/.test(words) && /くるま|車/.test(words) ? '🚗' : undefined;
@@ -188,7 +179,6 @@ function CountingBoard({ diagram, phase, story }: {
         plated[row] && colorRim(label), compact && styles.compactCell,
         compact && holder(label) && {marginTop:3},
         namedPlates && {flexGrow:0,flexBasis:'auto',width:widestPlate,maxWidth:'100%',flexShrink:1,alignSelf:'center'}]}>
-      {!plated[row] && <HolderParts label={label}/>}
       {/* Dumplings stand on a skewer. */}
       {dumplings && <View pointerEvents="none" style={styles.skewer}/>}
       <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
@@ -704,11 +694,6 @@ export function WorkedSolution({ question, wrongAnswer, kana }: { question: Bank
 
 const styles = StyleSheet.create({
   countingNoPlate:{width:'100%'},
-  bagNeck:{position:'absolute',top:-9,alignSelf:'center',flexDirection:'row',alignItems:'center'},
-  bagEar:{width:14,height:9,borderRadius:4,backgroundColor:'#c99456'},
-  bagKnot:{width:9,height:9,borderRadius:5,backgroundColor:'#8a5a2b'},
-  boxFlap:{position:'absolute',top:-6,width:'26%',height:5,borderRadius:2,backgroundColor:'#c99456'},
-  basketHandle:{position:'absolute',top:-8,alignSelf:'center',width:'46%',height:8,borderColor:'#8a5a2b',borderWidth:3,borderBottomWidth:0,borderTopLeftRadius:40,borderTopRightRadius:40},
   skewer:{position:'absolute',left:0,right:0,top:'50%',marginTop:-2,height:4,borderRadius:2,backgroundColor:'#c9a27e'},
   sharePlates:{flexDirection:'row',justifyContent:'center',gap:12,flexWrap:'wrap'},
   sharePlate:{width:112,height:46,borderRadius:'50%' as unknown as number,backgroundColor:'#ffffff',borderWidth:9,borderBottomWidth:12,borderColor:'#8fb0e6'},
