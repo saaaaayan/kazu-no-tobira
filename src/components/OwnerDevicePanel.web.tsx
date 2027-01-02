@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import AdminFold from './AdminFold.web';
-import { browserNumber } from '../domain/ownerDevice';
+import { browserNumber, keyOfThisBrowser, ownerKeyStorage } from '../domain/ownerDevice';
 import { worldIslands } from '../domain/worldCatalog';
 
 type Kind = 'phone' | 'pc' | null;
@@ -60,8 +60,8 @@ export default function OwnerDevicePanel({ api, ...players }: Props & { api: <T>
   const [problem, setProblem] = useState('');
   async function ask(body: Record<string, unknown>) {
     setBusy(true); setProblem('');
-    try { setView(await api<View>('owner-device', body)); }
-    catch (error) { setProblem((error as Error).message); }
+    try { setView(await api<View>('owner-device', body)); return true; }
+    catch (error) { setProblem((error as Error).message); return false; }
     finally { setBusy(false); }
   }
   useEffect(() => { void ask({ action: 'list' }); void browserNumber(window.localStorage).then(setHere); }, [api]);
@@ -71,11 +71,21 @@ export default function OwnerDevicePanel({ api, ...players }: Props & { api: <T>
     if (target.number === here) {
       if (!window.confirm('このブラウザ（番号 ' + target.number + '）を「問題検証担当」にしますか？')) return;
     } else {
-      const typed = window.prompt('自分の端末のゲームで「せってい」を開き、「たんまつの ばんごう」を入れてください。');
+      const typed = window.prompt('その端末のゲームで、ログインせずに「せってい」を開くと、下の方（「保護者の方へ」のすぐ上）に「この たんまつの ばんごう」が出ます。その番号を入れてください。\n番号が出ないときは、画面を読み込み直してから開いてください。ログインして遊ぶ人は、番号ではなく上の利用者の一覧で選びます。');
       if (typed === null) return;
       if (typed.trim().toUpperCase() !== target.number) { setProblem('番号が合わないため、オンにしていません。'); return; }
     }
     void ask({ action: 'set', learner: target.learner, device: target.device, on: true });
+  }
+  async function switchOnHere() {
+    if (!window.confirm('このブラウザを「問題検証担当」にしますか？このブラウザで、ログインせずに遊んだ問題が本人の確認になります。')) return;
+    let key: string;
+    const refused = 'このブラウザは記録を残せないため、オンにできません。';
+    try { key = keyOfThisBrowser(window.localStorage); } catch { setProblem(refused); return; }
+    if (!await ask({ action: 'here', key, agent: window.navigator.userAgent })) return;
+    // Kept only once the server has it, so that a failure leaves no number that is not listed.
+    try { window.localStorage.setItem(ownerKeyStorage, key); setHere(await browserNumber(window.localStorage)); }
+    catch { setProblem(refused); }
   }
   function switchOff(device: Device) {
     if (!window.confirm('番号 ' + device.number + ' の端末の「問題検証担当」を切りますか？')) return;
@@ -92,6 +102,10 @@ export default function OwnerDevicePanel({ api, ...players }: Props & { api: <T>
     <p style={{ fontSize: 13 }}>オンにした端末で、ログインせずに遊んで答えた問題は、本人の確認「OK（遊び）」になります。番号は、ゲームの「せってい」に出る「たんまつの ばんごう」と同じです。1問答えると、ここに出ます。オンにする前の遊びは数えません。遊んだ端末の一覧は7日分です。PCで遊ぶとPC、スマホで遊ぶとスマホがOKになります（タブレットはPC）。違うときは「〜として数える」で直せます。</p>
     <button type="button" style={button} disabled={busy} onClick={() => void ask({ action: 'list' })}>更新</button>
     {problem && <p role="alert">{problem}</p>}
+    {view && (view.devices.some(device => device.on && device.number === here)
+      ? <p><strong>このブラウザ（番号 {here}）はオンです。</strong></p>
+      : <p><button type="button" style={button} disabled={busy} onClick={() => void switchOnHere()}>このブラウザをオンにする</button></p>)}
+    <p style={{ fontSize: 13 }}>別の端末は、下の一覧でオンにします（番号を入れます）。一覧に無いときは、その端末で1問答えてから「更新」を押してください。</p>
     <div style={scroll}>
     {view?.devices.map(device => <div key={device.id} style={row}>
       <span><strong>{device.number}</strong>　{kindName(device.kind)}・{device.browser ?? '—'}　{device.on ? 'オン' : 'オフ'}{mine(device.number)}

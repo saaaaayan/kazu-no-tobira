@@ -11,6 +11,8 @@ import {openLearnerAccountDialog} from '../domain/learnerAccountDialog';
 import {titleMenuArtTop,portraitTitleAspectRatio} from '../domain/titleMenuLayout';
 import {showFreshStart,freshStartPress,savedLoginKey,type FreshStartStep} from '../domain/freshStart';
 import {browserNumber} from '../domain/ownerDevice';
+import {guestDeviceNumber} from '../domain/playServer';
+import {questionDatabaseEnabled} from '../domain/devDrafts';
 
 const EULER_HOME_ART = require('../../assets/euler-math-title.png');
 const EULER_PORTRAIT_ART = require('../../assets/kazu-title-portrait-20261203.webp');
@@ -173,9 +175,13 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   useEffect(()=>{
     if(activePanel!=='settings'||Platform.OS!=='web'||typeof window==='undefined')return;
     let live=true;
-    void browserNumber(window.localStorage).then(value=>{if(live)setDeviceNumber(value);});
+    // A signed-in player is chosen by name on the administrator page, not by a number.
+    if(signedIn){setDeviceNumber(undefined);return;}
+    const number=questionDatabaseEnabled?guestDeviceNumber():browserNumber(window.localStorage);
+    void number.then(value=>{if(live)setDeviceNumber(value);})
+      .catch(()=>{if(live)setDeviceNumber('よみこめません（ひらきなおしてね）');});
     return()=>{live=false;};
-  },[activePanel]);
+  },[activePanel,signedIn]);
   const [resetStep,setResetStep]=useState<FreshStartStep>('closed');
   const [resetFailed,setResetFailed]=useState(false);
   const canReset=Platform.OS==='web' && typeof window!=='undefined' && showFreshStart({guest,signedIn,accountName:titleAccountName,savedLogin});
