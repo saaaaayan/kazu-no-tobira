@@ -46,7 +46,10 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       }).join('') + line(160, 8, 160, 76, 'style="stroke-width:1"') };
     }
     // Numbers set one under another: the ones stand in one column, right of the longest tens.
-    const before = g => (g.thousands ?? 0) * 53 + (g.hundreds ?? 0) * 35 + (g.tens ?? 0) * 16;
+    // Where a hundred is compared with ten or more tens, it is drawn as wide as ten rods of ten
+    // (screen check, e2.n05:002): the child has to see that it is ten of them.
+    const tenRods = groups.some(g => (g.tens ?? 0) >= 10) && groups.some(g => g.hundreds);
+    const before = g => (g.thousands ?? 0) * 53 + (g.hundreds ?? 0) * (tenRods ? 115 : 35) + (g.tens ?? 0) * 16;
     const lead = groups.length > 1 ? Math.max(...groups.map(before)) : 0;
     for (const g of groups) {
       if (g.label) {
@@ -69,7 +72,10 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       const stack = (a, b, w, h, fill) => rect(a + 4, b, w - 4, h - 4, fill) + rect(a + 2, b + 2, w - 4, h - 4, fill) + rect(a, b + 4, w - 4, h - 4, fill);
       const book = (a, b, w, h, fill) => `<rect x="${a}" y="${b}" width="${w}" height="${h}" fill="${fill}" stroke="#29345d" stroke-width="1.5"/>` + thin(a + Math.max(2, w * 0.22), b, a + Math.max(2, w * 0.22), b + h);
       for (let i = 0; i < (g.thousands ?? 0); i++) place(48, 46, (a, b) => rect(a, b, 44, 44, '#c9b3ee') + text(a + 22, b + 27, '1000', 12));
-      for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => (sheets ? stack(a, b, 30, 34, own ?? GREEN) : rect(a, b, 30, 34, own ?? GREEN)) + text(a + 15, b + 21, '100', 11));
+      if (tenRods) for (let i = 0; i < (g.hundreds ?? 0); i++) place(110, 46, (a, b) => rect(a, b, 110, 44, own ?? GREEN)
+        + Array.from({ length: 9 }, (_, n) => thin(a + 11 * (n + 1), b, a + 11 * (n + 1), b + 44) + thin(a, b + 4.4 * (n + 1), a + 110, b + 4.4 * (n + 1))).join('')
+        + rect(a + 39, b + 13, 32, 18, '#fff') + text(a + 55, b + 27, '100', 13));
+      else for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => (sheets ? stack(a, b, 30, 34, own ?? GREEN) : rect(a, b, 30, 34, own ?? GREEN)) + text(a + 15, b + 21, '100', 11));
       for (let i = 0; i < (g.tens ?? 0); i++) place(11, 46, (a, b) => books ? Array.from({ length: 10 }, (_, n) => book(a, b + 4.4 * n, 11, 4.4, own ?? BLUE)).join('')
         : rect(a, b, 11, 44, own ?? BLUE) + (sheets ? rect(a, b + 18, 11, 8, PAPER) : Array.from({ length: 9 }, (_, n) => thin(a, b + 4.4 * (n + 1), a + 11, b + 4.4 * (n + 1))).join('')));
       if (lead && 10 + lead + (g.ones ?? 0) * (sheets ? 20 : 14) <= WIDTH - 8) x = Math.max(x, 10 + lead);

@@ -389,7 +389,8 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
     // Sharing 10 equally into two parts must not show a 2x5 frame before the solution (e1.n18:021).
     const plainStory = rubyBase(story);
     // Two plates in the story: never draw all ten on one plate or frame (e1.n18:023).
-    if (/おさらが 2まい あります。どちらにも おなじ かずずつ/.test(plainStory)) return <UnframedRow count={diagram.first} thing={storyThing(plainStory)} />;
+    if (/おさらが 2まい あります。どちらにも おなじ かずずつ/.test(plainStory)) return <View style={{ alignItems:'center', gap:6 }}><UnframedRow count={diagram.first} thing={storyThing(plainStory)} />
+      <View style={{ flexDirection:'row', gap:40 }} accessibilityLabel="おさら 2まい">{[0, 1].map(i => <Text key={i} style={{ fontSize:56, lineHeight:68 }}>🥣</Text>)}</View></View>;
     if (phase !== 'solution' && diagram.first === 10 && !diagram.second && !diagram.third && /ふたりで おなじ かずずつ わけます/.test(plainStory)) {
       return <UnframedRow count={diagram.first} thing={storyThing(plainStory)} />;
     }
