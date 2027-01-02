@@ -187,9 +187,8 @@
 <p id="device-open-help" class="player-edit-help">お子さんが使わない端末だけオンにしてください</p>
 <form id="device-kind-form" hidden><label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">オンにする</button></form>
 <p id="device-kind-status" role="status"></p><button type="button" class="secondary" id="open-kid-device">この端末を お子さん用にする</button>
-<div id="kid-device-confirm" hidden><p>この端末では、保護者メニューとログアウトが出なくなります。ふつうの端末に戻すには、トップ画面の絵（「数のトビラ」の題）を3秒ほど押し続けて、アカウントのパスワードを入れます。</p><p>「パスワードなしで開く」はオフになります。ブラウザのデータを消すと、この指定は外れます。</p><button type="button" id="confirm-kid-device">お子さん用にする</button><button type="button" class="secondary" id="cancel-kid-device">やめる</button></div><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
+<div id="kid-device-confirm" hidden><p>この端末では、保護者メニューとログアウトが出なくなります。ふつうの端末に戻すには、トップ画面のどこかを3秒ほど押し続けて、アカウントのパスワードを入れます。</p><p>「パスワードなしで開く」はオフになります。ブラウザのデータを消すと、この指定は外れます。</p><button type="button" id="confirm-kid-device">お子さん用にする</button><button type="button" class="secondary" id="cancel-kid-device">やめる</button></div><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
 <p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>お子さまは3人まで登録できます。</p>
-<div id="restart-buttons"></div>
 <button type="button" class="secondary" id="open-confirm-players" hidden>確認待ちのプレイヤーに答える</button>
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
 <button type="button" class="secondary" id="parent-revoke-sessions">ほかの端末をログアウトする</button>
@@ -269,6 +268,10 @@
 <label>正しい生年月日<input name="birth_date" type="date" required min="1900-01-01" autocomplete="off"></label>
 <button type="submit" class="secondary">生年月日を訂正する</button>
 </form>
+</div>
+<div class="pin-settings" id="restart-settings" hidden><h3>冒険を最初からやり直す</h3>
+<p class="player-edit-help">学習記録・攻略実績・称号を消して、はじめる場所を選ぶところからやり直します。次の画面で内容を確かめます。</p>
+<button type="button" class="secondary" id="open-restart"></button>
 </div>
 </section>
 <section id="delete-player" hidden>
