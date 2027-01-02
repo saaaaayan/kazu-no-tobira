@@ -22,9 +22,13 @@ export function localDrafts() {
   return existsSync(kept) ? kept : undefined;
 }
 
+// Fetched once per run: the import asks for this folder once for every drawn figure.
+let fetched;
+
 export function draftsDir() {
   const local = localDrafts();
   if (local) return local;
+  if (fetched) return fetched;
   const { repository, commit, path } = JSON.parse(readFileSync(join(root, 'content/question-source.json'), 'utf8'));
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !/^[0-9a-f]{40}$/.test(commit) || !/^[\w/-]+$/.test(path)) {
     throw new Error('content/question-source.json is broken.');
@@ -38,5 +42,5 @@ export function draftsDir() {
   // Every run checks the files out again, so a changed or half-written copy is not read.
   git('-c', 'core.autocrlf=false', 'checkout', '--quiet', '--force', 'FETCH_HEAD');
   git('clean', '--quiet', '-fdx');
-  return join(checkout, path);
+  return (fetched = join(checkout, path));
 }
