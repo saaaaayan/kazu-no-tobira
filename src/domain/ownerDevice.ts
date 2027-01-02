@@ -2,6 +2,8 @@
 // browser on by the short number the game shows; nothing is typed in the browser itself.
 export const ownerKeyStorage = 'kazu.ownerDevice';
 export const playSecretStorage = 'kazu.playSecret';
+// A guest key made only to have a number to show: no play has been recorded with it yet.
+export const unplayedKeyStorage = 'kazu.playSecret.unplayed';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 // What goes with a guest's answer. The server tells PC from phone by the browser itself.
@@ -32,4 +34,13 @@ export async function browserNumber(store: Store): Promise<string | undefined> {
     const secret = store.getItem(ownerKeyStorage) ?? store.getItem(playSecretStorage);
     return secret ? await deviceNumber(secret) : undefined;
   } catch { return undefined; }
+}
+
+// The key the administrator page switches on for its own browser: the one this browser already
+// has, otherwise a new one that the game then sends with its answers.
+export function keyOfThisBrowser(store: Store): string {
+  const kept = store.getItem(ownerKeyStorage) ?? store.getItem(playSecretStorage);
+  if (kept && /^[A-Za-z0-9_-]{43}$/.test(kept)) return kept;
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }

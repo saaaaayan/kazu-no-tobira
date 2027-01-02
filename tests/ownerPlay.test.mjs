@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createOwnerDevices, markOwnerPlay, screenKindOf } from '../server/owner-play.mjs';
 import { PREFIX, withPlays } from '../server/owner-check.mjs';
 import { createAdminLearners } from '../server/admin-learners.mjs';
-import { browserNumber, deviceNumber, followOwnerState, ownerKeyStorage, ownerPlayFields, playSecretStorage } from '../src/domain/ownerDevice.ts';
+import { browserNumber, deviceNumber, followOwnerState, keyOfThisBrowser, ownerKeyStorage, ownerPlayFields, playSecretStorage } from '../src/domain/ownerDevice.ts';
 import { guestDeviceKeys, guestDeviceKeyPrefixes } from '../src/domain/freshStart.ts';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -174,4 +174,16 @@ test('the user page is ordered history, users, checkers, and each box folds', ()
   assert.ok(list.indexOf('id="learners"') < list.indexOf('<OwnerDevicePanel '));
   assert.match(source('OwnerDevicePanel.web.tsx'), /<AdminFold id="checkers"/);
   assert.match(source('AdminFold.web.tsx'), /aria-expanded=\{open\}/);
+});
+
+test('the browser with the admin page is switched on by its own key, without a number', async () => {
+  const seen = [];
+  const store = createOwnerDevices({ async query(text, values) { seen.push([text, values]); return { rows: [{ done: true, view: { devices: [], guests: [] } }] }; } });
+  await assert.rejects(store.ownerDevice({ action: 'here', key: 'short', agent: 'Mozilla Chrome/1' }, 'o'), { status: 400 });
+  const key = 'k'.repeat(43);
+  await store.ownerDevice({ action: 'here', key, agent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/140.0' }, 'o');
+  assert.deepEqual(seen[0][1], [createHash('sha256').update(key).digest('hex'), 'pc', 'chrome', 'o']);
+  const values = new Map([['kazu.playSecret', 'p'.repeat(43)]]);
+  assert.equal(keyOfThisBrowser({ getItem: name => values.get(name) ?? null }), 'p'.repeat(43));
+  assert.match(keyOfThisBrowser({ getItem: () => null }), /^[A-Za-z0-9_-]{43}$/);
 });

@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { BankQuestion } from './questionBank';
 import { requestLearnerPlay } from './learnerProgress.ts';
 import { RELEASE_VERSION } from '../releaseVersion.ts';
-import { followOwnerState, ownerPlayFields } from './ownerDevice.ts';
+import { deviceNumber, followOwnerState, ownerKeyStorage, ownerPlayFields, unplayedKeyStorage } from './ownerDevice.ts';
 
 // Replaced by the development values when a development build is made.
 const backend = 'https://jxitjcfgavemddlbygzx.supabase.co';
@@ -29,24 +29,47 @@ async function kept(): Promise<string | undefined> {
   try { return await AsyncStorage.getItem(storageKey) ?? undefined; } catch { return undefined; }
 }
 
-async function issue(): Promise<string> {
+async function issue(refused?: string): Promise<string> {
   const issued = await call('issue', {});
   if (!issued.ok) throw issued.error();
+  // Another tab may have kept a key while this one was asking: that one is used, not replaced.
+  const other = await kept();
+  if (other && other !== refused) return remembered = other;
   remembered = issued.result.secret as string;
   // Where it cannot be kept, play goes on; it is then a new player next time.
   try { await AsyncStorage.setItem(storageKey, remembered); } catch { /* kept in memory */ }
   return remembered;
 }
 
+// Set once a round asks for the key: a key issued meanwhile for the number is then not unplayed.
+let askedToPlay = false;
+
 // `refused` is a key the server did not know. A key issued since then is used as it is.
 async function secret(refused?: string): Promise<string> {
+  askedToPlay = true;
   const read = remembered ?? await kept();
   // Another tap may have issued a key while this one was reading.
   const stored = remembered ?? read;
+  // Asked for in order to play: from here on the key may hold a record.
+  try { await AsyncStorage.removeItem(unplayedKeyStorage); } catch { /* storage refused */ }
   if (stored && stored !== refused) return remembered = stored;
   // Two quick taps must not make two players.
-  issuing ??= issue().finally(() => { issuing = undefined; });
+  issuing ??= issue(refused).finally(() => { issuing = undefined; });
   return issuing;
+}
+
+// The number the game's settings show a guest. A browser with no key yet gets one now, and plays
+// with that same key later, so the number the administrator sees is the number shown here.
+export async function guestDeviceNumber(): Promise<string> {
+  let key: string | undefined;
+  try { key = window.localStorage.getItem(ownerKeyStorage) ?? undefined; } catch { /* storage refused */ }
+  key ??= remembered ?? await kept();
+  if (!key) {
+    issuing ??= issue().finally(() => { issuing = undefined; });
+    key = await issuing;
+    try { if (!askedToPlay) await AsyncStorage.setItem(unplayedKeyStorage, key); } catch { /* storage refused */ }
+  }
+  return deviceNumber(key);
 }
 
 // A signed-in player's round goes to their own record, never to this browser's guest key.

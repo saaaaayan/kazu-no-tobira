@@ -14,6 +14,14 @@ export function screenKindOf(userAgent) {
   if (!agent) return null;
   return /iPhone|iPod|Windows Phone|Android.*Mobile/.test(agent) ? 'phone' : 'pc';
 }
+// The browser's name only, as the plays record it (browserKind in play.mjs).
+function browserName(agent) {
+  for (const [name, pattern] of [['edge', /(?:Edg|EdgA|EdgiOS)\//], ['samsung', /SamsungBrowser\//],
+    ['firefox', /(?:Firefox|FxiOS)\//], ['chrome', /(?:Chrome|CriOS)\//], ['safari', /Version\/.*Safari/]]) {
+    if (pattern.test(agent)) return name;
+  }
+  return 'other';
+}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Inside the transaction that accepted the answers. A failure is taken back to the savepoint,
@@ -49,6 +57,15 @@ export function createOwnerDevices(pool) {
         if (!uuid.test(device ?? '') || !kinds.includes(kind)) throw fail(400, '端末の指定を確認してください。');
         const { rows } = await pool.query(`select ${ns}.admin_set_owner_kind($1, $2) as done`, [device, kind]);
         if (!rows[0]?.done) throw fail(404, 'この端末の記録がもうありません。読み直してください。');
+        return list();
+      }
+      // The browser the administrator page is open in: it sends its own key, so nothing is typed.
+      if (action === 'here') {
+        const agent = String(body.agent ?? '').slice(0, 500);
+        if (typeof body.key !== 'string' || !ownerKeyPattern.test(body.key) || !screenKindOf(agent)) throw fail(400, 'このブラウザを確認できません。');
+        const { rows } = await pool.query(`select ${ns}.admin_set_owner_here($1, $2, $3, $4) as done`,
+          [hash(body.key), screenKindOf(agent), browserName(agent), String(actor)]);
+        if (!rows[0]?.done) throw fail(400, 'このブラウザを確認できません。');
         return list();
       }
       const label = typeof name === 'string' && name.trim() ? name.trim() : null;

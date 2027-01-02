@@ -7,6 +7,7 @@ import { screenSizeKey } from './screenSize.ts';
 
 export const guestDeviceKeys = [
   'kazu.playSecret',
+  'kazu.playSecret.unplayed',
   guestRecordKey,
   'kazu-no-tobira:guest-start',
   'kazu-no-tobira:progress',
