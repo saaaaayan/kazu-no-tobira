@@ -1,0 +1,62 @@
+name: iOS trial (simulator only)
+# C74. Builds the game as an iOS app and starts it on a simulated iPhone.
+# No signing, no secrets, no store, and no real server: the backend below does not exist.
+on:
+  push:
+    branches:
+      - k30-c74-ios-trial
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-trial
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Build the game screens
+        env:
+          KAZU_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          KAZU_WEB_ORIGIN: https://dev-game.kazu-no-tobira.com
+          KAZU_DEV_PUBLISHABLE_KEY: sb_publishable_simulator_only_not_a_key
+        run: |
+          pnpm install --frozen-lockfile
+          node scripts/materialize-approved-world-map.mjs
+          node scripts/export-ui-preview.mjs .expo/ios-web --local-dev
+      - name: Wrap as an iOS app
+        working-directory: ios-trial
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npx cap add ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Start it on a simulated iPhone
+        working-directory: ios-trial
+        run: |
+          device=$(xcrun simctl list devices available -j | node -e 'const l=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(d=>d.name.startsWith("iPhone"));process.stdout.write(l.at(-1).udid)')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$device" com.kazunotobira.trial.dev
+          sleep 30
+          mkdir -p shots
+          xcrun simctl io "$device" screenshot shots/start.png
+      # Screen pictures only. The app itself is not published.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-screens
+          path: ios-trial/shots
+          retention-days: 7

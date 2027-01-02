@@ -1,0 +1,8 @@
+{
+  "appId": "com.kazunotobira.trial.dev",
+  "appName": "数のトビラ試作",
+  "webDir": "../.expo/ios-web",
+  "server": {
+    "hostname": "dev-game.kazu-no-tobira.com"
+  }
+}
