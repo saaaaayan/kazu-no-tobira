@@ -1,0 +1,9 @@
+{
+  "appId": "com.kazunotobira.trial.dev",
+  "appName": "数のトビラ試作",
+  "webDir": "../.expo/c71-web",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "dev-game.kazu-no-tobira.com"
+  }
+}
