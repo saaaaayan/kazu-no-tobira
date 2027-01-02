@@ -163,6 +163,6 @@ test('a user booked for removal is marked in the list and cannot be chosen as a 
   assert.deepEqual((await store.listLearners()).map(row => row.deleted_at), ['X', null, 'Y']);
   const panel = readFileSync(new URL('../src/components/OwnerDevicePanel.web.tsx', import.meta.url), 'utf8');
   assert.match(panel, /player\.player_id && !player\.deleted_at/);
-  const sql = readFileSync(new URL('../supabase/migrations/20270102400000_admin_deletion_marks.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/migrations/20270102500000_admin_deletion_marks.sql', import.meta.url), 'utf8');
   assert.match(sql, /revoke all on function question_catalog\.admin_deletion_marks\(\) from public, anon, authenticated, service_role/);
 });
