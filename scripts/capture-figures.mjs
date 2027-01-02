@@ -1,5 +1,5 @@
 // C75: draw the figures that the app has components for into picture data, copied from the screen
-// itself, so that a figure can be fixed without rebuilding the app. Writes content/figures/.
+// itself, so that a figure can be fixed without rebuilding the app. Writes figuresDir() (private; C76).
 // Nothing is sent anywhere. Run it again after a question with such a figure or a component changes.
 //
 //   node scripts/capture-figures.mjs [--ids <id,...>] [--skip-build]
@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { figureSources, figureMark } from './figure-pictures.mjs';
+import { figureSources, figureMark, figuresDir } from './figure-pictures.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -81,7 +81,7 @@ await new Promise(wait => setTimeout(wait, 1000));
 try { rmSync(work, { recursive: true, force: true }); } catch { /* ブラウザがまだ握っている一時ファイルは残る。 */ }
 
 // One file per stage. The same picture is not written twice.
-const folder = resolve(root, 'content/figures');
+const folder = figuresDir();
 mkdirSync(folder, { recursive: true });
 const byStage = new Map(), problems = [];
 for (const job of jobs) {

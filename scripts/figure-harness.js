@@ -72,20 +72,17 @@
       for (const line of lines) {
         if (!line.s.trim()) continue;
         const width = round(line.right - line.left), left = round(line.left - base.left), middle = round(line.top + line.height / 2 - base.top);
-        const place = line.n === 1 ? `x="${round(left + width / 2)}" text-anchor="middle"` : `x="${left}" textLength="${width}" lengthAdjust="spacingAndGlyphs"`;
-        out.push(`<text ${place} y="${middle}" dominant-baseline="central" font-family="${esc(s.fontFamily)}" font-size="${parseFloat(s.fontSize)}"`
+        const place = line.n === 1 ? `x="${round(left + width / 2)}" text-anchor="middle"` : `x="${left}" textLength="${width}"`;
+        out.push(`<text ${place} y="${middle}" dominant-baseline="central" style="font-family:${esc(s.fontFamily.replace(/"/g, ''))}" font-size="${parseFloat(s.fontSize)}"`
           + (s.fontWeight !== '400' ? ` font-weight="${s.fontWeight}"` : '') + ` fill="${s.color}"`
           + (/^\s|\s$|\s\s/.test(line.s) ? ' xml:space="preserve"' : '') + `>${esc(line.s)}</text>`);
       }
     };
     walk(root);
-    // The font most letters use is named once, on the picture itself.
-    const named = out.join('').match(/ font-family="[^"]*"/g) ?? [];
-    const common = named.sort((a, b) => named.filter(n => n === b).length - named.filter(n => n === a).length)[0] ?? '';
-    const body = common ? out.join('').replaceAll(common, '') : out.join('');
+    const body = out.join('');
     const width = round(base.width), height = round(base.height);
     return { warn: [...new Set(warn)], picture: { width, height, ...(taps.length ? { taps } : {}),
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"${common}>${body}</svg>` } };
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${body}</svg>` } };
   }
 
   // Draws the picture at the same width and says how far any letter or thing has moved (px).
@@ -143,7 +140,7 @@
       }
       await frame.contentDocument.fonts.ready;
       const root = frame.contentDocument.querySelector(`[data-testid="figure-root-${mine}"]`);
-      return root && { root: root.firstElementChild ?? root, win };
+      return root && { root, win };
     };
     for (const job of jobs) {
       const result = { pictures: {}, warn: [], drift: 0 };

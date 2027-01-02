@@ -65,14 +65,20 @@ for (const { id, beforeVersion, question } of imported) {
 writeDevDrafts(drafts, work);
 
 process.env.EXPO_PUBLIC_KAZU_DEV_DRAFTS = '1';
-const { worldGrades } = await import('../src/domain/worldCatalog.ts');
+// Preschool questions are made in code; they are measured too (C75).
+const { preschoolBanks } = await import('./preschool-banks.mjs');
+for (const bank of preschoolBanks()) writeFileSync(join(work, 'dev-drafts', bank.stageId.slice(4) + '.json'), JSON.stringify(bank));
+const { worldGrades, worldIslands } = await import('../src/domain/worldCatalog.ts');
+const { devBankName } = await import('../src/domain/devDrafts.ts');
 const only = new Set(wanted ?? imported.map(item => item.id));
 const jobs = [];
 for (const file of readdirSync(join(work, 'dev-drafts'))) {
   const [, gradeId, road, number] = /^(\w+)\.([nts])(\d\d)\.json$/.exec(file) ?? [];
   if (!gradeId) continue;
   const order = Number(number) + (road === 'n' ? -1 : road === 't' ? 49 : 69);
-  const stage = worldGrades.find(grade => grade.id === gradeId).stages[order];
+  // Preschool places are numbered their own way.
+  const stage = gradeId === 'preschool' ? worldIslands.find(island => island.id === 'preschool').stages.find(item => devBankName(item.order, 'preschool') + '.json' === file)
+    : worldGrades.find(grade => grade.id === gradeId).stages[order];
   JSON.parse(readFileSync(join(work, 'dev-drafts', file), 'utf8')).questions.forEach((question, i) => {
     if (only.size && !only.has(question.id)) return;
     jobs.push({ stage, question, run: 1, allAtOnce: false, asPlayed: { index: i % stage.questions, total: stage.questions } });
