@@ -423,12 +423,12 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
     return (
       <View style={styles.transfer}>
         <View style={styles.group}>
-          <Text style={styles.groupLabel}>{taken ? '10から とりだす（きいろ）' : '10の まとまり'}</Text>
-          <TenFrame first={taken ? 10-diagram.used : 10} second={taken ? diagram.used : 0} crossed={taken}/>
+          <Text style={styles.groupLabel}>{taken ? (thing ? '10から とりだす（✕）' : '10から とりだす（きいろ）') : '10の まとまり'}</Text>
+          <TenFrame thing={thing} blocks={blocks} first={taken ? 10-diagram.used : 10} second={taken ? diagram.used : 0} crossed={taken}/>
         </View>
         <View style={styles.group}>
           <Text style={styles.groupLabel}>はじめの ばら</Text>
-          <TenFrame first={diagram.total-10} second={0}/>
+          <TenFrame thing={thing} blocks={blocks} first={diagram.total-10} second={0}/>
         </View>
       </View>
     );
@@ -446,17 +446,21 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   if (diagram.kind !== 'transferToTen') return null; // matchstick is drawn in the answer area
   const moved = solved ? 10 - diagram.inside : 0;
   const outside = diagram.outside - moved;
+  // 「おさらに 9こ、かごに 4こ」: the two places are called what the story calls them.
+  const [inner,outer] = /おさら/.test(rubyBase(story)) && /かご/.test(rubyBase(story)) ? ['おさら','かご'] : ['はこの なか','はこの そと'];
   return (
     <View style={styles.transfer}>
       <View style={styles.group}>
-        <Text style={styles.groupLabel}>{solved ? 'うつした あとの はこ' : 'はこの なか'}</Text>
-        <TenFrame first={diagram.inside} second={moved} />
+        <Text style={styles.groupLabel}>{solved ? 'うつした あとの '+(inner==='おさら'?inner:'はこ') : inner}</Text>
+        <TenFrame thing={thing} blocks={blocks} first={diagram.inside} second={moved} />
         {phase === 'hint' && <Text style={styles.groupLabel}>あいて いる ところに いれよう</Text>}
       </View>
-      <View style={styles.group} accessible accessibilityLabel={'はこの そとに たまが ' + outside + 'こ'}>
-        <Text style={styles.groupLabel}>はこの そと</Text>
+      <View style={styles.group} accessible accessibilityLabel={outer + 'に ' + outside + 'こ'}>
+        <Text style={styles.groupLabel}>{outer}</Text>
         <View style={styles.looseBalls}>
-          {Array.from({ length: outside }, (_, i) => <View key={i} style={[styles.cell, styles.gold]} />)}
+          {Array.from({ length: outside }, (_, i) => thing
+            ? <View key={i} style={[styles.thing,styles.thingGold,styles.looseThing]}><Text style={styles.looseThingText}>{thing}</Text></View>
+            : <View key={i} style={[styles.cell, styles.gold, blocks && styles.looseBlock]} />)}
         </View>
       </View>
     </View>
@@ -769,6 +773,9 @@ const styles = StyleSheet.create({
   frameRow: { flexDirection: 'row' },
   cell: { alignItems:'center', justifyContent:'center', width: 17, height: 17, borderWidth: 1, borderColor: '#8e9abc', borderRadius: 9 },
   thing: { alignItems:'center', justifyContent:'center', borderWidth:2, borderRadius:999, backgroundColor:'#ffffff' },
+  looseThing: { width:28, height:28, borderColor:'#d99a2b' },
+  looseThingText: { fontSize:17, lineHeight:23 },
+  looseBlock: { borderRadius:3 },
   thingGold: { backgroundColor:'#ffe7b0' },
   thingGone: { opacity:0.75 },
   thingCross: { position:'absolute', right:-3, bottom:-5, color:'#c0271b', fontWeight:'900' },
