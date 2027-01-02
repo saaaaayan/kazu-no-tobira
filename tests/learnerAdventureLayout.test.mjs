@@ -36,7 +36,7 @@ test('embedded signed-in game has no duplicate account toolbar or footer consumi
 
 test('signed-in title keeps player name and logout with one main player switch button',()=>{
  const home=read('src/components/AdventureHome.tsx'),screen=read('account/screen.mjs');
- assert.match(home,/\{\(signedIn \|\| titleAccountName!==null\) && <View style=\{styles.accountBar\} testID="title-player-entry">/);
+ assert.match(home,/\{\(signedIn \|\| titleAccountName!==null\) && <View style=\{\[styles.accountBar,compact&&styles.phoneAccountBar,low&&styles.lowAccountBar\]\} testID="title-player-entry">/);
  assert.match(home,/playerName\+' の ぼうけん'/);
  assert.doesNotMatch(home,/accessibilityLabel="プレイヤー切り替え" onPress=\{selectPlayers\}/);
  assert.equal([...home.matchAll(/accessibilityLabel="プレイヤー きりかえ"\s+accessibilityState=\{\{expanded:activePanel==='players'\}\} onPress=\{selectPlayers\}/g)].length,1);

@@ -1783,7 +1783,7 @@ const styles = StyleSheet.create({
   dockButton: {flex:1,minWidth:0},
   scroll: { flexGrow: 1, padding: 14, paddingBottom: 55 },
   portraitHomeScroll: { padding: 6, paddingBottom: 6, backgroundColor:'#0c2140' },
-  portraitHomeShell: { gap:6 },
+  portraitHomeShell: { gap:6, flexGrow:1 },
   portraitPreview: { padding:5, gap:3, borderRadius:8 },
   portraitPreviewText: { fontSize:12, fontWeight:'700', color:'#27335c' },
   portraitVersion: { fontSize:10, color:'#46516b', flexShrink:1 },
