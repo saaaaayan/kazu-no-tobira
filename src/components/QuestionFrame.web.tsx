@@ -1,5 +1,7 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 import { ReviewQuestionPreview } from '../FullAdventure';
+import { QuestionDiagram } from './QuestionSupport';
 import QuestionAllAtOnce from './QuestionAllAtOnce.web';
 
 const tell = (message: object) => window.parent.postMessage(message, window.location.origin);
@@ -37,7 +39,8 @@ export default function QuestionFrame() {
     {/* A phone's scroll bar takes no width, so the frame draws none. */}
     <style>{'*{scrollbar-width:none}*::-webkit-scrollbar{display:none}'}</style>
     {data && <Guard key={data.question.id + data.run + data.allAtOnce}>
-      {data.allAtOnce ? <QuestionAllAtOnce key={data.question.id} question={data.question} gradeId={data.stage.gradeId}/> :
+      {data.figure ? <View testID={'figure-root-' + data.run} style={{ width: data.figure.width }}><QuestionDiagram {...data.figure}/></View> :
+      data.allAtOnce ? <QuestionAllAtOnce key={data.question.id} question={data.question} gradeId={data.stage.gradeId}/> :
         <ReviewQuestionPreview key={data.question.id + data.run} stage={data.stage} questions={[data.question]}
           phone detailed onClose={done} asPlayed={data.asPlayed} onDone={done}/>}
       <Shown id={data.question.id}/>

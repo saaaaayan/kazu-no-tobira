@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { figureSources, withPicture } from '../scripts/figure-pictures.mjs';
+import { countingTokenArt } from '../src/domain/countingTokens.ts';
+
+// C75: figures are drawn from picture data. After a question with such a figure changes, run
+//   node scripts/capture-figures.mjs --ids <id,...>
+const sources = await figureSources();
+const pictured = sources.map(job => [job, withPicture(job.stageId, { id: job.id, question: job.story, diagram: job.diagram,
+  ...(job.compact ? { clock: true } : {}) }).diagram.picture]);
+
+test('every component figure has a picture made for it as it is now', () => {
+  assert.ok(sources.length > 900);
+  assert.deepEqual(pictured.filter(([, picture]) => !picture).map(([job]) => job.id), [],
+    'node scripts/capture-figures.mjs で写し直してください');
+});
+
+test('the things to touch in a counting picture are the things of the question', () => {
+  const wrong = pictured.filter(([job, picture]) => {
+    const { kind, arrangement, rows } = job.diagram;
+    if (!picture || kind !== 'countingBoard' || arrangement === 'position-row' || arrangement === 'vertical-position') return false;
+    const names = rows.flatMap(row => row.tokens).filter(token => token !== 'empty').map(token => countingTokenArt[token][1]);
+    return JSON.stringify((picture.taps ?? []).map(spot => spot.name).sort()) !== JSON.stringify(names.sort());
+  });
+  assert.deepEqual(wrong.map(([job]) => job.id), []);
+});
