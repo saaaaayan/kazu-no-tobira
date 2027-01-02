@@ -114,6 +114,8 @@ function CountingBoard({ diagram, phase, story }: {
   // 「2つの おさらに わけて のせます」: the empty plates are there to be seen, without what goes on each.
   const plates=diagram.rows.length===1 && !diagram.rows[0].label && /わけ/.test(rubyBase(story))
     ? Number(/([2-5])(?:つ|まい)の おさら/.exec(rubyBase(story))?.[1]??0) : 0;
+  // 「コップの なかに かくれて います」: show the fixed cup icon with ？ beside the visible things (e1.n03:013).
+  const hiddenCup=diagram.rows.length===1 && !diagram.rows[0].label && /コップ.*かくれ/.test(rubyBase(story));
   // 「16この 1/2」: rows without names are one group gone on to more lines, and are counted through.
   const oneGroup=/1\/[0-9]/.test(rubyBase(story)) && diagram.rows.every(row=>!row.label);
   const numbers=countingNumbers(diagram.rows,!oneGroup && countsEachRow(story,diagram.arrangement),diagram.targetToken);
@@ -251,6 +253,10 @@ function CountingBoard({ diagram, phase, story }: {
     return split ? <View key={from} style={{flexShrink:1,minWidth:0,gap:compact&&!/かご/.test(rubyBase(diagram.rows[0].label??''))?2:8}}>{rows}</View> : rows;
     })}
     </View>
+    {hiddenCup && <View testID="counting-hidden-cup" accessible accessibilityLabel="コップの なかに かくれて いる" style={styles.hiddenCupRow}>
+      <Text style={styles.hiddenCupIcon}>🥛</Text>
+      <Text style={styles.hiddenCupUnknown}>？</Text>
+    </View>}
     {plates>0 && <View style={styles.sharePlates} accessible accessibilityLabel={'おさら '+plates+'まい'}>
       {Array.from({length:plates},(_,i)=><View key={i} style={styles.sharePlate}/>)}
     </View>}
@@ -378,7 +384,14 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   // 「おさらに いちごが 5こ」: they are on a plate.
   const onPlate = /おさら|お皿/.test(rubyBase(story));
   if (diagram.kind === 'countingBoard') return <CountingBoard diagram={diagram} phase={phase} story={story}/>;
-  if (diagram.kind === 'tenFrame') return <Plate on={onPlate}><TenFrame bare={onPlate} thing={storyThing(rubyBase(story))} blocks={/ブロック/.test(rubyBase(story))} first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red' || firstMarkIsRed(story)} numbered={phase==='solution'}/></Plate>;
+  if (diagram.kind === 'tenFrame') {
+    // Sharing 10 equally into two parts must not show a 2x5 frame before the solution (e1.n18:021).
+    const plainStory = rubyBase(story);
+    if (phase !== 'solution' && diagram.first === 10 && !diagram.second && !diagram.third && /ふたりで おなじ かずずつ わけます/.test(plainStory)) {
+      return <UnframedRow count={diagram.first} thing={storyThing(plainStory)} />;
+    }
+    return <Plate on={onPlate}><TenFrame bare={onPlate} thing={storyThing(plainStory)} blocks={/ブロック/.test(plainStory)} first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red' || firstMarkIsRed(story)} numbered={phase==='solution'}/></Plate>;
+  }
 
   const solved = phase === 'solution';
   // The counted thing is drawn as itself, not as a dot.
@@ -403,7 +416,8 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
     );
   }
   if (diagram.kind === 'borrowTen') {
-    return (
+    const inBox = /はこ|箱/.test(rubyBase(story));
+    const groups = (
       <View style={styles.transfer}>
         <View style={styles.group}>
           <Text style={styles.groupLabel}>{taken ? (thing ? '10から とりだす（✕）' : '10から とりだす（きいろ）') : '10の まとまり'}</Text>
@@ -415,6 +429,16 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
         </View>
       </View>
     );
+    // Box icon and heading only; do not add a box-shaped frame around the groups (e1.n29:013, 003).
+    return inBox ? (
+      <View testID="borrow-ten-box-heading" style={styles.boxHeadingWrap}>
+        <View style={styles.boxHeadingRow}>
+          <Text style={styles.boxHeadingIcon} accessibilityLabel="はこ">📦</Text>
+          <Text style={styles.groupLabel}>はこの なか</Text>
+        </View>
+        {groups}
+      </View>
+    ) : groups;
   }
   if (diagram.kind === 'takeAway' && /(?:き|木)に (?:とま|のぼ)/.test(rubyBase(story))) {
     return <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}>
@@ -558,13 +582,39 @@ function GradeOneCapacity({ diagram, phase, story }: {
   </View>;
 }
 
+function UnframedRow({ count, thing }: { count: number; thing?: string }) {
+  const wide = useGameViewport().width >= 700;
+  const tile = wide ? 34 : 26;
+  const fontSize = wide ? 26 : 21;
+  return (
+    <View testID="unframed-ten-row" accessible accessibilityLabel={`${count}こ`}
+      style={{ flexDirection: 'row', flexWrap: 'nowrap', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', gap: wide ? 5 : 3, paddingVertical: 6 }}>
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={{ width: tile, height: tile, alignItems: 'center', justifyContent: 'center' }}>
+          {thing
+            ? <Text style={{ fontSize, lineHeight: Math.ceil(fontSize * 1.25) }}>{thing}</Text>
+            : <View style={[styles.cell, styles.blue, { width: tile - 4, height: tile - 4, borderRadius: (tile - 4) / 2 }]} />}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const pictureGraphLabelIcon = (label: string) => {
+  const name = rubyBase(label);
+  return name === 'かご' ? '🧺' : name === 'おさら' ? '🥣' : undefined;
+};
+
 function PictureGraph({diagram,numbered,compact}:{diagram:Extract<BankDiagram,{kind:'gradeOnePictureGraph'}>;numbered:boolean;compact:boolean}) {
   const most=Math.max(1,...diagram.rows.map(row=>row.count));
   const viewport=useGameViewport().width;
   // On a phone the names are set a little smaller so that the pictures can be larger (owner, 2027-01-01).
   const labelSize=viewport<600?15:18;
+  const hasLabelIcon=diagram.rows.some(row=>Boolean(pictureGraphLabelIcon(row.label)));
+  const iconSize=labelSize+6;
+  const iconRoom=hasLabelIcon?Math.ceil(iconSize*1.4)+6:0;
   const [nameWidth,setNameWidth]=useState(0);
-  const labelWidth=Math.max(nameWidth,Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*(labelSize+4)+4);
+  const labelWidth=Math.max(nameWidth,Math.max(...diagram.rows.map(row=>rubyBase(row.label).length))*(labelSize+4)+4+iconRoom);
   const [measured,setMeasured]=useState<number>();
   // Icon size from the row with the most pictures, fitted to the card itself:
   // 28 is the card padding (16 when compact), 12 the gap after the label, 3 the gap between icons.
@@ -584,25 +634,32 @@ function PictureGraph({diagram,numbered,compact}:{diagram:Extract<BankDiagram,{k
     }}>
     {/* The graph as a whole is in the middle; its rows keep one left edge, so lengths compare. */}
     <View style={[styles.gradeOneGraph,stacked&&styles.gradeOneGraphStacked,compact&&styles.compactGraph]}>
-    {diagram.rows.map(row=><View key={row.label} style={[styles.gradeOneGraphRow,stacked&&styles.graphRowStacked]}
-      accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
-      <Text style={[styles.gradeOneGraphLabel,oneLine,{width:'auto',minWidth:labelWidth,flexShrink:0,fontSize:labelSize}]}
-        onLayout={event=>{const wide=Math.ceil(event.nativeEvent.layout.width); if(wide>labelWidth+1) setNameWidth(wide);}}>{ruby(row.label)}</Text>
-      <View style={[styles.gradeOneGraphPictures,stacked?styles.graphPicturesStacked:{flexGrow:0,flexShrink:0,flexBasis:'auto',flexWrap:'nowrap'}]}>
-        {Array.from({length:row.count},(_,i)=>{
-          const tint=tintedCountingMark(row.label,row.token);
-          const Mark=row.token==='candy'?CandyMark:row.token==='star'?StarMark:undefined;
-          if(tint && Mark) return <View key={i} style={{alignItems:'center'}}><Mark size={size} color={tint.color}/>
-            {numbered && <Text style={{fontSize:Math.max(12,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}</View>;
-          const picture=<Text style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tint?.color}}>
-            {tint?.glyph ?? tokenArt[row.token][0]}</Text>;
-          return <View key={i} style={{alignItems:'center'}}>
-            {picture}
-            {numbered && <Text style={{fontSize:Math.max(12,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}
-          </View>;
-        })}
-      </View>
-    </View>)}
+    {diagram.rows.map(row=>{
+      const icon=pictureGraphLabelIcon(row.label);
+      return <View key={row.label} style={[styles.gradeOneGraphRow,stacked&&styles.graphRowStacked]}
+        accessible accessibilityLabel={rubyReading(row.label)+'の え'}>
+        {hasLabelIcon ? <View style={{flexDirection:'row',alignItems:'center',gap:4,minWidth:labelWidth,flexShrink:0}}
+          onLayout={event=>{const wide=Math.ceil(event.nativeEvent.layout.width); if(wide>labelWidth+1) setNameWidth(wide);}}>
+          {icon && <Text style={{fontSize:iconSize,lineHeight:Math.ceil(iconSize*1.25)}}>{icon}</Text>}
+          <Text style={[styles.gradeOneGraphLabel,oneLine,{width:'auto',fontSize:labelSize}]}>{ruby(row.label)}</Text>
+        </View> : <Text style={[styles.gradeOneGraphLabel,oneLine,{width:'auto',minWidth:labelWidth,flexShrink:0,fontSize:labelSize}]}
+          onLayout={event=>{const wide=Math.ceil(event.nativeEvent.layout.width); if(wide>labelWidth+1) setNameWidth(wide);}}>{ruby(row.label)}</Text>}
+        <View style={[styles.gradeOneGraphPictures,stacked?styles.graphPicturesStacked:{flexGrow:0,flexShrink:0,flexBasis:'auto',flexWrap:'nowrap'}]}>
+          {Array.from({length:row.count},(_,i)=>{
+            const tint=tintedCountingMark(row.label,row.token);
+            const Mark=row.token==='candy'?CandyMark:row.token==='star'?StarMark:undefined;
+            if(tint && Mark) return <View key={i} style={{alignItems:'center'}}><Mark size={size} color={tint.color}/>
+              {numbered && <Text style={{fontSize:Math.max(12,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}</View>;
+            const picture=<Text style={{fontSize:size,lineHeight:Math.ceil(size*1.3),color:tint?.color}}>
+              {tint?.glyph ?? tokenArt[row.token][0]}</Text>;
+            return <View key={i} style={{alignItems:'center'}}>
+              {picture}
+              {numbered && <Text style={{fontSize:Math.max(12,size*0.55),color:'#162d48',fontWeight:'800'}}>{i+1}</Text>}
+            </View>;
+          })}
+        </View>
+      </View>;
+    })}
     </View>
   </View>;
 }
@@ -682,11 +739,12 @@ export function WrittenSolution({ steps, kana }: { steps: readonly SolutionStep[
 
 export function WorkedSolution({ question, wrongAnswer, kana }: { question: BankQuestion; wrongAnswer?: string; kana?: boolean }) {
   const reason = wrongAnswer === undefined ? undefined : mistakenReason(question, wrongAnswer);
+  const figure = question.solutionFigure ?? question.diagram;
   return (
     <View style={styles.details}>
       {reason && <MathText value={reason} style={[styles.reason,wholeWords]} />}
-      {question.diagram && !(question.diagram.kind==='countingBoard' && question.diagram.guide) &&
-        <QuestionDiagram diagram={question.diagram} phase="solution" story={question.question} />}
+      {figure && !(figure.kind==='countingBoard' && figure.guide) &&
+        <QuestionDiagram diagram={figure} phase="solution" story={question.question} />}
       <WrittenSolution kana={kana} steps={question.steps} />
     </View>
   );
@@ -694,6 +752,12 @@ export function WorkedSolution({ question, wrongAnswer, kana }: { question: Bank
 
 const styles = StyleSheet.create({
   countingNoPlate:{width:'100%'},
+  hiddenCupRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingTop:2},
+  hiddenCupIcon:{fontSize:38,lineHeight:44},
+  hiddenCupUnknown:{fontSize:24,fontWeight:'900',color:'#a34d1e'},
+  boxHeadingWrap:{alignItems:'center',gap:4},
+  boxHeadingRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4},
+  boxHeadingIcon:{fontSize:18,lineHeight:22},
   skewer:{position:'absolute',left:0,right:0,top:'50%',marginTop:-2,height:4,borderRadius:2,backgroundColor:'#c9a27e'},
   sharePlates:{flexDirection:'row',justifyContent:'center',gap:12,flexWrap:'wrap'},
   sharePlate:{width:112,height:46,borderRadius:'50%' as unknown as number,backgroundColor:'#ffffff',borderWidth:9,borderBottomWidth:12,borderColor:'#8fb0e6'},

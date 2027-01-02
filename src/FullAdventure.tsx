@@ -1508,7 +1508,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                               <QuestionDiagram diagram={diagram} phase="solution" story={question.question}/>}
                             <MathText style={styles.explanation} value={question.explanation}/>
                             {preschoolStage && <QuestionReadAloud text={question.explanation}/>}
-                            {bankQuestion?.solutionFigure && <QuestionDiagram story={question.question} diagram={bankQuestion.solutionFigure} phase="solution"/>}
+                            {bankQuestion?.solutionFigure && !(showWorkedSolution && canReadWorkedSolution) && <QuestionDiagram story={question.question} diagram={bankQuestion.solutionFigure} phase="solution"/>}
                             {!guest && (bankQuestion || question.steps) && <>
                               <GameButton secondary label={canReadWorkedSolution
                                 ? showWorkedSolution ? 'くわしい かいせつを とじる' : 'くわしい かいせつを みる'

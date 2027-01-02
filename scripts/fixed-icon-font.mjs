@@ -16,6 +16,7 @@ export const iconOf = {
   // 71-158 (T20270102-K40-04). Only the pictures the app uses are packed, to keep the font small; add a line here
   // when a screen starts using another. 93 and 156 carry a red cross; the owner said to use them (2027-01-02).
   '🍰': 71, '🥚': 72, '🍙': 73, '🦆': 74, '🐠': 75, '🕊': 76, '✏': 77, '🖍': 78, '⚽': 79, '📘': 80, '🌰': 81, '🐚': 82, '🧒': 83, '🛶': 84, '🚲': 85, '🧴': 86, '🫖': 87, '🍾': 88, '🌳': 89, '🏫': 90, '🏪': 91, '🚉': 92, '🏣': 94, '🏥': 93, '🚑': 156,
+  '🥛': 144, '🧺': 146, '📦': 147, '🛍': 148, '🥣': 149,
   '☁': 64, '🪄': 65, '📈': 66, '🔮': 67, '⚖': 68, '📐': 69,
 };
 
