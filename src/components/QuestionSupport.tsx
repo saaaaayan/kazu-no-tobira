@@ -3,7 +3,7 @@ import { wholeWords } from './FitBox';
 import { ruby } from './Ruby';
 import { rubyBase, rubyReading } from '../domain/ruby';
 import { FillableFigure } from './FillableFigure';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { type BankDiagram, type BankQuestion, mistakenReason } from '../domain/questionBank';
 import type { SolutionStep } from '../domain/writtenSolution';
@@ -33,6 +33,10 @@ const holder=(label?:string)=>{
   return shape ? [{paddingVertical:2,
     backgroundColor:'#fff4de',borderColor:'#a8763a',borderWidth:2,marginTop:5},shape,colorRim(label)] : undefined;
 };
+
+function Plate({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <View style={styles.plate}><View style={styles.plateWell}>{children}</View></View> : <>{children}</>;
+}
 
 // What makes the rim a bag, a box or a basket: a tied neck, open flaps, a handle.
 function HolderParts({ label }: { label?: string }) {
@@ -67,7 +71,7 @@ function CountingBoard({ diagram, phase, story }: {
   const availableWidth=Math.min(viewportWidth,boardWidth??320);
   // A board of many rows is read in two columns, top to bottom, then on the right (owner,
   // 2027-01-01), so the question and its answers stay on one screen.
-  const split=diagram.rows.length>=6 && !sideBySide && !verticalPosition && !positionRow && !diagram.guide && !diagram.layoutComparison;
+  const split=(diagram.rows.length>=6 || (diagram.rows.length>=4 && diagram.rows.every(row=>holder(row.label)))) && !sideBySide && !verticalPosition && !positionRow && !diagram.guide && !diagram.layoutComparison;
   const firstColumn=Math.ceil(diagram.rows.length/2);
   const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : split ? (availableWidth-32)/2 : availableWidth;
   const labelled=diagram.rows.some(row=>row.label);
@@ -88,10 +92,14 @@ function CountingBoard({ diagram, phase, story }: {
   // On a low phone screen, a board of many rows or things is set small, each label beside its row.
   const compact=viewportWidth<600 && viewportHeight<640 && phase==='question' && !diagram.guide && !sideBySide
     && !verticalPosition && !positionRow && (diagram.rows.length>2 || diagram.rows.reduce((sum,row)=>sum+row.tokens.length,0)>=12);
-  const namedPlates=stacksPlates(diagram,plated);
-  const fitted=fitCountingBoardSizes((plated.includes(true)?groupWidth-36:groupWidth)-(split&&compact&&labelled?52:0),Boolean(diagram.guide)||verticalPosition,
+  // Boxes of many things in two columns: each name stands above its box, so the things are larger.
+  const splitHeld=split && viewportWidth<600 && maxColumns>=6 && diagram.rows.every(row=>holder(row.label));
+  const namedPlates=!splitHeld && stacksPlates(diagram,plated);
+  const fitted=fitCountingBoardSizes((plated.includes(true)?groupWidth-36:groupWidth)-(split&&compact&&labelled&&!splitHeld?52:0),Boolean(diagram.guide)||verticalPosition,
     sideBySide?2:perRow??maxColumns);
-  const sizes=compact?{...fitted,tile:Math.min(fitted.tile,26),symbol:Math.min(fitted.symbol,18),gap:2}:fitted;
+  // A few short rows keep larger things: only a crowded board is set small.
+  const crowded=diagram.rows.length>3 || diagram.rows.reduce((sum,row)=>sum+row.tokens.length,0)>=16;
+  const sizes=compact?{...fitted,tile:Math.min(fitted.tile,crowded?26:36),symbol:Math.min(fitted.symbol,crowded?18:26),gap:2}:fitted;
   const looseGap=compact?2:diagram.spacing==='wide'?20:8;
   // One group on its own stands in the middle, also when it goes on to a second line.
   const ends=(label?:string)=>{
@@ -112,7 +120,9 @@ function CountingBoard({ diagram, phase, story }: {
   // 「2つの おさらに わけて のせます」: the empty plates are there to be seen, without what goes on each.
   const plates=diagram.rows.length===1 && !diagram.rows[0].label && /わけ/.test(rubyBase(story))
     ? Number(/([2-5])(?:つ|まい)の おさら/.exec(rubyBase(story))?.[1]??0) : 0;
-  const numbers=countingNumbers(diagram.rows,countsEachRow(story,diagram.arrangement),diagram.targetToken);
+  // 「16この 1/2」: rows without names are one group gone on to more lines, and are counted through.
+  const oneGroup=/1\/[0-9]/.test(rubyBase(story)) && diagram.rows.every(row=>!row.label);
+  const numbers=countingNumbers(diagram.rows,!oneGroup && countsEachRow(story,diagram.arrangement),diagram.targetToken);
   const [taps,setTaps] = useState<{ forDiagram:BankDiagram; ids:Set<string> }>();
   const selected = taps?.forDiagram===diagram ? taps.ids : new Set<string>();
   const toggle = (id: string) => setTaps(previous => ({
@@ -163,12 +173,12 @@ function CountingBoard({ diagram, phase, story }: {
       testID={verticalPosition ? (row===0?'counting-up-scene':'counting-down-scene') : undefined}
       style={sideBySide ? styles.sideBySideCountingGroup :
         verticalPosition ? styles.verticalPositionCountingGroup : [styles.stackedCountingGroup, boxedPlaces && styles.placeBox,
-          compact && longestLabel<=8 && styles.compactRow, namedPlates && styles.namedPlateRow, alone && styles.aloneGroup]}>
+          compact && !splitHeld && longestLabel<=8 && styles.compactRow, namedPlates && styles.namedPlateRow, alone && styles.aloneGroup]}>
       {/* The two ends of a row are named above the things at those ends (owner, 2027-01-02). */}
       {ends(label) ? <View style={{alignSelf:'center',width:lineWidth(tokens.length),maxWidth:'100%',flexDirection:'row',justifyContent:'space-between'}}>
         {ends(label)!.map(end=><Text key={end} style={[{color:'#293f61',fontSize:18,fontWeight:'700'},oneLine]}>{ruby(end)}</Text>)}
       </View> : label && <Text style={[{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
-        compact && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier ? ' '+carrier : ''}</Text>}
+        compact && !splitHeld && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier ? ' '+carrier : ''}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : [styles.countingNoPlate,holder(label)],
         compact && plated[row] && styles.compactPlate,
@@ -179,7 +189,7 @@ function CountingBoard({ diagram, phase, story }: {
       {!plated[row] && <HolderParts label={label}/>}
       {/* Dumplings stand on a skewer. */}
       {dumplings && <View pointerEvents="none" style={styles.skewer}/>}
-      <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition)?'nowrap':'wrap',
+      <View style={{ flexDirection:'row', flexWrap:(diagram.guide||positionRow||verticalPosition||(!perRow&&maxColumns<=10&&holder(label)))?'nowrap':'wrap',
         width:'100%', minWidth:0, alignSelf:'center',
         maxWidth:perRow ? perRow*sizes.tile+(perRow-1)*looseGap : ends(label) ? lineWidth(tokens.length) : '100%',
         justifyContent:verticalPosition?'center':alone||(namedPlates&&plated[row])?'center':comparison?.after==='left-packed'||stackedRows?'flex-start':diagram.guide?'center':'flex-start',
@@ -394,8 +404,10 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
       </View>
     </View>;
   }
+  // 「おさらに いちごが 5こ」: they are on a plate.
+  const onPlate = /おさら|お皿/.test(rubyBase(story));
   if (diagram.kind === 'countingBoard') return <CountingBoard diagram={diagram} phase={phase} story={story}/>;
-  if (diagram.kind === 'tenFrame') return <TenFrame thing={storyThing(rubyBase(story))} blocks={/ブロック/.test(rubyBase(story))} first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red' || firstMarkIsRed(story)} numbered={phase==='solution'}/>;
+  if (diagram.kind === 'tenFrame') return <Plate on={onPlate}><TenFrame bare={onPlate} thing={storyThing(rubyBase(story))} blocks={/ブロック/.test(rubyBase(story))} first={diagram.first} second={diagram.second ?? 0} third={diagram.third} red={diagram.firstColor==='red' || firstMarkIsRed(story)} numbered={phase==='solution'}/></Plate>;
 
   const solved = phase === 'solution';
   // The counted thing is drawn as itself, not as a dot.
@@ -435,20 +447,20 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   }
   if (diagram.kind === 'takeAway') {
     // Before answering, only what left is shown; which are left is what the child works out.
-    if (taken && !solved && diagram.used) return <TenFrame thing={thing} blocks={blocks} first={diagram.total - diagram.used} second={diagram.used} crossed oneColor/>;
+    if (taken && !solved && diagram.used) return <Plate on={onPlate}><TenFrame bare={onPlate} thing={thing} blocks={blocks} first={diagram.total - diagram.used} second={diagram.used} crossed oneColor/></Plate>;
     return taken ? (
       <View style={[styles.group,{alignSelf:'center'}]}>
         <Text style={styles.groupLabel}>{diagram.used ? (thing ? '✕は ひいた ぶん' : 'あおは のこり、きいろは ひいた ぶん') : 'ひくのは 0こ。ぜんぶ のこるよ'}</Text>
-        <TenFrame thing={thing} blocks={blocks} first={diagram.total - diagram.used} second={diagram.used} crossed/>
+        <Plate on={onPlate}><TenFrame bare={onPlate} thing={thing} blocks={blocks} first={diagram.total - diagram.used} second={diagram.used} crossed/></Plate>
       </View>
-    ) : <TenFrame thing={thing} blocks={blocks} first={diagram.total} second={0}/>;
+    ) : <Plate on={onPlate}><TenFrame bare={onPlate} thing={thing} blocks={blocks} first={diagram.total} second={0}/></Plate>;
   }
   if (diagram.kind !== 'transferToTen') return null; // matchstick is drawn in the answer area
   const moved = solved ? 10 - diagram.inside : 0;
   const outside = diagram.outside - moved;
   // 「おさらに 9こ、かごに 4こ」: the two places are called what the story calls them.
   const [inner,outer] = /おさら/.test(rubyBase(story)) && /かご/.test(rubyBase(story)) ? ['おさら','かご'] : ['はこの なか','はこの そと'];
-  return (
+  const move = (
     <View style={styles.transfer}>
       <View style={styles.group}>
         <Text style={styles.groupLabel}>{solved ? 'うつした あとの '+(inner==='おさら'?inner:'はこ') : inner}</Text>
@@ -465,6 +477,12 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
       </View>
     </View>
   );
+  // The explanation counts what was there at first, so that stays, and what was moved is shown under it.
+  return solved ? <View style={{alignSelf:'stretch',gap:6,padding:4,borderRadius:12,backgroundColor:'#fffdf5'}}>
+    <QuestionDiagram diagram={diagram} phase="question" story={story}/>
+    <Text style={[styles.groupLabel,{alignSelf:'center'}]}>↓ うつすと ↓</Text>
+    {move}
+  </View> : move;
 }
 
 // Figures drawn at build time for DEV review of drafts (C37).
@@ -595,7 +613,7 @@ function CandyMark({ size, color }: { size: number; color: string }) {
     + '<path d="M11 14c2-4 7-4 9-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'}/>;
 }
 
-export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false, oneColor = false, thing, blocks = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean; oneColor?: boolean; thing?: string; blocks?: boolean }) {
+export function TenFrame({ first, second, third = 0, red = false, numbered = false, crossed = false, oneColor = false, thing, blocks = false, bare = false }: { first: number; second: number; third?: number; red?: boolean; numbered?: boolean; crossed?: boolean; oneColor?: boolean; thing?: string; blocks?: boolean; bare?: boolean }) {
   const count = first + second + third;
   const dot = useWindowDimensions().width >= 700 ? (thing ? 34 : 28) : (thing ? (count > 10 ? 21 : 25) : 21);
   const label = oneColor ? `まる ${count}こ。そのうち ${second}こに ✕。1つの わくは 10こ。` : third > 0 ? `あかの たま ${first}こ、あおの たま ${second}こ、きいろの たま ${third}こ。`
@@ -605,7 +623,7 @@ export function TenFrame({ first, second, third = 0, red = false, numbered = fal
   return (
     <View accessible accessibilityLabel={label} style={[styles.frames,{alignSelf:'center'}]}>
       {Array.from({ length: count > 10 ? 2 : 1 }, (_, frame) => (
-        <View key={frame} style={styles.frame}>
+        <View key={frame} style={[styles.frame,bare&&styles.bareFrame]}>
           {[0, 1].map(row => (
             <View key={row} style={styles.frameRow}>
               {Array.from({ length: 5 }, (_, col) => {
@@ -613,7 +631,7 @@ export function TenFrame({ first, second, third = 0, red = false, numbered = fal
                 const gold = index < count && !(index < first) && !(third && index < first + second);
                 // An empty place is a bare square of the grid. A white circle there
                 // was read as one more circle to count.
-                return <View key={col} style={[styles.slot,{width:dot+6,height:dot+6}]}>
+                return <View key={col} style={[styles.slot,{width:dot+6,height:dot+6},bare&&styles.bareSlot]}>
                   {index < count && thing ? <View style={[styles.thing,{width:dot+3,height:dot+3},
                     // The ring keeps the color that tells the groups apart.
                     {borderColor:index < first ? (third || red ? '#c54a40' : '#244b97') : index < first + second ? (third || oneColor ? '#244b97' : '#d99a2b') : '#d99a2b'},
@@ -676,7 +694,7 @@ const styles = StyleSheet.create({
   basketHandle:{position:'absolute',top:-8,alignSelf:'center',width:'46%',height:8,borderColor:'#8a5a2b',borderWidth:3,borderBottomWidth:0,borderTopLeftRadius:40,borderTopRightRadius:40},
   skewer:{position:'absolute',left:0,right:0,top:'50%',marginTop:-2,height:4,borderRadius:2,backgroundColor:'#c9a27e'},
   sharePlates:{flexDirection:'row',justifyContent:'center',gap:12,flexWrap:'wrap'},
-  sharePlate:{width:76,height:30,borderRadius:38,backgroundColor:'#ffffff',borderWidth:3,borderBottomWidth:7,borderColor:'#a9bbd8'},
+  sharePlate:{width:112,height:46,borderRadius:'50%' as unknown as number,backgroundColor:'#ffffff',borderWidth:9,borderBottomWidth:12,borderColor:'#8fb0e6'},
   aloneGroup:{alignItems:'center'},
   namedPlateRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},
   compactRow:{flexDirection:'row',alignItems:'center',gap:4,paddingVertical:1,minHeight:0},
@@ -772,6 +790,10 @@ const styles = StyleSheet.create({
   frame: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#b7c2df', borderRadius: 8, padding: 5 },
   frameRow: { flexDirection: 'row' },
   cell: { alignItems:'center', justifyContent:'center', width: 17, height: 17, borderWidth: 1, borderColor: '#8e9abc', borderRadius: 9 },
+  bareFrame: { backgroundColor:'transparent', borderWidth:0, padding:0 },
+  bareSlot: { borderWidth:0 },
+  plate: { alignSelf:'center', maxWidth:'100%', paddingHorizontal:16, paddingVertical:5, borderRadius:999, backgroundColor:'#f4f7fd', borderWidth:3, borderBottomWidth:8, borderColor:'#5b86d6' },
+  plateWell: { alignItems:'center', paddingHorizontal:14, paddingVertical:3, borderRadius:999, backgroundColor:'#ffffff', borderWidth:2, borderStyle:'dotted', borderColor:'#5b86d6' },
   thing: { alignItems:'center', justifyContent:'center', borderWidth:2, borderRadius:999, backgroundColor:'#ffffff' },
   looseThing: { width:28, height:28, borderColor:'#d99a2b' },
   looseThingText: { fontSize:17, lineHeight:23 },
