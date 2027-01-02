@@ -14,7 +14,7 @@ const pool = (log, failOn) => ({
     release: () => {},
   }),
 });
-const signUp = (log, user, failOn) => register({ adult: true, email: 'a@example.com' }, {
+const signUp = (log, user, failOn) => register({ email: 'a@example.com' }, {
   pool: pool(log, failOn), backend: 'http://auth.test', key: 'k', origin: 'http://localhost', address: '::1',
   hash: async () => 'abc', sleep: async () => {},
   fetcher: async () => ({ ok: true, status: 200, json: async () => user }),

@@ -61,7 +61,7 @@ test('password change is separate from recovery and accessed through authenticat
  assert.match(section('change-password'),/name="password" type="password" required minlength="8" autocomplete="new-password"/);
  assert.match(section('change-password'),/name="confirm" type="password" required minlength="8" autocomplete="new-password"/);
  const home=readFileSync(new URL('../src/components/AdventureHome.tsx',import.meta.url),'utf8');
- assert.match(home,/accessibilityLabel="保護者メニュー"[^\n]*action:'parent-menu'/);
+ assert.match(home,/accessibilityLabel=\{alone\?'アカウント':'保護者メニュー'\}[^\n]*action:'parent-menu'/);
  assert.match(section('parent-menu'),/id="parent-change-password"/);
  assert.match(screen,/event.origin===location.origin&&event.source===frame\?\.contentWindow&&activePlayer&&message\?\.channel==='kazu-learner-account-v1'&&\['parent-menu','change-password'\].includes\(message.action\)/);
  assert.match(screen,/currentAccount&&adventureReady&&!byId\('adventure'\).inert&&learnerSignedIn\(\)\)openParent\(\)/);

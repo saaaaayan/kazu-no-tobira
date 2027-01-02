@@ -17,7 +17,7 @@ const session='33333333-3333-4333-8333-333333333333';
 function harness(initial=[1],options={}){
  const rows=initial.map(slot=>({user_id:owner,slot,id:'44444444-4444-4444-8444-00000000000'+slot,nickname:'既存',grade:'e1',start_grade:'e1',relation:'child',state:'active'}));
  rows.push({user_id:other,slot:1,id:'55555555-5555-4555-8555-000000000001',nickname:'他人',grade:'e2',start_grade:'e2',relation:'child',state:'active'});
- const calls=[];let handler;let permit=null;const account={delete_requested_at:options.closingSince??null};const devices=new Map();const marks=new Map();
+ const calls=[];let handler;let permit=null;const account={kind:options.kind??'family',kind_pending:false,delete_requested_at:options.closingSince??null};const devices=new Map();const marks=new Map();
  const inTime=at=>!at||Date.now()-new Date(at).getTime()<30*86400000;
  const query=async(sql,args=[])=>{
    calls.push({sql,args});
@@ -28,6 +28,8 @@ function harness(initial=[1],options={}){
    if(sql.startsWith('update learner_accounts.accounts set delete_requested_at=coalesce')){account.delete_requested_at??=new Date().toISOString();return {rowCount:1};}
    if(sql.startsWith('update learner_accounts.accounts set delete_requested_at=null')){if(!inTime(account.delete_requested_at))return {rowCount:0};account.delete_requested_at=null;return {rowCount:1};}
    if(sql.startsWith('select delete_requested_at from learner_accounts.accounts'))return {rows:[account]};
+   if(sql.startsWith('select kind,kind_pending,delete_requested_at'))return {rows:[account]};
+   if(sql.startsWith("update learner_accounts.accounts set kind='family'")){Object.assign(account,{kind:'family',kind_pending:false});return {rowCount:1};}
    if(sql.startsWith('select delete_requested_at from learner_accounts.players'))return {rows:own()?[own()]:[]};
    if(sql.startsWith('select id,learner_id from learner_accounts.players'))return {rows:rows.filter(r=>r.user_id===args[0])};
    if(sql.startsWith('delete from learner_accounts.enrollment_permits where user_id=$1')&&args.length===1){permit=null;return {rowCount:1};}
@@ -49,7 +51,8 @@ function harness(initial=[1],options={}){
      const eligible=(options.prepRows??[]).filter(r=>r.active!==false&&(r.status==='ready'||(args[1]===true&&options.membership==='test'&&['unreviewed','verified'].includes(r.status)))&&args[0].includes(r.stage_id)&&(args.length===2||r.id===args[2]));
      return {rows:eligible};
    }
-   if(sql.startsWith('select user_id,membership'))return {rows:options.noAccount?[]:[{user_id:owner,membership:options.membership??'free',delete_requested_at:account.delete_requested_at}]};
+   if(sql.startsWith('select user_id,membership'))return {rows:options.noAccount?[]:[{user_id:owner,membership:options.membership??'free',...account}]};
+   if(sql.startsWith('select membership,kind,kind_pending,delete_requested_at'))return {rows:[{membership:options.membership??'free',...account}]};
    if(sql.startsWith('select membership,delete_requested_at'))return {rows:[{membership:options.membership??'free',delete_requested_at:account.delete_requested_at}]};
    if(sql.startsWith('insert into learner_accounts.enrollment_permits')){
      permit={user_id:args[0],session_id:args[1],hash:args[2],mode:args[3],consumed_player_id:null};return {rowCount:1};
@@ -670,4 +673,23 @@ test('a chosen start is written to the listed player, and results carry the coun
  assert.match(source,/const chosen=currentAccount\?\.players\.find\(row=>row\.id===player\);/);
  assert.doesNotMatch(source,/player\.start_pending=false/);
  assert.match(source,/epoch:launchedProfile\?\.id===player\?launchedProfile\.record_epoch:undefined/);
+});
+
+test('one person\'s account takes no child until it is made a family, and keeps the records (U06, U12)',async()=>{
+ const h=harness([1],{kind:'individual'}),grant=await h.unlock(),kept=h.rows[0].id;
+ const begin={action:'enrollment-begin',mode:'add-player',parent_grant:grant};
+ assert.equal((await h.sendRaw(begin)).status,403);
+ for(const data of [{action:'set-device-kind',device_kind:'kid'},{action:'set-player-pin',player_id:kept,pin:'1234'}])assert.equal((await h.sendRaw({...data,parent_grant:grant})).status,403);
+ assert.equal((await h.sendRaw({action:'make-family'})).status,403);
+ assert.equal((await h.sendRaw({action:'make-family',parent_grant:grant})).status,200);
+ assert.equal((await h.sendRaw(begin)).status,200);
+ assert.equal(h.rows[0].id,kept);
+});
+
+test('choosing what an old account is takes the parent check, and making a family drops hidden settings (C79 review)',async()=>{
+ const h=harness([1],{kind:'individual'});
+ assert.equal((await h.sendRaw({action:'choose-kind',kind:'individual'})).status,403);
+ assert.equal((await h.sendRaw({action:'make-family',parent_grant:await h.unlock()})).status,200);
+ for(const start of ["update learner_accounts.sessions set device_kind='shared' where user_id",'delete from learner_accounts.device_marks where user_id=$1','update learner_accounts.players set pin_hash=null'])
+   assert.ok(h.calls.some(c=>c.sql.startsWith(start)),start);
 });

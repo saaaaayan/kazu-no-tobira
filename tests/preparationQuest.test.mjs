@@ -42,22 +42,21 @@ test('readiness requires seven distinct approved stage-01 IDs per grade, includi
  assert.equal(preparationDecksReady(decks.slice(0,-1)),false);
  assert.equal(preparationDecksReady(decks.map((d,i)=>i===1?{...d,questionIds:Array(7).fill('same')}:d)),false);
 });
-test('both enrollment flows use explicit final confirmation; unavailable preparation does not expose fake tests',()=>{
+test('both enrollment flows begin from the chosen way, with no confirmation screen; unavailable preparation does not expose fake tests',()=>{
  const html=read('account/index.html'),screen=read('account/screen.mjs');
  for(const id of ['player-form','add-player-form']){
   const form=html.slice(html.indexOf('<form id="'+id+'"'),html.indexOf('</form>',html.indexOf('<form id="'+id+'"')));
   assert.match(form,/data-enrollment-step="profile"/);
-  for(const step of ['profile','method','quest','recommend','confirm'])assert.ok(form.includes('data-step="'+step+'"'));
+  for(const step of ['profile','method','quest','recommend'])assert.ok(form.includes('data-step="'+step+'"'));
   assert.doesNotMatch(form,/data-step="island"/); // REQ-0180: two ways in, no island to pick
   assert.equal([...form.matchAll(/data-enrollment-action="own"/g)].length,2);
-  assert.equal([...form.matchAll(/type="submit"/g)].length,1);
-  assert.ok(form.indexOf('type="submit"')>form.indexOf('data-step="confirm"'));
+  assert.doesNotMatch(form,/data-step="confirm"|type="submit"/);
   assert.match(form,/ただいま じゅんびちゅう/);
   assert.doesNotMatch(form,/name="start_grade"/); // created as explicit radio choices in script
  }
- assert.ok(screen.includes("form.dataset.enrollmentStep!=='confirm'"));
+ assert.ok(screen.includes("['profile','quest'].includes(form.dataset.enrollmentStep)"));
+ assert.match(screen,/form\.requestSubmit\(\);\s*\}/);
  assert.match(screen,/radio.name='start_grade';radio.value=id;radio.required=true/);
- assert.match(screen,/if\(step==='confirm'&&!selected\)/);
  for(const name of approvedWorldMapAreaNames.slice(0,13))assert.ok(screen.includes("'"+name+"'"),name);
  assert.match(screen,/const enrolling=!byId\('add-player'\).hidden\|\|!byId\('player'\).hidden/);
 });

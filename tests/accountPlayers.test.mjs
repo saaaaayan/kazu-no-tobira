@@ -55,7 +55,7 @@ test('the proof is bound to this session, operation, target and content',async()
   assert.deepEqual(args.slice(1,5),[identity.id,identity.session,'delete-player',uuid]);
   const hashes=[];
   for(const previous_id of [1,2]){
-    const f=fake();await players.useProof(f,identity,'confirm-players','',{adult:previous_id===1,proof_id:uuid,operation_id:uuid});hashes.push(f.calls[0].args[5]);
+    const f=fake();await players.useProof(f,identity,'confirm-players','',{players:[previous_id],proof_id:uuid,operation_id:uuid});hashes.push(f.calls[0].args[5]);
   }
   assert.notEqual(hashes[0],hashes[1]);
 });
@@ -75,9 +75,9 @@ test('the guardian cannot delete their own player',async()=>{
   assert.ok(!wrote(c));
 });
 
-test('answers about older players need an adult guardian and both agreements',async()=>{
-  const good={adult:true,terms_version:'draft-2026-12-31',privacy_version:'draft-2026-12-31',agree_terms:true,confirm_privacy:true,players:[],proof_id:uuid,operation_id:uuid};
-  for(const [change,code] of [[{adult:undefined},'adult_required'],[{terms_version:'old'},'outdated_documents'],[{agree_terms:false},'agreement_required'],
+test('answers about older players need both agreements and no declaration of age',async()=>{
+  const good={terms_version:'draft-2026-12-31',privacy_version:'draft-2026-12-31',agree_terms:true,confirm_privacy:true,players:[],proof_id:uuid,operation_id:uuid};
+  for(const [change,code] of [[{terms_version:'old'},'outdated_documents'],[{agree_terms:false},'agreement_required'],
     [{players:[{id:uuid,relation:'friend'}]},'invalid_players'],[{players:[{id:uuid,relation:'self'},{id:uuid,relation:'self'}]},'invalid_players']]){
     const c=fake();
     await assert.rejects(players.confirmPlayers(c,identity,{...good,...change}),refused(code));
@@ -96,20 +96,23 @@ test('the new tables are closed to browsers and the learner role cannot read lea
   assert.doesNotMatch(events,/references learner_accounts\.(players|accounts)/);
 });
 
-test('children give consent on the screen with the password, and self needs none',()=>{
+test('children are added with the consent button, and self needs none',()=>{
   const screen=read('account/screen.mjs'),html=read('account/index.html');
-  assert.match(screen,/if\(relation==='child'\)\{\s*if\(fields\.get\('child_consent'\)!=='on'\)/);
+  // Going on with a child's details is the consent: there is no box to tick.
+  assert.doesNotMatch(html+screen,/child_consent/);
+  assert.match(screen,/textContent=child\?'同意して追加する':'つぎへ'/);
   assert.doesNotMatch(screen,/consent_password|'add-child'/);
   assert.equal((html.match(/name="relation" value="child"/g)||[]).length,2);
   assert.match(html,/<section id="confirm-players" hidden>/);
 });
 
-test('the re-answer asks for a declaration, not the guardian date of birth',async()=>{
+test('the re-answer asks neither the age nor the guardian date of birth',async()=>{
   const c=fake();
   await assert.rejects(players.confirmPlayers(c,identity,{birth_date:'1980-01-01',players:[]}),refused('outdated_documents'));
   assert.ok(!wrote(c));
   const html=read('account/index.html'),section=html.slice(html.indexOf('<section id="confirm-players"'),html.indexOf('</form>',html.indexOf('<section id="confirm-players"')));
-  assert.match(section,/name="adult" required/);
+  assert.doesNotMatch(html,/18歳|name="adult"/);
+  assert.match(section,/name="agree" required/);
   assert.doesNotMatch(section,/name="birth_date"/);
 });
 
@@ -121,6 +124,23 @@ test('the way in without the quest is the island of the school grade, or the fir
   assert.equal(own('adult'),'preschool');assert.equal(own('other'),'preschool');
 });
 
+test('one person\'s account takes no child; making it a family keeps the records and allows one (U06, U12)',async()=>{
+  const c=fake();
+  await assert.rejects(players.createPlayer(c,identity,child,[{slot:0}],undefined,'individual'),refused('family_only'));
+  assert.ok(!wrote(c));
+  await players.makeFamily(c,identity);
+  assert.deepEqual(c.calls.map(x=>x.sql),["update learner_accounts.accounts set kind='family',kind_pending=false where user_id=$1"]);
+});
+
+test('the kind is chosen once, and an account with a child can only be a family',async()=>{
+  const account=(kind,kind_pending,rows=[])=>fake(sql=>sql.startsWith('select kind,kind_pending')?{rows:[{kind,kind_pending}]}:sql.startsWith('select id,slot')?{rows}:undefined);
+  const set=c=>c.calls.find(x=>x.sql.startsWith('update learner_accounts.accounts set kind=$2'))?.args[1];
+  let c=account('individual',true);await players.chooseKind(c,identity,{kind:'family'});assert.equal(set(c),'family');
+  await assert.rejects(players.chooseKind(account('individual',true,[{relation:'child'}]),identity,{kind:'individual'}),refused('family_only'));
+  await assert.rejects(players.chooseKind(account('family',false),identity,{kind:'individual'}),refused('already_done'));
+  await assert.rejects(players.chooseKind(account('individual',true),identity,{kind:'admin'}),refused('invalid_kind'));
+});
+
 test('children are not limited by age; an adult one is added, may be 成人 and can be corrected',async()=>{
   const adult={...child,birth_date:'1960-04-01',grade:'adult'};
   const c=fake();
@@ -129,4 +149,9 @@ test('children are not limited by age; an adult one is added, may be 成人 and 
   assert.ok(c.calls.some(x=>x.sql.startsWith('insert into learner_accounts.consent_events')));
   const screen=read('account/screen.mjs'),server=read('server/account-players.mjs'),api=read('supabase/functions/learner-account/index.mjs');
   for(const source of [screen,server,api])assert.doesNotMatch(source,/child_age|child_grade|age>=18|ADULT_AGE/);
+});
+
+test('an unanswered player keeps an old account from being one person\'s',async()=>{
+  const c=fake(sql=>sql.startsWith('select kind,kind_pending')?{rows:[{kind:'individual',kind_pending:true}]}:sql.startsWith('select id,slot')?{rows:[{relation:null}]}:undefined);
+  await assert.rejects(players.chooseKind(c,identity,{kind:'individual'}),refused('confirm_required'));
 });

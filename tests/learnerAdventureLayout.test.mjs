@@ -64,7 +64,7 @@ test('authenticated PIN prompt retains the same top player bar without loading t
  assert.match(home,/openLearnerAccountDialog\(false,setTitleAccountName\)/);
  assert.match(home,/!signedIn && titleAccountName===null/);
  assert.match(home,/titleAccountName\?titleAccountName\+' の ぼうけん'/);
- assert.match(home,/accessibilityLabel="保護者メニュー" disabled=\{!signedIn\}/);
+ assert.match(home,/accessibilityLabel=\{alone\?'アカウント':'保護者メニュー'\} disabled=\{!signedIn\}/);
  const launch=screen.slice(screen.indexOf('async function launchPlayer('));
  assert.ok(launch.indexOf("show('pin-entry');")<launch.indexOf('const frame=document.createElement'));
 });

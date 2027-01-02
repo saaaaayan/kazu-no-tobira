@@ -21,7 +21,7 @@ const refuse = (status, code, message) => { throw new Refused(status, code, mess
 // What each re-check is for. The same fields are hashed when the password is
 // entered and when the operation runs, so nothing can be swapped in between.
 const contentFields = {
-  'confirm-players': ['adult', 'terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
+  'confirm-players': ['terms_version', 'privacy_version', 'agree_terms', 'confirm_privacy', 'players'],
   'delete-player': [],
   'restart-adventure': ['start'],
   'delete-account': [],
@@ -180,8 +180,10 @@ async function claimedLearner(c, keyHash) {
 }
 
 // Creates the player, its learning record and (for a child) the consent together.
-export async function createPlayer(c, identity, data, occupied, guestKey) {
+export async function createPlayer(c, identity, data, occupied, guestKey, kind = 'family') {
   if (!['self', 'child'].includes(data.relation)) refuse(400, 'relation_required', 'だれが遊ぶかを選んでください。');
+  // One person's account has only that person (DD_ACCOUNT_IMPL 13.1.1).
+  if (data.relation === 'child' && kind !== 'family') refuse(403, 'family_only', '家族アカウントにすると、お子さまを追加できます。');
   // A deleted player frees its place at once (owner, 2027-01-02), though its rows stay for DELETE_DAYS.
   const live = occupied.filter(row => !row.delete_requested_at);
   let slot = 0;
@@ -199,19 +201,44 @@ export async function createPlayer(c, identity, data, occupied, guestKey) {
     [identity.id, slot, data.nickname, data.grade, data.start_grade, data.relation, child ? data.birth_date : null, guestKey ? await claimedLearner(c, guestKey) : await newLearner(c), data.departure === true]);
   const id = inserted.rows[0]?.id;
   if (!id) throw new Error('Enrollment insert failed');
-  if (child) {
-    await addConsentEvent(c, identity.id, id, data.consent_version);
-    await c.query("update learner_accounts.accounts set kind='family' where user_id=$1", [identity.id]);
-  }
+  if (child) await addConsentEvent(c, identity.id, id, data.consent_version);
   return id;
 }
 
-// For players created before relations existed: the guardian declares being an adult,
-// agrees to the documents and says who each player is. An unanswered player stays held.
+// Makes one person's account a family (13.1.1). The person becomes the guardian and the
+// records stay. Asking again changes nothing.
+export async function makeFamily(c, identity) {
+  await c.query("update learner_accounts.accounts set kind='family',kind_pending=false where user_id=$1", [identity.id]);
+}
+
+export async function forgetSingleSettings(c, identity) {
+  await c.query("update learner_accounts.sessions set device_kind='shared' where user_id=$1", [identity.id]);
+  await c.query('delete from learner_accounts.device_marks where user_id=$1', [identity.id]);
+  await c.query('update learner_accounts.players set pin_hash=null,pin_version=null,pin_failures=0,pin_locked_until=null where user_id=$1', [identity.id]);
+}
+
+// For an account from before the choice existed. Taken once; a child player means family.
+export async function chooseKind(c, identity, data) {
+  if (!['individual', 'family'].includes(data.kind)) refuse(400, 'invalid_kind', '使い方を選んでください。');
+  const account = (await c.query('select kind,kind_pending from learner_accounts.accounts where user_id=$1', [identity.id])).rows[0];
+  if (!account?.kind_pending) {
+    if (account?.kind === data.kind) return;
+    refuse(409, 'already_done', '確認は終わっています。画面を読み込み直してください。');
+  }
+  if (data.kind === 'individual') {
+    const players = await listPlayers(c, identity.id);
+    if (players.some(p => p.relation === 'child')) refuse(409, 'family_only', 'お子さまがいるので、保護者として使ってください。');
+    // An unanswered player could only ever become a child here.
+    if (players.some(p => !p.relation && !p.delete_requested_at)) refuse(409, 'confirm_required', 'まだ確かめていないプレイヤーがいます。「保護者として使う」を選んでください。');
+  }
+  await c.query('update learner_accounts.accounts set kind=$2,kind_pending=false where user_id=$1', [identity.id, data.kind]);
+}
+
+// For players created before relations existed: the guardian agrees to the documents
+// and says who each player is. An unanswered player stays held.
 export async function confirmPlayers(c, identity, data) {
   // An old screen still sends the date of birth: it must be read again.
   if (data.birth_date !== undefined) refuse(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
-  if (data.adult !== true) refuse(400, 'adult_required', 'この確認は、18歳以上の保護者の方がしてください。');
   if (data.terms_version !== DOCUMENT_VERSIONS.terms || data.privacy_version !== DOCUMENT_VERSIONS.privacy) {
     refuse(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
   }
@@ -240,7 +267,7 @@ export async function confirmPlayers(c, identity, data) {
       [identity.id, player.id, answer.relation, child ? answer.birth_date : null, child ? player.slot : 0, await newLearner(c)]);
     if (child) {
       await addConsentEvent(c, identity.id, player.id, answer.consent_version);
-      await c.query("update learner_accounts.accounts set kind='family' where user_id=$1", [identity.id]);
+      await makeFamily(c, identity);
     }
   }
   const items = [['terms', 'required', data.terms_version], ['privacy', 'confirmed', data.privacy_version]];
