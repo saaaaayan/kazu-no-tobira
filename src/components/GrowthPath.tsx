@@ -2,21 +2,25 @@
 // named here, only the school year and the unit (DD_GROWTH 10).
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { growthHome, type GrowthUnit } from '../domain/playServer';
+import { growthHome, type GrowthChecks, type GrowthUnit } from '../domain/playServer';
 import { ruby } from './Ruby';
 
 const gradeNames: Record<string, string> = { preschool: 'ようじ', e1: '小1', e2: '小2', e3: '小3', e4: '小4', e5: '小5', e6: '小6',
   j1: '中1', j2: '中2', j3: '中3', h1: '高1', h2: '高2', h3: '高3', sage: '' };
 
-export function GrowthPath({ busy, onStart, onBack }: { busy: boolean; onStart: (unit: GrowthUnit) => void; onBack: () => void }) {
-  const [page, setPage] = useState<'top' | 'weak'>('top');
+const later = (days: number) => days === 1 ? 'あした' : days + '日ご';
+
+export function GrowthPath({ busy, onStart, onCheck, onBack }: {
+  busy: boolean; onStart: (unit: GrowthUnit) => void; onCheck: () => void; onBack: () => void }) {
+  const [page, setPage] = useState<'top' | 'weak' | 'checks'>('top');
   const [units, setUnits] = useState<GrowthUnit[]>();
+  const [checks, setChecks] = useState<GrowthChecks>();
   const [failed, setFailed] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     setFailed('');
-    growthHome().then(home => { if (current) setUnits(home.weak); },
+    growthHome().then(home => { if (current) { setUnits(home.weak); setChecks(home.checks); } },
       error => { if (current) setFailed(error instanceof Error ? error.message : 'つながらなかったよ。もういちど おしてね。'); });
     return () => { current = false; };
   }, [attempt]);
@@ -33,7 +37,7 @@ export function GrowthPath({ busy, onStart, onBack }: { busy: boolean; onStart: 
     <Pressable accessibilityRole="button" onPress={page === 'top' ? onBack : () => setPage('top')} style={styles.back}>
       <Text style={styles.backText}>{ruby(page === 'top' ? '‹ もどる' : '‹ ｜成長《せいちょう》の ｜道《みち》')}</Text>
     </Pressable>
-    <Text accessibilityRole="header" style={styles.title}>{ruby(page === 'top' ? '｜成長《せいちょう》の ｜道《みち》' : '｜苦手《にがて》｜克服《こくふく》')}</Text>
+    <Text accessibilityRole="header" style={styles.title}>{ruby(page === 'top' ? '｜成長《せいちょう》の ｜道《みち》' : page === 'weak' ? '｜苦手《にがて》｜克服《こくふく》' : '｜定着《ていちゃく》｜確認《かくにん》')}</Text>
     {!!failed && <>
       <Text accessibilityLiveRegion="polite" style={styles.error}>{failed}</Text>
       {button('もういちど', () => setAttempt(value => value + 1))}
@@ -41,6 +45,14 @@ export function GrowthPath({ busy, onStart, onBack }: { busy: boolean; onStart: 
     {!failed && !units && <Text accessibilityLiveRegion="polite" style={styles.note}>よみこんでいるよ…</Text>}
     {units && page === 'top' && button('｜苦手《にがて》｜克服《こくふく》　' + total + 'もん', () => setPage('weak'), { main: true, testID: 'growth-weak' })}
     {units && page === 'top' && <Text style={styles.note}>{ruby('まちがえた もんだいを、もう ｜一度《いちど》 とけるよ。')}</Text>}
+    {checks && page === 'top' && button('｜定着《ていちゃく》｜確認《かくにん》　' + checks.due + 'もん', () => setPage('checks'), { main: true, testID: 'growth-checks' })}
+    {checks && page === 'top' && <Text style={styles.note}>{ruby('できるように なった もんだいを、｜日《ひ》を おいて たしかめるよ。')}</Text>}
+    {checks && page === 'checks' && <>
+      <Text style={styles.note}>{checks.due > 0 ? 'きょう たしかめる もんだいは ' + checks.due + 'もん あるよ。' : 'きょう たしかめる もんだいは ないよ。'}</Text>
+      {checks.due > 0 && button('はじめる', onCheck, { main: true, testID: 'growth-check-start' })}
+      {checks.next && <Text style={styles.note}>{'つぎは ' + later(checks.next.days) + '、' + checks.next.count + 'もん。'}</Text>}
+      {!checks.next && checks.due === 0 && <Text style={styles.note}>{ruby('｜苦手《にがて》｜克服《こくふく》で せいかいした もんだいが、つぎの ｜日《ひ》から ここに ｜入《はい》るよ。')}</Text>}
+    </>}
     {units && page === 'weak' && (units.length === 0
       ? <Text style={styles.note}>{ruby('いまは ときなおす もんだいが ないよ。ぼうけんで まちがえた もんだいが、ここに ｜入《はい》るよ。')}</Text>
       : <>

@@ -35,7 +35,7 @@ import { publicBankStageRound } from './domain/publicBankStageRound';
 import { devBankName, hasDevDraftRound, loadDevDraftRound, questionDatabaseEnabled } from './domain/devDrafts';
 import { CHECK_GRADES, passed, roundSize, serverBank } from './domain/serverStages';
 import { pickPreschoolRound } from './domain/preschoolRound';
-import { answerOnServer, departureOnServer, reportOnServer, saveTestAnswer, shownQuestion, startOnServer, startWeakRound, submitTest, type GrowthUnit, type TestReview } from './domain/playServer';
+import { answerOnServer, departureOnServer, reportOnServer, saveTestAnswer, shownQuestion, startOnServer, startGrowthRound, submitTest, type GrowthUnit, type TestReview } from './domain/playServer';
 import { GrowthPath } from './components/GrowthPath';
 import { TestNav, TestReviewList, TestSubmitPanel } from './components/TestPanels';
 import { DepartureDoor, type DepartureQuestion } from './components/DepartureDoor';
@@ -108,7 +108,7 @@ type Round = {
   results: Feedback[];
   dialogueOffset: number;
   // A round of the growth path (C72): it belongs to a unit, not to a stage on the map.
-  growth?: { unitName: string };
+  growth?: { unitName: string; check?: boolean };
   usedHint: boolean;
   hintLevel: number;
   feedback?: Feedback;
@@ -609,22 +609,22 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   }
 
   // A round of the growth path. The stage here only gives the screen its school year.
-  async function startGrowth(unit: GrowthUnit) {
+  async function startGrowth(unit?: GrowthUnit) {
     if (tapGuard.blocks() || starting.current || submitting.current) return;
     if (!await passMaintenance('stage')) return;
     starting.current=true;
     setLoadingRound(true);
     setStartError('');
     try {
-      const played=await startWeakRound(unit.unit,
-        () => window.confirm('とちゅうの ぼうけんが あります。やめて、にがての もんだいを はじめますか？'));
+      const played=await startGrowthRound(unit?.unit,
+        () => window.confirm('とちゅうの ぼうけんが あります。やめて、'+(unit?'にがての もんだい':'たしかめる もんだい')+'を はじめますか？'));
       if (!played) return;
       const island=worldIslands.find(g=>g.id===played.grade) ?? worldIslands[0];
       const results:Feedback[]=played.results.map(right=>right?'correct':'incorrect');
       playSound('walk');
       resetAnswer();
-      setRound({stage:{...island.stages[0],id:(island.id+'.growth') as WorldStage['id'],title:'苦手克服',kind:'normal',order:0,questions:played.questions.length},
-        growth:{unitName:played.unitName},problems:played.questions,attempt:played.attempt,index:results.length,
+      setRound({stage:{...island.stages[0],id:(island.id+'.growth') as WorldStage['id'],title:unit?'苦手克服':'定着確認',kind:'normal',order:0,questions:played.questions.length},
+        growth:{unitName:played.unitName,check:!unit},problems:played.questions,attempt:played.attempt,index:results.length,
         correct:results.filter(item=>item==='correct').length,results,dialogueOffset:0,usedHint:played.usedHint,hintLevel:0});
     } catch(error) {
       setStartError(error instanceof Error ? error.message : '問題を読み込めませんでした。');
@@ -1167,7 +1167,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
           {progress && !round && !testing && !guest && screen === 'world' && <GameButton label="まなびの広場" onPress={()=>{ setStudyError(''); setScreen('study'); }}/>}
           {worldMapFirst && uiPreview && <View style={{alignItems:'center',padding:4}} testID="world-map-release-footer"><Text style={{color:'#596579',fontSize:11,textAlign:'center'}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {RELEASE_VERSION}</Text></View>}
           {progress && !round && screen === 'growth' &&
-            <GrowthPath busy={loadingRound} onStart={unit=>void startGrowth(unit)} onBack={()=>{resetAnswer();setStartError('');setScreen('world');}}/>}
+            <GrowthPath busy={loadingRound} onStart={unit=>void startGrowth(unit)} onCheck={()=>void startGrowth()} onBack={()=>{resetAnswer();setStartError('');setScreen('world');}}/>}
           {progress && !round && screen === 'island' &&
             <IslandStageMap key={grade.id} grade={grade} progress={progress} mode={playMode} access={access} onCheckpoint={startCheckpoint} onExam={startExam} onBack={()=>setScreen('world')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}}
               onTitles={()=>setScreen('titles')} onStart={start} onLearn={openLesson} preview={uiPreview} learnerStartGrade={mapStart} hideTitles={guest}
@@ -1182,7 +1182,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel,phoneFit&&styles.phonePlayPanel]}>
               <View style={styles.topRow}>
                 <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack,lowScreen&&question?.type==='number'&&styles.lowBack]}>
-                  <Text style={styles.backText}>{preparation?.departure?'‹ たびだちを やめる':preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : round.growth ? ruby(label('‹ ｜苦手《にがて》｜克服《こくふく》へ')) : label('‹ '+grade.island+'のマップへ')}</Text>
+                  <Text style={styles.backText}>{preparation?.departure?'‹ たびだちを やめる':preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : round.growth ? ruby(label(round.growth.check ? '‹ ｜成長《せいちょう》の ｜道《みち》へ' : '‹ ｜苦手《にがて》｜克服《こくふく》へ')) : label('‹ '+grade.island+'のマップへ')}</Text>
                 </Pressable>
                 {/* Every question a player sees can be reported. A round the server recorded knows which
                     question it was; for the others the question as shown goes along. */}
@@ -1195,7 +1195,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                   <View style={styles.finishHero}>
                     {!testing && cleared && <SparkleBurst big/>}
                     {!testing && <Text style={styles.finishEmoji}>{perfect?'🌟':cleared?'✨':'🌱'}</Text>}
-                    <Text style={styles.finishStage}>{ruby(label(round.growth ? '苦手克服　'+round.growth.unitName : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
+                    <Text style={styles.finishStage}>{ruby(label(round.growth ? (round.growth.check ? '定着確認' : '苦手克服　'+round.growth.unitName) : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
                     <Text accessibilityRole="header" style={styles.finishTitle}>
                       {round.checkpoint&&(learnerStart||round.exam)?(checkpointCleared?(round.exam?testName+' クリア！':'かくにんテスト クリア！'):'もういちど ちょうせんしよう！'):(testing && !learnerStart) || specialRound ? 'けっか' : perfect?'パーフェクト！':cleared?'ステージ クリア！':'おつかれさま！'}
                     </Text>
@@ -1217,8 +1217,8 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                   {!review && !specialRound && <GameButton label="この ステージに もういちど ちょうせん" onPress={()=>start(round.stage)} gold={!cleared && !specialRound} secondary={cleared}/>}
                   {!isolated && !specialRound && lessonForStage(round.stage.id) && <GameButton label="がくしゅうを みなおす" secondary
                     onPress={() => { const lesson = lessonForStage(round.stage.id); if (lesson) openLesson(lesson); }}/>}
-                  {round.growth && <Text style={styles.hintNote}>もとの もんだいに せいかいすると、にがての いちらんから きえるよ。</Text>}
-                  <GameButton label={review ? '審査に戻る' : round.growth ? 'にがての いちらんへ' : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
+                  {round.growth && <Text style={styles.hintNote}>{round.growth.check ? 'せいかいした もんだいは、日を おいて もう一ど たしかめるよ。' : 'もとの もんだいに せいかいすると、にがての いちらんから きえるよ。'}</Text>}
+                  <GameButton label={review ? '審査に戻る' : round.growth ? (round.growth.check ? '成長の道へ' : 'にがての いちらんへ') : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
                 </View>
               ) : round.exam?.confirming ? (
                 <TestSubmitPanel answers={round.exam.answers} disabled={saving} message={message}
@@ -1227,14 +1227,14 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                 <View style={[styles.questionFlow,phoneFit&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
                   <View style={[styles.questionPanel,styles.compactQuestionPanel,phoneFit&&styles.phoneQuestionPanel,phoneFit&&inlineChoice&&!round.feedback&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
-                      <Text style={styles.stageTitle}>{ruby(label(round.growth ? '｜苦手《にがて》｜克服《こくふく》' : preparation?.departure?preparation.departure.title:preparation?'じゅんびクエスト':round.exam ? testName : round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
+                      <Text style={styles.stageTitle}>{ruby(label(round.growth ? (round.growth.check ? '｜定着《ていちゃく》｜確認《かくにん》' : '｜苦手《にがて》｜克服《こくふく》') : preparation?.departure?preparation.departure.title:preparation?'じゅんびクエスト':round.exam ? testName : round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
                       {preparation?.departure && <Text style={styles.questionIndex}>第{preparation.departure.index+1}問 / {preparation.departure.total}</Text>}
                       {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : secondGrade ? ruby('｜第《だい》'+(round.index+1)+'｜問《もん》') : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                       {questionIdLabel(question.id)&&<Text testID="question-id" selectable style={styles.questionId}>{questionIdLabel(question.id)}</Text>}
                     </View>
                     {!((lowPc||lowScreen&&question.type==='number')&&(rubyBase(question.question).length>60||lowScreen&&Boolean(diagram||question.clock||question.figure)))&&<View style={packed&&styles.phoneUnitRow}>
-                    <Text style={[styles.stageCategory,packed&&styles.phoneCategory]}>{ruby(label(round.growth ? '単元：'+round.growth.unitName : preparation?.departure?'こたえは さいごに まとめて わかるよ':preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.exam
+                    <Text style={[styles.stageCategory,packed&&styles.phoneCategory]}>{ruby(label(round.growth ? (round.growth.check ? '日を おいて たしかめる' : '単元：'+round.growth.unitName) : preparation?.departure?'こたえは さいごに まとめて わかるよ':preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.exam
                       ? (round.exam.kind==='midterm'?'ステージ1〜25から でるよ':'ステージ1〜50から でるよ')
                       : round.checkpoint
                       ? (kana ? 'まえの 5ステージから でるよ' : '学習範囲：直前の冒険5ステージ')

@@ -56,12 +56,42 @@ export function similarQuestions(missed, banks, wanted) {
 const reply = (attempt, unit, questions, results, usedHint) =>
   [200, { attempt, grade: unit.grade, unitName: unit.name, questions, results, usedHint }];
 
+// An unfinished round of the growth path, shown again as it was fixed.
+const resume = (open, unit) => reply(open.attempt, unit, open.rows.map(row => presentation(JSON.parse(row.payload_text))),
+  open.answered.map(row => row.is_correct), open.answered.some(row => row.used_hint));
+
+const onRoad = stage => stage.split('.')[2]?.[0] === 'n';
+
+// The published banks of the road stages some of these questions were missed in.
+async function roadBanks(pool, items) {
+  const banks = new Map();
+  for (const stage of new Set(items.map(item => item.row.stage_id).filter(onRoad))) {
+    banks.set(stage, await publishedQuestions(pool, stage));
+  }
+  return banks;
+}
+
+// The questions as the adventure road orders them, fixed as a new round of this kind.
+async function begin(client, learner, open, discardAttempt, { mode, target, unit, picked }) {
+  const refusal = await makeRoom(client, learner, open, discardAttempt);
+  if (refusal) return refusal;
+  const attempt = randomUUID();
+  await client.query('insert into learning.attempts (id, learner_id, mode, target) values ($1, $2, $3, $4)',
+    [attempt, learner, mode, JSON.stringify(target)]);
+  const ordered = devDraftOrder(picked.map(item => item.question)).map(question => picked.find(item => item.question === question));
+  for (const [seq, item] of ordered.entries()) {
+    await client.query(`insert into learning.attempt_items
+      (attempt_id, seq, question_id, version_id, source_stage_id, purpose, weak_question_id)
+      values ($1, $2, $3, $4, $5, $6, $7)`,
+      [attempt, seq, item.question.id, item.versionId, item.stage, item.purpose, item.weak]);
+  }
+  return reply(attempt, unit, ordered.map(item => presentation(item.question)), [], false);
+}
+
 async function startWeak(pool, within, { unit: unitId, discardAttempt }) {
   if (!unitPattern.test(unitId ?? '')) return [400, { error: 'もういちど おしてね。' }];
   const nothing = [404, { error: 'ときなおす もんだいは ないよ。' }];
   const same = open => open && !open.broken && open.mode === 'weak' && open.target?.unit === unitId;
-  const resume = (open, unit) => reply(open.attempt, unit, open.rows.map(row => presentation(JSON.parse(row.payload_text))),
-    open.answered.map(row => row.is_correct), open.answered.some(row => row.used_hint));
   let rows, unit;
   const early = await within(async (client, learner) => {
     rows = (await weakList(client)).filter(row => row.unit_id === unitId);
@@ -77,36 +107,75 @@ async function startWeak(pool, within, { unit: unitId, discardAttempt }) {
   const read = new Map((await versionQuestions(pool, first.map(row => row.version_id))).map(item => [String(item.versionId), item.question]));
   const missed = first.map(row => ({ row, question: read.get(String(row.version_id)) })).filter(item => item.question);
   if (!missed.length) return nothing;
-  const banks = new Map();
-  for (const stage of new Set(missed.map(item => item.row.stage_id).filter(id => id.split('.')[2]?.[0] === 'n'))) {
-    banks.set(stage, await publishedQuestions(pool, stage));
-  }
+  const banks = await roadBanks(pool, missed);
   const picked = [
     ...missed.map(item => ({ question: item.question, versionId: item.row.version_id, stage: item.row.stage_id,
       weak: item.row.question_id, purpose: 'weak' })),
     ...similarQuestions(missed, banks, size - missed.length).map(item => ({ ...item, purpose: 'similar' })),
   ];
-  const ordered = devDraftOrder(picked.map(item => item.question)).map(question => picked.find(item => item.question === question));
   return within(async (client, learner) => {
     const open = await openRound(client, learner);
     if (same(open)) return resume(open, unit);
-    const refusal = await makeRoom(client, learner, open, discardAttempt);
-    if (refusal) return refusal;
-    const attempt = randomUUID();
-    await client.query("insert into learning.attempts (id, learner_id, mode, target) values ($1, $2, 'weak', $3)",
-      [attempt, learner, JSON.stringify({ unit: unitId, grade: unit.grade, name: unit.name })]);
-    for (const [seq, item] of ordered.entries()) {
-      await client.query(`insert into learning.attempt_items
-        (attempt_id, seq, question_id, version_id, source_stage_id, purpose, weak_question_id)
-        values ($1, $2, $3, $4, $5, $6, $7)`,
-        [attempt, seq, item.question.id, item.versionId, item.stage, item.purpose, item.weak]);
-    }
-    return reply(attempt, unit, ordered.map(item => presentation(item.question)), [], false);
+    return begin(client, learner, open, discardAttempt,
+      { mode: 'weak', target: { unit: unitId, grade: unit.grade, name: unit.name }, unit, picked });
+  });
+}
+
+const checkList = async client => (await client.query('select * from learning.growth_checks()')).rows;
+
+// How many are due today or before, and the next day that has some (DD_GROWTH 12).
+export function checkSchedule(rows) {
+  const due = rows.filter(row => row.days_left <= 0).length;
+  const days = Math.min(...rows.filter(row => row.days_left > 0).map(row => row.days_left));
+  return { due, next: Number.isFinite(days) ? { days, count: rows.filter(row => row.days_left === days).length } : null };
+}
+
+// Each due question is checked with another of its kind that the player has not been given,
+// else with the question itself (DD_GROWTH 6.2).
+export function checkQuestions(due, banks, asked) {
+  const taken = new Set([...asked, ...due.map(item => item.row.question_id)]);
+  return due.map(item => {
+    const other = shuffled((banks.get(item.row.stage_id) ?? []).filter(candidate =>
+      item.question.pattern && candidate.question.pattern === item.question.pattern && !taken.has(candidate.question.id)))[0];
+    if (other) taken.add(other.question.id);
+    return { ...(other ?? { question: item.question, versionId: item.row.version_id }), stage: item.row.stage_id,
+      weak: item.row.question_id, purpose: 'retention' };
+  });
+}
+
+async function startCheck(pool, within, { discardAttempt }) {
+  const name = '定着確認';
+  const same = open => open && !open.broken && open.mode === 'retention';
+  let rows;
+  const early = await within(async (client, learner) => {
+    rows = (await checkList(client)).filter(row => row.days_left <= 0);
+    const open = await openRound(client, learner);
+    if (same(open)) return resume(open, { grade: open.target.grade, name });
+  });
+  if (early) return early;
+  const nothing = [404, { error: 'いまは たしかめる もんだいは ないよ。' }];
+  if (!rows?.length) return nothing;
+  // Due questions come from several units; five only when all of them are preschool ones.
+  const grade = rows.find(row => row.grade_id !== 'preschool')?.grade_id ?? 'preschool';
+  const first = rows.slice(0, growthRoundSize(grade));
+  const read = new Map((await versionQuestions(pool, first.map(row => row.version_id))).map(item => [String(item.versionId), item.question]));
+  const due = first.map(row => ({ row, question: read.get(String(row.version_id)) })).filter(item => item.question);
+  if (!due.length) return nothing;
+  const banks = await roadBanks(pool, due);
+  return within(async (client, learner) => {
+    const open = await openRound(client, learner);
+    if (same(open)) return resume(open, { grade: open.target.grade, name });
+    const candidates = [...banks.values()].flat().map(item => item.question.id);
+    const asked = (await client.query('select learning.growth_asked($1) as id', [candidates])).rows.map(row => row.id);
+    return begin(client, learner, open, discardAttempt,
+      { mode: 'retention', target: { grade, name }, unit: { grade, name }, picked: checkQuestions(due, banks, asked) });
   });
 }
 
 export async function growth(pool, within, body) {
-  if (body.op === 'home') return within(async client => [200, { weak: weakUnits(await weakList(client)) }]);
+  if (body.op === 'home') return within(async client =>
+    [200, { weak: weakUnits(await weakList(client)), checks: checkSchedule(await checkList(client)) }]);
+  if (body.op === 'check') return startCheck(pool, within, body);
   if (body.op === 'start') return startWeak(pool, within, body);
   return [404, { error: 'Not found' }];
 }
