@@ -1,12 +1,12 @@
 import {useEffect,useState} from 'react';
 import {stageDisplayTitle} from '../domain/stageStructure';
 import {allWorldStages,gradeDefinitions} from '../domain/worldCatalog';
-import OwnerDevicePanel from './OwnerDevicePanel.web';
+import OwnerDevicePanel,{type CheckPlayer} from './OwnerDevicePanel.web';
 
 type AdminApi = <T>(path:string,body?:unknown,signal?:AbortSignal)=>Promise<T>;
 type Learner={player_id:string|null;email:string;nickname:string|null;grade:string|null;
-  registered_at:string;last_played_at:string|null;all_open?:boolean};
-type Detail=Learner&{question_check?:boolean;player_id:string;start_grade:string;slot:number;membership:string;account_registered_at:string;pin_set:boolean;
+  registered_at:string;last_played_at:string|null;all_open?:boolean;question_check?:boolean};
+type Detail=Learner&{player_id:string;start_grade:string;slot:number;membership:string;account_registered_at:string;pin_set:boolean;
   progress:{stage_id:string;best_correct:number;perfect:boolean;updated_at:string}[]};
 const panel={background:'#fff',border:'1px solid #cbd5e1',borderRadius:12,padding:18,margin:'14px 0',color:'#172846'};
 const btn={border:'1px solid #8495b3',borderRadius:8,background:'#f4f7fc',color:'#172846',minHeight:42,padding:'8px 14px',cursor:'pointer'};
@@ -36,7 +36,7 @@ export default function LearnerList({api}:{api:AdminApi}){
     catch(problem){setNotice(String((problem as Error).message??problem));}
     finally{setSaving(false);}
   }
-  async function setQuestionCheck(player:Detail,wanted:boolean){
+  async function setQuestionCheck(player:CheckPlayer,wanted:boolean){
     if(!window.confirm(player.nickname+' さん（'+player.email+'）が遊んで答えた問題を、'+(wanted?'本人の確認OKにしますか？本人が問題の確認に使うプレイヤーだけにしてください。':'本人の確認にしないように戻しますか？')))return;
     const forget=!wanted&&window.confirm('このプレイヤーの遊びで付いた「OK（遊び）」も取り消しますか？\n使うのをやめるだけなら「キャンセル」（残します）。間違えて指定していたなら「OK」（取り消します）。');
     setSaving(true);setNotice('');
@@ -59,7 +59,7 @@ export default function LearnerList({api}:{api:AdminApi}){
     return()=>c.abort();
   },[api,selected,epoch]);
   return <>
-    <OwnerDevicePanel api={api}/>
+    <OwnerDevicePanel api={api} players={rows} saving={saving} notice={notice} onToggle={(player,wanted)=>void setQuestionCheck(player,wanted)}/>
     <section style={panel} aria-label="登録した利用者">
       <h2 style={{marginTop:0}}>登録した利用者{rows?`（${rows.length}件）`:''}</h2>
       <button type="button" style={btn} onClick={()=>setEpoch(value=>value+1)}>更新</button>
@@ -87,9 +87,6 @@ export default function LearnerList({api}:{api:AdminApi}){
         <h3>全部開いて遊ぶ</h3>
         <p>{detail.all_open?'このプレイヤーは、順番に関係なく全部のステージを遊べます。':'このプレイヤーは、ふつうの順番どおりです。'}記録はどちらでも残ります。</p>
         <button type="button" style={btn} disabled={saving} onClick={()=>void setAllOpen(detail,!detail.all_open)}>{detail.all_open?'順番どおりに戻す':'全部開いて遊べるようにする'}</button>
-        <h3>問題の確認に使う</h3>
-        <p>{detail.question_check?'このプレイヤーが遊んで答えた問題は、本人の確認「OK（遊び）」になります。':'このプレイヤーの遊びは、本人の確認にはなりません。'}</p>
-        <button type="button" style={btn} disabled={saving} onClick={()=>void setQuestionCheck(detail,!detail.question_check)}>{detail.question_check?'問題の確認に使わない':'問題の確認に使う'}</button>
         <h3>地点ごとの成績（{detail.progress.length}件）</h3>
         {detail.progress.length?<Table head={['地点','いちばん良い正解数','全問正解','最後の記録']} rows={detail.progress.map(row=>({
           key:row.stage_id,cells:[stageName(row.stage_id),row.best_correct+'問',row.perfect?'あり':'—',when(row.updated_at)],

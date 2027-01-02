@@ -139,3 +139,16 @@ test('the check screen reads only columns the plays table has', () => {
   for (const column of used) assert.ok(columns.includes(column), column);
   assert.doesNotMatch(query, /owner_devices/);
 });
+
+test('the list of users says who is marked for checking, and the marking is in one place only', async () => {
+  const marked = '11111111-1111-4111-8111-111111111111';
+  const store = createAdminLearners({ async query(text) {
+    if (text.includes('admin_question_check_players')) return { rows: [{ player_id: marked }] };
+    if (text.includes('admin_learners()')) return { rows: [{ player_id: marked }, { player_id: '22222222-2222-4222-8222-222222222222' }] };
+    return { rows: [] };
+  } });
+  assert.deepEqual((await store.listLearners()).map(row => row.question_check), [true, false]);
+  const source = name => readFileSync(new URL('../src/components/' + name, import.meta.url), 'utf8');
+  assert.match(source('OwnerDevicePanel.web.tsx'), /<PlayerChoices /);
+  assert.doesNotMatch(source('LearnerList.web.tsx'), /<h3>問題の確認に使う/);
+});

@@ -30,8 +30,9 @@ export function createAdminLearners(pool) {
   return {
     async listLearners() {
       const open = new Set((await pool.query('select * from question_catalog.admin_all_open_players() as player_id')).rows.map(row => row.player_id));
+      const checking = await checkers();
       return (await pool.query('select * from question_catalog.admin_learners()')).rows
-        .map(row => ({ ...withGrade(row), all_open: open.has(row.player_id) }));
+        .map(row => ({ ...withGrade(row), all_open: open.has(row.player_id), question_check: checking.has(row.player_id) }));
     },
     async learnerDetail(id) {
       if (!uuid.test(id ?? '')) throw fail(400, '利用者の指定が正しくありません。');
