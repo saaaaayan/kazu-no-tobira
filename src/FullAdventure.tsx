@@ -1090,13 +1090,14 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
           {!!startError && <Text accessibilityLiveRegion="polite" style={styles.error}>{startError}</Text>}
           {screen === 'home' && !round ? (
             <>
-              {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:compactHome&&viewportHeight<800?1:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
               <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined} onDeparture={guest && questionDatabaseEnabled ? grade => { playSound('walk'); setDoor({grade}); } : undefined} onGuestContinue={guest && guestStart ? () => { playSound('walk'); resetAnswer(); setScreen('world'); } : undefined}
                 onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
                 onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} guest={guest} guestActivity={activity.available?activity:undefined} />
+              {/* Under everything on the title, small: the owner keeps the words and the version, not the strip on top (2027-01-02). */}
+              {uiPreview && <View testID="kazu-sample-only-preview" style={styles.titleFootnote}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={styles.titleFootnoteText}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text testID="title-release-version" selectable style={styles.titleFootnoteText}>ver. {RELEASE_VERSION}</Text></View>}
 
             </>
           ) : !standardIslandChildView ? (
@@ -1784,6 +1785,8 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, padding: 14, paddingBottom: 55 },
   portraitHomeScroll: { padding: 6, paddingBottom: 6, backgroundColor:'#0c2140' },
   portraitHomeShell: { gap:6, flexGrow:1 },
+  titleFootnote: { flexDirection:'row', flexWrap:'wrap', justifyContent:'center', alignItems:'center', columnGap:8, paddingHorizontal:8, paddingVertical:1, backgroundColor:'#10253f', borderRadius:6 },
+  titleFootnoteText: { color:'#b8ab8c', fontSize:10, lineHeight:14, textAlign:'center' },
   portraitPreview: { padding:5, gap:3, borderRadius:8 },
   portraitPreviewText: { fontSize:12, fontWeight:'700', color:'#27335c' },
   portraitVersion: { fontSize:10, color:'#46516b', flexShrink:1 },

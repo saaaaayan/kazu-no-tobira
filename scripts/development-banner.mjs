@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { stagingBannerScript } from './staging-banner.mjs';
 
-const css='#kazu-staging-banner,.kazu-staging-dialog-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 32px;min-height:32px;width:100%;background:#1f7a4d;color:#fff;font:700 14px/32px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}.kazu-staging-dialog-banner{display:block;height:32px}.kazu-staging-dialog-banner[hidden]{display:none!important}dialog[data-kazu-staging-fullscreen]>iframe{height:calc(100% - 32px)!important}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}';
+const css='#kazu-staging-banner,.kazu-staging-dialog-banner{box-sizing:border-box;position:sticky;top:0;z-index:2147483647;flex:0 0 22px;min-height:22px;width:100%;background:#1f7a4d;color:#fff;font:700 12px/22px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border-bottom:1px solid #fbbf24;pointer-events:none}.kazu-staging-dialog-banner{display:block;height:22px}.kazu-staging-dialog-banner[hidden]{display:none!important}dialog[data-kazu-staging-fullscreen]>iframe{height:calc(100% - 22px)!important}body.kazu-staging-game{display:flex!important;flex-direction:column!important}body.kazu-staging-game>#root{flex:1 1 0%!important;min-height:0!important;height:auto!important}';
 
 // Call before hashing the pages.
 export function addDevelopmentBanner(target,version,releaseVersion){
