@@ -70,7 +70,7 @@ import { ClockFace } from './components/ClockFace';
 import { MathText } from './components/MathText';
 import NumberPad from './components/NumberPad';
 import {isPortraitTitleLayout} from './domain/titleMenuLayout';
-import AdventureHome, { ModeBadge, ModeControls } from './components/AdventureHome';
+import AdventureHome, { ModeBadge } from './components/AdventureHome';
 import { requestLearnerProgress, onLearnerProgressRefreshed } from './domain/learnerProgress';
 import { maintenanceAllows } from './domain/gameMaintenance';
 import { finishWorldStage } from './domain/worldProgress';
@@ -161,7 +161,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   const [musicLevel, setMusicLevel] = useState(musicVolume);
   const [screen, setScreen] = useState<Screen>('home');
   useLayoutEffect(()=>{if(lessonLook)setScreen('lesson');},[]);
-  const [playMode, setPlayMode] = useState<PlayMode>(isolated && !guest ? 'test' : 'normal');
+  const [playMode] = useState<PlayMode>(isolated && !guest ? 'test' : 'normal');
   const [access, setAccess] = useState<Entitlement>(freeAccess);
   const [showPlanInfo, setShowPlanInfo] = useState(false);
   const [showWorkedSolution, setShowWorkedSolution] = useState(false);
@@ -1090,7 +1090,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
           {screen === 'home' && !round ? (
             <>
               {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
-              <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined} onDeparture={guest && questionDatabaseEnabled ? grade => { playSound('walk'); setDoor({grade}); } : undefined} onGuestContinue={guest && guestStart ? () => { playSound('walk'); resetAnswer(); setScreen('world'); } : undefined}
+              <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined} onDeparture={guest && questionDatabaseEnabled ? grade => { playSound('walk'); setDoor({grade}); } : undefined} onGuestContinue={guest && guestStart ? () => { playSound('walk'); resetAnswer(); setScreen('world'); } : undefined}
                 onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
@@ -1109,7 +1109,6 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                 )}
                 {!learnerStart && <ModeBadge mode={playMode} />}
               </View>
-              {!uiPreview && !round && screen !== 'titles' && screen !== 'lesson' && screen !== 'study' && screen !== 'study-plan' && screen !== 'admin' && <ModeControls mode={playMode} onChange={setPlayMode} />}
             </View>
           ) : null}
           {!progress && (

@@ -35,12 +35,3 @@ export async function browserNumber(store: Store): Promise<string | undefined> {
     return secret ? await deviceNumber(secret) : undefined;
   } catch { return undefined; }
 }
-
-// The key the administrator page switches on for its own browser: the one this browser already
-// has, otherwise a new one that the game then sends with its answers.
-export function keyOfThisBrowser(store: Store): string {
-  const kept = store.getItem(ownerKeyStorage) ?? store.getItem(playSecretStorage);
-  if (kept && /^[A-Za-z0-9_-]{43}$/.test(kept)) return kept;
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-}

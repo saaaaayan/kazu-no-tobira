@@ -57,29 +57,12 @@ function TitleMenuIcon({kind,small=false}:{kind:'players'|'titles'|'settings'|'s
      <Path fill="none" stroke="#f3d184" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" d="M8 11V1 M4.5 4.5L8 1 11.5 4.5 M3 8H1.5V14.5H14.5V8H13"/>}
   </Svg>;
 }
-export function ModeControls({ mode, onChange }: { mode: PlayMode; onChange: (mode: PlayMode) => void }) {
-  return (
-    <View style={styles.modeControls}>
-      {(['normal', 'test'] as const).map(option => (
-        <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: mode === option }}
-          onPress={() => onChange(option)}
-          style={[styles.modeButton, mode === option && styles.selected, mode === option && option === 'test' && styles.selectedTest]}>
-          <Text style={[styles.modeLabel, mode === option && styles.selectedLabel]}>
-            {option === 'normal' ? '通常モード' : 'テストモード'}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 export function ModeBadge({ mode }: { mode: PlayMode }) {
-  return <Text style={[styles.badge, mode === 'test' && styles.badgeTest]}>
-    {mode === 'normal' ? '通常モード' : 'テストモード・記録なし'}
-  </Text>;
+  // Only the views that keep no record (the administrator's and the review ones) say so.
+  return mode === 'test' ? <Text style={[styles.badge, styles.badgeTest]}>記録なし</Text> : null;
 }
 
-export default function AdventureHome({ mode, onMode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onDeparture, onGuestContinue, hasAdventureHistory = false, guest = false }: {
+export default function AdventureHome({ mode, onStart, onTitles, loading, preview = false, soundOn = true, onSoundChange, soundLevel = 80, onSoundLevelChange, musicOn = true, musicLevel = 30, onMusicChange, onMusicLevelChange, compact = false, guestActivity, onTrialStart, onDeparture, onGuestContinue, hasAdventureHistory = false, guest = false }: {
   /** Playing without an account: this browser's record can be erased. */
   guest?: boolean;
   /** A guest who has already chosen an island goes back to the map (SR-G08). */
@@ -90,7 +73,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
   // The departure door, with the present school grade ('general' for a grown-up).
   onDeparture?: (grade: string) => void;
   guestActivity?: GuestActivity;
-  mode: PlayMode; onMode: (mode: PlayMode) => void; onStart: () => void;
+  mode: PlayMode; onStart: () => void;
   onTitles?: () => void; loading: boolean; preview?: boolean;
   soundOn?: boolean; onSoundChange?: (enabled: boolean) => void;
   soundLevel?: number; onSoundLevelChange?: (volume: number) => void;
@@ -182,6 +165,13 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
       .catch(()=>{if(live)setDeviceNumber('よみこめません（ひらきなおしてね）');});
     return()=>{live=false;};
   },[activePanel,signedIn]);
+  const [copied,setCopied]=useState<boolean>();
+  useEffect(()=>setCopied(undefined),[activePanel]);
+  function copyNumber(){
+    const done=navigator.clipboard?.writeText(deviceNumber??'');
+    if(!done){setCopied(false);return;}
+    void done.then(()=>setCopied(true),()=>setCopied(false));
+  }
   const [resetStep,setResetStep]=useState<FreshStartStep>('closed');
   const [resetFailed,setResetFailed]=useState(false);
   const canReset=Platform.OS==='web' && typeof window!=='undefined' && showFreshStart({guest,signedIn,accountName:titleAccountName,savedLogin});
@@ -363,7 +353,7 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               </> : <>
                 <Text style={styles.noteText}>{pickedGrade.label==='いっぱん'?'しょうがっこうの まえ':pickedGrade.label}の しまから はじめるよ。あとから かえられないよ。</Text>
                 {!islandHasQuestions(pickedGrade.grade.id) && <Text style={styles.noteText}>この しまの もんだいは じゅんびちゅうだよ。できるまでは、まえの しま（しょうがっこうの まえ・小1・小2）で あそべるよ。</Text>}
-                <Text style={styles.noteText}>{mode==='test'?'テストモードでは きろくは のこらないよ。':'きろくは この たんまつの かぎで よびだすよ。90日 つかわないと きえるよ。ブラウザの データを けすと もどせないよ。'}</Text>
+                <Text style={styles.noteText}>{mode==='test'?'ここでは きろくは のこらないよ。':'きろくは この たんまつの かぎで よびだすよ。90日 つかわないと きえるよ。ブラウザの データを けすと もどせないよ。'}</Text>
                 {accountEnabled && !signedIn && <Text style={styles.noteText}>とうろくすると、きろくを ひきつげるよ。</Text>}
                 <Pressable accessibilityRole="button" disabled={loading} onPress={()=>{const grade=pickedGrade.grade;closePanel();onTrialStart(grade);}} style={styles.panelButton}>
                   <Text style={styles.panelButtonText}>▶ はじめる</Text>
@@ -405,7 +395,6 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
             </>}
             {activePanel === 'settings' && <>
               <Text style={styles.noteTitle}>せってい</Text>
-              <ModeControls mode={mode} onChange={onMode} />
               {onMusicChange && <Pressable testID="home-music-toggle" accessibilityRole="switch" accessibilityLabel="BGM" accessibilityState={{checked:musicOn}} onPress={()=>onMusicChange(!musicOn)} style={styles.panelButton}>
                 <Text style={styles.panelButtonText}>BGM：{musicOn ? 'ON（あり）' : 'OFF（なし）'}</Text>
               </Pressable>}
@@ -430,9 +419,12 @@ export default function AdventureHome({ mode, onMode, onStart, onTitles, loading
               </View>}
               {soundOn && <Pressable accessibilityRole="button" disabled={soundLevel===0} accessibilityState={{disabled:soundLevel===0}} onPress={()=>playSound('correct')} style={[styles.modeButton,{opacity:soundLevel===0?.45:1}]}><Text style={styles.modeLabel}>せいかいの おとを ためす ♪</Text></Pressable>}
               <Text style={styles.noteText}>{mode === 'test'
-                ? 'テストモードでは きろくは のこらないよ。'
+                ? 'ここでは きろくは のこらないよ。'
                 : 'あそんだ きろくを のこして すすもう。'}</Text>
               {deviceNumber && <Text testID="device-number" selectable style={styles.noteText}>この たんまつの ばんごう：{deviceNumber}</Text>}
+              {deviceNumber && /^[0-9A-F]{6}$/.test(deviceNumber) && <Pressable testID="device-number-copy" accessibilityRole="button" onPress={copyNumber} style={styles.modeButton}>
+                <Text style={styles.modeLabel}>{copied === true ? 'コピーしたよ' : copied === false ? 'コピーできなかったよ（ばんごうを てで うってね）' : 'ばんごうを コピー'}</Text>
+              </Pressable>}
               {guestActivity && <View style={{gap:6,borderTopWidth:1,borderTopColor:'#7a745c',paddingTop:10,marginTop:8}}>
                 <Text style={styles.noteTitle}>保護者の方へ：利用状況</Text>
                 <Text style={styles.noteText}>サービス改善のため、ランダムなブラウザID・アクセス日時・ステージの開始と終了を自動記録します。こたえを送ったときは、端末の種類（PCかスマホ）とブラウザ名も記録します。専用DBで最大90日間の履歴を管理します。氏名や位置情報は収集しません。記録を停止しても遊べます。</Text>
@@ -549,7 +541,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, backgroundColor: '#e7edf0', borderWidth: 1, borderColor: '#b9cdcf',
   },
   selected: { backgroundColor: '#1c5c59', borderColor: '#88b7aa' },
-  selectedTest: { backgroundColor: '#614c8c', borderColor: '#c8b3ed' },
   modeLabel: { fontFamily:titleFont,color: '#223c52', fontSize: 13, fontWeight: '800' },
   selectedLabel: { color: '#fff' },
   badge: {
