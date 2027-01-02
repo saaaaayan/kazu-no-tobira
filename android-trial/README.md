@@ -10,5 +10,5 @@
 ## 組み立て
 1. 画面：game の一番上で、開発向けに組み立てる（ops の runbooks/020 の環境変数。出力先は `.expo/c71-web`）。
    `node scripts/export-ui-preview.mjs .expo/c71-web --local-dev`
-2. この フォルダーで `npm install`、`npx cap add android`、`npx cap sync android`。
+2. このフォルダーで `npm install`、`npx cap sync android`（`android/` はこの枝に入れてある。組み立ての部品 9.2.1、Gradle 9.5.1、build-tools 37.0.0 に合わせてある）。
 3. `android/` で `gradlew assembleDebug`（試作用の debug 署名。鍵は GitHub に入れない）。
