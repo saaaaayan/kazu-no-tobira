@@ -99,6 +99,16 @@ export async function departureCandidates(pool, stageIds) {
     where not (v.payload_text::jsonb ? 'preschoolTrace') and ${notSuspended}`,
     [stageIds], row => row);
 }
+// Every published question of these road stages with its unit, without text: for putting
+// together today's study.
+export async function roadCandidates(pool, stageIds) {
+  return read(pool, `select v.question_id as id, p.stage_id as stage, t.unit_id as unit, v.difficulty, v.version_id
+    from unnest($1::text[]) wanted (stage)
+    join question_catalog.publications p on p.stage_id = wanted.stage
+    join question_catalog.versions v on v.version_id = p.version_id
+    join question_catalog.stages t on t.id = p.stage_id
+    where ${notSuspended} order by p.stage_id, v.question_id`, [stageIds], row => row);
+}
 export async function versionQuestions(pool, versionIds) {
   return read(pool, `select v.payload_text, v.version_id from question_catalog.versions v
     where v.version_id = any($1::bigint[])`, [versionIds],

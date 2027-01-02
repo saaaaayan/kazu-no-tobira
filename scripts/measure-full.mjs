@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { versionOf, writeDevDrafts } from './dev-draft-banks.mjs';
+import { draftsDir } from './drafts-dir.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -46,7 +47,7 @@ if (!args.includes('--skip-build') || !existsSync(join(site, 'index.html'))) {
 
 // 2. 下書きの写しに直しを重ねて、問題データを作る。元のファイルは変えない。
 const drafts = join(work, 'drafts');
-cpSync(resolve(root, 'content/drafts'), drafts, { recursive: true });
+cpSync(draftsDir(), drafts, { recursive: true });
 const imported = importFile ? JSON.parse(readFileSync(resolve(importFile), 'utf8')) : [];
 for (const { id, beforeVersion, question } of imported) {
   const name = /^draft:(toc\.\w+\.[nts]\d\d):\d+$/.exec(id)?.[1];

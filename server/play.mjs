@@ -79,12 +79,16 @@ async function issue(pool) {
   return reply;
 }
 
+// The letter of the road in a stage id; a round of the growth path has no stage.
+const roadLetter = stageId => stageId?.split('.')[2]?.[0];
+
 // The round the player stopped in, if it can still be finished.
-async function openRound(client, learner) {
-  const { rows } = await client.query(`select a.id, a.stage_id, i.seq, v.payload_text, r.is_correct, r.used_hint,
-      exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
+export async function openRound(client, learner) {
+  const { rows } = await client.query(`select a.id, a.stage_id, a.mode, a.target, i.seq, v.payload_text, r.is_correct, r.used_hint,
+      exists (select 1 from question_catalog.suspensions s
+        join question_catalog.stages t on t.id = coalesce(i.source_stage_id, a.stage_id)
         where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
-          and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id
+          and (s.question_id = i.question_id or s.stage_id = t.id or s.island_id = t.island_id
             or s.stage_id = split_part(i.question_id, ':', 2))) as suspended
     from learning.attempts a
     join learning.attempt_items i on i.attempt_id = a.id
@@ -93,9 +97,9 @@ async function openRound(client, learner) {
     where a.learner_id = $1 and a.status = 'in_progress' order by i.seq`, [learner]);
   if (!rows.length) return;
   const answered = rows.filter(row => typeof row.is_correct === 'boolean');
-  return { attempt: rows[0].id, stageId: rows[0].stage_id, rows, answered,
+  return { attempt: rows[0].id, stageId: rows[0].stage_id, mode: rows[0].mode, target: rows[0].target, rows, answered,
     // A midterm or final is judged at the end and outlives a few stopped questions (see submit).
-    broken: isExamRoad(rows[0].stage_id.split('.')[2]?.[0])
+    broken: isExamRoad(roadLetter(rows[0].stage_id))
       ? rows.filter(row => row.suspended).length * 5 > rows.length
       : rows.some(row => row.suspended && typeof row.is_correct !== 'boolean') };
 }
@@ -158,27 +162,35 @@ async function start(pool, within, { stageId, discardAttempt }) {
         results: open.answered.map(row => row.is_correct),
         usedHint: open.answered.some(row => row.used_hint) }];
     }
-    // Giving up names the round agreed to, so that a newer one is never lost by it.
-    const begun = open && !open.broken && (open.answered.length ||
-      (isExamRoad(open.stageId.split('.')[2][0]) && (await drafts(client, open.attempt)).answers.length));
-    if (begun && discardAttempt !== open.attempt) {
-      return [409, { error: 'とちゅうの ぼうけんが あります。', pending: open.stageId, pendingAttempt: open.attempt }];
-    }
-    const { rows: [today] } = await client.query(`select count(*)::int as started from learning.attempts
-      where learner_id = $1 and started_at > now() - interval '24 hours'`, [learner]);
-    if (today?.started >= startLimit) return [429, { error: 'きょうは たくさん あそんだね。また あした。' }];
-    await client.query(`update learning.attempts set status = 'abandoned', ended_at = now()
-      where learner_id = $1 and status = 'in_progress'`, [learner]);
+    const refusal = await makeRoom(client, learner, open, discardAttempt);
+    if (refusal) return refusal;
     const attempt = randomUUID();
     await client.query('insert into learning.attempts (id, learner_id, stage_id) values ($1, $2, $3)',
       [attempt, learner, stageId]);
-    for (const [seq, question] of picked.entries()) {
-      await client.query(`insert into learning.attempt_items (attempt_id, seq, question_id, version_id)
-        values ($1, $2, $3, $4)`, [attempt, seq, question.id, versions.get(question.id)]);
-    }
+    // One write for the whole round: a write for each question was a trip to the database each (C66).
+    await client.query(`insert into learning.attempt_items (attempt_id, seq, question_id, version_id)
+      select $1, t.seq, t.question_id, t.version_id
+      from unnest($2::int[], $3::text[], $4::bigint[]) as t (seq, question_id, version_id)`,
+      [attempt, picked.map((_, seq) => seq), picked.map(question => question.id), picked.map(question => versions.get(question.id))]);
     return [200, { attempt, questions: picked.map(exam ? testQuestion : presentation), results: [], usedHint: false,
       ...(exam && { exam: { answers: [], position: 0, rev: 0 } }) }];
   }, stageId);
+}
+
+// Gives up the unfinished round before another begins. Refused while the player has not agreed
+// to lose answers already given, or has begun too many rounds today.
+export async function makeRoom(client, learner, open, discardAttempt) {
+  // Giving up names the round agreed to, so that a newer one is never lost by it.
+  const begun = open && !open.broken && (open.answered.length ||
+    (isExamRoad(roadLetter(open.stageId)) && (await drafts(client, open.attempt)).answers.length));
+  if (begun && discardAttempt !== open.attempt) {
+    return [409, { error: 'とちゅうの ぼうけんが あります。', pending: open.stageId ?? 'growth', pendingAttempt: open.attempt }];
+  }
+  const { rows: [today] } = await client.query(`select count(*)::int as started from learning.attempts
+    where learner_id = $1 and started_at > now() - interval '24 hours'`, [learner]);
+  if (today?.started >= startLimit) return [429, { error: 'きょうは たくさん あそんだね。また あした。' }];
+  await client.query(`update learning.attempts set status = 'abandoned', ended_at = now()
+    where learner_id = $1 and status = 'in_progress'`, [learner]);
 }
 
 // A midterm or final gives no hints (SR-G06), so they are not sent at all.
@@ -213,7 +225,7 @@ async function examItems(client, learner, attempt) {
     left join learning.attempt_drafts d on d.attempt_id = a.id and d.seq = i.seq
     left join learning.attempt_answers r on r.attempt_id = a.id and r.seq = i.seq
     where a.id = $1 and a.learner_id = $2 order by i.seq`, [attempt, learner]);
-  return rows.length && isExamRoad(rows[0].stage_id.split('.')[2]?.[0]) ? rows : undefined;
+  return rows.length && isExamRoad(roadLetter(rows[0].stage_id)) ? rows : undefined;
 }
 
 const closedTest = [409, { error: '地図にもどって、もういちど始めてね。' }];
@@ -279,6 +291,7 @@ async function submit(within, { attempt, ownerKey }, { member, browser, screen }
       await client.query("update learning.attempts set status = 'confirmed', ended_at = now() where id = $1", [attempt]);
       await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
         values ($1, $2, $3, $4, $5)`, [attempt, learner, rows[0].stage_id, correct, rows.length]);
+      await reflect(client, attempt);
       owner = await markOwnerPlay(client, { member, ownerKey, screen, browser }, attempt,
         rows.filter(row => typeof row.input === 'string').map(row => row.seq));
     } else {
@@ -292,6 +305,9 @@ async function submit(within, { attempt, ownerKey }, { member, browser, screen }
   });
 }
 
+// Missed questions and counts are entered in the same transaction as the result (DD_GROWTH 3.2).
+const reflect = (client, attempt) => client.query('select learning.reflect_attempt($1)', [attempt]);
+
 // Only what the browser has to act on (src/domain/ownerDevice.ts).
 const ownerReply = state => (state === 'current' || state === 'off') && { ownerDevice: state };
 
@@ -299,11 +315,12 @@ async function answer(within, { attempt, seq, answer: input, usedHint, ownerKey 
   if (!uuid.test(attempt ?? '') || !Number.isInteger(seq) || seq < 0 || seq > 199 ||
       typeof input !== 'string' || !input || input.length > 200) return [400, { error: 'こたえを確認してください。' }];
   return within(async (client, learner) => {
-    const { rows: [item] } = await client.query(`select a.stage_id, a.status, v.payload_text,
+    const { rows: [item] } = await client.query(`select a.stage_id, i.source_stage_id, a.status, v.payload_text,
         r.input, r.is_correct,
-        exists (select 1 from question_catalog.suspensions s join question_catalog.stages t on t.id = a.stage_id
+        exists (select 1 from question_catalog.suspensions s
+          join question_catalog.stages t on t.id = coalesce(i.source_stage_id, a.stage_id)
           where s.lifted_at is null and (s.fingerprint is null or s.fingerprint = v.fingerprint)
-            and (s.question_id = i.question_id or s.stage_id = a.stage_id or s.island_id = t.island_id
+            and (s.question_id = i.question_id or s.stage_id = t.id or s.island_id = t.island_id
             or s.stage_id = split_part(i.question_id, ':', 2))) as suspended
       from learning.attempts a
       join learning.attempt_items i on i.attempt_id = a.id
@@ -312,9 +329,9 @@ async function answer(within, { attempt, seq, answer: input, usedHint, ownerKey 
       where a.id = $1 and a.learner_id = $2 and i.seq = $3`, [attempt, learner, seq]);
     if (!item) return [404, { error: '地図にもどって、もういちど始めてね。' }];
     const question = JSON.parse(item.payload_text);
-    const legend = item.stage_id?.split('.')[2]?.[0] === 's';
+    const legend = roadLetter(item.stage_id ?? item.source_stage_id) === 's';
     // A midterm or final is never judged one question at a time.
-    if (isExamRoad(item.stage_id?.split('.')[2]?.[0])) return closedTest;
+    if (isExamRoad(roadLetter(item.stage_id))) return closedTest;
     // Sent again (a lost reply): the same answer gets the saved judgement, another is refused.
     const again = item.input !== null && item.input !== undefined;
     if (again && item.input !== input) return [409, { error: 'この問題は、もう答えています。' }];
@@ -340,12 +357,13 @@ async function answer(within, { attempt, seq, answer: input, usedHint, ownerKey 
         await client.query("update learning.attempts set status = 'confirmed', ended_at = now() where id = $1", [attempt]);
         await client.query(`insert into learning.results (attempt_id, learner_id, stage_id, correct, total)
           values ($1, $2, $3, $4, $5)`, [attempt, learner, item.stage_id, sum.correct, sum.total]);
+        await reflect(client, attempt);
       }
       owner = await markOwnerPlay(client, { member, ownerKey, screen, browser }, attempt, [seq]);
     }
     // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
     return [200, legend && !judged.correct
-      ? { correct: false, answer: '', explanation: '', steps: [], mistakes: [] } : { ...judged, ...ownerReply(owner) }];
+      ? { correct: false, answer: '', explanation: '', steps: [], mistakes: [], withheld: true } : { ...judged, ...ownerReply(owner) }];
   });
 }
 

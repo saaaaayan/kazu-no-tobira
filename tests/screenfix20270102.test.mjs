@@ -4,6 +4,11 @@ import { readFileSync } from 'node:fs';
 import { convertDraft } from '../scripts/dev-draft-banks.mjs';
 import { glue } from '../src/domain/glue.ts';
 import { textEm } from '../src/domain/questionLines.ts';
+import { localDrafts } from '../scripts/drafts-dir.mjs';
+
+// The drafts are private (C76). Without them (GitHub's builds), the tests that read them are skipped.
+const drafts = localDrafts();
+const skip = !drafts && 'no question drafts on this PC';
 
 function loadDraftQuestion(file, number, road, grade, id) {
   const draft = JSON.parse(readFileSync(file, 'utf8'));
@@ -13,10 +18,10 @@ function loadDraftQuestion(file, number, road, grade, id) {
   return question;
 }
 
-test('capacityMeasure centers 1dL/1L cup rows and operator so headings stay centered (e2.n37:013, e2.n40:013)', () => {
+test('capacityMeasure centers 1dL/1L cup rows and operator so headings stay centered (e2.n37:013, e2.n40:013)', { skip }, () => {
   for (const [file, num, id] of [
-    ['content/drafts/add/toc.e2.n37.json', 37, 'draft:toc.e2.n37:013'],
-    ['content/drafts/add/toc.e2.n40.json', 40, 'draft:toc.e2.n40:013'],
+    [drafts + '/add/toc.e2.n37.json', 37, 'draft:toc.e2.n37:013'],
+    [drafts + '/add/toc.e2.n40.json', 40, 'draft:toc.e2.n40:013'],
   ]) {
     const { diagram } = loadDraftQuestion(file, num, 'n', 'e2', id);
     const rects = [...diagram.svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)"/g)]
@@ -36,11 +41,11 @@ test('capacityMeasure centers 1dL/1L cup rows and operator so headings stay cent
   }
 });
 
-test('fractionVisual comparePartitions leaves clear gap between labels and rectangles (e2.n46:001, 003, e2.n47:002)', () => {
+test('fractionVisual comparePartitions leaves clear gap between labels and rectangles (e2.n46:001, 003, e2.n47:002)', { skip }, () => {
   for (const [file, num, id] of [
-    ['content/drafts/toc.e2.n46.json', 46, 'draft:toc.e2.n46:001'],
-    ['content/drafts/toc.e2.n46.json', 46, 'draft:toc.e2.n46:003'],
-    ['content/drafts/toc.e2.n47.json', 47, 'draft:toc.e2.n47:002'],
+    [drafts + '/toc.e2.n46.json', 46, 'draft:toc.e2.n46:001'],
+    [drafts + '/toc.e2.n46.json', 46, 'draft:toc.e2.n46:003'],
+    [drafts + '/toc.e2.n47.json', 47, 'draft:toc.e2.n47:002'],
   ]) {
     const { diagram } = loadDraftQuestion(file, num, 'n', 'e2', id);
     const labels = [...diagram.svg.matchAll(/<text x="([^"]+)" y="([^"]+)" font-size="([^"]+)"[^>]*>([アイウエ])<\/text>/g)]
@@ -63,10 +68,10 @@ test('fractionVisual comparePartitions leaves clear gap between labels and recta
   }
 });
 
-test('dataTableGraph guide tick 10 stays inside SVG without duplicate text-anchor (e2.n49:018, 004)', () => {
+test('dataTableGraph guide tick 10 stays inside SVG without duplicate text-anchor (e2.n49:018, 004)', { skip }, () => {
   for (const [file, num, id] of [
-    ['content/drafts/add/toc.e2.n49.json', 49, 'draft:toc.e2.n49:018'],
-    ['content/drafts/toc.e2.n49.json', 49, 'draft:toc.e2.n49:004'],
+    [drafts + '/add/toc.e2.n49.json', 49, 'draft:toc.e2.n49:018'],
+    [drafts + '/toc.e2.n49.json', 49, 'draft:toc.e2.n49:004'],
   ]) {
     const { diagram } = loadDraftQuestion(file, num, 'n', 'e2', id);
     assert.doesNotMatch(diagram.svg, /text-anchor="[^"]+"[^>]*text-anchor=/);

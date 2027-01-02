@@ -65,12 +65,12 @@ function harness(initial=[1],options={}){
      if(permit&&permit.user_id===args[0]&&permit.session_id===args[1]&&permit.hash===args[2])permit=null;
      return {rowCount:1};
    }
-   if(sql.startsWith('select slot from learner_accounts.players'))return {rows:rows.filter(r=>r.user_id===args[0]).map(r=>({slot:r.slot}))};
+   if(sql.startsWith('select slot,delete_requested_at from learner_accounts.players'))return {rows:rows.filter(r=>r.user_id===args[0]).map(r=>({slot:r.slot,delete_requested_at:r.delete_requested_at}))};
    if(sql.startsWith('select 1 from learner_accounts.players'))return {rowCount:rows.filter(r=>r.user_id===args[0]).length};
    if(sql.startsWith('insert into learner_accounts.players')){
       const [user_id,slot,nickname,grade,start_grade,relation]=args;
       assert.equal(user_id,owner);
-      assert.ok((relation==='self'?slot===0:slot>=1&&slot<=3)&&!rows.some(r=>r.user_id===user_id&&r.slot===slot));
+      assert.ok((relation==='self'?slot===0:slot>=1&&slot<=3)&&!rows.some(r=>r.user_id===user_id&&r.slot===slot&&!r.delete_requested_at));
       rows.push({user_id,slot,id:'own-'+slot,nickname,grade,start_grade,relation,state:'active'});
       return {rowCount:1,rows:[{id:'own-'+slot}]};
    }
@@ -163,7 +163,7 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  const html=read('account/index.html'),screen=read('account/screen.mjs'),client=read('src/domain/learnerAccount.web.ts');
  assert.match(html,/id="add-player-form"/);
  assert.match(html,/id="cancel-add-player"/);
- assert.match(screen,/byId\('open-add-player'\).hidden=taken>=3&&hasSelf/);
+ assert.match(screen,/byId\('open-add-player'\).hidden=children>=3&&hasSelf/);
  assert.match(screen,/\['players','kid-exit','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','restart-adventure','delete-account'\].includes\(id\)/);
  assert.match(screen,/await finishLearnerEnrollment\(mode,/);
  assert.match(screen,/await showAccount\(result,false\);\s*try\{await launchPlayer\(created\)/);
@@ -255,7 +255,7 @@ test('manual correction resets only the school-grade baseline',()=>{
  assert.match(server,/grade_updated_at\?\?player.created_at/);
 });
 
-test('deleting a child is only booked: it stops playing, keeps its place and cannot be taken back',async()=>{
+test('deleting a child is only booked: it stops playing, frees its place and cannot be taken back',async()=>{
  const h=harness([1,2,3]),grant=await h.unlock(),id=h.rows[1].id;
  const input={action:'delete-player',player_id:id,confirm:true,...proof};
  assert.equal((await h.sendRaw(input)).status,403);
@@ -264,7 +264,7 @@ test('deleting a child is only booked: it stops playing, keeps its place and can
  assert.equal((await h.sendRaw({...input,parent_grant:grant,player_id:h.rows.at(-1).id})).status,404);
  const r=await h.sendRaw({...input,parent_grant:grant,user_id:other});
  assert.equal(r.status,200);
- // Gone from the screen at once, while its row and its place stay for 30 days.
+ // Gone from the screen at once, while its row stays for 30 days.
  const body=await r.json();assert.ok(!body.players.some(p=>p.id===id));assert.equal(body.account.removed_children,1);
  assert.equal(h.rows.length,4);assert.ok(h.rows.find(x=>x.id===id).delete_requested_at);
  assert.ok(!h.calls.some(c=>/delete from learner_accounts.players/.test(c.sql)));
@@ -273,7 +273,12 @@ test('deleting a child is only booked: it stops playing, keeps its place and can
  assert.equal((await h.sendRaw({action:'load-progress',player_id:id})).status,403);
  assert.equal((await h.sendRaw({action:'set-player-pin',player_id:id,pin:'1234',parent_grant:grant})).status,409);
  assert.equal((await h.sendRaw({action:'update-player',player_id:id,nickname:'変更',parent_grant:grant})).status,409);
- assert.equal((await h.send({action:'add-player',nickname:'四人目',grade:'e2',start_grade:'e2'})).status,409);
+ // Its place is free at once: the next child takes the same number, and three is still the limit.
+ const next={action:'add-player',nickname:'つぎの子',grade:'e2',start_grade:'e2'};
+ const added=await h.send(next);assert.equal(added.status,200);
+ const after=await added.json();assert.equal(after.players.length,3);assert.equal(after.account.removed_children,1);
+ assert.equal(h.rows.find(x=>x.nickname==='つぎの子').slot,2);assert.ok(h.rows.find(x=>x.id===id).delete_requested_at);
+ assert.equal((await h.send({...next,nickname:'四人目'})).status,409);
  // A brother or sister plays on.
  assert.equal((await h.sendRaw({action:'select-player',player_id:h.rows[0].id})).status,200);
  // Nobody can take a deletion back.

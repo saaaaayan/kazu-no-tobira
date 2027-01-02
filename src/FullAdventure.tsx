@@ -35,7 +35,8 @@ import { publicBankStageRound } from './domain/publicBankStageRound';
 import { devBankName, hasDevDraftRound, loadDevDraftRound, questionDatabaseEnabled } from './domain/devDrafts';
 import { CHECK_GRADES, passed, roundSize, serverBank } from './domain/serverStages';
 import { pickPreschoolRound } from './domain/preschoolRound';
-import { answerOnServer, departureOnServer, reportOnServer, saveTestAnswer, shownQuestion, startOnServer, submitTest, type TestReview } from './domain/playServer';
+import { answerOnServer, departureOnServer, reportOnServer, saveTestAnswer, shownQuestion, startOnServer, startGrowthRound, submitTest, type GrowthUnit, type TestReview } from './domain/playServer';
+import { GrowthPath } from './components/GrowthPath';
 import { TestNav, TestReviewList, TestSubmitPanel } from './components/TestPanels';
 import { DepartureDoor, type DepartureQuestion } from './components/DepartureDoor';
 import ReportQuestion from './components/ReportQuestion';
@@ -43,6 +44,7 @@ import { MatchstickBoard } from './components/MatchstickBoard';
 import { isMatchstickSolution } from './domain/matchstick';
 import { FillableFigure } from './components/FillableFigure';
 import { isEqualLineSums, judgedByLines } from './domain/lineSums';
+import { canAsk, canDraw } from './domain/formatLevel';
 import QuestionReadAloud from './components/QuestionReadAloud';
 import { canAccessFeature, canAccessStage, freeAccess, hasPremium, type Entitlement } from './domain/accessPlan';
 import { readServerEntitlement } from './domain/serverEntitlement';
@@ -59,6 +61,7 @@ import ScreenSizeFrame, { useGameViewport } from './components/ScreenSizeFrame';
 import { RELEASE_VERSION } from './releaseVersion';
 import { releaseNotice } from './releaseStage';
 import { CompanionMoment } from './components/AdventureCompanion';
+import type { Teacher } from './domain/teachers';
 import { MagicMeter, ComboBadge, SparkleBurst } from './components/AdventureJuice';
 import { playSound, unlockSound, soundEnabled, setSoundEnabled, soundVolume, setSoundVolume } from './domain/gameSound';
 import { musicEnabled, musicVolume, setMusicEnabled, setMusicVolume, setMusicScene, unlockMusic, refreshMusicVisibility, setAccountAudioSuppressed } from './domain/gameMusic';
@@ -87,7 +90,7 @@ import { stageLessonFor } from './domain/stageLessons';
 
 type Feedback = 'correct' | 'incorrect';
 type AnswerMode = 'keyboard' | 'panel' | 'handwriting';
-type Screen = 'home' | 'world' | 'island' | 'titles' | 'lesson' | 'study' | 'study-plan' | 'admin';
+type Screen = 'home' | 'world' | 'island' | 'titles' | 'lesson' | 'study' | 'study-plan' | 'growth' | 'admin';
 type Learning = { lesson: UnitLesson; progress: LessonProgress; target?: WorldStage; practice: boolean };
 const publicPreview = process.env.EXPO_PUBLIC_KAZU_UI_PREVIEW === '1';
 // 幼児のステージ01〜05は、同じ「絵をさわる→大きな数字を1回さわって答える」画面を使う。
@@ -106,6 +109,8 @@ type Round = {
   correct: number;
   results: Feedback[];
   dialogueOffset: number;
+  // A round of the growth path (C72): it belongs to a unit, not to a stage on the map.
+  growth?: { unitName: string; kind: 'weak' | 'check' | 'daily'; teacher?: Teacher };
   usedHint: boolean;
   hintLevel: number;
   feedback?: Feedback;
@@ -605,6 +610,33 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
     void passMaintenance('stage').then(open=>{if(open)void startLive({...stage,title},mode,undefined,skills);});
   }
 
+  // A round of the growth path. The stage here only gives the screen its school year.
+  async function startGrowth(chosen: GrowthUnit | 'check' | 'daily', teacher?: Teacher) {
+    if (tapGuard.blocks() || starting.current || submitting.current) return;
+    if (!await passMaintenance('stage')) return;
+    starting.current=true;
+    setLoadingRound(true);
+    setStartError('');
+    try {
+      const kind=typeof chosen==='string'?chosen:'weak';
+      const played=await startGrowthRound(typeof chosen==='string'?{kind:chosen}:{kind:'weak',unit:chosen.unit},
+        () => window.confirm('とちゅうの ぼうけんが あります。やめて、'+({weak:'にがての もんだい',check:'たしかめる もんだい',daily:'きょうの がくしゅう'}[kind])+'を はじめますか？'));
+      if (!played) return;
+      const island=worldIslands.find(g=>g.id===played.grade) ?? worldIslands[0];
+      const results:Feedback[]=played.results.map(right=>right?'correct':'incorrect');
+      playSound('walk');
+      resetAnswer();
+      setRound({stage:{...island.stages[0],id:(island.id+'.growth') as WorldStage['id'],title:{weak:'苦手克服',check:'定着確認',daily:'今日の学習'}[kind],kind:'normal',order:0,questions:played.questions.length},
+        growth:{unitName:played.unitName,kind,teacher},problems:played.questions,attempt:played.attempt,index:results.length,
+        correct:results.filter(item=>item==='correct').length,results,dialogueOffset:0,usedHint:played.usedHint,hintLevel:0});
+    } catch(error) {
+      setStartError(error instanceof Error ? error.message : '問題を読み込めませんでした。');
+    } finally {
+      starting.current=false;
+      setLoadingRound(false);
+    }
+  }
+
   // `chosen` is the island a guest picked a moment ago, before the screen has redrawn.
   async function start(stage: WorldStage, chosen?: string) {
     if (!chosen && tapGuard.blocks()) return;
@@ -727,6 +759,8 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   const canReadWorkedSolution = review ? review.detailed : uiPreview || canAccessFeature(access, 'workedSolutions');
   const liveCard=round?.live?.round.questions[round.index];
   const diagram=preparation?.diagram ?? bankQuestion?.diagram ?? liveCard?.diagram;
+  // A part this build does not have: the question is not asked, with a way back (C75).
+  const updateNeeded=Boolean(question && (!canDraw(diagram) || (bankQuestion && !canAsk(bankQuestion))));
   const preschoolStage=Boolean(round?.stage.gradeId==='preschool' && (preschoolGuideTitles[round.stage.id] || uiPreview));
   const countingGuide=Boolean(preschoolStage && diagram?.kind==='countingBoard' && diagram.guide);
   // Grade one reads these labels in kana.
@@ -735,7 +769,8 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   const secondGrade=round?.stage.gradeId==='e2';
   const label=(text:string)=>kana?gradeOneKana(text):secondGrade?text.replace('単元・カテゴリ','｜単元《たんげん》・カテゴリ').replace('試練の道','｜試練《しれん》の ｜道《みち》').replace('伝説のトビラ','｜伝説《でんせつ》の トビラ'):text;
   // Legend doors (owner, 2026-12-27): a miss never shows the answer or the explanation.
-  const hideAnswer=Boolean(round?.stage.kind==='secret' && round.feedback==='incorrect');
+  // The server also says so for a legend question asked again outside its stage.
+  const hideAnswer=Boolean(round?.feedback==='incorrect' && (round.stage.kind==='secret' || (question as {withheld?:boolean}|undefined)?.withheld));
   const numeralGuide=Boolean(preschoolStage && bankQuestion?.preschoolNumberActivity);
   const pictureMatching=Boolean(preschoolStage && bankQuestion?.preschoolNumberMatch);
   const sequenceFill=Boolean(preschoolStage && bankQuestion?.preschoolSequenceFill && !review && !round?.live);
@@ -807,7 +842,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
 
   async function submit(selectedAnswer?: string) {
     if (tapGuard.blocks()) return;
-    if (!round || !progress || !question || (!isolated && !round.live && !canAccessStage(access, round.stage)) || round.feedback || submitting.current || saving ||
+    if (!round || !progress || !question || (!isolated && !round.growth && !round.live && !canAccessStage(access, round.stage)) || round.feedback || submitting.current || saving ||
       (shownMode === 'handwriting' && (blockRef.current || drawing))) return;
     // 幼児の1タップ回答では、setStateの完了を待たず、押された数字をそのまま採点する。
     if (!review) unlockSound();
@@ -852,7 +887,8 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
       const activity=liveMode==='daily'||liveMode==='review'||liveMode==='remediation'||liveMode==='diagnosis' ? liveMode : undefined;
       const last=round.index===round.problems.length-1;
       const special=round.live && !['stage','test'].includes(round.live.mode);
-      let saved=isolated ? undefined : special ? (testing ? undefined : recordAttempt(progress,{...attempt,activity},false))
+      // A growth round clears no stage: only the server records it (DD_GROWTH 2).
+      let saved=isolated ? undefined : round.growth ? undefined : special ? (testing ? undefined : recordAttempt(progress,{...attempt,activity},false))
         : progressAfterWorldAnswer(playMode,progress,attempt,last
           // A round left unfinished before the round length changed is scored on its own length.
           ? {stage:{...round.stage,questions:round.problems.length},correct:newCorrect,usedHint:round.usedHint}: undefined);
@@ -867,12 +903,12 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
         : item) : judged ? round.problems.map((item,index)=>index===round.index
         ? {...item,...judged,clock:judged.clock??item.clock}
         : item) : round.problems;
-      if (accountProgress && last && !round.stage.sampleOnly) {
+      if (accountProgress && last && !round.stage.sampleOnly && !round.growth) {
         // A round the server judged is already recorded: the map is read back, not reported.
         const restored=await requestLearnerProgress(serverGraded ? {action:'load'}
           : {action:'save',stageId:round.checkpoint?.id??round.stage.id,correct:newCorrect,perfect:newCorrect===10&&!round.usedHint&&!round.checkpoint});
         setProgress(restored);
-      } else if (learnerStart && last && !round.checkpoint && !round.stage.sampleOnly) {
+      } else if (learnerStart && last && !round.checkpoint && !round.stage.sampleOnly && !round.growth) {
         setProgress(previous=>previous ? finishWorldStage(previous,{...round.stage,questions:round.problems.length},newCorrect,round.usedHint,now) : previous);
       }
       if (saved) {
@@ -907,7 +943,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
     resetAnswer();
     if (round.index === round.problems.length - 1) {
       setRound({ ...round, complete: true, hintLevel: 0 });
-      if (!review && !round.checkpoint && (!round.live || ['stage','test'].includes(round.live.mode)) && round.correct >= Math.ceil(Math.min(round.stage.questions,round.problems.length) * 0.8)) playSound('clear');
+      if (!review && !round.checkpoint && !round.growth && (!round.live || ['stage','test'].includes(round.live.mode)) && round.correct >= Math.ceil(Math.min(round.stage.questions,round.problems.length) * 0.8)) playSound('clear');
       else if (!review) playSound('tap');
     } else {
       setRound({ ...round, index: round.index + 1, feedback: undefined, hintLevel: 0, liveHints:undefined, noMoreHints:false });
@@ -959,6 +995,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
     if (starting.current || submitting.current || lessonWrite.current) return;
     if(preparation){if(!saving)preparation.onStop();return;}
     if (review) { review.onClose(); return; }
+    if (round?.growth) { setStartError(''); resetAnswer(); setRound(undefined); setScreen('growth'); return; }
     const returningToIsland = !round?.live || ['stage', 'test'].includes(round.live.mode);
     setReturnStageId(returningToIsland ? round?.stage.id ?? learning?.target?.id : undefined);
     setMapTop(undefined);
@@ -983,10 +1020,16 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
     setScreen('island');
   }
 
+  // For registered players, whose rounds the server records (C72).
+  // A registered player's screen counts as an isolated one, so `testing` is true there: it cannot
+  // be used to hide the growth path.
+  const growthOpen = Boolean(accountProgress && questionDatabaseEnabled && !review);
+  function openGrowth() { playSound('tap'); resetAnswer(); setStartError(''); setScreen('growth'); }
+
   const perfect = Boolean(round && round.correct === round.problems.length && !round.usedHint);
-  const specialRound=Boolean(round?.checkpoint || (round?.live && !['stage','test'].includes(round.live.mode)));
+  const specialRound=Boolean(round?.checkpoint || (round?.live && !['stage','test'].includes(round.live.mode)) || round?.growth);
   const cleared = Boolean(round && !specialRound && round.correct >= Math.ceil(Math.min(round.stage.questions,round.problems.length) * 0.8));
-  const nextStage = round && !round.checkpoint && (!round.live || ['stage','test'].includes(round.live.mode)) && worldIslands.find(g=>g.id===round.stage.gradeId)?.stages[round.stage.order + 1];
+  const nextStage = round && !round.checkpoint && !round.growth && (!round.live || ['stage','test'].includes(round.live.mode)) && worldIslands.find(g=>g.id===round.stage.gradeId)?.stages[round.stage.order + 1];
   const canContinue = !review && nextStage && progress && (uiPreview
     ? (mapStart ? learnerStageAvailable(progress,mapStart,nextStage) : (hasDevDraftRound(nextStage.gradeId,nextStage.kind,nextStage.order)||hasStageBank(nextStage.id)||Boolean(uiPreviewRound(nextStage).length)))
     : ['play', 'learn'].includes(worldStageAction(playMode, progress, nextStage, access)));
@@ -1018,7 +1061,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   const phoneFit = compactQuestion && round?.stage.gradeId!=='preschool' && !preschoolStage && !preparation && viewport<600;
   // A study page fits its first screen the way a question does: the release notice and title bar are left out.
   const lessonFirst = !round && screen === 'lesson' && Boolean(learning);
-  const standardIslandChildView = worldMapFirst || compactQuestion || preschoolChildView || standardIslandMapFirst || lessonFirst ||
+  const standardIslandChildView = worldMapFirst || (!round && screen === 'growth') || compactQuestion || preschoolChildView || standardIslandMapFirst || lessonFirst ||
     Boolean((!review || review.asPlayed) && round?.stage.gradeId === 'e1');
 
   // The number pad and the writing paper need the room: Euler and the lights step aside on phones.
@@ -1067,7 +1110,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
         contentContainerStyle={[styles.scroll,standardIslandMapFirst&&styles.preschoolScroll,screen==='world' && !round && styles.worldMapScroll,compactHome && styles.portraitHomeScroll,compactQuestion && styles.questionScroll,phoneFit && styles.phoneScroll]}>
         <View pointerEvents={loadingRound ? 'none' : 'auto'} accessibilityState={{ busy: loadingRound }}
           style={[styles.shell,standardIslandMapFirst&&styles.preschoolShell,round && !round.complete && styles.playShell,screen==='world' && !round && styles.worldMapSlightlyWider,compactHome && styles.portraitHomeShell,phoneFit && styles.phoneShell]}>
-          {!round && screen !== 'lesson' && screen !== 'study-plan' && screen!=='home' && !worldMapFirst && !standardIslandMapFirst && <VersionNotice/>}
+          {!round && screen !== 'lesson' && screen !== 'study-plan' && screen !== 'growth' && screen!=='home' && !worldMapFirst && !standardIslandMapFirst && <VersionNotice/>}
           {screen!=='home' && uiPreview && !standardIslandChildView && <View style={[styles.playPanel,compactHome && styles.portraitPreview]} testID="kazu-sample-only-preview">
             {compactHome ? <Text accessibilityRole="header" style={styles.portraitPreviewText}>{accountProgress?'限定テスト・プレイヤー別記録':'試作版・幼児65／小1 50ステージ'}</Text> : <>
             <Text accessibilityRole="header" style={styles.answerHeading}>数のトビラ 試作版</Text>
@@ -1091,7 +1134,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
           {screen === 'home' && !round ? (
             <>
               <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined} onDeparture={guest && questionDatabaseEnabled ? grade => { playSound('walk'); setDoor({grade}); } : undefined} onGuestContinue={guest && guestStart ? () => { playSound('walk'); resetAnswer(); setScreen('world'); } : undefined}
-                onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
+                onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }} onGrowth={growthOpen ? openGrowth : undefined}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
@@ -1126,8 +1169,11 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
             error={studyError} onLiveStart={gameOrigin?startLiveStudy:undefined} onAnswer={answerPractice} onBack={()=>setScreen('world')}/>}
           {progress && !round && screen === 'world' &&
             <WorldMap780 progress={progress} mode={playMode} access={access} onGrade={openGrade} onTitles={()=>setScreen('titles')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}} preview={uiPreview} learnerStartGrade={mapStart} hideTitles={guest}/>}
+          {progress && !round && growthOpen && screen === 'world' && <GameButton label="成長の道" gold onPress={openGrowth}/>}
           {progress && !round && !testing && !guest && screen === 'world' && <GameButton label="まなびの広場" onPress={()=>{ setStudyError(''); setScreen('study'); }}/>}
           {worldMapFirst && uiPreview && <View style={{alignItems:'center',padding:4}} testID="world-map-release-footer"><Text style={{color:'#596579',fontSize:11,textAlign:'center'}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text selectable style={{color:'#596579',fontSize:10}}>ver. {RELEASE_VERSION}</Text></View>}
+          {progress && !round && screen === 'growth' &&
+            <GrowthPath busy={loadingRound} onStart={(unit,teacher)=>void startGrowth(unit,teacher)} onCheck={teacher=>void startGrowth('check',teacher)} onDaily={teacher=>void startGrowth('daily',teacher)} onBack={()=>{resetAnswer();setStartError('');setScreen('world');}}/>}
           {progress && !round && screen === 'island' &&
             <IslandStageMap key={grade.id} grade={grade} progress={progress} mode={playMode} access={access} onCheckpoint={startCheckpoint} onExam={startExam} onBack={()=>setScreen('world')} onHome={()=>{resetAnswer();setLearning(undefined);setScreen('home');}}
               onTitles={()=>setScreen('titles')} onStart={start} onLearn={openLesson} preview={uiPreview} learnerStartGrade={mapStart} hideTitles={guest}
@@ -1138,11 +1184,11 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
             <UnitLearning key={learning.lesson.id} lesson={learning.lesson} progress={learning.progress}
               practice={testing && !lessonLook} busy={saving} error={lessonError} onChange={updateLesson} onBack={lessonLook ? () => {} : goToIsland}
               onChallenge={canChallenge ? () => { if (!lessonLook) void start(lessonStage); } : undefined}/>}
-          {round && question && (isolated || canAccessStage(access, round.stage)) && (
+          {round && question && (round.growth || isolated || canAccessStage(access, round.stage)) && (
             <View style={[styles.playPanel,compactQuestion&&styles.compactPlayPanel,phoneFit&&styles.phonePlayPanel]}>
               <View style={styles.topRow}>
                 <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack,lowScreen&&question?.type==='number'&&styles.lowBack]}>
-                  <Text style={styles.backText}>{preparation?.departure?'‹ たびだちを やめる':preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : label('‹ '+grade.island+'のマップへ')}</Text>
+                  <Text style={styles.backText}>{preparation?.departure?'‹ たびだちを やめる':preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : round.growth ? ruby(label(round.growth.kind !== 'weak' ? '‹ ｜成長《せいちょう》の ｜道《みち》へ' : '‹ ｜苦手《にがて》｜克服《こくふく》へ')) : label('‹ '+grade.island+'のマップへ')}</Text>
                 </Pressable>
                 {/* Every question a player sees can be reported. A round the server recorded knows which
                     question it was; for the others the question as shown goes along. */}
@@ -1155,13 +1201,13 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                   <View style={styles.finishHero}>
                     {!testing && cleared && <SparkleBurst big/>}
                     {!testing && <Text style={styles.finishEmoji}>{perfect?'🌟':cleared?'✨':'🌱'}</Text>}
-                    <Text style={styles.finishStage}>{ruby(label(uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
+                    <Text style={styles.finishStage}>{ruby(label(round.growth ? (round.growth.kind === 'weak' ? '苦手克服　'+round.growth.unitName : round.growth.unitName) : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
                     <Text accessibilityRole="header" style={styles.finishTitle}>
                       {round.checkpoint&&(learnerStart||round.exam)?(checkpointCleared?(round.exam?testName+' クリア！':'かくにんテスト クリア！'):'もういちど ちょうせんしよう！'):(testing && !learnerStart) || specialRound ? 'けっか' : perfect?'パーフェクト！':cleared?'ステージ クリア！':'おつかれさま！'}
                     </Text>
                     <Text style={styles.finishCount}>{round.problems.length}もんのうち {round.correct}もん せいかい</Text>
                   </View>
-                  <CompanionMoment mood={!testing && cleared?'clear':'encourage'} variation={round.dialogueOffset + round.index}/>
+                  <CompanionMoment teacher={round.growth?.teacher} mood={!testing && cleared?'clear':'encourage'} variation={round.dialogueOffset + round.index}/>
                   {testing ? <Text style={styles.hintNote}>{learnerStart?(accountProgress?'ぼうけんの きろくを ほぞんしたよ。':'この ぼうけんの あいだだけ きろくが のこるよ。'):kana?'テストの けっかは のこりません。':'テストの結果は 記録されません。'}</Text> : !specialRound && <WorldChest opened={cleared} perfect={perfect} stage={round.stage}/>}
                   {!testing && !specialRound && cleared && round.usedHint && (
                     <Text style={styles.hintNote}>{round.correct<round.problems.length?'まちがいと ヒントが あったので':'ヒントを つかったので'}、パーフェクトは つぎの チャレンジで めざそう！</Text>
@@ -1177,7 +1223,13 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                   {!review && !specialRound && <GameButton label="この ステージに もういちど ちょうせん" onPress={()=>start(round.stage)} gold={!cleared && !specialRound} secondary={cleared}/>}
                   {!isolated && !specialRound && lessonForStage(round.stage.id) && <GameButton label="がくしゅうを みなおす" secondary
                     onPress={() => { const lesson = lessonForStage(round.stage.id); if (lesson) openLesson(lesson); }}/>}
-                  <GameButton label={review ? '審査に戻る' : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
+                  {round.growth && <Text style={styles.hintNote}>{round.growth.kind === 'weak' ? 'もとの もんだいに せいかいすると、にがての いちらんから きえるよ。' : round.growth.kind === 'check' ? 'せいかいした もんだいは、日を おいて もう一ど たしかめるよ。' : 'きょうの がくしゅう、1かい おわったよ。'}</Text>}
+                  <GameButton label={review ? '審査に戻る' : round.growth ? (round.growth.kind === 'weak' ? 'にがての いちらんへ' : '成長の道へ') : specialRound && !round.checkpoint && round.live?.mode!=='checkpoint'?(kana?'がくしゅうの がめんへ':'学習画面へ'):label(kana?'しまの マップへ':'島のマップへ')} onPress={goToIsland}/>
+                </View>
+              ) : updateNeeded ? (
+                <View testID="format-update-needed" style={styles.questionFlow}>
+                  <Text style={styles.updateText}>この もんだいは、アプリを あたらしくすると あそべるよ。</Text>
+                  <GameButton label={review ? '審査に戻る' : 'もどる'} onPress={goToIsland}/>
                 </View>
               ) : round.exam?.confirming ? (
                 <TestSubmitPanel answers={round.exam.answers} disabled={saving} message={message}
@@ -1186,14 +1238,14 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                 <View style={[styles.questionFlow,phoneFit&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumns]}>
                   <View style={[styles.questionPanel,styles.compactQuestionPanel,phoneFit&&styles.phoneQuestionPanel,phoneFit&&inlineChoice&&!round.feedback&&styles.phoneFill,wide&&Boolean(round.feedback)&&styles.feedbackColumn]}>
                     <View style={styles.questionHeader}>
-                      <Text style={styles.stageTitle}>{ruby(label(preparation?.departure?preparation.departure.title:preparation?'じゅんびクエスト':round.exam ? testName : round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
+                      <Text style={styles.stageTitle}>{ruby(label(round.growth ? {weak:'｜苦手《にがて》｜克服《こくふく》',check:'｜定着《ていちゃく》｜確認《かくにん》',daily:'｜今日《きょう》の ｜学習《がくしゅう》'}[round.growth.kind] : preparation?.departure?preparation.departure.title:preparation?'じゅんびクエスト':round.exam ? testName : round.checkpoint ? 'かくにんテスト '+round.checkpoint.number : countingGuide ? preschoolGuideTitles[round.stage.id] : round.stage.gradeId==='preschool' ? preschoolStageMapInfo(round.stage).title : uiPreview && gradeOnePreviewStageInfo(round.stage)?.title || stageDisplayTitle(round.stage)))}</Text>
                       {preparation?.departure && <Text style={styles.questionIndex}>第{preparation.departure.index+1}問 / {preparation.departure.total}</Text>}
                       {!preparation && <Text style={styles.questionIndex}>{countingGuide ? round.index+1 : kana ? (round.index+1)+'もんめ' : secondGrade ? ruby('｜第《だい》'+(round.index+1)+'｜問《もん》') : '第'+(round.index+1)+'問'} / {round.problems.length}</Text>}
                       {preparation?.preview&&<Text style={styles.questionIndex}>動作確認用</Text>}
                       {questionIdLabel(question.id)&&<Text testID="question-id" selectable style={styles.questionId}>{questionIdLabel(question.id)}</Text>}
                     </View>
                     {!((lowPc||lowScreen&&question.type==='number')&&(rubyBase(question.question).length>60||lowScreen&&Boolean(diagram||question.clock||question.figure)))&&<View style={packed&&styles.phoneUnitRow}>
-                    <Text style={[styles.stageCategory,packed&&styles.phoneCategory]}>{ruby(label(preparation?.departure?'こたえは さいごに まとめて わかるよ':preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.exam
+                    <Text style={[styles.stageCategory,packed&&styles.phoneCategory]}>{ruby(label(round.growth ? {weak:'単元：'+round.growth.unitName,check:'日を おいて たしかめる',daily:'きょうの おすすめ'}[round.growth.kind] : preparation?.departure?'こたえは さいごに まとめて わかるよ':preparation?preparation.island+'（'+preparation.gradeLabel+'）':round.exam
                       ? (round.exam.kind==='midterm'?'ステージ1〜25から でるよ':'ステージ1〜50から でるよ')
                       : round.checkpoint
                       ? (kana ? 'まえの 5ステージから でるよ' : '学習範囲：直前の冒険5ステージ')
@@ -1202,7 +1254,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                     {packed && difficultyMark}
                     </View>}
                     {!roomForInput&&!lowPc&&!smallPhone&&!round.exam&&!preparation&&<MagicMeter results={round.results} total={round.problems.length} dense/>}
-                    {!roomForInput && !lowPc && !smallPhone && <CompanionMoment compact onDark dense
+                    {!roomForInput && !lowPc && !smallPhone && <CompanionMoment teacher={round.growth?.teacher} compact onDark dense
                       mood={round.feedback === 'correct' ? 'correct' : round.feedback === 'incorrect' ? 'incorrect' : 'ready'}
                       variation={round.dialogueOffset + round.index}/>}
                     {!packed && difficultyMark}
@@ -1509,7 +1561,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                               <QuestionDiagram diagram={diagram} phase="solution" story={question.question}/>}
                             <MathText style={styles.explanation} value={question.explanation}/>
                             {preschoolStage && <QuestionReadAloud text={question.explanation}/>}
-                            {bankQuestion?.solutionFigure && <QuestionDiagram story={question.question} diagram={bankQuestion.solutionFigure} phase="solution"/>}
+                            {bankQuestion?.solutionFigure && !(showWorkedSolution && canReadWorkedSolution) && <QuestionDiagram story={question.question} diagram={bankQuestion.solutionFigure} phase="solution"/>}
                             {!guest && (bankQuestion || question.steps) && <>
                               <GameButton secondary label={canReadWorkedSolution
                                 ? showWorkedSolution ? 'くわしい かいせつを とじる' : 'くわしい かいせつを みる'
@@ -1616,7 +1668,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
           )}
         </View>
       </ScrollView>
-      {round && question && !round.complete && (isolated || canAccessStage(access,round.stage)) &&
+      {round && question && !updateNeeded && !round.complete && (isolated || canAccessStage(access,round.stage)) &&
         (round.feedback || (!countingGuide && !numeralGuide && !inlineChoice && !sequenceFill && !autoTraceEnabled && !autoGradePreschoolChoice)) && (
         <View testID="question-action-dock" style={[styles.actionDock,scrollGutter,phoneFit&&styles.phoneDock]}>
           <View style={styles.actionDockInner}>
@@ -1908,6 +1960,7 @@ const styles = StyleSheet.create({
   hintButtonText: { color: '#4d4e79', fontWeight: '900', fontSize: 17 },
   hintBox: { borderRadius: 10, backgroundColor: '#e9edf6', padding: 12 },
   hintText: { color: '#3d4663', fontSize: 15, lineHeight: 23, fontWeight: '700' },
+  updateText: { color: '#223c52', fontSize: 17, fontWeight: '900', textAlign: 'center', padding: 8 },
   hintNote: { color: '#775a43', fontSize: 14, textAlign: 'center' },
   error: { color: '#a42641', fontWeight: '800', fontSize: 14 },
   button: { minHeight: 50, borderRadius: 13, backgroundColor: '#465a9a', justifyContent: 'center', alignItems: 'center', padding: 12 },

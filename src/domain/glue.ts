@@ -10,6 +10,8 @@ function gluePlain(text: string): string {
   return text
     .replace(/[ 　](?=[＝=×÷＋−－→])/g, NB)
     .replace(/([＝=×÷＋−－→])[ 　]/g, '$1' + NB)
+    // 「あ ＜ い」: a comparison is not cut at its sign.
+    .replace(/[ 　]([＜＞])[ 　]/g, NB + '$1' + NB)
     // 4＋4＝20 written without spaces may still be cut after a sign.
     .replace(/([＝×÷＋−])(?=[0-9０-９（(□])/g, '$1' + WJ)
     .replace(/([＝＋−×÷])(?=[ぁ-んァ-ヶ])/g, '$1' + WJ)

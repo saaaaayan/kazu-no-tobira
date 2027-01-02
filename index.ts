@@ -1,5 +1,6 @@
 import { registerRootComponent } from 'expo';
 import App from './src/FullAdventure';
+import { guarded } from './src/components/AppGuard';
 import { startGameMaintenanceGate } from './src/domain/gameMaintenance';
 import { listenForInstall } from './src/domain/installApp';
 
@@ -41,5 +42,5 @@ const accountCallback = process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH === '1' &&
 if(accountCallback)window.location.replace('/account/'+window.location.hash);
 else {
   startGameMaintenanceGate();
-  registerRootComponent(Root);
+  registerRootComponent(Root === App ? guarded(App) : Root);
 }

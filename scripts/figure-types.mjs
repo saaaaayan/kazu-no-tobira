@@ -5,10 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { writeDevDrafts } from './dev-draft-banks.mjs';
+import { draftsDir } from './drafts-dir.mjs';
 
 const root = join(import.meta.dirname, '..');
 export function figureTypes() {
-  const drafts = join(root, 'content/drafts'), target = mkdtempSync(join(tmpdir(), 'figure-types-'));
+  const drafts = draftsDir(), target = mkdtempSync(join(tmpdir(), 'figure-types-'));
   try {
     writeDevDrafts(drafts, target);
     const proposed = new Map();

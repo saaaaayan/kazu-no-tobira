@@ -1,6 +1,7 @@
 // Fixed icons (K50): the app's emoji are drawn with them by packing the pictures into a
 // colour bitmap font (sbix), so no screen or question has to change. The pictures are in
 // assets/fixed-icons and every web build (development, test and production) uses them.
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -8,14 +9,17 @@ import { resolve } from 'node:path';
 // figures (□●▲■○△→←▼◇◆).
 export const iconOf = {
   '🍎': 1, '🚗': 2, '🧸': 3, '🎈': 4, '🍓': 5, '⭐': 6, '🌟': 6, '★': 6, '🔴': 7, '🍌': 9, '🍊': 10, '🍇': 11,
-  '🍒': 12, '🍪': 13, '🍩': 14, '🍬': 15, '🚃': 16, '🚂': 17, '✈': 18, '🚀': 19, '🏠': 20, '🎁': 21, '🌙': 22,
+  '🍒': 160, '🍪': 13, '🍩': 14, '🍬': 15, '🚃': 16, '🚂': 17, '✈': 18, '🚀': 19, '🏠': 20, '🎁': 21, '🌙': 22,
   '🍽': 23, '🌼': 24, '🌸': 25, '🍀': 26, '💧': 27, '🐻': 28, '🐰': 29, '🐱': 30, '🐶': 31, '🐦': 32, '🐤': 33,
   '🐸': 34, '🐟': 35, '🐢': 36, '🦋': 37, '🐞': 38, '🔵': 39, '🟢': 40, '🟡': 41, '🟣': 42, '🟥': 43, '🟦': 44,
   '🔺': 45, '🔼': 70, '❤': 46, '♥': 46, '✓': 47, '✅': 47, '✕': 48, '💡': 49, '🔒': 50, '🏅': 51, '📚': 52, '📝': 53,
   '🔊': 54, '♪': 55, '⚔': 56, '✨': 57, '✦': 57, '🌱': 58, '🌲': 59, '🌊': 60, '🏰': 61, '♜': 62, '🧭': 63,
   // 71-158 (T20270102-K40-04). Only the pictures the app uses are packed, to keep the font small; add a line here
   // when a screen starts using another. 93 and 156 carry a red cross; the owner said to use them (2027-01-02).
-  '🍰': 71, '🥚': 72, '🍙': 73, '🦆': 74, '🐠': 75, '🕊': 76, '✏': 77, '🖍': 78, '⚽': 79, '📘': 80, '🌰': 81, '🐚': 82, '🧒': 83, '🛶': 84, '🚲': 85, '🧴': 86, '🫖': 87, '🍾': 88, '🌳': 89, '🏫': 90, '🏪': 91, '🚉': 92, '🏣': 94, '🏥': 93, '🚑': 156,
+  '🍰': 71, '🥚': 72, '🍙': 73, '🦆': 74, '🐠': 75, '🕊': 76, '✏': 77, '🖍': 78, '⚽': 79, '📘': 80, '🌰': 81, '🐚': 82, '🧒': 83, '🛶': 84, '🚲': 85, '🧴': 86, '🫖': 87, '🍾': 88, '🌳': 89, '🏫': 90, '🏪': 91, '🚉': 92, '🏣': 94, '🏥': 93, '🚑': 156, '🏺': 159,
+  '🥛': 144, '🧺': 146, '📦': 147, '🛍': 148, '🥣': 149,
+  // Colored candy, flower, star and heart (161-176), on private-use characters (src/domain/countingTokens.ts).
+  ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String.fromCodePoint(0xe000 + i), 161 + i])),
   '☁': 64, '🪄': 65, '📈': 66, '🔮': 67, '⚖': 68, '📐': 69,
 };
 
@@ -87,9 +91,11 @@ export function writeFixedIcons(iconsDir, target, pages) {
   mkdirSync(resolve(target, 'fonts'), { recursive: true });
   const font = buildIconFont(n => readFileSync(resolve(iconsDir, 'icon-' + String(n).padStart(2, '0') + '.png')));
   writeFileSync(resolve(target, 'fonts', 'kazu-icons.ttf'), font);
+  // The address changes with the pictures: a browser otherwise keeps the old file for hours.
+  const url = '/kazu-no-tobira/fonts/kazu-icons.ttf?v=' + createHash('sha256').update(font).digest('hex').slice(0, 8);
   for (const page of pages) {
     const path = resolve(target, page);
-    writeFileSync(path, readFileSync(path, 'utf8').replace('</head>', () => pageScript('/kazu-no-tobira/fonts/kazu-icons.ttf') + '</head>'));
+    writeFileSync(path, readFileSync(path, 'utf8').replace('</head>', () => pageScript(url) + '</head>'));
   }
   return new Set(Object.values(iconOf)).size;
 }

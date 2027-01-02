@@ -23,7 +23,7 @@ import type { Progress } from '../domain/progress';
 import { lessonStatus, unitLessons, type UnitLesson } from '../domain/unitLessons';
 import { stageLessonFor } from '../domain/stageLessons';
 import { featureAccess } from '../domain/accessPlan';
-import {islandHasQuestions, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, learnerExamAvailable, checkpointPassed } from '../domain/trialEntry';
+import {islandHasQuestions, stageHasQuestions, learnerStageAvailable, learnerIslandAvailable, learnerCheckpointAvailable, learnerExamAvailable, checkpointPassed } from '../domain/trialEntry';
 import { CHECK_GRADES, EXAM_GRADES, roundSize } from '../domain/serverStages';
 
 const EXAM_GAP=76;
@@ -284,7 +284,9 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
   const guestClosed=(stage:WorldStage)=>hideTitles&&stage.kind!=='normal';
   // The closed place a guest tapped: the reason is shown right beside it.
   const [guestNotice,setGuestNotice]=useState<WorldStage>();
-  const onStart=(stage:WorldStage)=>{setGuestNotice(guestClosed(stage)?stage:undefined);if(!guestClosed(stage))startStage(stage);};
+  // A stage that has questions but is not open yet can be pressed, to say how it opens.
+  const waiting=(stage:WorldStage):boolean=>!guestClosed(stage) && stageHasQuestions(stage) && (learnerStartGrade ? !learnerReady(stage) : !preview && worldStageAction(mode,progress,stage,access)==='locked');
+  const onStart=(stage:WorldStage)=>{const closed=guestClosed(stage)||waiting(stage);setGuestNotice(closed?stage:undefined);if(!closed)startStage(stage);};
   const learnerReady=(stage:WorldStage)=>learnerStartGrade!==undefined && !guestClosed(stage) && learnerStageAvailable(progress,learnerStartGrade,stage);
   const next = learnerStartGrade ? grade.stages.find(stage=>learnerReady(stage)&&!progress.stages[stage.id]?.clearedAt) : testing ? undefined : grade.stages.find(stage => ['play', 'learn'].includes(worldStageAction(mode, progress, stage, access)) && !progress.stages[stage.id]);
   const lessons = unitLessons.filter(lesson => lesson.grade === grade.id);
@@ -597,7 +599,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const record=(testing && !learnerStartGrade ? undefined : progress.stages[stage.id]) as {clearedAt?:string;perfectAt?:string}|undefined;
           const action=worldStageAction(mode,progress,stage,access);
           const unlocked=learnerStartGrade ? learnerReady(stage) : preview ? Boolean(uiPreviewSampleKind(stage)) || hasStageBank(stage.id) || hasDevDraftRound(stage.gradeId,stage.kind,stage.order) : action === 'play' || action === 'learn';
-          const selectable=guestClosed(stage) || (preview ? unlocked : unlocked || action === 'premium');
+          const selectable=waiting(stage) || guestClosed(stage) || (preview ? unlocked : unlocked || action === 'premium');
           const state=stageMapState(unlocked,record,!learnerStartGrade&&legacy.has(stage.id));
           const color=stageMapPalette[state];
           const cleared=state==='cleared'||state==='perfect';
@@ -631,8 +633,8 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
           const position=geometry.positions[grade.stages.findIndex(stage=>stage.id===guestNotice.id)];
           if(!position)return null;
           return <Pressable accessibilityRole="alert" onPress={()=>setGuestNotice(undefined)}
-            style={{position:'absolute',left:Math.max(4,position.x-90),top:position.y-marker-16,width:190,zIndex:20,padding:8,borderRadius:8,borderWidth:2,borderColor:'#344454',backgroundColor:'#fff8e1'}}>
-            <Text style={{textAlign:'center',fontWeight:'700',color:'#243447'}}>この道は、いまは使えません</Text>
+            style={{position:'absolute',left:Math.max(4,Math.min(actual-244,position.x-120)),bottom:geometry.height-position.y+marker/2+6,width:240,zIndex:20,padding:8,borderRadius:8,borderWidth:2,borderColor:'#344454',backgroundColor:'#fff8e1'}}>
+            <Text style={{textAlign:'center',fontWeight:'700',color:'#243447'}}>{guestClosed(guestNotice)?'この道は、いまは使えません':'まだ ひらいていないよ。\nまえの ステージや テストを\nクリアすると ひらくよ。'}</Text>
           </Pressable>;
         })()}
         {detailStage && (()=>{

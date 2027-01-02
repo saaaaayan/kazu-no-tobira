@@ -50,7 +50,7 @@ Deno.serve(async req => {
   const origin = req.headers.get('origin');
   if (!origins.has(origin)) return json(403,{error:'Forbidden'});
   headers['Access-Control-Allow-Origin']=origin;
-  if (req.method==='OPTIONS') return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'apikey, authorization, content-type'}});
+  if (req.method==='OPTIONS') return new Response(null,{status:204,headers:{...headers,'Access-Control-Max-Age':'7200','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'apikey, authorization, content-type'}});
   if (!key || req.headers.get('apikey')!==key) return json(401,{error:'Unauthorized'});
   const gate=await maintenanceGate(req,{env:Deno.env,backend,key});
   if (isStatusRequest(req)) return json(gate.status,gate.body);

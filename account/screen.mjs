@@ -377,7 +377,7 @@ function fillChildGrade(form){
 // Only the choices that still have room are offered.
 function offerRelations(form){
   const players=currentAccount?.players??[];
-  const hasSelf=players.some(p=>p.relation==='self'),full=players.filter(p=>p.slot>0).length+(currentAccount?.account?.removed_children??0)>=3;
+  const hasSelf=players.some(p=>p.relation==='self'),full=players.filter(p=>p.slot>0).length>=3;
   form.querySelector('[data-relation-self]').hidden=hasSelf;
   form.querySelector('[data-relation-child]').hidden=full;
   const radios=[...form.querySelectorAll('input[name=relation]')];
@@ -692,7 +692,7 @@ async function showAccount(result,autoLaunch=true,answered=false){
   if(result.account.delete_at){show('withdrawing');return;}
   // Nothing can be played until the guardian has said who the players are.
   if(result.account.needs_confirmation&&!answered&&result.account.device_kind!=='kid'&&!result.players.some(playableLearnerPlayer)){renderParent(result);openConfirmPlayers();return;}
-  // After a deletion the place is still taken, so this is not a first registration.
+  // An account that has deleted players has registered before: this is not a first registration.
   if(result.players.length===0&&!result.account.removed_children&&result.account.device_kind!=='kid'){
     resetEnrollment(byId('player-form'));
     try{await startEnrollment('first-player',hasParentGrant()?parentGrant:undefined);}
@@ -833,11 +833,9 @@ function renderParent(result){
     list.append(li);
   }
   const children=result.players.filter(p=>p.slot>0).length,hasSelf=result.players.some(p=>p.relation==='self');
-  // A deleted child keeps its place for 30 days, so the places taken can be more than the names shown.
-  const removed=result.account.removed_children??0,taken=children+removed;
-  byId('player-count').textContent='お子さま：'+children+' / 3人'+(hasSelf?'（ほかに保護者）':'')+(removed?'　削除した'+removed+'人の枠は、削除から30日後に空きます。':'');
-  byId('open-add-player').hidden=taken>=3&&hasSelf;
-  byId('player-limit').hidden=taken<3;
+  byId('player-count').textContent='お子さま：'+children+' / 3人'+(hasSelf?'（ほかに保護者）':'');
+  byId('open-add-player').hidden=children>=3&&hasSelf;
+  byId('player-limit').hidden=children<3;
   byId('open-confirm-players').hidden=!result.account.needs_confirmation;
   showDeviceKind();
 }
@@ -906,7 +904,7 @@ async function enterParent(grant){
   armParent(grant,receivedAt);
   byId('device-kind-status').textContent='';
   if(resumeFirstEnrollmentAfterParent&&latest.players.length===0&&!latest.account?.removed_children){await startEnrollment('first-player',grant);resumeFirstEnrollmentAfterParent=false;show('player');}
-  else if(resumeEnrollmentAfterParent&&latest.players.length+(latest.account?.removed_children??0)<4){await startEnrollment('add-player',grant);resumeEnrollmentAfterParent=false;show('add-player');}
+  else if(resumeEnrollmentAfterParent&&latest.players.length<4){await startEnrollment('add-player',grant);resumeEnrollmentAfterParent=false;show('add-player');}
   else{resumeEnrollmentAfterParent=false;resumeFirstEnrollmentAfterParent=false;show('parent-menu');}
 }
 function showDeviceKind(){
@@ -1038,7 +1036,7 @@ bind('kid-exit-form',async fields=>{
 byId('parent-change-password').addEventListener('click',()=>{if(!busy&&!progressPending)show('change-password');});
 byId('open-add-player').addEventListener('click',()=>{
   if(busy||progressPending||!currentAccount||!learnerSignedIn())return;
-  if(currentAccount.players.filter(p=>p.slot>0).length+(currentAccount.account?.removed_children??0)>=3&&currentAccount.players.some(p=>p.relation==='self')){notice.textContent='お子さまは3人まで登録できます。';return;}
+  if(currentAccount.players.filter(p=>p.slot>0).length>=3&&currentAccount.players.some(p=>p.relation==='self')){notice.textContent='お子さまは3人まで登録できます。';return;}
   resetEnrollment(byId('add-player-form'));
   if(!hasParentGrant()){resumeEnrollmentAfterParent=true;show('parent-auth');return;}
   void run(async()=>{
@@ -1550,7 +1548,7 @@ window.addEventListener('message',async event=>{
     return;
   }
   if(event.origin===location.origin&&event.source===frame?.contentWindow&&activePlayer&&message?.channel==='kazu-learner-play-v1'&&
-    typeof message.id==='string'&&['play-start','play-answer','play-report','play-save','play-submit','play-departure'].includes(message.action)){
+    typeof message.id==='string'&&['play-start','play-answer','play-report','play-save','play-submit','play-departure','play-growth'].includes(message.action)){
     void relayPlay(frame,activePlayer,message);
     return;
   }
@@ -1592,7 +1590,8 @@ async function relayPlay(frame,player,message){
       frame.contentWindow?.postMessage({channel:'kazu-learner-play-v1',id:message.id,...payload},location.origin);
   };
   try{
-    const fields=message.action==='play-departure'?{op:message.fields?.op,block:message.fields?.block,answers:message.fields?.answers,island:message.fields?.island}
+    const fields=message.action==='play-growth'?{op:message.fields?.op,unit:message.fields?.unit,minutes:message.fields?.minutes,teacher:message.fields?.teacher,discard_attempt:message.fields?.discardAttempt}
+      :message.action==='play-departure'?{op:message.fields?.op,block:message.fields?.block,answers:message.fields?.answers,island:message.fields?.island}
       :message.action==='play-start'?{stage_id:message.fields?.stageId,discard_attempt:message.fields?.discardAttempt}
       :message.action==='play-save'?{attempt:message.fields?.attempt,seq:message.fields?.seq,answer:message.fields?.answer,rev:message.fields?.rev,position:message.fields?.position}
       :message.action==='play-submit'?{attempt:message.fields?.attempt}

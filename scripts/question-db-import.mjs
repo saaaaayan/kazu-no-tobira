@@ -16,6 +16,7 @@ const { worldIslands } = await import('../src/domain/worldCatalog.ts');
 const { gradeCurricula } = await import('../src/domain/curriculumStages.ts');
 const { checkpointsFor } = await import('../src/domain/stageStructure.ts');
 const { writeDevDrafts } = await import('./dev-draft-banks.mjs');
+const { draftsDir } = await import('./drafts-dir.mjs');
 const { preschoolBanks } = await import('./preschool-banks.mjs');
 
 const out = process.argv[2];
@@ -25,7 +26,7 @@ const have = process.argv[5] ? JSON.parse(readFileSync(process.argv[5], 'utf8'))
 if (!out) throw new Error('Give an output folder.');
 mkdirSync(out, { recursive: true });
 const temp = mkdtempSync(join(tmpdir(), 'question-db-'));
-writeDevDrafts(resolve('content/drafts'), temp);
+writeDevDrafts(draftsDir(), temp);
 const banks = new Map(readdirSync(join(temp, 'dev-drafts'))
   .filter(name => /^[a-z]\d\.[nts]\d\d\.json$/.test(name))
   .map(name => JSON.parse(readFileSync(join(temp, 'dev-drafts', name), 'utf8')))

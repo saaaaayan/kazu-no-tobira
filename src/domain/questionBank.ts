@@ -73,6 +73,9 @@ export function isBankQuestion(question: MathQuestion): question is BankQuestion
 }
 
 export function mistakenReason(question: BankQuestion, answer: string): string | undefined {
-  const parsed = Number(answer.normalize('NFKC').trim().replaceAll('−', '-'));
-  return question.mistakes.find(item => item.answer !== undefined && Number(item.answer) === parsed)?.explanation;
+  const plain = (value: unknown) => String(value).normalize('NFKC').trim().replaceAll('−', '-');
+  const typed = plain(answer);
+  // Choice answers are words (「3まい」), so compare the text first and the number only after that.
+  return (question.mistakes.find(item => item.answer !== undefined && plain(item.answer) === typed)
+    ?? question.mistakes.find(item => item.answer !== undefined && Number(item.answer) === Number(typed)))?.explanation;
 }

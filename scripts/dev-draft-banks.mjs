@@ -37,7 +37,7 @@ export function convertDraft(draft, number, road = 'n', grade = 'e1') {
     // A tape diagram is drawn to scale, so a □ that stands alone needs to know how long it is.
     const figure = drawProposed(question.diagram.proposedKind === 'tapeDiagram' ? { ...question.diagram, answerNumber: parseFloat(question.answer) }
       // What the question names is drawn: its words go with the figure.
-      : ['placeValueBlocks', 'lengthCompare', 'indirectComparePair', 'capacityMeasure', 'unitMeasureBar'].includes(question.diagram.proposedKind) ? { ...question.diagram, story: question.question } : question.diagram);
+      : ['placeValueBlocks', 'multiplicationGrid', 'lengthCompare', 'indirectComparePair', 'capacityMeasure', 'unitMeasureBar'].includes(question.diagram.proposedKind) ? { ...question.diagram, story: question.question } : question.diagram);
     if (figure) return { ...question, diagram: figure, ...(figure.judge ? { prompt: 'ぜんぶの ○に すうじを おいてね' } : {}) };
     // No drawing for this figure yet. Say so instead of hiding it.
     const { diagram, ...rest } = question;
