@@ -32,15 +32,15 @@ export const lying = {
 
 // A tree or a tower as tall as its length says.
 export const standing = {
-  き(x, y, w, h, color) {
-    const trunk = Math.min(h * 0.3, 22), cx = x + w / 2;
-    return box(cx - 6, y + h - trunk - 2, 12, trunk + 2, '#a9742f') + path(`M${cx} ${y}C${x + w + 8} ${y + (h - trunk) * 0.45} ${x + w} ${y + h - trunk} ${cx} ${y + h - trunk}C${x} ${y + h - trunk} ${x - 8} ${y + (h - trunk) * 0.45} ${cx} ${y}Z`, color);
-  },
   とう(x, y, w, h, color) {
     const cx = x + w / 2, roof = Math.min(16, h * 0.25);
     let windows = '';
     for (let i = y + roof + 6; i < y + h - 10; i += 18) windows += box(cx - 4, i, 8, 9, '#fff7e0', 3);
     return box(x + 7, y + roof, w - 14, h - roof, color, 0) + path(`M${x} ${y + roof}L${cx} ${y}L${x + w} ${y + roof}Z`, '#8a5a2b') + windows;
+  },
+  き(x, y, w, h, color) {
+    const trunk = Math.min(h * 0.3, 22), cx = x + w / 2;
+    return box(cx - 6, y + h - trunk - 2, 12, trunk + 2, '#a9742f') + path(`M${cx} ${y}C${x + w + 8} ${y + (h - trunk) * 0.45} ${x + w} ${y + h - trunk} ${cx} ${y + h - trunk}C${x} ${y + h - trunk} ${x - 8} ${y + (h - trunk) * 0.45} ${cx} ${y}Z`, color);
   },
 };
 
@@ -62,6 +62,17 @@ export function vesselShape(kind, x, y, w, h) {
   if (kind === 'やかん') return `<path d="M${x + 8} ${y}C${x + 8} ${y - 24} ${x + w - 8} ${y - 24} ${x + w - 8} ${y}" fill="none" stroke="${INK}" stroke-width="3.5"/>`
     + path(`M${x + w} ${y + h * 0.55}L${x + w + 18} ${y + 4}L${x + w + 12} ${y}L${x + w} ${y + h * 0.28}Z`, '#f2c230') + box(cx - 14, y - 5, 28, 5, '#f2c230');
   if (kind === 'なべ') return box(x - 12, y + 8, 12, 7, '#6b7280') + box(x + w, y + 8, 12, 7, '#6b7280') + box(x, y - 6, w, 6, '#9aa3b2') + box(cx - 6, y - 12, 12, 6, '#6b7280');
+  if (kind === 'じょうろ') return path(`M${x + w} ${y + h * 0.7}L${x + w + 26} ${y + 6}L${x + w + 20} ${y}L${x + w} ${y + h * 0.45}Z`, '#7cc47f') + path(`M${x + w + 18} ${y - 6}L${x + w + 32} ${y + 10}`, 'none', 4)
+    + `<path d="M${x + 6} ${y}C${x - 22} ${y - 10} ${x - 22} ${y + h * 0.7} ${x} ${y + h * 0.7}" fill="none" stroke="${INK}" stroke-width="3.5"/>`;
   if (kind === 'コップ') return `<path d="M${x + w} ${y + h * 0.22}q16 0 14 ${h * 0.22}q-2 ${h * 0.18} -14 ${h * 0.18}" fill="none" stroke="${INK}" stroke-width="3"/>`;
   return '';
 }
+
+// A kettle's round body with its lid, spout and handle.
+export const kettle = (x, y, w, h, fill) => vesselShape('やかん', x, y, w, h)
+  + path(`M${x} ${y + h}C${x - 6} ${y + h * 0.35} ${x + w * 0.15} ${y} ${x + w / 2} ${y}S${x + w + 6} ${y + h * 0.35} ${x + w} ${y + h}Z`, fill)
+  + box(x + w / 2 - 6, y - 5, 12, 6, '#8a5a2b');
+
+// A cup with water in it, as a unit of measure.
+export const cup = (x, y, w, h, fill) => `<path d="M${x} ${y}H${x + w}L${x + w - 3} ${y + h}H${x + 3}Z" fill="${fill}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
+  + `<path d="M${x + w - 1} ${y + 4}q8 0 6 6q-2 4 -8 4" fill="none" stroke="${INK}" stroke-width="2"/>`;

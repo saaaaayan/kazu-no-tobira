@@ -1,4 +1,4 @@
-import { vesselShape } from './dev-draft-pictures.mjs';
+import { vesselShape, kettle } from './dev-draft-pictures.mjs';
 import { lying, namedIn } from './dev-draft-pictures.mjs';
 // DEV only (C37): drawings for K40's grade-two figures. A drawing shows only what
 // the question states; unknown values are drawn as ？.
@@ -27,7 +27,13 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     const before = g => (g.thousands ?? 0) * 53 + (g.hundreds ?? 0) * 35 + (g.tens ?? 0) * 16;
     const lead = groups.length > 1 ? Math.max(...groups.map(before)) : 0;
     for (const g of groups) {
-      if (g.label) { body += text(WIDTH / 2, y + 14, g.label, 13); y += 20; }
+      if (g.label) {
+        // Numbers added in writing stand with their ones one under another.
+        body += groups.every(one => /^[0-9]+$/.test(one.label ?? ''))
+          ? [...g.label].reverse().map((digit, i) => text(WIDTH / 2 + 8 - i * 11, y + 16, digit, 18)).join('')
+          : text(WIDTH / 2, y + 14, g.label, 13);
+        y += 20;
+      }
       // Blocks of a named color are that color (owner, 2027-01-01).
       const own = namedColor(g.label);
       let x = 10, rowTop = y, rowHeight = 46;
@@ -43,8 +49,8 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       for (let i = 0; i < (g.hundreds ?? 0); i++) place(30, 34, (a, b) => (sheets ? stack(a, b, 30, 34, own ?? GREEN) : rect(a, b, 30, 34, own ?? GREEN)) + text(a + 15, b + 21, '100', 11));
       for (let i = 0; i < (g.tens ?? 0); i++) place(11, 46, (a, b) => books ? Array.from({ length: 10 }, (_, n) => book(a, b + 4.4 * n, 11, 4.4, own ?? BLUE)).join('')
         : rect(a, b, 11, 44, own ?? BLUE) + (sheets ? rect(a, b + 18, 11, 8, PAPER) : Array.from({ length: 9 }, (_, n) => thin(a, b + 4.4 * (n + 1), a + 11, b + 4.4 * (n + 1))).join('')));
-      if (lead && 10 + lead + (g.ones ?? 0) * 14 <= WIDTH - 8) x = Math.max(x, 10 + lead);
-      for (let i = 0; i < (g.ones ?? 0); i++) place(9, 10, (a, b) => books ? book(a, b, 9, 13, own ?? YELLOW) : sheets ? rect(a, b, 9, 9, own ?? YELLOW) + thin(a + 5, b, a + 9, b + 4) : rect(a, b, 9, 9, own ?? YELLOW));
+      if (lead && 10 + lead + (g.ones ?? 0) * (sheets ? 20 : 14) <= WIDTH - 8) x = Math.max(x, 10 + lead);
+      for (let i = 0; i < (g.ones ?? 0); i++) place(sheets ? 15 : 9, sheets ? 18 : 10, (a, b) => books ? book(a, b, 9, 13, own ?? YELLOW) : sheets ? `<path d="M${a} ${b}H${a + 10}L${a + 15} ${b + 5}V${b + 18}H${a}Z" fill="${own ?? YELLOW}" stroke="#29345d" stroke-width="1.5"/>` + thin(a + 10, b, a + 10, b + 5) + thin(a + 10, b + 5, a + 15, b + 5) : rect(a, b, 9, 9, own ?? YELLOW));
       y = rowTop + rowHeight + 10;
     }
     return { height: y, body };
@@ -236,7 +242,8 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       if (i % 10 === 0 && (i / 10) % every === 0) body += text(x(i), 85, i / 10, d.maxCm > 20 ? 8 : 11);
     }
     // The crayon to be measured lies above the ruler, at neither of the places a choice names.
-    if (d.mode === 'emptyRulerWithMargin') body += lying.クレヨン(110, 16, 120, 18, RED);
+    // Held at a slant, so that it is not read as laid at any mark.
+    if (d.mode === 'emptyRulerWithMargin') body += `<g transform="rotate(-14 160 24)">${lying.クレヨン(110, 16, 100, 16, RED)}</g>`;
     return { height: 98, body };
   }
 
@@ -306,10 +313,11 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   }
 
   // The thing to estimate is drawn about as many times the size of the 1L measure as it holds.
-  function estimated(ratio) {
-    const h = Math.min(56, Math.round(44 * Math.sqrt(ratio))), w = Math.min(100, Math.round(1760 * ratio / h));
-    const x = 213 - w / 2, y = 84 - h;
-    return rect(x, y, w, h, '#e7eef8') + vesselShape('やかん', x, y, w, h) + text(213, 84 - h / 2 + 8, '？', 22);
+  function estimated(ratio, name, cx = 213, most = 100) {
+    const h = Math.min(56, Math.round(44 * Math.sqrt(ratio))), w = Math.min(most, Math.round(1760 * ratio / h));
+    const x = cx - w / 2, y = 84 - h;
+    const can = /じょうろ/.test(name);
+    return (can ? rect(x, y, w, h, '#a9d99a') + vesselShape('じょうろ', x, y, w, h) : kettle(x, y, w, h, '#e7eef8')) + text(cx, 84 - h / 2 + 8 + (can ? 0 : 4), '？', 22);
   }
   function capacityMeasure(d) {
     const list = d.containers, unit = d.unit;
@@ -344,8 +352,12 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       const x = 320 / list.length * (i + 0.5);
       return rect(x - 26, 22, 52, 62, PAPER) + rect(x - 10, 10, 20, 12, BLUE) + text(x, 57, c.value % 1000 ? `${c.value}${unit}` : `${c.value / 1000}L`, 12) + text(x, 104, c.label, 12);
     }).join('') };
+    const bucket = /バケツ/.test((d.story ?? '').replace(/《[^》]*》|｜/g, ''));
     if (d.mode === 'estimateReference') return { height: 110, body: rect(60, 40, 40, 44, '#9fd0f5') + text(80, 102, list[0].label, 12) + text(80, 66, '1L', 11)
-      + estimated(list[1].referenceRatio ?? 2) + text(213, 102, list[1].label, 12) };
+      + estimated(list[1].referenceRatio ?? 2, list[1].label, bucket ? 180 : 213, bucket ? 70 : 100) + text(bucket ? 180 : 213, 102, list[1].label, 12)
+      // The bucket the question compares with is there too.
+      + (bucket ? `<path d="M268 44H314L308 84H274Z" fill="#c9ced8" stroke="#29345d" stroke-width="2"/>`
+        + `<path d="M270 44Q291 18 312 44" fill="none" stroke="#29345d" stroke-width="2.5"/>` + text(291, 102, 'バケツ', 12) : '') };
     let y = 4, body = '';
     list.forEach((c, i) => {
       if (i && d.mode === 'addSubtractCapacity') { body += text(20, y + 8, d.operation === 'subtract' ? '−' : '＋', 22); }
@@ -631,7 +643,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function table(categories, x, y, width, unit, total) {
     const all = total === undefined ? categories : [...categories, { label: 'ごうけい', count: total }];
     const w = width / all.length;
-    return all.map((c, i) => rect(x + i * w, y, w, 30, '#cfe0f8') + text(x + i * w + w / 2, y + 19, c.label, Math.min(11, Math.floor(w / c.label.length)))
+    return all.map((c, i) => rect(x + i * w, y, w, 30, '#cfe0f8') + text(x + i * w + w / 2, y + 19, c.label, Math.min(14, Math.floor(w / c.label.length)))
       + rect(x + i * w, y + 30, w, 30, PAPER) + text(x + i * w + w / 2, y + 50, c.hidden ? '？' : c.count, 14)).join('') + (unit ? text(x + width - 30, y + 76, `（${unit}）`, 11) : '');
   }
   // Circles stacked from a common base line, with a guide line every few.
@@ -666,6 +678,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     return { height: 120, body: step(14, 70, 70, 'はじめ') + arrow(108, 55) + step(134, 35, 70, '1かい おる')
       + arrow(196, 55) + text(266, 66, '？', 34) + text(266, 110, 'あと 2かい おる', 12) };
   }
+  const guideMost = d => d.guideStep ?? 0;
   function dataTableGraph(d) {
     if (d.mode === 'folding') return folding();
     const total = categories => d.totalHidden ? '？' : sum(categories.map(c => c.count));
@@ -685,21 +698,33 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       return { height: d.views.length * 108 + 4, body };
     }
     if (d.mode === 'twoViewGraphs') {
-      let body = '', y = 7;
-      // The first graph is only for comparison: it is drawn lower, and both have large names.
-      for (const [i, v] of d.views.entries()) { const s = stacks(v.categories, 24, 286, d.guideStep, true, i ? 10 : 7, 14); body += text(160, y + 14, `${v.id} ${v.title}`, 15) + `<g transform="translate(0 ${y + 18})">${s.body}</g>`; y += s.height + 22; }
-      return { height: y, body };
+      // The two stand side by side, so that the picture is low and is shown large; the names go on two
+      // lines in turn, so that each has room.
+      const most = Math.max(guideMost(d), ...d.views.flatMap(v => v.categories.map(c => c.count))), gap = Math.min(9, 112 / most), base = 30 + most * gap;
+      let body = '';
+      d.views.forEach((v, i) => {
+        const left = 16 + i * 160, width = 140, column = width / v.categories.length;
+        body += text(left + width / 2, 16, `${v.id} ${v.title}`, 13) + thin(left, base, left + width, base);
+        v.categories.forEach((c, n) => {
+          const cx = left + n * column + column / 2, half = c.label.length * 5.5;
+          body += Array.from({ length: c.count }, (_, k) => circle(cx, base - gap / 2 - k * gap, gap * 0.4, paintFor(c.label, BLUE))).join('')
+            + text(Math.max(i * 160 + half, Math.min(i * 160 + 159 - half, cx)), base + 14 + (n % 2) * 14, c.label, 11);
+        });
+        if (d.guideStep) for (let g = d.guideStep; g <= most; g += d.guideStep) body += thin(left, base - g * gap, left + width, base - g * gap, 'stroke-dasharray="3 3"') + text(left - 8, base - g * gap + 4, g, 11);
+      });
+      return { height: base + 34, body };
     }
     if (d.mode === 'compareDotLayouts') {
       let body = '';
       d.layouts.forEach((l, i) => {
         const s = stacks(l.categories, 8, 140, 0);
-        body += `<g transform="translate(${(i % 2) * 160} ${Math.floor(i / 2) * 150 + 18}) scale(1 0.75)">${s.body}</g>` + text((i % 2) * 160 + 14, Math.floor(i / 2) * 150 + 16, l.id, 14);
+        body += `<g transform="translate(${(i % 2) * 160} ${Math.floor(i / 2) * 150 + 18}) scale(1 0.75)">${s.body}</g>` + text((i % 2) * 160 + 14, Math.floor(i / 2) * 150 + 18, l.id, 20);
       });
       return { height: Math.ceil(d.layouts.length / 2) * 150 + 8, body };
     }
-    const graph = d.orientation === 'horizontal' ? rows(d.categories, d.guideStep) : stacks(d.categories, 24, 286, d.guideStep);
-    if (d.mode === 'tableAndDotGraph') return { height: 108 + graph.height, body: text(160, 16, d.title, 14) + table(d.categories, 6, 22, 308, d.unit) + `<g transform="translate(0 104)">${graph.body}</g>` };
+    const graph = d.orientation === 'horizontal' ? rows(d.categories, d.guideStep)
+      : d.mode === 'tableAndDotGraph' ? stacks(d.categories, 14, 305, d.guideStep, true, 7, 14) : stacks(d.categories, 24, 286, d.guideStep);
+    if (d.mode === 'tableAndDotGraph') return { height: 86 + graph.height, body: text(160, 16, d.unit ? `${d.title}（${d.unit}）` : d.title, 15) + table(d.categories, 6, 22, 308, '') + `<g transform="translate(0 82)">${graph.body}</g>` };
     return { height: graph.height + 24, body: text(160, 16, d.title, 14) + `<g transform="translate(0 20)">${graph.body}</g>` };
   }
 
