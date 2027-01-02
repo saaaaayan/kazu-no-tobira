@@ -1499,7 +1499,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                             ) : (
                               <MathText style={styles.answerHint} prefix="ただしい こたえ：" value={question.answer}/>
                             ))}
-                            {question.clock && <View style={{flexDirection:'row', flexWrap:'wrap', gap:8}}>
+                            {question.clock && <View style={{flexDirection:'row', flexWrap:'wrap', justifyContent:'center', gap:8}}>
                               <ClockFace time={question.clock.start} caption={question.clock.read ? 'よみとった じこく' : 'もとの とけい'}/>
                               {!question.clock.read && <ClockFace time={question.clock.end} caption="はりを うごかした あと"/>}
                             </View>}

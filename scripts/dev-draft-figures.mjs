@@ -496,6 +496,14 @@ function productTriangle(d) {
 
 function townMap(d) {
   const ref = d.referenceCell;
+  // A priced shelf: each price stands beside its solid, so the shelf is low and the prices are read.
+  if (d.cells.every(cell => cell.shape && /えん$/.test(cell.label))) {
+    return { height: d.rows * 64 + 8, body: d.cells.map(cell => {
+      const x = 4 + (cell.col - 1) * 105, y = 4 + (cell.row - 1) * 64;
+      return rect(x, y, 102, 60, PAPER) + `<g transform="translate(${x + 1} ${y + 5}) scale(0.62)">${solid(cell.shape, 0, 0)}</g>`
+        + text(x + 74, y + 39, cell.label, 23);
+    }).join('') };
+  }
   // A shelf of things (owner, 2027-01-02: 「棚と身の回りの物」): each is drawn as itself, on a board.
   const things = d.cells.every(cell => THINGS[cell.label]);
   const boards = things ? Array.from({ length: d.rows }, (_, row) =>
@@ -504,7 +512,7 @@ function townMap(d) {
     const x = 10 + (cell.col - 1) * 101, y = 6 + (cell.row - 1) * 92;
     const marked = ref && ref.row === cell.row && ref.col === cell.col;
     return rect(x, y, 96, 88, marked ? YELLOW : PAPER)
-      + (things ? '' : `<g transform="translate(${x + 20} ${y + 2}) scale(0.7)">${solid(cell.shape, 0, 0)}</g>`) + text(x + 48, y + (things ? 82 : 83), cell.label, things ? 16 : 12);
+      + (things ? '' : `<g transform="translate(${x + 20} ${y + 2}) scale(0.7)">${solid(cell.shape, 0, 0)}</g>`) + text(x + 48, y + (things ? 82 : 83), cell.label, things ? 22 : 17);
   }).join('') + boards + (things ? d.cells.map(cell =>
     `<g transform="translate(${10 + (cell.col - 1) * 101 + 20} ${6 + (cell.row - 1) * 92 + 13}) scale(0.72)">${THINGS[cell.label](0, 0)}</g>`).join('') : '') };
 }
@@ -514,9 +522,12 @@ function unitBars(d) {
   const size = unit => unit === 'large' ? 1.6 : unit === 'small' ? 0.95 : 1;
   const longest = Math.max(...d.items.map(item => item.units * size(item.unitSize)));
   const step = Math.min(26, 228 / longest);
+  // 「えんぴつを つないで」: the bars are pencils.
+  const pencil = /えんぴつ/.test((d.story ?? '').replace(/《[^》]*》|｜/g, ''));
   return { height: d.items.length * 58 + 8, body: d.items.map((item, i) => {
     const y = 8 + i * 58, w = step * size(item.unitSize);
-    return text(38, y + 24, item.label, 12) + rect(76, y + 4, w * item.units, 14, /あお/.test(item.label) ? BLUE : /き/.test(item.label) ? YELLOW : /みどり/.test(item.label) ? GREEN : RED)
+    const color = /あお/.test(item.label) ? BLUE : /き/.test(item.label) ? YELLOW : /みどり/.test(item.label) ? GREEN : RED;
+    return text(38, y + 24, item.label, 12) + (pencil ? lying.えんぴつ(76, y + 2, w * item.units, 18, color) : rect(76, y + 4, w * item.units, 14, color))
       + Array.from({ length: item.units }, (_, n) => lying[d.unitName] ? lying[d.unitName](76 + n * w + 1, y + 24, w - 3, 16, YELLOW) : rect(76 + n * w, y + 24, w - 1.5, 16, PAPER)).join('')
       + text(76 + w * item.units / 2, y + 53, d.unitName, 11);
   }).join('') };
@@ -746,7 +757,7 @@ function capacityCompare(d) {
   }
   const rows = Math.ceil(Math.max(...list.map(c => c.cupCount)) / 5);
   // A tall bottle needs a lower base line so that its top stays in the picture.
-  const base = Math.max(92, ...list.map(c => (VESSEL[c.shape] || [50, 70])[1] + 14)), down = base - 92;
+  const base = Math.max(92, ...list.map(c => (VESSEL[c.shape] || [50, 70])[1] + 24)), down = base - 92;
   return { height: 130 + down + rows * 26, body: list.map((c, i) => {
     const cx = cell * (i + 0.5);
     return vessel(cx, base, c) + text(cx, base + 16, c.label, 12) + Array.from({ length: c.cupCount }, (_, n) =>
@@ -908,7 +919,7 @@ function indirectComparePair(d) {
   return { height: 158, body: line(160, 10, 160, 150, 'style="stroke-width:1"') + d.panels.map((p, i) => {
     const left = 45 + i * 160, right = 115 + i * 160;
     return head(80 + i * 160, 18, i) + `<g transform="translate(0 16)">` + (laid ? onTop(80 + i * 160, p) : item(left, p.leftLabel, p.leftValue) + item(right, p.rightLabel, p.rightValue))
-      + text(left, 134, p.leftLabel, 12) + text(right, 134, p.rightLabel, 12) + '</g>';
+      + (laid && p.leftValue > p.rightValue ? text(left, 134, p.rightLabel, 12) + text(right, 134, p.leftLabel, 12) : text(left, 134, p.leftLabel, 12) + text(right, 134, p.rightLabel, 12)) + '</g>';
   }).join('') };
 }
 

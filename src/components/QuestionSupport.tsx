@@ -72,7 +72,8 @@ function CountingBoard({ diagram, phase, story }: {
   const availableWidth=Math.min(viewportWidth,boardWidth??320);
   // A board of many rows is read in two columns, top to bottom, then on the right (owner,
   // 2027-01-01), so the question and its answers stay on one screen.
-  const split=(diagram.rows.length>=6 || (diagram.rows.length>=4 && diagram.rows.every(row=>holder(row.label)))) && !sideBySide && !verticalPosition && !positionRow && !diagram.guide && !diagram.layoutComparison;
+  const manyHeld=maxColumns>=6 && diagram.rows.length<=6 && diagram.rows.every(row=>holder(row.label));
+  const split=!manyHeld && (diagram.rows.length>=6 || (diagram.rows.length>=4 && diagram.rows.every(row=>holder(row.label)))) && !sideBySide && !verticalPosition && !positionRow && !diagram.guide && !diagram.layoutComparison;
   const firstColumn=Math.ceil(diagram.rows.length/2);
   const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : split ? (availableWidth-32)/2 : availableWidth;
   const labelled=diagram.rows.some(row=>row.label);
@@ -100,7 +101,7 @@ function CountingBoard({ diagram, phase, story }: {
     sideBySide?2:perRow??maxColumns);
   // A few short rows keep larger things: only a crowded board is set small.
   const crowded=diagram.rows.length>3 || diagram.rows.reduce((sum,row)=>sum+row.tokens.length,0)>=16;
-  const sizes=compact?{...fitted,tile:Math.min(fitted.tile,crowded?26:36),symbol:Math.min(fitted.symbol,crowded?18:26),gap:2}:fitted;
+  const sizes=compact?{...fitted,tile:Math.min(fitted.tile,manyHeld?30:crowded?26:36),symbol:Math.min(fitted.symbol,manyHeld?24:crowded?18:26),gap:2}:fitted;
   const looseGap=compact?2:diagram.spacing==='wide'?20:8;
   // One group on its own stands in the middle, also when it goes on to a second line.
   const ends=(label?:string)=>{
@@ -178,8 +179,8 @@ function CountingBoard({ diagram, phase, story }: {
       {/* The two ends of a row are named above the things at those ends (owner, 2027-01-02). */}
       {ends(label) ? <View style={{alignSelf:'center',width:lineWidth(tokens.length),maxWidth:'100%',flexDirection:'row',justifyContent:'space-between'}}>
         {ends(label)!.map(end=><Text key={end} style={[{color:'#293f61',fontSize:18,fontWeight:'700'},oneLine]}>{ruby(end)}</Text>)}
-      </View> : label && <Text style={[{ color:'#293f61', fontSize:compact?13:18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
-        compact && !splitHeld && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier ? ' '+carrier : ''}</Text>}
+      </View> : label && <Text style={[{ color:'#293f61', fontSize:compact?(manyHeld?17:13):18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
+        compact && !splitHeld && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier ? <Text style={{fontSize:22}}>{' '+carrier}</Text> : ''}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : [styles.countingNoPlate,holder(label)],
         compact && plated[row] && styles.compactPlate,
@@ -255,7 +256,7 @@ function CountingBoard({ diagram, phase, story }: {
       </View>
     </View>; });
     // Each column keeps its rows' common left edge.
-    return split ? <View key={from} style={{flexShrink:1,minWidth:0,gap:compact?2:8}}>{rows}</View> : rows;
+    return split ? <View key={from} style={{flexShrink:1,minWidth:0,gap:compact&&!/かご/.test(rubyBase(diagram.rows[0].label??''))?2:8}}>{rows}</View> : rows;
     })}
     </View>
     {plates>0 && <View style={styles.sharePlates} accessible accessibilityLabel={'おさら '+plates+'まい'}>
@@ -446,6 +447,12 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
         </View>
       </View>
     );
+  }
+  if (diagram.kind === 'takeAway' && /(?:き|木)に (?:とま|のぼ)/.test(rubyBase(story))) {
+    return <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}>
+      <Text style={{fontSize:56}} accessibilityLabel="き">🌳</Text>
+      <QuestionDiagram diagram={diagram} phase={phase} story="とり"/>
+    </View>;
   }
   if (diagram.kind === 'takeAway') {
     // Before answering, only what left is shown; which are left is what the child works out.
@@ -738,17 +745,17 @@ const styles = StyleSheet.create({
   graphRowStacked:{flexDirection:'column',alignItems:'flex-start',gap:2},
   graphPicturesStacked:{flex:0,alignSelf:'stretch'},
   gradeOneGraphIcon:{fontSize:30,lineHeight:39},
-  splitScene:{width:'100%',padding:12,borderRadius:14,backgroundColor:'#edf4ff',gap:8},
-  splitWhole:{gap:6,alignItems:'center',padding:10,borderRadius:11,backgroundColor:'#fff9e9'},
+  splitScene:{width:'100%',padding:6,borderRadius:14,backgroundColor:'#edf4ff',gap:2},
+  splitWhole:{gap:0,alignItems:'center',padding:4,borderRadius:11,backgroundColor:'#fff9e9'},
   splitHeading:{fontSize:18,fontWeight:'900',color:'#243f6b',textAlign:'center'},
-  splitTokens:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:5,minHeight:42},
-  splitToy:{fontSize:31,lineHeight:43,textAlign:'center'},
+  splitTokens:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:3,minHeight:30},
+  splitToy:{fontSize:27,lineHeight:32,textAlign:'center'},
   splitArrow:{fontSize:18,fontWeight:'900',textAlign:'center',color:'#324f85'},
   splitBoxes:{flexDirection:'row',gap:10,alignItems:'stretch'},
-  splitBox:{flex:1,minWidth:0,minHeight:100,gap:5,alignItems:'center',padding:8,
+  splitBox:{flex:1,minWidth:0,minHeight:64,gap:2,alignItems:'center',padding:4,
     borderRadius:12,borderWidth:2,borderColor:'#b9cbe2',backgroundColor:'#fff9e9'},
   splitBoxLabel:{fontSize:17,fontWeight:'900',color:'#273f67',textAlign:'center'},
-  splitUnknown:{fontSize:42,lineHeight:50,color:'#243f6b',fontWeight:'900',textAlign:'center'},
+  splitUnknown:{fontSize:34,lineHeight:38,color:'#243f6b',fontWeight:'900',textAlign:'center'},
   magnitudeScene:{width:'100%',maxWidth:420,alignSelf:'center',padding:16,
     backgroundColor:'#edf4ff',borderRadius:14,gap:18},
   magnitudeRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',minHeight:80,gap:14},

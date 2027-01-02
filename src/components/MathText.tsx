@@ -141,7 +141,9 @@ function MathLine({ value, style, prefix = '', format = true, formulaSize }: Mat
       add(<Text key={index+'-'+i} accessible={false} style={look}>{ruby(word)}</Text>, textEm(word));
       // An expression is not cut at its own spaces.
       // 「□ に」: the particle stays with the square before it.
-      const held=!word.trim() && parts[index-1]?.kind==='square' && /^[ 　]*に/.test(part.text);
+      // 「8 × 4 から」「＝ 42 だよ」「5 こに」: nor what goes with an expression.
+      const held=!word.trim() && (parts[index-1]?.kind==='square' && /^[ 　]*に/.test(part.text)
+        || parts[index-1] !== undefined && parts[index-1].kind!=='text' && /^[ 　]*(?:から|だよ|こ[にだ。、])/.test(part.text));
       if (!strong && /[ 　]$/.test(word) && !held) space();
     });
     else {

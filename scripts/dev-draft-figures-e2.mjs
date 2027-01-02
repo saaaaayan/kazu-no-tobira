@@ -23,6 +23,15 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function placeValueBlocks(d) {
     const groups = d.groups ?? [d];
     let y = 4, body = '';
+    // 「どこに そろえて 書きますか」: neither number stands over the other.
+    if (groups.length === 2 && /そろえて/.test((d.story ?? '').replace(/《[^》]*》|｜/g, ''))) {
+      return { height: 84, body: groups.map((g, i) => {
+        const left = 14 + i * 170;
+        return text(left + 60, 18, g.label, 18)
+          + Array.from({ length: g.tens ?? 0 }, (_, t) => rect(left + t * 16, 28, 11, 44, BLUE) + Array.from({ length: 9 }, (_, n) => thin(left + t * 16, 28 + 4.4 * (n + 1), left + t * 16 + 11, 28 + 4.4 * (n + 1))).join('')).join('')
+          + Array.from({ length: g.ones ?? 0 }, (_, o) => rect(left + (g.tens ?? 0) * 16 + 6 + o * 14, 62, 10, 10, YELLOW)).join('');
+      }).join('') + line(160, 8, 160, 76, 'style="stroke-width:1"') };
+    }
     // Numbers set one under another: the ones stand in one column, right of the longest tens.
     const before = g => (g.thousands ?? 0) * 53 + (g.hundreds ?? 0) * 35 + (g.tens ?? 0) * 16;
     const lead = groups.length > 1 ? Math.max(...groups.map(before)) : 0;
@@ -37,6 +46,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       // Blocks of a named color are that color (owner, 2027-01-01).
       const own = namedColor(g.label);
       let x = 10, rowTop = y, rowHeight = 46;
+      const first = rowTop, from = body.length;
       const place = (w, h, draw) => {
         if (x + w > WIDTH - 8) { x = 10; rowTop += rowHeight + 6; rowHeight = 46; }
         body += draw(x, rowTop); rowHeight = Math.max(rowHeight, h); x += w + 5;
@@ -52,6 +62,11 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       if (lead && 10 + lead + (g.ones ?? 0) * (sheets ? 20 : 14) <= WIDTH - 8) x = Math.max(x, 10 + lead);
       for (let i = 0; i < (g.ones ?? 0); i++) place(sheets ? 15 : 9, sheets ? 18 : 10, (a, b) => books ? book(a, b, 9, 13, own ?? YELLOW) : sheets ? `<path d="M${a} ${b}H${a + 10}L${a + 15} ${b + 5}V${b + 18}H${a}Z" fill="${own ?? YELLOW}" stroke="#29345d" stroke-width="1.5"/>` + thin(a + 10, b, a + 10, b + 5) + thin(a + 10, b + 5, a + 15, b + 5) : rect(a, b, 9, 9, own ?? YELLOW));
       y = rowTop + rowHeight + 10;
+      // A short group stands in the middle, not to the left (screen check item 98).
+      if (!lead || !groups.some(one => one.ones)) {
+        const right = rowTop === first ? x - 5 : WIDTH - 10;
+        body = body.slice(0, from) + `<g transform="translate(${Math.max(0, (WIDTH - 10 - right) / 2)} 0)">${body.slice(from)}</g>`;
+      }
     }
     return { height: y, body };
   }
@@ -229,7 +244,8 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
 
   function rulerMeasure(d) {
     const object = d.startMm !== undefined && d.endMm !== undefined;
-    const left = object ? 14 : 44, mm = d.maxCm * 10, x = v => left + v / mm * (306 - left);
+    const beside = d.mode === 'emptyRulerWithMargin';
+    const left = object ? 14 : beside ? 66 : 44, mm = d.maxCm * 10, x = v => left + v / mm * (306 - left);
     let body = object ? text(x((d.startMm + d.endMm) / 2), 18, d.objectLabel ?? '', 13)
       + (lying[namedIn(lying, d.objectLabel)] ?? rect)(x(d.startMm), 24, x(d.endMm) - x(d.startMm), 18, YELLOW)
       + rect(8, 48, 304, 44, PAPER) + thin(x(d.startMm), 42, x(d.startMm), 48) + thin(x(d.endMm), 42, x(d.endMm), 48)
@@ -243,7 +259,7 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
     }
     // The crayon to be measured lies above the ruler, at neither of the places a choice names.
     // Held at a slant, so that it is not read as laid at any mark.
-    if (d.mode === 'emptyRulerWithMargin') body += `<g transform="rotate(-14 160 24)">${lying.クレヨン(110, 16, 100, 16, RED)}</g>`;
+    if (beside) body = body.replaceAll('x="8" y="48" width="304"', 'x="46" y="48" width="266"') + `<g transform="rotate(-90 24 52)">${lying.クレヨン(-16, 43, 80, 18, RED)}</g>`;
     return { height: 98, body };
   }
 
@@ -353,11 +369,13 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       return rect(x - 26, 22, 52, 62, PAPER) + rect(x - 10, 10, 20, 12, BLUE) + text(x, 57, c.value % 1000 ? `${c.value}${unit}` : `${c.value / 1000}L`, 12) + text(x, 104, c.label, 12);
     }).join('') };
     const bucket = /バケツ/.test((d.story ?? '').replace(/《[^》]*》|｜/g, ''));
+    if (d.mode === 'estimateReference' && bucket) return { height: 110, body: rect(40, 50, 32, 34, '#9fd0f5') + text(56, 102, list[0].label, 12) + text(56, 72, '1L', 11)
+      + estimated(list[1].referenceRatio ?? 2, list[1].label, 140, 56) + text(140, 102, list[1].label, 12)
+      // The bucket the question compares with is there too, and is the largest.
+      + `<path d="M222 12H306L294 84H234Z" fill="#c9ced8" stroke="#29345d" stroke-width="2"/>`
+      + `<path d="M225 12Q264 -10 303 12" fill="none" stroke="#29345d" stroke-width="2.5"/>` + text(264, 102, 'バケツ', 12) };
     if (d.mode === 'estimateReference') return { height: 110, body: rect(60, 40, 40, 44, '#9fd0f5') + text(80, 102, list[0].label, 12) + text(80, 66, '1L', 11)
-      + estimated(list[1].referenceRatio ?? 2, list[1].label, bucket ? 180 : 213, bucket ? 70 : 100) + text(bucket ? 180 : 213, 102, list[1].label, 12)
-      // The bucket the question compares with is there too.
-      + (bucket ? `<path d="M268 44H314L308 84H274Z" fill="#c9ced8" stroke="#29345d" stroke-width="2"/>`
-        + `<path d="M270 44Q291 18 312 44" fill="none" stroke="#29345d" stroke-width="2.5"/>` + text(291, 102, 'バケツ', 12) : '') };
+      + estimated(list[1].referenceRatio ?? 2, list[1].label) + text(213, 102, list[1].label, 12) };
     let y = 4, body = '';
     list.forEach((c, i) => {
       if (i && d.mode === 'addSubtractCapacity') { body += text(20, y + 8, d.operation === 'subtract' ? '−' : '＋', 22); }
@@ -481,6 +499,11 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
       if (f.setSquare) {
         const s = f.setSquare;
         body += `<polygon points="${P(s.vertex)} ${P(s.leg1)} ${P(s.leg2)}" fill="rgba(246,215,120,0.55)" stroke="#8a6d1d" stroke-width="2"/>`;
+        // The corner's own sides are drawn over it, a little past it, so both are seen.
+        for (const [a, b] of f.segments ?? []) {
+          const far = a[0] === s.vertex[0] && a[1] === s.vertex[1] ? b : a, long = 1.15;
+          body += `<line x1="${X(s.vertex[0])}" y1="${Y(s.vertex[1])}" x2="${X(s.vertex[0] + (far[0] - s.vertex[0]) * long)}" y2="${Y(s.vertex[1] + (far[1] - s.vertex[1]) * long)}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+        }
       }
       const centreX = (minX + maxX) / 2, centreY = (minY + maxY) / 2;
       // Corner names sit just outside their corner.
@@ -606,9 +629,10 @@ export function gradeTwoFigures({ text, rect, circle, line, poly, arrow, INK, BL
   function fractionVisual(d) {
     const shapeOf = item => item.shape ?? d.shape;
     if (d.mode === 'comparePartitions' && d.items.every(item => ['square', 'circle', 'rectangle'].includes(shapeOf(item)))) {
-      return { height: Math.ceil(d.items.length / 2) * 122 + 8, body: d.items.map((item, i) => {
-        const cx = d.items.length === 1 ? 160 : 80 + (i % 2) * 160, y = 6 + Math.floor(i / 2) * 122;
-        return text(cx, y + 16, item.id ?? item.label ?? '', 14) + paper(item, shapeOf(item), cx, y + 24);
+      // The name stands beside its paper, so the picture is low and is shown large.
+      return { height: Math.ceil(d.items.length / 2) * 104 + 8, body: d.items.map((item, i) => {
+        const cx = d.items.length === 1 ? 160 : 80 + (i % 2) * 160, y = 6 + Math.floor(i / 2) * 104;
+        return text(cx - 62, y + 58, item.id ?? item.label ?? '', 28) + paper(item, shapeOf(item), cx + 8, y + 6);
       }).join('') };
     }
     const longest = Math.max(...d.items.map(i => i.totalLength ?? 1));

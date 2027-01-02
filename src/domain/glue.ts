@@ -27,7 +27,12 @@ function gluePlain(text: string): string {
     .replace(/([0-9０-９□])(?=(?:えん|まい|こ|ひき|ぴき|びき|にん|ほん|ぼん|ぽん|円|人|本|枚|個|分|秒))/g, '$1' + WJ)
     .replace(/(?<=[ぁ-んァ-ヶ])(?=[(（][0-9０-９]+[)）])/g, WJ)
     .replace(/[ 　](?=だよ[。！]?)/g, NB)
-    .replace(/まに[ 　](?=｜?合|あ[いうえ])/g, 'まに' + NB);
+    .replace(/まに[ 　](?=｜?合|あ[いうえ])/g, 'まに' + NB)
+    // 「6＋7＝13」だよ。: the ending is not left alone.
+    .replace(/」(?=だよ)/g, '」' + WJ)
+    // 13cm 10mm is one length; the line may go on before a ＝ that follows it.
+    .replace(/(cm)[ 　](?=[0-9０-９]+mm)/g, '$1' + NB)
+    .replace(/(mm\u2060?)\u00a0(?=[＝=])/g, '$1 ');
 }
 
 export const glue = (value: string): string =>
