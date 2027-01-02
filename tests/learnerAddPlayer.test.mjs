@@ -78,7 +78,8 @@ function harness(initial=[1],options={}){
      const player=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);
      return {rowCount:player?1:0,rows:player?[{start_grade:player.start_grade,grade:player.grade,created_at:player.created_at,grade_updated_at:player.grade_updated_at,relation:player.relation,birth_date:player.birth_date}]:[]};
    }
-   if(sql.startsWith('select start_grade,start_pending,pin_hash,pin_version,relation,state,learner_id,delete_requested_at from learner_accounts.players')){
+   if(sql.startsWith('select learner_accounts.restart_adventure')){const p=rows.find(r=>r.id===args[0]);Object.assign(p,{start_pending:true,record_epoch:(p.record_epoch??0)+1});return {rowCount:1,rows:[{done:true}]};}
+   if(sql.startsWith('select record_epoch,start_grade,start_pending,pin_hash,pin_version,relation,state,learner_id,delete_requested_at from learner_accounts.players')){
      const p=rows.find(r=>r.user_id===args[0]&&r.id===args[1]);return {rowCount:p?1:0,rows:p?[p]:[]};
    }
    if(sql.startsWith('update learner_accounts.players set pin_hash=')){
@@ -162,7 +163,7 @@ test('separate popup displays available slots, avoids duplicate writes after fai
  assert.match(html,/id="add-player-form"/);
  assert.match(html,/id="cancel-add-player"/);
  assert.match(screen,/byId\('open-add-player'\).hidden=taken>=3&&hasSelf/);
- assert.match(screen,/\['players','kid-exit','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','delete-account'\].includes\(id\)/);
+ assert.match(screen,/\['players','kid-exit','parent-auth','parent-menu','change-password','add-player','edit-player','delete-player','restart-adventure','delete-account'\].includes\(id\)/);
  assert.match(screen,/await finishLearnerEnrollment\(mode,/);
  assert.match(screen,/await showAccount\(result,false\);\s*try\{await launchPlayer\(created\)/);
  assert.match(client,/action:mode,\.\.\.player,[^]*?enrollment_grant:grant/);
@@ -635,4 +636,29 @@ test('a browser keeps its setting across sign-ins, and a child device is left on
  const off=await h.sendRaw({action:'set-device-kind',device_kind:'shared',parent_grant:grant,device_mark,...proof});
  assert.equal((await off.json()).account.device_kind,'shared');
  assert.equal(await init('bbbbbbbb-9999-4999-8999-999999999999'),'shared');
+});
+
+test('only the guardian’s own player begins again, with the password, and older results stay out',async()=>{
+ const h=harness([1,2]),child=h.rows[0],own={user_id:child.user_id,slot:0,id:'44444444-4444-4444-8444-000000000009',nickname:'おや',grade:'adult',start_grade:'e1',relation:'self',state:'active'};h.rows.push(own);const grant=await h.unlock();
+ const input={action:'restart-adventure',player_id:own.id,confirm:true,...proof};
+ assert.equal((await h.sendRaw(input)).status,403);
+ assert.equal((await h.sendRaw({...input,parent_grant:grant,confirm:false})).status,400);
+ const no=await h.sendRaw({...input,parent_grant:grant,player_id:child.id});
+ assert.equal(no.status,400);assert.equal((await no.json()).code,'not_self');
+ assert.ok(!h.calls.some(c=>c.sql.includes('restart_adventure')));
+ const done=await h.sendRaw({...input,parent_grant:grant});
+ assert.equal(done.status,200);
+ const player=(await done.json()).players.find(p=>p.id===own.id);
+ assert.equal(player.start_pending,true);assert.equal(player.record_epoch,1);
+ // A result kept from before, without the new count, is not written.
+ own.start_pending=false;
+ const old=await h.sendRaw({action:'save-progress',player_id:own.id,stage_id:'cosmos.n01',correct:10,perfect:true});
+ const answer=await old.json();assert.equal(old.status,409,JSON.stringify(answer));assert.equal(answer.code,'record_restarted');
+});
+
+test('a chosen start is written to the listed player, and results carry the count the game began with',()=>{
+ const source=read('account/screen.mjs');
+ assert.match(source,/const chosen=currentAccount\?\.players\.find\(row=>row\.id===player\);/);
+ assert.doesNotMatch(source,/player\.start_pending=false/);
+ assert.match(source,/epoch:launchedProfile\?\.id===player\?launchedProfile\.record_epoch:undefined/);
 });
