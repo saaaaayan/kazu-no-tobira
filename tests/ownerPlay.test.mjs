@@ -152,3 +152,17 @@ test('the list of users says who is marked for checking, and the marking is in o
   assert.match(source('OwnerDevicePanel.web.tsx'), /<PlayerChoices /);
   assert.doesNotMatch(source('LearnerList.web.tsx'), /<h3>問題の確認に使う/);
 });
+
+test('a user booked for removal is marked in the list and cannot be chosen as a checker', async () => {
+  const gone = '11111111-1111-4111-8111-111111111111';
+  const store = createAdminLearners({ async query(text) {
+    if (text.includes('admin_deletion_marks')) return { rows: [{ player_id: gone, email: 'a@example.com', requested_at: 'X' }, { player_id: null, email: 'c@example.com', requested_at: 'Y' }] };
+    if (text.includes('admin_learners()')) return { rows: [{ player_id: gone, email: 'a@example.com' }, { player_id: '22222222-2222-4222-8222-222222222222', email: 'b@example.com' }, { player_id: null, email: 'c@example.com' }] };
+    return { rows: [] };
+  } });
+  assert.deepEqual((await store.listLearners()).map(row => row.deleted_at), ['X', null, 'Y']);
+  const panel = readFileSync(new URL('../src/components/OwnerDevicePanel.web.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /player\.player_id && !player\.deleted_at/);
+  const sql = readFileSync(new URL('../supabase/migrations/20270102400000_admin_deletion_marks.sql', import.meta.url), 'utf8');
+  assert.match(sql, /revoke all on function question_catalog\.admin_deletion_marks\(\) from public, anon, authenticated, service_role/);
+});

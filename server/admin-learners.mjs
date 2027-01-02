@@ -27,12 +27,23 @@ export function createAdminLearners(pool) {
       return new Set();
     }
   };
+  // When each user booked for removal was booked: by player, and by address for a closed
+  // account that has no player.
+  const deletions = async () => {
+    const byPlayer = new Map(), byEmail = new Map();
+    for (const row of (await pool.query('select * from question_catalog.admin_deletion_marks()')).rows) {
+      if (row.player_id) byPlayer.set(row.player_id, row.requested_at);
+      else if (row.email) byEmail.set(row.email, row.requested_at);
+    }
+    return row => (row.player_id ? byPlayer.get(row.player_id) : byEmail.get(row.email)) ?? null;
+  };
   return {
     async listLearners() {
       const open = new Set((await pool.query('select * from question_catalog.admin_all_open_players() as player_id')).rows.map(row => row.player_id));
       const checking = await checkers();
+      const deletedAt = await deletions();
       return (await pool.query('select * from question_catalog.admin_learners()')).rows
-        .map(row => ({ ...withGrade(row), all_open: open.has(row.player_id), question_check: checking.has(row.player_id) }));
+        .map(row => ({ ...withGrade(row), all_open: open.has(row.player_id), question_check: checking.has(row.player_id), deleted_at: deletedAt(row) }));
     },
     async learnerDetail(id) {
       if (!uuid.test(id ?? '')) throw fail(400, '利用者の指定が正しくありません。');
@@ -40,7 +51,8 @@ export function createAdminLearners(pool) {
       if (!value) throw fail(404, '利用者が見つかりません。');
       const { rows } = await pool.query('select * from question_catalog.admin_all_open_players() as player_id');
       return { ...withGrade(value), all_open: rows.some(row => row.player_id === String(id).toLowerCase()),
-        question_check: (await checkers()).has(String(id).toLowerCase()) };
+        question_check: (await checkers()).has(String(id).toLowerCase()),
+        deleted_at: (await deletions())({ player_id: String(id).toLowerCase() }) };
     },
     // Lets one player play everything, or takes that back. Only behind the administrator check.
     async setAllOpen(body, actor) {

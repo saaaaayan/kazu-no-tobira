@@ -18,13 +18,14 @@ const stageName = (id: string) => {
   return stage ? stage.title : id.replace(/^toc\./, '');
 };
 
-export type CheckPlayer = { player_id: string | null; email: string; nickname: string | null; question_check?: boolean };
+export type CheckPlayer = { player_id: string | null; email: string; nickname: string | null; question_check?: boolean; deleted_at?: string | null };
 const SHOWN = 30;
 
 // Signed-in players, whether they have played or not. Only the names needed to tell who is who.
 function PlayerChoices({ players, saving, notice, onToggle }: Props) {
   const [query, setQuery] = useState('');
-  const all = (players ?? []).filter(player => player.player_id);
+  // A user booked for removal cannot be chosen.
+  const all = (players ?? []).filter(player => player.player_id && !player.deleted_at);
   const word = query.trim().toLowerCase();
   const found = all.filter(player => !word || (player.nickname ?? '').toLowerCase().includes(word) || player.email.toLowerCase().includes(word));
   // Those switched on come first and are never cut off.
