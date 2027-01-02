@@ -58,8 +58,8 @@ test('all devices use the same state-aware live controls',()=>{
 test('portrait and landscape artwork adapt independently from shared menu',()=>{
  assert.match(source,/source=\{EULER_PORTRAIT_ART\} resizeMode="contain"/);
  // The picture takes the room the controls leave, never taller than itself (C68: the title fits one phone screen).
- assert.match(source,/portraitArtwork:\{width:'100%',flexGrow:1,flexShrink:1,flexBasis:0,minHeight:76/);
- assert.match(source,/styles\.portraitArtwork,\{maxHeight:pictureHeight\}/);
+ assert.match(source,/portraitArtwork:\{alignSelf:'stretch',flexGrow:1,flexShrink:1,flexBasis:0,overflow:'hidden'/);
+ assert.match(source,/styles\.portraitArtwork,\{maxHeight:pictureHeight,/);
  assert.match(source,/titleMenu:\{width:'100%',maxWidth:680/);
  assert.match(source,/portraitActionText:\{fontFamily:titleFont/);
  assert.match(adventure,/compactHome = isPortraitTitleLayout\(viewport,viewportHeight\) && screen === 'home' && !round/);

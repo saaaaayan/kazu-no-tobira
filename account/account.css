@@ -208,3 +208,8 @@ body.kid-device header,body.kid-device #players,body.kid-device #pin-entry,body.
 /* What only a family, or only one person's own account, is shown. */
 body.single-account [data-family-only],body:not(.single-account) [data-single-only]{display:none!important}
 .relation-choice[hidden],[data-child-only][hidden]{display:none}
+/* The note under the game is shown on the screens other than the title. */
+body.in-adventure.game-title .adventure-note{display:none}
+/* An environment strip above the page takes its room from the game, not from a second scrollbar. */
+body.in-adventure{display:flex;flex-direction:column;height:100dvh}
+body.in-adventure main{flex:1 1 0;height:auto}

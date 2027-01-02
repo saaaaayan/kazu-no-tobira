@@ -189,7 +189,7 @@ if(pages){
   buildLearnerAccount(target,{enabled:true,registrationTest:true,version});
   if (local) {
     localizePreview(target,entry,version,local);
-    addDevelopmentBanner(target,version,RELEASE_VERSION);
+    addDevelopmentBanner(target,version);
   }
   for(const file of ['index.html','account.css','screen.mjs','client.mjs'])
     learnerAccountSha256[file]=contentDigest(readFileSync(resolve(target,'account',file)));
