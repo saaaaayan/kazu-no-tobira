@@ -40,7 +40,7 @@ function Plate({ on, children }: { on: boolean; children: ReactNode }) {
 }
 
 // What the story says carries the things of one row, shown beside the row's name.
-const carrierOf=(words:string)=>/ボート/.test(words) ? '🛶' : /じてんしゃ|じてん車|自転車/.test(words) ? '🚲'
+const carrierOf=(words:string)=>/かびん|花びん|花瓶/.test(words) ? '🏺' : /ボート/.test(words) ? '🛶' : /じてんしゃ|じてん車|自転車/.test(words) ? '🚲'
   : /タイヤ/.test(words) && /くるま|車/.test(words) ? '🚗' : undefined;
 
 const stacksPlates=(diagram:Extract<BankDiagram,{kind:'countingBoard'}>,plated:boolean[])=>!diagram.guide && !diagram.arrangement
