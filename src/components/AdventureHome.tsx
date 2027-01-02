@@ -313,7 +313,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
           <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" disabled={!signedIn} onPress={signOut} style={[styles.accountButton,compact&&styles.phoneAccountButton]}><Text style={[styles.accountLabel,compact&&styles.phoneAccountLabel]}>ログアウト</Text></Pressable>
         </View>}
       </View>}
-      {compact ? titleArt('portrait-title-art',[styles.portraitArtwork,{maxHeight:pictureHeight,minHeight:pictureHeight*0.42,marginHorizontal:pictureSide}],
+      {compact ? titleArt('portrait-title-art',[styles.portraitArtwork,{maxHeight:pictureHeight,minHeight:pictureHeight*(tiny?0.35:0.42),marginHorizontal:pictureSide}],
         <Image source={EULER_PORTRAIT_ART} resizeMode="cover" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.portraitIllustration}/>)
       : titleArt('landscape-title-art',styles.landscapeArtwork,
         <Image source={EULER_HOME_ART} resizeMode="stretch" accessible accessibilityLabel="数のトビラ。星空と数学記号、トビラの前に立つオイラー。" style={styles.landscapeIllustration}/>)}
