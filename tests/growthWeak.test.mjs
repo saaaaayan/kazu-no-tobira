@@ -79,3 +79,18 @@ test('only open road stages are used, and a unit is strong by its latest results
     ...history('c', [true, true, true, false, false])]);
   assert.deepEqual(['a', 'b', 'c'].map(id => units.get(id).strong), [true, false, false]);
 });
+
+test('eight teachers differ only in words and picture', async () => {
+  const { teachers, teacherIds, teacherSpeech } = await import('../src/domain/teachers.ts');
+  assert.deepEqual(teachers.map(teacher => teacher.id), [...teacherIds]);
+  assert.equal(teachers.length, 8);
+  for (const teacher of teachers) {
+    assert.ok(teacher.lines.ready.length > 5 && teacher.lines.correct.length > 5 && teacher.lines.incorrect.length > 5);
+    // No line gives an answer away.
+    assert.doesNotMatch(Object.values(teacher.lines).flat().join(''), /[0-9０-９]/);
+    assert.ok(teacher.lines.correct.includes(teacherSpeech(teacher, 'correct', 13)));
+  }
+  // The way questions are chosen never reads the teacher.
+  const server = readFileSync(new URL('../server/growth.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(server.slice(server.indexOf('async function dailyPick'), server.indexOf('export async function growth(')), /teacher/);
+});

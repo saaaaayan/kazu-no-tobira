@@ -145,6 +145,21 @@ if(approvedPortraitBytes.length!==319774||
    contentDigest(approvedPortraitBytes)!=='98b77117d5091f3f7db90f657452b4a3c41f79c985e81e9d71265901eef64085')
   throw new Error('Unexpected portrait title illustration bytes.');
 allowed.add(approvedPortraitFiles[0]);
+// The eight teachers of the growth path (C72): the official site's approved portraits, byte for byte.
+const teacherPortraitSha256={
+  euler:'b315fc1476462ba83b10f280fd573da42e720b129abc3189e5eb50abdd91353a',
+  gauss:'82ed26b2f76537305c6c9bd6f5ca66da7b8327a4ca2e1b7be71b63fb931f69c5',
+  pythagoras:'f84776e82aaeec5e5039e5f1b67fe474a09327b854ea4ae857a1604ca638acbc',
+  euclid:'c0199d6702133096c2576a6a16f78b4f2fd1051070426a47169b1afbdef840da',
+  fermat:'8f7cabc8c0f68bb8b9ed20971b29f85b9a2a63a4226b0af3ddc5c2dc6082d68c',
+  newton:'6f19d9304213ac345255b9764f75eec8c613837c0463c21c119165346b2ec598',
+  fibonacci:'ef2c2e2465c058add91a8fc49b4fbf8dfaff6a184b08ab8dcdcc56dd6a8448fc',
+  riemann:'eaca5fedadf109dc39d02e8637c6635fc2dd8e7e0e7cecfdc58c1ba3edff1177'};
+for(const [id,expected] of Object.entries(teacherPortraitSha256)){
+  const found=files.filter(file=>new RegExp('(?:^|/)characters-v8/'+id+'\\.[a-f0-9]{32}\\.webp$').test(file));
+  if(found.length!==1||contentDigest(readFileSync(resolve(target,found[0])))!==expected)throw new Error('Unexpected teacher portrait: '+id);
+  allowed.add(found[0]);
+}
 if (files.some(file=>!allowed.has(file) && !/^_expo\/static\/js\/web\/[A-Za-z0-9._-]+\.js$/.test(file) &&
     !/^question-banks\/(?:e1|sage)\.[a-z0-9]+\.v1\.json$/.test(file))) {
   throw new Error('Unexpected file in the sample-only preview artifact.');

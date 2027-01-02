@@ -145,12 +145,17 @@ export type GrowthChecks = { due: number; next: { days: number; count: number } 
 export async function growthHome() {
   const reply = await asPlayer('play-growth', { op: 'home' });
   if (!reply.ok) throw reply.error();
-  return reply.result as { weak: GrowthUnit[]; checks: GrowthChecks };
+  return reply.result as { weak: GrowthUnit[]; checks: GrowthChecks; teacher: string | null };
 }
 
 // Nothing comes back when the player keeps the unfinished round of something else.
 export type GrowthDaily = { minutes: number; done: number; rounds: number; size: number; count: number;
   kinds: Record<'weak' | 'retention' | 'strong' | 'new' | 'basic', number>; unfinished: boolean };
+export async function chooseTeacher(teacher: string) {
+  const reply = await asPlayer('play-growth', { op: 'teacher', teacher });
+  if (!reply.ok) throw reply.error();
+}
+
 // What today's next round would hold; a time given here is remembered.
 export async function growthPreview(minutes?: number) {
   const reply = await asPlayer('play-growth', { op: 'preview', minutes });

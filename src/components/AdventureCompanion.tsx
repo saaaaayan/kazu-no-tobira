@@ -4,6 +4,8 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { eulerPortraitUri } from '../domain/eulerPortrait';
 import { companionSpeech, type CompanionMood } from '../domain/companionSpeech';
+import { teacherSpeech, type Teacher } from '../domain/teachers';
+import { teacherPortraits } from './teacherPortraits';
 import { firstGradeStages, type AdditionStage } from '../domain/curriculum';
 import { earnedRewards, rewardForStage } from '../domain/rewards';
 import type { Progress } from '../domain/progress';
@@ -50,7 +52,7 @@ export function CompanionAvatar({ mood = 'ready', size = 88 }: {
   );
 }
 
-export function CompanionMoment({ mood, variation = 0, onDark = false, compact = false, dense = false, tiny = false, speech }: {
+export function CompanionMoment({ mood, variation = 0, onDark = false, compact = false, dense = false, tiny = false, speech, teacher }: {
   tiny?: boolean;
   mood: CompanionMood;
   variation?: number;
@@ -58,14 +60,18 @@ export function CompanionMoment({ mood, variation = 0, onDark = false, compact =
   compact?: boolean;
   dense?: boolean;
   speech?: string;
+  // On the growth path the chosen teacher stands in the guide's place (C72).
+  teacher?: Teacher;
 }) {
   return (
     <View style={[styles.moment, !compact && styles.momentBig]}>
-      <CompanionAvatar mood={mood} size={tiny ? 28 : dense ? 44 : compact ? 69 : 116} />
+      {teacher ? <Image source={teacherPortraits[teacher.id]} resizeMode="contain" accessible={false} testID="teacher-portrait"
+        style={{ width: tiny ? 28 : dense ? 44 : compact ? 69 : 116, height: tiny ? 28 : dense ? 44 : compact ? 69 : 116, borderRadius: 10 }} />
+        : <CompanionAvatar mood={mood} size={tiny ? 28 : dense ? 44 : compact ? 69 : 116} />}
       <View style={[styles.speech, onDark ? styles.speechDark : styles.speechLight, dense&&styles.speechDense]}>
-        {!tiny && <Text style={[styles.name, onDark && styles.nameDark, dense&&styles.nameDense]}>オイラー</Text>}
+        {!tiny && <Text style={[styles.name, onDark && styles.nameDark, dense&&styles.nameDense]}>{teacher?.name ?? 'オイラー'}</Text>}
         <Text accessibilityLiveRegion="polite" style={[styles.message, onDark && styles.messageDark, dense&&styles.messageDense]}>
-          {speech ?? companionSpeech(mood, variation)}
+          {speech ?? (teacher ? teacherSpeech(teacher, mood === 'clear' ? 'encourage' : mood, variation) : companionSpeech(mood, variation))}
         </Text>
       </View>
     </View>

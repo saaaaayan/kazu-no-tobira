@@ -408,7 +408,7 @@ async function memberPlay(identity,data,userAgent){
     return {status,body:result};
   }
   if(data.action==='play-growth'){
-    const [status,result]=await growth(pool,(run,options)=>within(run,undefined,{chosenStart:true,...options}),{op:data.op,unit:data.unit,minutes:data.minutes,discardAttempt:data.discard_attempt});
+    const [status,result]=await growth(pool,(run,options)=>within(run,undefined,{chosenStart:true,...options}),{op:data.op,unit:data.unit,minutes:data.minutes,teacher:data.teacher,discardAttempt:data.discard_attempt});
     return {status,body:result};
   }
   const [status,result]=await playRound(pool,within,data.action.slice('play-'.length),
