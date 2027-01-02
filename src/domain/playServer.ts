@@ -73,7 +73,7 @@ export async function guestDeviceNumber(): Promise<string> {
 }
 
 // A signed-in player's round goes to their own record, never to this browser's guest key.
-async function asPlayer(action: 'play-start' | 'play-answer' | 'play-save' | 'play-submit' | 'play-report' | 'play-departure', fields: object) {
+async function asPlayer(action: 'play-start' | 'play-answer' | 'play-save' | 'play-submit' | 'play-report' | 'play-departure' | 'play-growth', fields: object) {
   const { status, result } = await requestLearnerPlay(action, fields);
   return { status, result, ok: Boolean(status && status < 300 && result),
     error: () => new Error(result?.error ?? 'つながらなかったよ。もういちど おしてね。') };
@@ -136,7 +136,27 @@ export async function answerOnServer(attempt: string, seq: number, answer: strin
   const reply = signedIn ? await asPlayer('play-answer', { ...fields, ...owner }) : await call('answer', { secret: await secret(), ...fields, ...owner });
   if (!reply.ok) throw reply.error();
   followOwner(reply.result);
-  return reply.result as { correct: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
+  return reply.result as { correct: boolean; withheld?: boolean } & Pick<BankQuestion, 'answer' | 'explanation' | 'steps' | 'mistakes' | 'solutionFigure' | 'clock'>;
+}
+
+// The growth path (C72), for a signed-in player only.
+export type GrowthUnit = { unit: string; name: string; grade: string; count: number };
+export async function growthHome() {
+  const reply = await asPlayer('play-growth', { op: 'home' });
+  if (!reply.ok) throw reply.error();
+  return reply.result as { weak: GrowthUnit[] };
+}
+
+// Nothing comes back when the player keeps the unfinished round of something else.
+export async function startWeakRound(unit: string, giveUp: () => boolean) {
+  const send = (discardAttempt?: string) => asPlayer('play-growth', { op: 'start', unit, discardAttempt });
+  let reply = await send();
+  if (reply.status === 409 && reply.result?.pendingAttempt) {
+    if (!giveUp()) return;
+    reply = await send(reply.result.pendingAttempt);
+  }
+  if (!reply.ok) throw reply.error();
+  return reply.result as { attempt: string; grade: string; unitName: string; questions: BankQuestion[]; results: boolean[]; usedHint: boolean };
 }
 
 export type ReportReason = 'answer' | 'text' | 'figure' | 'other';

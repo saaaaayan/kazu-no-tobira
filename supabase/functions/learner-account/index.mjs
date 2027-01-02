@@ -5,6 +5,7 @@ import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mj
 import { COMPLETE_LIMIT, LINK_LIMIT, completionProblem, createAccount, noteSelectedPlayer, noteSession, overLimit, purgeUnfinishedSignups, touchSignup, register, revokeOtherSessions, gradeAbove, needsQuest, questPassed } from '../../../server/account-registration.mjs';
 import { asMember, guestKeyHash, mapStageId, mergeProgress, roundAllowed, servedStage, serverResults } from '../../../server/member-play.mjs';
 import { playRound, touchLearner } from '../../../server/play.mjs';
+import { growth } from '../../../server/growth.mjs';
 import { departure } from '../../../server/departure.mjs';
 import { REAUTH_LIMIT, Refused, confirmPlayers, correctBirthDate, createPlayer, cutOffSessions, deletePlayer,restartAdventure, cancelWithdrawal, deletionDate, requestWithdrawal,deviceKindOf,deviceKinds,setDeviceKind, applyDeviceMark, issueProof, listPlayers, needsConfirmation, playRefusal, reauthProblem } from '../../../server/account-players.mjs';
 assertOwnProject(Deno.env);
@@ -368,7 +369,8 @@ async function memberStart(c,learner,own){
 // writes the record: the account, the player, its PIN and that it is the one this device chose.
 async function memberPlay(identity,data,userAgent){
   const refusal=(status,code,error)=>[status,{code,error}];
-  const within=async(run,stageId)=>{
+  // Every registered player may use the growth path during the beta (owner, 2027-01-02).
+  const within=async(run,stageId,{chosenStart=Boolean(stageId)}={})=>{
     const r=await transaction(identity,async c=>{
       const done=tuple=>tuple&&{status:tuple[0],body:tuple[1]};
       await lockOwn(c,identity);
@@ -388,7 +390,7 @@ async function memberPlay(identity,data,userAgent){
       const learner=(await c.query('select id from learning.learners where id=$1 for update',[own.learner_id])).rows[0];
       if(!learner)throw new Error('Learning record missing');
       // The departure door or the present island is chosen before the first stage.
-      if(stageId&&own.start_pending)return done(refusal(409,'departure_pending','さきに はじめる しまを きめてね。'));
+      if(chosenStart&&own.start_pending)return done(refusal(409,'departure_pending','さきに はじめる しまを きめてね。'));
       if(stageId){
         const rows=mergeProgress(stored,await serverResults(c,own.learner_id),learnerStageIds);
         // A bank with no place on the map is refused for everyone; allOpen skips only the order.
@@ -403,6 +405,10 @@ async function memberPlay(identity,data,userAgent){
   if(data.action==='play-start'&&!/^toc\.(preschool|e[1-6])\.[ntscmf]\d{2}$/.test(data.stage_id??''))return {status:400,body:{error:'地点の指定を確認してください。'}};
   if(data.action==='play-departure'){
     const [status,result]=await departure(pool,within,{op:data.op,block:data.block,answers:data.answers,island:data.island},memberStart);
+    return {status,body:result};
+  }
+  if(data.action==='play-growth'){
+    const [status,result]=await growth(pool,run=>within(run,undefined,{chosenStart:true}),{op:data.op,unit:data.unit,discardAttempt:data.discard_attempt});
     return {status,body:result};
   }
   const [status,result]=await playRound(pool,within,data.action.slice('play-'.length),
@@ -576,14 +582,14 @@ Deno.serve(async req=>{
       .catch(e=>console.error('Booked deletions were not carried out',e?.code??e?.name));
     // Unfinished sign-ups are removed the same way (and on register, after its limits).
     if(data?.action==='initialize')await purgeUnfinishedSignups(pool);
-    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','parent-renew','set-device-kind','update-player','delete-player','restart-adventure','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer','play-report','play-save','play-submit','play-departure'].includes(data.action)))return json(400,{error:'Invalid request'});
+    if(req.method==='POST'&&(!data||!['initialize','first-player','add-player','load-progress','save-progress','parent-unlock','parent-renew','set-device-kind','update-player','delete-player','restart-adventure','deletion-preview','delete-account','cancel-withdrawal','set-player-pin','select-player','preparation-ready','preparation-start','preparation-answer','enrollment-begin','enrollment-cancel','link-status','complete-registration','revoke-sessions','reauth','change-password','set-password','confirm-players','correct-birth-date','play-start','play-answer','play-report','play-save','play-submit','play-departure','play-growth'].includes(data.action)))return json(400,{error:'Invalid request'});
     // Closing: nothing new starts, while a round already being played can still be saved.
     // A quest starts at the first island; a later grade continues one already being played.
     if(gate.mode==='closing'&&data?.action==='preparation-start'&&data.grade===learnerGradeOrder[0])return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい クエストは はじめられないよ。'});
-    if(['play-start','play-answer','play-report','play-save','play-submit','play-departure'].includes(data?.action)){
+    if(['play-start','play-answer','play-report','play-save','play-submit','play-departure','play-growth'].includes(data?.action)){
       if(!uuid.test(data.player_id??''))return json(400,{error:'Invalid player'});
       // Closing: a round already being played can still be answered.
-      if(gate.mode==='closing'&&(data.action==='play-start'||data.action==='play-departure'&&data.op==='start'))return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい ぼうけんは はじめられないよ。'});
+      if(gate.mode==='closing'&&(data.action==='play-start'||(data.action==='play-departure'||data.action==='play-growth')&&data.op==='start'))return json(409,{code:'maintenance_closing',error:'もうすぐ おやすみの じかんだよ。あたらしい ぼうけんは はじめられないよ。'});
       const result=await memberPlay(identity,data,req.headers.get('user-agent'));
       return json(result.status,result.body);
     }

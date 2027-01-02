@@ -592,7 +592,7 @@ export async function logoutLearner(){
 
 // One step of a round for a registered player. The status and body come back as they are:
 // the game shows the server's message, and asks about an unfinished round itself.
-export async function playLearnerRound(action:'play-start'|'play-answer'|'play-save'|'play-submit'|'play-report'|'play-departure',playerId:string,fields:Record<string,unknown>,playerGrant?:string){
+export async function playLearnerRound(action:'play-start'|'play-answer'|'play-save'|'play-submit'|'play-report'|'play-departure'|'play-growth',playerId:string,fields:Record<string,unknown>,playerGrant?:string){
   requireLogin();
   const body={action,player_id:playerId,...fields,...(playerGrant?{player_grant:playerGrant}:{})};
   const path='/functions/v1/learner-account';
