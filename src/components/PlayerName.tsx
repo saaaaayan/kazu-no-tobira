@@ -23,15 +23,16 @@ export function PlayerNameProvider({ children }: { children: ReactNode }) {
   return <PlayerName.Provider value={name}>{children}</PlayerName.Provider>;
 }
 
-// Takes only the room its neighbours leave: a long name is cut short and no row gets taller.
+// Takes the room its neighbours leave, on two small lines where that is narrow. A longer name is
+// cut short; the row does not get taller.
 export function PlayerNameTag() {
   const name = useContext(PlayerName);
   return <View style={styles.slot}>
-    {!!name && <Text testID="player-name-tag" numberOfLines={1} style={styles.name}>{name} の ぼうけん</Text>}
+    {!!name && <Text testID="player-name-tag" numberOfLines={2} style={styles.name}>{name} の ぼうけん</Text>}
   </View>;
 }
 
 const styles = StyleSheet.create({
-  slot: { flex: 1, minWidth: 0, alignSelf: 'center' },
-  name: { color: '#344454', fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  slot: { flex: 1, minWidth: 64, alignSelf: 'center' },
+  name: { color: '#344454', fontSize: 12, lineHeight: 15, fontWeight: '800', textAlign: 'center' },
 });
