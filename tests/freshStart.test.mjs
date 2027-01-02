@@ -27,6 +27,8 @@ test('every name the game keeps on a device is either cleared or deliberately ke
   const known=new Set([...guestDeviceKeys,...guestDeviceKeyPrefixes.map(prefix=>prefix),...kept,
     // Not records: a message channel between frames and a once-per-release reload mark.
     'kazu-learner-account-v1','kazu-refreshed-',
+    // Which boxes of the administrator's page are closed (AdminFold), one name per box.
+    'kazu.admin.closed.',
     // Style names of the admin screens.
     'kazu-admin-metric','kazu-admin-banner-art','kazu-admin-shell']);
   const unknown=[...found].filter(name=>!known.has(name)&&!guestDeviceKeyPrefixes.some(prefix=>name.startsWith(prefix)));

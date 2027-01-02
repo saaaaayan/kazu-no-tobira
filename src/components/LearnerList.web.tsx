@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {stageDisplayTitle} from '../domain/stageStructure';
 import {allWorldStages,gradeDefinitions} from '../domain/worldCatalog';
+import AdminFold from './AdminFold.web';
 import OwnerDevicePanel,{type CheckPlayer} from './OwnerDevicePanel.web';
 
 type AdminApi = <T>(path:string,body?:unknown,signal?:AbortSignal)=>Promise<T>;
@@ -62,9 +63,8 @@ export default function LearnerList({api}:{api:AdminApi}){
     return()=>c.abort();
   },[api,selected,epoch]);
   return <>
-    <OwnerDevicePanel api={api} players={rows} saving={saving} notice={notice} onToggle={(player,wanted)=>void setQuestionCheck(player,wanted)}/>
-    <section style={panel} aria-label="登録した利用者">
-      <h2 style={{marginTop:0}}>登録した利用者{rows?`（利用中${rows.filter(row=>!row.deleted_at).length}件・削除済み${rows.filter(row=>row.deleted_at).length}件）`:''}</h2>
+    <AdminFold id="learners" title="登録した利用者" label="登録した利用者" style={panel}
+      summary={rows?`利用中${rows.filter(row=>!row.deleted_at).length}件・削除済み${rows.filter(row=>row.deleted_at).length}件`:undefined}>
       <button type="button" style={btn} onClick={()=>setEpoch(value=>value+1)}>更新</button>
       {notice&&<p role="alert">{notice}</p>}
       {!rows&&!notice&&<p>読み込み中…</p>}
@@ -75,7 +75,7 @@ export default function LearnerList({api}:{api:AdminApi}){
           gradeName(row.grade),when(row.registered_at),when(row.last_played_at)],
       }))}/>:<p>登録した利用者はいません。</p>)}
       <p style={{fontSize:12,color:'#526382'}}>名前を押すと詳しい情報が出ます。日時は日本時間。最後にプレイした日時は、記録が保存された最後の時刻です。個人情報なので、画面の写しを外に出さないでください。</p>
-    </section>
+    </AdminFold>
     {selected&&<section style={panel} aria-label="利用者の詳しい情報">
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
         <h2 style={{margin:0}}>{detail?detail.nickname+' さん'+(detail.deleted_at?'　'+removed(detail.deleted_at):''):'読み込み中…'}</h2>
@@ -97,5 +97,6 @@ export default function LearnerList({api}:{api:AdminApi}){
         }))}/>:<p>まだ成績はありません。</p>}
       </div>}
     </section>}
+    <OwnerDevicePanel api={api} players={rows} saving={saving} notice={notice} onToggle={(player,wanted)=>void setQuestionCheck(player,wanted)}/>
   </>;
 }

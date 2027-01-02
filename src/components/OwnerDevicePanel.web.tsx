@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AdminFold from './AdminFold.web';
 import { browserNumber } from '../domain/ownerDevice';
 import { worldIslands } from '../domain/worldCatalog';
 
@@ -19,7 +20,8 @@ const stageName = (id: string) => {
 };
 
 export type CheckPlayer = { player_id: string | null; email: string; nickname: string | null; question_check?: boolean; deleted_at?: string | null };
-const SHOWN = 30;
+// Long lists scroll inside their own box, like the table of users.
+const scroll = { overflow: 'auto', maxHeight: '60vh' };
 
 // Signed-in players, whether they have played or not. Only the names needed to tell who is who.
 function PlayerChoices({ players, saving, notice, onToggle }: Props) {
@@ -28,10 +30,9 @@ function PlayerChoices({ players, saving, notice, onToggle }: Props) {
   const all = (players ?? []).filter(player => player.player_id && !player.deleted_at);
   const word = query.trim().toLowerCase();
   const found = all.filter(player => !word || (player.nickname ?? '').toLowerCase().includes(word) || player.email.toLowerCase().includes(word));
-  // Those switched on come first and are never cut off.
+  // Those switched on come first.
   const on = found.filter(player => player.question_check);
-  const off = found.filter(player => !player.question_check);
-  const shown = [...on, ...off.slice(0, SHOWN)];
+  const shown = [...on, ...found.filter(player => !player.question_check)];
   const count = all.filter(player => player.question_check).length;
   return <>
     <h3>ログインしている利用者（プレイヤー）{players ? '　オン ' + count + '人' : ''}</h3>
@@ -40,12 +41,11 @@ function PlayerChoices({ players, saving, notice, onToggle }: Props) {
     {!players && !notice && <p>読み込み中…</p>}
     {all.length > 5 && <input type="search" value={query} onChange={event => setQuery(event.target.value)}
       placeholder="ニックネームかアカウントで絞り込み" aria-label="利用者を絞り込む" style={{ minHeight: 44, padding: '8px 10px', width: '100%', maxWidth: 360, boxSizing: 'border-box' }}/>}
-    {shown.map(player => <div key={player.player_id} style={row}>
+    <div style={scroll}>{shown.map(player => <div key={player.player_id} style={row}>
       <span><strong>{player.question_check ? '● オン' : '○ オフ'}　{player.nickname}</strong>
         <small style={{ display: 'block', opacity: 0.8 }}>アカウント {player.email}</small></span>
       <button type="button" style={button} disabled={saving} aria-pressed={!!player.question_check}
-        onClick={() => onToggle(player, !player.question_check)}>{player.question_check ? 'オフにする' : 'オンにする'}</button></div>)}
-    {off.length > SHOWN && <p>ほか {off.length - SHOWN}人は、絞り込むと出ます。</p>}
+        onClick={() => onToggle(player, !player.question_check)}>{player.question_check ? 'オフにする' : 'オンにする'}</button></div>)}</div>
     {players && !found.length && <p>{word ? '当てはまる利用者がいません。' : '登録したプレイヤーはまだいません。'}</p>}
   </>;
 }
@@ -84,13 +84,15 @@ export default function OwnerDevicePanel({ api, ...players }: Props & { api: <T>
     void ask({ action: 'set', device: device.id, on: false, forget });
   }
   const mine = (number: string) => number === here ? '　このブラウザ' : '';
-  return <section style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 12, padding: 18, margin: '14px 0', color: '#172846' }} aria-label="問題検証担当">
-    <h2 style={{ marginTop: 0 }}>問題検証担当</h2>
+  const playersOn = players.players?.filter(player => player.player_id && !player.deleted_at && player.question_check).length;
+  return <AdminFold id="checkers" title="問題検証担当" label="問題検証担当" style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 12, padding: 18, margin: '14px 0', color: '#172846' }}
+    summary={playersOn === undefined || !view ? undefined : '利用者 オン' + playersOn + '人・端末 オン' + view.devices.filter(device => device.on).length + '台'}>
     <PlayerChoices {...players}/>
     <h3>ゲストの端末（ログインしないで遊ぶとき）</h3>
     <p style={{ fontSize: 13 }}>オンにした端末で、ログインせずに遊んで答えた問題は、本人の確認「OK（遊び）」になります。番号は、ゲームの「せってい」に出る「たんまつの ばんごう」と同じです。1問答えると、ここに出ます。オンにする前の遊びは数えません。遊んだ端末の一覧は7日分です。PCで遊ぶとPC、スマホで遊ぶとスマホがOKになります（タブレットはPC）。違うときは「〜として数える」で直せます。</p>
     <button type="button" style={button} disabled={busy} onClick={() => void ask({ action: 'list' })}>更新</button>
     {problem && <p role="alert">{problem}</p>}
+    <div style={scroll}>
     {view?.devices.map(device => <div key={device.id} style={row}>
       <span><strong>{device.number}</strong>　{kindName(device.kind)}・{device.browser ?? '—'}　{device.on ? 'オン' : 'オフ'}{mine(device.number)}
         <small style={{ display: 'block', color: '#526382' }}>最後に使った日 {day(device.lastUsedAt)}・オンにした日 {day(device.registeredAt)}</small></span>
@@ -101,6 +103,7 @@ export default function OwnerDevicePanel({ api, ...players }: Props & { api: <T>
       <span><strong>{guest.number}</strong>　{kindName(guest.kind)}・{guest.browser ?? '—'}{mine(guest.number)}
         <small style={{ display: 'block', color: '#526382' }}>最後に遊んだ時刻 {day(guest.lastPlayedAt)}・答えた問題 {guest.answered}問・{guest.stages.map(stageName).join('、')}</small></span>
       <button type="button" style={button} disabled={busy} onClick={() => switchOn({ learner: guest.learner, number: guest.number })}>オンにする</button></div>)}
+    </div>
     {view && !view.devices.length && !view.guests.length && <p>まだ遊んだ端末がありません。</p>}
-  </section>;
+  </AdminFold>;
 }

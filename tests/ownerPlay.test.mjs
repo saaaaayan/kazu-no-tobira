@@ -166,3 +166,12 @@ test('a user booked for removal is marked in the list and cannot be chosen as a 
   const sql = readFileSync(new URL('../supabase/migrations/20270102500000_admin_deletion_marks.sql', import.meta.url), 'utf8');
   assert.match(sql, /revoke all on function question_catalog\.admin_deletion_marks\(\) from public, anon, authenticated, service_role/);
 });
+
+test('the user page is ordered history, users, checkers, and each box folds', () => {
+  const source = name => readFileSync(new URL('../src/components/' + name, import.meta.url), 'utf8');
+  assert.match(source('ServerQuestionReview.web.tsx'), /<GuestActivityPanel\/><LearnerList /);
+  const list = source('LearnerList.web.tsx');
+  assert.ok(list.indexOf('id="learners"') < list.indexOf('<OwnerDevicePanel '));
+  assert.match(source('OwnerDevicePanel.web.tsx'), /<AdminFold id="checkers"/);
+  assert.match(source('AdminFold.web.tsx'), /aria-expanded=\{open\}/);
+});
