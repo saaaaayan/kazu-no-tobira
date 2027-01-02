@@ -182,13 +182,15 @@ async function claimedLearner(c, keyHash) {
 // Creates the player, its learning record and (for a child) the consent together.
 export async function createPlayer(c, identity, data, occupied, guestKey) {
   if (!['self', 'child'].includes(data.relation)) refuse(400, 'relation_required', 'だれが遊ぶかを選んでください。');
+  // A deleted player frees its place at once (owner, 2027-01-02), though its rows stay for DELETE_DAYS.
+  const live = occupied.filter(row => !row.delete_requested_at);
   let slot = 0;
   if (data.relation === 'self') {
-    if (occupied.some(row => row.slot === 0)) refuse(409, 'limit', '保護者のプレイヤーは登録済みです。');
+    if (live.some(row => row.slot === 0)) refuse(409, 'limit', '保護者のプレイヤーは登録済みです。');
   } else {
     checkChild(data);
     if (gradeAbove(data.grade, data.birth_date)) refuse(400, 'grade_above', '学年は、生年月日の学年か、それより下を選んでください。');
-    slot = [1, 2, 3].find(n => !occupied.some(row => row.slot === n));
+    slot = [1, 2, 3].find(n => !live.some(row => row.slot === n));
     if (slot === undefined) refuse(409, 'limit', 'お子さまは3人まで登録できます。');
   }
   const child = data.relation === 'child';
@@ -260,8 +262,8 @@ export async function correctBirthDate(c, identity, data) {
 }
 
 // Deleting is final for the guardian: the player leaves every screen at once and cannot be
-// taken back. The rows are removed by learner_accounts.purge_deletions DELETE_DAYS later, and
-// the place of a child stays taken until then. The guardian's own player goes only with the account.
+// taken back. The rows are removed by learner_accounts.purge_deletions DELETE_DAYS later; the
+// place of a child is free for another at once. The guardian's own player goes only with the account.
 export async function deletePlayer(c, identity, data) {
   const found = await c.query('select relation from learner_accounts.players where user_id=$1 and id=$2', [identity.id, data.player_id]);
   if (found.rows[0]?.relation === 'self') refuse(400, 'self_player', '保護者のプレイヤーは削除できません。');

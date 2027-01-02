@@ -119,9 +119,10 @@ async function enrollmentRequest(c,identity,account,data){
   if(data.action==='enrollment-begin'){
     if(!enrollmentModes.includes(data.mode))return {status:400,body:{error:'Invalid enrollment mode'}};
     if(!(data.mode==='first-player'&&identity.recent)&&!await validParentGrant(identity,data.parent_grant))return enrollmentDenied();
-    const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
+    const occupied=(await c.query('select slot,delete_requested_at from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
     if(data.mode==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
-    if(occupied.filter(row=>row.slot>0).length>=3&&occupied.some(row=>row.slot===0))return {status:409,body:{error:'登録できるプレイヤーの枠を確認してください。'}};
+    const live=occupied.filter(row=>!row.delete_requested_at);
+    if(live.filter(row=>row.slot>0).length>=3&&live.some(row=>row.slot===0))return {status:409,body:{error:'登録できるプレイヤーの枠を確認してください。'}};
     if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先に保護者の確認をしてください。'}};
     const token=hex(crypto.getRandomValues(new Uint8Array(32)));
     await c.query(`insert into learner_accounts.enrollment_permits(user_id,session_id,token_hash,mode,expires_at,consumed_player_id)
@@ -142,7 +143,7 @@ async function enrollmentRequest(c,identity,account,data){
   if(!created){
     // A permit outlives a change of rules: check again before creating.
     if(await needsConfirmation(c,identity.id,await listPlayers(c,identity.id)))return {status:409,body:{code:'confirm_required',error:'先に保護者の確認をしてください。'}};
-    const occupied=(await c.query('select slot from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
+    const occupied=(await c.query('select slot,delete_requested_at from learner_accounts.players where user_id=$1 order by slot',[identity.id])).rows;
     if(data.action==='first-player'&&occupied.length)return {status:409,body:{error:'追加プレイヤーは管理画面から登録してください。'}};
     // The departure door is taken after the player is made; until then the present island holds the place.
     if(data.departure===true&&data.start_grade!==(learnerGradeOrder.includes(data.grade)?data.grade:'preschool'))return {status:400,body:{error:'Invalid request'}};
@@ -190,7 +191,7 @@ function publicPlayer(p){
 }
 async function accountBody(c,identity,account){
   const {kind,delete_requested_at,...shown}=account;
-  // A deleted player is not sent to any screen; only how many places its children still take.
+  // A deleted player is not sent to any screen; only how many there are, so that it is not taken for a first registration.
   const all=await listPlayers(c,identity.id);
   const players=all.filter(p=>!p.delete_requested_at);
   return {status:200,body:{account:{...shown,removed_children:all.length-players.length,device_kind:await deviceKindOf(c,identity),delete_at:deletionDate(delete_requested_at),needs_confirmation:await needsConfirmation(c,identity.id,players)},players:players.map(publicPlayer)}};
