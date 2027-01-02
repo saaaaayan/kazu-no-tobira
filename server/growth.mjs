@@ -6,6 +6,7 @@ import { presentation, publishedQuestions, roadCandidates, versionQuestions } fr
 import { learnerGradeOrder, learnerStageIds } from './learner-road.mjs';
 import { mapStageId, mergeProgress, roundAllowed, serverResults } from './member-play.mjs';
 import { SERVER_GRADES } from '../src/domain/serverStages.ts';
+import { teacherOf } from '../src/domain/teachers.ts';
 import { makeRoom, openRound } from './play.mjs';
 import { devDraftOrder } from '../src/domain/roundPick.ts';
 
@@ -339,7 +340,16 @@ export async function growth(pool, within, body) {
   if (body.op === 'preview') return previewDaily(pool, within, body);
   if (body.op === 'daily') return startDaily(pool, within, body);
   if (body.op === 'home') return within(async client =>
-    [200, { weak: weakUnits(await weakList(client)), checks: checkSchedule(await checkList(client)) }]);
+    [200, { weak: weakUnits(await weakList(client)), checks: checkSchedule(await checkList(client)),
+      teacher: teacherOf((await client.query('select learning.growth_teacher() as id')).rows[0]?.id)?.id ?? null }]);
+  // Only a name on the published list is kept (DD_GROWTH 9).
+  if (body.op === 'teacher') {
+    if (!teacherOf(body.teacher)) return [400, { error: 'もういちど おしてね。' }];
+    return within(async client => {
+      await client.query('select learning.save_growth_teacher($1)', [body.teacher]);
+      return [200, { teacher: body.teacher }];
+    });
+  }
   if (body.op === 'check') return startCheck(pool, within, body);
   if (body.op === 'start') return startWeak(pool, within, body);
   return [404, { error: 'Not found' }];
