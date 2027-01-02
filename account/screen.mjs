@@ -933,17 +933,17 @@ function tellGame(){
 function openKidExit(){
   if(!busy&&!progressPending&&currentAccount?.account?.device_kind==='kid'&&learnerSignedIn())show('kid-exit');
 }
-function onLongPress(element,action){
-  if(!element)return;
+function onLongPress(element,action,allowed){
+  if(!element?.addEventListener)return;
   let timer,x,y;
-  Object.assign(element.style,{userSelect:'none',webkitUserSelect:'none',webkitTouchCallout:'none'});
   const stop=()=>clearTimeout(timer);
-  element.addEventListener('pointerdown',event=>{if(event.button!==0)return;stop();x=event.clientX;y=event.clientY;timer=setTimeout(action,3000);});
-  element.addEventListener('pointermove',event=>{if(Math.hypot(event.clientX-x,event.clientY-y)>12)stop();});
+  element.addEventListener('pointerdown',event=>{stop();if(event.button!==0||!allowed(event.target))return;x=event.clientX;y=event.clientY;timer=setTimeout(action,3000);});
+  element.addEventListener('pointermove',event=>{if(Math.hypot(event.clientX-x,event.clientY-y)>24)stop();});
   for(const type of ['pointerup','pointercancel','pointerleave'])element.addEventListener(type,stop);
-  element.addEventListener('contextmenu',event=>event.preventDefault());
+  element.addEventListener('contextmenu',event=>{if(document.body.classList.contains('kid-device')&&allowed(event.target))event.preventDefault();});
 }
-for(const selector of ['header h1','#players h2'])onLongPress(document.querySelector?.(selector),openKidExit);
+// Anywhere around the title and the choice of player, but never on a control.
+onLongPress(document.body,openKidExit,target=>Boolean(target?.closest)&&!target.closest('button,a,input,label,select,textarea,form')&&(!byId('players').hidden||Boolean(target.closest('header'))));
 function leaveParent(){
   if(busy||progressPending)return;
   lockParent();
@@ -1502,6 +1502,11 @@ if(embeddedDialog){
 }
 window.addEventListener('message',async event=>{
   if(receivePreparationGame(event))return;
+  if(embeddedDialog&&event.origin===location.origin&&event.source===window.parent&&event.data?.channel===dialogChannel&&event.data.action==='kid-exit'){
+    // The title around this panel was held: the outer page cannot see whose device this is.
+    openKidExit();
+    return;
+  }
   if(embeddedDialog&&event.origin===location.origin&&event.source===window.parent&&event.data?.channel===dialogChannel&&event.data.action==='close'){
     closeEmbeddedDialog();return;
   }

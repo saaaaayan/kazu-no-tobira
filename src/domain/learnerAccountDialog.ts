@@ -72,6 +72,7 @@ export function openLearnerAccountDialog(register=false,onTitleAccount?:(nicknam
       Object.assign(dialog.style,{width:'min(520px, calc(100vw - 24px))',height:'min('+panelHeight+'px, calc(100dvh - 32px))',maxWidth:'none',maxHeight:'none',border:'1px solid #ad9156',borderRadius:'14px',margin:'auto'});
       frame.style.height='100%';
     }
+    Object.assign(dialog.style,{userSelect:titlePanel?'none':'',webkitUserSelect:titlePanel?'none':'',webkitTouchCallout:titlePanel?'none':''});
     dialog.style.background='#0c2140';
     dialog.style.boxShadow=full&&!titlePanel?'none':'0 12px 60px #000b';
     frame.style.background='#0c2140';
@@ -79,6 +80,7 @@ export function openLearnerAccountDialog(register=false,onTitleAccount?:(nicknam
   function cleanup(restoreMusic=true){
     if(closed)return;
     closed=true;
+    stopHold();
     window.removeEventListener('message',receive);
     clearTimeout(loadTimer);
     dialog.remove();
@@ -88,6 +90,20 @@ export function openLearnerAccountDialog(register=false,onTitleAccount?:(nicknam
     if(gameOwnsAudio&&restoreMusic)setAccountAudioSuppressed(false);
     if(previousFocus instanceof HTMLElement&&previousFocus.isConnected)previousFocus.focus();
   }
+  // While the title stays behind the small panel, this modal dialog takes every touch
+  // on it. Holding anywhere around the panel for three seconds is passed to the account
+  // page, which asks for the guardian's password only on a child's device.
+  let holdTimer:ReturnType<typeof setTimeout>|undefined,holdX=0,holdY=0;
+  const stopHold=()=>clearTimeout(holdTimer);
+  dialog.addEventListener('pointerdown',event=>{
+    stopHold();
+    if(!titlePanel||event.button!==0||event.target!==dialog)return;
+    holdX=event.clientX;holdY=event.clientY;
+    holdTimer=setTimeout(()=>frame.contentWindow?.postMessage({channel,action:'kid-exit'},origin),3000);
+  });
+  dialog.addEventListener('pointermove',event=>{if(Math.hypot(event.clientX-holdX,event.clientY-holdY)>24)stopHold();});
+  for(const type of ['pointerup','pointercancel'])dialog.addEventListener(type,stopHold);
+  dialog.addEventListener('contextmenu',event=>{if(titlePanel)event.preventDefault();});
   function requestClose(){
     if(closed||busy||adventure)return;
     if(!ready){cleanup();return;}
