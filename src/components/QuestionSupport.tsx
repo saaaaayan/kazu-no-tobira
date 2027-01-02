@@ -322,7 +322,7 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
             accessible accessibilityLabel={cup.name+'の '+vessel}>
             <Text style={styles.gradeOneCupLabel}>{cup.name}</Text>
             <View style={styles.gradeOneCup}>
-              <View style={{height:cup.value*18,backgroundColor:cup.color,
+              <View style={{height:cup.value*12,backgroundColor:cup.color,
                 borderBottomLeftRadius:7,borderBottomRightRadius:7,width:'100%'}}/>
             </View>
           </View>)}
@@ -739,10 +739,10 @@ const styles = StyleSheet.create({
   gradeOneShapesTower:{flexDirection:'column'},
   gradeOneShape:{fontSize:48,lineHeight:58,color:'#355a96',textAlign:'center'},
   gradeOneCapacityRow:{flexDirection:'row',gap:20,justifyContent:'center'},
-  gradeOneCapacityItem:{alignItems:'center',gap:8,minWidth:90},
+  gradeOneCapacityItem:{alignItems:'center',gap:4,minWidth:90},
   gradeOneSource:{fontSize:28,color:'#293f61',fontWeight:'900',minWidth:90,textAlign:'center'},
   gradeOneCupLabel:{fontSize:20,fontWeight:'900',color:'#243e66'},
-  gradeOneCup:{width:76,height:116,borderColor:'#526d8c',borderWidth:4,
+  gradeOneCup:{width:76,height:76,borderColor:'#526d8c',borderWidth:4,
     borderTopWidth:0,borderBottomLeftRadius:13,borderBottomRightRadius:13,
     backgroundColor:'#fffefa',justifyContent:'flex-end',overflow:'hidden'},
   gradeOneGraph:{alignSelf:'center',maxWidth:'100%',gap:8},
