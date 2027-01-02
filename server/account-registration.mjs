@@ -138,6 +138,21 @@ export async function overLimit(pool, buckets) {
   });
 }
 
+// A sign-up not finished within seven days is removed (owner, 2027-01-02). Only
+// what noteSignup marked can be removed, and the database decides that; touching
+// restarts the seven days and marks nobody. None of these may stop its request.
+const aside = (pool, sql, values, what) => asLearnerApi(pool, null, c => c.query(sql, values))
+  .catch(error => console.error(what, error?.code ?? error?.name));
+export async function noteSignup(pool, userId) {
+  await aside(pool, 'select learner_accounts.note_signup($1)', [userId], 'Sign-up not noted');
+}
+export async function touchSignup(pool, userId) {
+  await aside(pool, 'select learner_accounts.touch_signup($1)', [userId], 'Sign-up not touched');
+}
+export async function purgeUnfinishedSignups(pool) {
+  await aside(pool, 'select learner_accounts.purge_unfinished_signups(true)', undefined, 'Unfinished sign-ups were not removed');
+}
+
 const sent = () => ({ status: 200, body: { status: 'sent' } });
 const unavailable = () => ({ status: 503, body: { error: 'ただいま接続できません。もう一度お試しください。' } });
 
@@ -164,6 +179,10 @@ export async function register(data, { pool, fetcher = fetch, backend, key, orig
   ];
   if (await overLimit(pool, buckets)) return refusal(429, 'rate_limited', '少し時間をおいて、もう一度お試しください。');
   const started = now();
+  // First whoever is signing up again keeps their days, then the overdue ones go.
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data.email.toLowerCase()))), byte => byte.toString(16).padStart(2, '0')).join('');
+  await aside(pool, 'select learner_accounts.touch_signup_email($1)', [digest], 'Sign-up not touched');
+  await purgeUnfinishedSignups(pool);
   const redirect = '?redirect_to=' + encodeURIComponent((origin === 'https://saaaaayan.github.io' ? 'https://game.kazu-no-tobira.com' : origin) + '/account/');
   const call = async (path, payload) => {
     const response = await fetcher(backend + path + redirect, {
@@ -202,6 +221,7 @@ export async function register(data, { pool, fetcher = fetch, backend, key, orig
   // Auth answers a confirmed address with a placeholder user that has no identities.
   const user = result.user ?? result;
   if (!uuid.test(user.id ?? '') || !Array.isArray(user.identities) || !user.identities.length) return resetInstead();
+  await noteSignup(pool, user.id);
   return answer(sent());
 }
 
