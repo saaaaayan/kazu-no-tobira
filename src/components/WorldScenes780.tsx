@@ -1,3 +1,4 @@
+import { PlayerNameTag } from './PlayerName';
 import { ruby } from './Ruby';
 import { rubyReading } from '../domain/ruby';
 import { useEffect, useState } from 'react';
@@ -110,6 +111,7 @@ export function WorldMap780({ progress, mode, access, onGrade, onTitles, onHome,
       <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
         <Text style={styles.backText}>‹ トップへ もどる</Text>
       </Pressable>
+      <PlayerNameTag/>
       <Text style={styles.worldMapHint}>しまを えらんでね</Text>
     </View>
     <View style={[styles.atlas,{height:imageHeight},{width:'100%',alignSelf:'center'},compact&&styles.portraitAtlas]} onLayout={event=>{
@@ -388,6 +390,7 @@ export function IslandStageMap({grade,progress,mode,access,onBack,onHome,onStart
         <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
           <Text style={styles.backText}>{standardPixelMap?'‹ せかいちずへ もどる':'‹ 世界地図に もどる'}</Text>
         </Pressable>
+        <PlayerNameTag/>
         <Pressable accessibilityRole="button" onPress={onHome} style={styles.back}>
           <Text style={styles.backText}>‹ トップへ もどる</Text>
         </Pressable>

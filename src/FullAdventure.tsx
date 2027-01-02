@@ -37,6 +37,7 @@ import { CHECK_GRADES, passed, roundSize, serverBank } from './domain/serverStag
 import { pickPreschoolRound } from './domain/preschoolRound';
 import { answerOnServer, departureOnServer, reportOnServer, saveTestAnswer, shownQuestion, startOnServer, startGrowthRound, submitTest, type GrowthUnit, type TestReview } from './domain/playServer';
 import { GrowthPath } from './components/GrowthPath';
+import { PlayerNameProvider, PlayerNameTag } from './components/PlayerName';
 import { TestNav, TestReviewList, TestSubmitPanel } from './components/TestPanels';
 import { DepartureDoor, type DepartureQuestion } from './components/DepartureDoor';
 import ReportQuestion from './components/ReportQuestion';
@@ -159,6 +160,8 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   const [confirmedStart, setConfirmedStart] = useState<string>();
   // Open while the departure door is being taken.
   const [door, setDoor] = useState<{grade?:string}>();
+  // The door was left for the title before a start was chosen: starting brings it back.
+  const [doorWaiting, setDoorWaiting] = useState(false);
   const mapStart = learnerStart ? confirmedStart ?? learnerStart.grade.id : guest ? guestStart ?? 'preschool' : undefined;
   const [loadError, setLoadError] = useState(invalidLearnerFrame);
   const [soundOn, setSoundOn] = useState(soundEnabled);
@@ -977,6 +980,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   async function departed(island: string) {
     const next = worldIslands.find(item => item.id === island);
     setDoor(undefined);
+    setDoorWaiting(false);
     if (!next) return;
     if (guest) {
       setGuestStart(next.id);
@@ -1101,7 +1105,8 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
         {question.figure && <StudyFigureView figure={question.figure}/>}
         {question.diagram && <QuestionDiagram diagram={question.diagram} phase="solution" story={question.question}/>}
       </>}
-      onDone={island => void departed(island)} onClose={guest ? () => { setDoor(undefined); setScreen('home'); } : undefined}/>;
+      onDone={island => void departed(island)} onClose={guest ? () => { setDoor(undefined); setScreen('home'); } : undefined}
+      onHome={accountProgress ? () => { setDoor(undefined); setDoorWaiting(true); setScreen('home'); } : undefined}/>;
   }
   return (
     <SafeAreaView style={styles.safe}>
@@ -1134,7 +1139,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
           {screen === 'home' && !round ? (
             <>
               <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined} onDeparture={guest && questionDatabaseEnabled ? grade => { playSound('walk'); setDoor({grade}); } : undefined} onGuestContinue={guest && guestStart ? () => { playSound('walk'); resetAnswer(); setScreen('world'); } : undefined}
-                onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }} onGrowth={growthOpen ? openGrowth : undefined}
+                onStart={() => { playSound('walk'); resetAnswer(); if (doorWaiting) setDoor({}); else setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }} onGrowth={growthOpen ? () => { if (doorWaiting) setDoor({}); else openGrowth(); } : undefined}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
@@ -1152,6 +1157,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                     <Text style={styles.logo}>‹ 数のトビラ</Text>
                   </Pressable>
                 )}
+                <PlayerNameTag/>
                 {!learnerStart && <ModeBadge mode={playMode} />}
               </View>
             </View>
@@ -1190,6 +1196,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                 <Pressable accessibilityRole="button" disabled={saving} onPress={goToIsland} style={[styles.back,compactQuestion&&styles.compactBack,phoneFit&&styles.phoneBack,lowScreen&&question?.type==='number'&&styles.lowBack]}>
                   <Text style={styles.backText}>{preparation?.departure?'‹ たびだちを やめる':preparation?'‹ クエストを やめる':review && !review.asPlayed ? '‹ 審査に戻る' : round.growth ? ruby(label(round.growth.kind !== 'weak' ? '‹ ｜成長《せいちょう》の ｜道《みち》へ' : '‹ ｜苦手《にがて》｜克服《こくふく》へ')) : label('‹ '+grade.island+'のマップへ')}</Text>
                 </Pressable>
+                <PlayerNameTag/>
                 {/* Every question a player sees can be reported. A round the server recorded knows which
                     question it was; for the others the question as shown goes along. */}
                 {questionDatabaseEnabled && !review && !preparation?.departure && question && !round.complete && <ReportQuestion key={round.stage.id+':'+round.index+':'+question.id} grade={round.stage.gradeId}
@@ -1754,7 +1761,7 @@ function PreparationGame({launch}:{launch:string}){
 }
 export default function FullAdventure() {
   const [launch]=useState(preparationFrameLaunch);
-  return <SafeAreaProvider><ScreenSizeFrame>{launch?<PreparationGame launch={launch}/>:<AdventureWorld/>}</ScreenSizeFrame></SafeAreaProvider>;
+  return <SafeAreaProvider><ScreenSizeFrame><PlayerNameProvider>{launch?<PreparationGame launch={launch}/>:<AdventureWorld/>}</PlayerNameProvider></ScreenSizeFrame></SafeAreaProvider>;
 }
 
 export function AdminPlay({ onExit }: { onExit: () => void }) {

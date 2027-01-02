@@ -1,5 +1,6 @@
 // The growth path (C72, DD_GROWTH 12): what is shown before a round. No island or stage is
 // named here, only the school year and the unit (DD_GROWTH 10).
+import { PlayerNameTag } from './PlayerName';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { chooseTeacher, growthHome, growthPreview, type GrowthChecks, type GrowthDaily, type GrowthUnit } from '../domain/playServer';
@@ -67,9 +68,12 @@ export function GrowthPath({ busy, onStart, onCheck, onDaily, onBack }: {
     </Pressable>;
 
   return <View style={styles.panel} testID="growth-path">
-    <Pressable accessibilityRole="button" onPress={page === 'top' || !teacher ? onBack : () => setPage('top')} style={styles.back}>
-      <Text style={styles.backText}>{ruby(page === 'top' || !teacher ? '‹ もどる' : '‹ ｜成長《せいちょう》の ｜道《みち》')}</Text>
-    </Pressable>
+    <View style={styles.top}>
+        <Pressable accessibilityRole="button" onPress={page === 'top' || !teacher ? onBack : () => setPage('top')} style={styles.back}>
+        <Text style={styles.backText}>{ruby(page === 'top' || !teacher ? '‹ もどる' : '‹ ｜成長《せいちょう》の ｜道《みち》')}</Text>
+      </Pressable>
+      <PlayerNameTag/>
+    </View>
     <Text accessibilityRole="header" style={styles.title}>{ruby(choosing ? '｜先生《せんせい》を えらぼう' : page === 'top' ? '｜成長《せいちょう》の ｜道《みち》' : page === 'daily' ? '｜今日《きょう》の ｜学習《がくしゅう》' : page === 'weak' ? '｜苦手《にがて》｜克服《こくふく》' : '｜定着《ていちゃく》｜確認《かくにん》')}</Text>
     {!!failed && <>
       <Text accessibilityLiveRegion="polite" style={styles.error}>{failed}</Text>
@@ -137,6 +141,7 @@ export function GrowthPath({ busy, onStart, onCheck, onDaily, onBack }: {
 
 const styles = StyleSheet.create({
   panel: { backgroundColor: '#fffdf7', borderRadius: 22, padding: 14, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   back: { alignSelf: 'flex-start', paddingVertical: 6, paddingRight: 12 },
   backText: { color: '#465a9a', fontWeight: '900', fontSize: 14 },
   title: { color: '#29345d', fontWeight: '900', fontSize: 22, textAlign: 'center' },
