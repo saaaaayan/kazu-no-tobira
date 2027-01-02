@@ -14,7 +14,7 @@ test('development pages show the environment strip; only the local-dev export ad
       writeFileSync(join(root,file),'<html><head></head><body><main></main></body></html>');
     }
     addDevelopmentBanner(root,version);
-    for(const file of files)assert.match(readFileSync(join(root,file),'utf8'),>開発環境<\/div>/);
+    for(const file of files)assert.match(readFileSync(join(root,file),'utf8'),/>開発環境<\/div>/);
     assert.match(readFileSync(join(root,'index.html'),'utf8'),/<body class="kazu-staging-game">/);
     const exporter=readFileSync('scripts/export-ui-preview.mjs','utf8');
     assert.match(exporter,/if \(local\) \{\s+localizePreview\([^)]*\);\s+addDevelopmentBanner\(/);
