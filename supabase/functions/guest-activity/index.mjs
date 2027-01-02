@@ -4,6 +4,7 @@ import { isStatusRequest, maintenanceGate } from '../../../server/maintenance.mj
 import { play } from '../../../server/play.mjs';
 import { eventRecorder } from '../../../server/guest-activity.mjs';
 import { publishedBank, publishedBanks } from '../../../server/published-bank.mjs';
+import { settingsAnswer } from '../../../server/app-settings.mjs';
 assertOwnProject(Deno.env);
 const origins = allowedOrigins(Deno.env.get('KAZU_WEB_ORIGIN'), new Set(['https://saaaaayan.github.io','https://game.kazu-no-tobira.com']));
 const backend = Deno.env.get('SUPABASE_URL');
@@ -61,6 +62,8 @@ Deno.serve(async req => {
     return response.ok && (await response.json()).role==='question_admin';
   };
   try {
+    const held = req.method==='GET' ? new URL(req.url).searchParams.get('settings') : null;
+    if (held!==null) return json(200,settingsAnswer(held));
     const bank = req.method==='GET' ? new URL(req.url).searchParams.get('bank') : null;
     if (bank!==null) {
       // Only the administrator's check screen reads whole stages; players start a round.

@@ -2,6 +2,7 @@
 // question, four reasons and an optional note. The round goes on; nothing here changes a score.
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useAppSettings } from '../domain/appSettingsLoad';
 import type { ReportReason } from '../domain/playServer';
 import { ruby } from './Ruby';
 
@@ -17,6 +18,7 @@ export default function ReportQuestion({ grade, send }: {
   grade: string;
   send: (reason: ReportReason, note: string) => Promise<boolean>;
 }) {
+  const { features } = useAppSettings();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<'form' | 'sending' | 'sent' | 'failed'>('form');
   const [note, setNote] = useState('');
@@ -42,6 +44,7 @@ export default function ReportQuestion({ grade, send }: {
     if (sent) setNote('');
     setState(sent ? 'sent' : 'failed');
   }
+  if (!features.report) return null;
   return (<>
     <Pressable testID="report-open" accessibilityRole="button" onPress={() => setOpen(true)} style={styles.link}>
       <Text style={styles.linkText}>もんだいが おかしい？</Text>

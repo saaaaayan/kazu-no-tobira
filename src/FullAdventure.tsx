@@ -57,6 +57,9 @@ import { applyNumberPadKey } from './domain/answerInput';
 import { TitleAlbum, WorldChest } from './components/WorldMap780';
 import { WorldMap780, IslandStageMap } from './components/WorldScenes780';
 import VersionNotice from './components/VersionNotice';
+import NoticeButton from './components/NoticeButton';
+import { appText } from './domain/appSettings';
+import { loadAppSettings, useAppSettings } from './domain/appSettingsLoad';
 import ScreenSizeFrame, { useGameViewport } from './components/ScreenSizeFrame';
 import { RELEASE_VERSION } from './releaseVersion';
 import { releaseNotice } from './releaseStage';
@@ -273,6 +276,8 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
     if(screen!=='home'){onMap.current=true;return;}
     if(onMap.current)onAdminExit();else setScreen('world');
   },[screen,onAdminExit]);
+  useAppSettings();
+  useEffect(() => { void loadAppSettings(); }, []);
   const musicScene = round || screen === 'lesson' ? 'study' : screen === 'home' ? 'title' : screen === 'admin' ? undefined : 'world';
   useEffect(() => {
     if (!review && !lessonLook) setMusicScene(musicScene);
@@ -747,7 +752,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
         hintLevel: 0,
       });
     } catch {
-      setStartError('もんだいを ひらけなかったよ。もういちど えらんでね。');
+      setStartError(appText('start.failed', 'もんだいを ひらけなかったよ。もういちど えらんでね。'));
     } finally {
       starting.current = false;
       setLoadingRound(false);
@@ -1140,7 +1145,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                 musicOn={musicOn} musicLevel={musicLevel} onMusicChange={next=>{setMusicEnabled(next);setMusicOn(next);if(next)unlockMusic();}}
                 onMusicLevelChange={next=>{setMusicVolume(next);setMusicLevel(next);}} guest={guest} guestActivity={activity.available?activity:undefined} />
               {/* Under everything on the title, small: the owner keeps the words and the version, not the strip on top (2027-01-02). */}
-              {uiPreview && <View testID="kazu-sample-only-preview" style={styles.titleFootnote}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={styles.titleFootnoteText}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text testID="title-release-version" selectable style={styles.titleFootnoteText}>ver. {RELEASE_VERSION}</Text></View>}
+              {uiPreview && <View testID="kazu-sample-only-preview" style={styles.titleFootnote}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={styles.titleFootnoteText}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><NoticeButton/><Text testID="title-release-version" selectable style={styles.titleFootnoteText}>ver. {RELEASE_VERSION}</Text></View>}
 
             </>
           ) : !standardIslandChildView ? (

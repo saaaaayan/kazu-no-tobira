@@ -1,3 +1,4 @@
+import { currentSettings } from './appSettings.ts';
 import { rubyReading } from './ruby.ts';
 /**
  * ブラウザー標準の読み上げ音声から、日本語に適したものを選ぶ。
@@ -27,6 +28,8 @@ export function preferredJapaneseVoice<T extends { lang:string; name:string; loc
  */
 export function naturalJapaneseSpeechText(text:string):string {
   text = rubyReading(text);
+  // Corrections sent by the server come first.
+  for (const [written, read] of currentSettings().readings) text = text.split(written).join(read);
   return text
     .replace(/([？?！!])\s*。/gu,'$1')
     .replace(/([ぁ-ゖァ-ヿ一-龥0-9])[\s　]+(?=[ぁ-ゖァ-ヿ一-龥0-9])/gu,'$1')
