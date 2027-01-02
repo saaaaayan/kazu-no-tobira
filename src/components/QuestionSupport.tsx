@@ -39,9 +39,9 @@ function Plate({ on, children }: { on: boolean; children: ReactNode }) {
   return on ? <View style={styles.plate}><View style={styles.plateWell}>{children}</View></View> : <>{children}</>;
 }
 
-// What the story says carries the things of one row, shown beside the row's name.
-const carrierOf=(words:string)=>/ボート/.test(words) ? '🛶' : /じてんしゃ|じてん車|自転車/.test(words) ? '🚲'
-  : /タイヤ/.test(words) && /くるま|車/.test(words) ? '🚗' : undefined;
+// What the story says carries the things of one row, shown beside the row's name. Only pictures with a
+// made icon are used (owner, 2027-01-02).
+const carrierOf=(words:string)=>/タイヤ/.test(words) && /くるま|車/.test(words) ? '🚗' : undefined;
 
 const stacksPlates=(diagram:Extract<BankDiagram,{kind:'countingBoard'}>,plated:boolean[])=>!diagram.guide && !diagram.arrangement
   && diagram.rows.every(row=>Boolean(row.label)) && plated.includes(true);
@@ -171,7 +171,7 @@ function CountingBoard({ diagram, phase, story }: {
       {ends(label) ? <View style={{alignSelf:'center',width:lineWidth(tokens.length),maxWidth:'100%',flexDirection:'row',justifyContent:'space-between'}}>
         {ends(label)!.map(end=><Text key={end} style={[{color:'#293f61',fontSize:18,fontWeight:'700'},oneLine]}>{ruby(end)}</Text>)}
       </View> : label && <Text style={[{ color:'#293f61', fontSize:compact?(manyHeld?17:13):18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
-        compact && !splitHeld && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier==='🛶' ? <> <BoatMark/></> : carrier ? <Text style={{fontSize:22}}>{' '+carrier}</Text> : ''}</Text>}
+        compact && !splitHeld && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier ? <Text style={{fontSize:22}}>{' '+carrier}</Text> : ''}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : [styles.countingNoPlate,holder(label)],
         compact && plated[row] && styles.compactPlate,
@@ -297,11 +297,11 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   if (diagram.kind === 'gradeOneCapacity') {
     // The picture is called what the question calls it.
     const vessel=rubyBase(story).includes('コップ')?'コップ':'いれもの';
-    const source=([['すいとう','🧴'],['ペットボトル','🧴'],['やかん','🫖'],['ビン','🍾'],['びん','🍾']] as const).find(([name])=>rubyBase(story).includes(name));
+    const source=['すいとう','ペットボトル','やかん','ビン','びん'].find(name=>rubyBase(story).includes(name));
     return <View testID="grade-one-capacity" style={styles.gradeOneVisual}>
       {/* What the water comes from: both are drawn alike, so that their sizes tell nothing. */}
       {source && <View style={styles.gradeOneCapacityRow}>
-        {['A','B'].map(name=><Text key={name} style={styles.gradeOneSource} accessibilityLabel={source[0]+' '+name}>{source[1]} {name}</Text>)}
+        {['A','B'].map(name=><Text key={name} style={styles.gradeOneSource} accessibilityLabel={source+' '+name}>{source} {name}</Text>)}
       </View>}
       <Text style={styles.gradeOneVisualTitle}>おなじ おおきさの {vessel}</Text>
       <View style={styles.gradeOneCapacityRow}>
@@ -441,7 +441,7 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   }
   if (diagram.kind === 'takeAway' && /(?:き|木)に (?:とま|のぼ)/.test(rubyBase(story))) {
     return <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}>
-      <Text style={{fontSize:56}} accessibilityLabel="き">🌳</Text>
+      <Text style={{fontSize:56}} accessibilityLabel="き">🌲</Text>
       <QuestionDiagram diagram={diagram} phase={phase} story="とりが"/>
     </View>;
   }
@@ -604,13 +604,6 @@ function PictureGraph({diagram,numbered,compact}:{diagram:Extract<BankDiagram,{k
 function StarMark({ size, color }: { size: number; color: string }) {
   return <SvgXml width={size*1.25} height={size*1.25} xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="'+color+'">'
     + '<path d="m16 2 4.1 9.2 10 1-7.5 6.7 2.2 9.8L16 23.6 7.2 28.7l2.2-9.8L1.9 12.2l10-1z"/></svg>'}/>;
-}
-
-// The boat emoji is not known as a boat when it is small.
-function BoatMark() {
-  return <SvgXml width={44} height={26} xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 26">'
-    + '<path d="M2 9h40l-8 12H10z" fill="#b5651d" stroke="#29345d" stroke-width="2" stroke-linejoin="round"/>'
-    + '<path d="M2 23q5-4 10 0t10 0t10 0t10 0" fill="none" stroke="#2f7fd1" stroke-width="2.5"/></svg>'}/>;
 }
 
 // A candy named by a color keeps the shape of a candy (the emoji cannot be recolored).

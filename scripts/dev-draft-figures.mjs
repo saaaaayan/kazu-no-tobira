@@ -569,7 +569,7 @@ function band(parts, braces, whole) {
   const body = (whole ? text(164, 16, whole, 14) : '') + text(16, y + 25, 'まえ', 12)
     + (parts.some(part => part.name) ? text(301, y + 25, 'うしろ', 11) : '')
     + parts.map((part, i) => rect(xs[i], y, widths[i] - 2, 40, part.name ? RED : part.words?.startsWith('？') ? YELLOW : PAPER)
-      + (part.name ? text(xs[i] + widths[i] / 2 - 1, y + 17, /いぬ/.test(part.name) ? '🐶' : /ねこ/.test(part.name) ? '🐱' : '🧒', 16) + text(xs[i] + widths[i] / 2 - 1, y + 34, part.name, 12)
+      + (part.name ? (/いぬ|ねこ/.test(part.name) ? text(xs[i] + widths[i] / 2 - 1, y + 17, /いぬ/.test(part.name) ? '🐶' : '🐱', 16) : '') + text(xs[i] + widths[i] / 2 - 1, y + 34, part.name, 12)
         : part.words ? text(xs[i] + widths[i] / 2 - 1, y + 25, part.words, 13) : widths[i] >= 34 ? text(xs[i] + widths[i] / 2 - 1, y + 25, '・・・', Math.min(16, Math.floor((widths[i] - 6) / 3))) : '')).join('')
     + braces.map(([from, to, words, up]) => brace(xs[from] + 2, xs[to + 1] - 4, up ? y - 4 : y + 44, words, up)).join('');
   return { height: y + (braces.some(item => !item[3]) ? 74 : 48), body };
