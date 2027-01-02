@@ -35,3 +35,11 @@ test('the records are written only by functions, and finishing a round enters it
   const play = readFileSync(new URL('../server/play.mjs', import.meta.url), 'utf8');
   assert.equal(play.match(/await reflect\(client, attempt\)/g).length, 2);
 });
+
+test('a registered player is offered the growth path', () => {
+  const screen = readFileSync(new URL('../src/FullAdventure.tsx', import.meta.url), 'utf8');
+  const open = screen.match(/const growthOpen = Boolean\(([^\n]*)\);/)[1];
+  assert.match(open, /accountProgress/);
+  // The registered player's frame plays with playMode 'test'.
+  assert.doesNotMatch(open, /testing/);
+});
