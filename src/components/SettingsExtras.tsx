@@ -1,11 +1,12 @@
 // The settings added by C68: screen size, the version with its update, and how to put the
-// game on the home screen (DD_EXPERIENCE 4.3). Browser version only.
+// game on the home screen as an app (DD_EXPERIENCE 4.3). Browser version only.
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { freshPage, publishedBuild } from '../domain/appUpdate';
 import { playSound } from '../domain/gameSound';
 import { chooseScreenSize } from '../domain/screenSize';
 import { RELEASE_VERSION } from '../releaseVersion';
+import InstallSteps from './InstallSteps';
 import { useScreenSizeChoice } from './ScreenSizeFrame';
 
 const font = Platform.select({ web: '"Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif', default: 'sans-serif' });
@@ -35,18 +36,9 @@ export default function SettingsExtras() {
       </View>
       <Pressable testID="home-screen-help" accessibilityRole="button" accessibilityState={{ expanded: homeHelp }} aria-expanded={homeHelp}
         onPress={() => { playSound('tap'); setHomeHelp(value => !value); }} style={styles.button}>
-        <Text style={styles.buttonText}>ホーム画面への追加（大人の方へ）{homeHelp ? ' ▲' : ' ▼'}</Text>
+        <Text style={styles.buttonText}>アプリにする（ホーム画面への追加）{homeHelp ? ' ▲' : ' ▼'}</Text>
       </Pressable>
-      {homeHelp && <View testID="home-screen-help-text" style={styles.help}>
-        <Text style={styles.text}>追加しなくても遊べます。追加するときは、次の操作をします。</Text>
-        <Text style={styles.text}>・iPhone・iPad（Safari）：共有のボタン →「ホーム画面に追加」</Text>
-        <Text style={styles.text}>・Android（Chrome）：右上の ︙ →「ホーム画面に追加」</Text>
-        <Text style={styles.text}>ご注意</Text>
-        <Text style={styles.text}>・追加した画面と、いつものブラウザでは、ログインや保存の場所が別になることがあります。</Text>
-        <Text style={styles.text}>・インターネットにつながらないと遊べません。</Text>
-        <Text style={styles.text}>・ブラウザの保存を消すと、登録していないときの利用の資格（鍵）と記録を失います。</Text>
-        <Text style={styles.text}>・登録していない記録は、続けて残ることをお約束できません。</Text>
-      </View>}
+      {homeHelp && <InstallSteps />}
       <Text testID="settings-version" style={styles.text}>ブラウザ版　ばん {RELEASE_VERSION}</Text>
       {update.state === 'latest' && <Text style={styles.text}>いまが いちばん あたらしい ばんだよ。</Text>}
       {update.state === 'newer' && <>
@@ -67,6 +59,5 @@ const styles = StyleSheet.create({
   chosen: { backgroundColor: '#f3d184', borderColor: '#fff0c8' },
   buttonText: { fontFamily: font, color: '#223c52', fontSize: 13, fontWeight: '800', textAlign: 'center' },
   chosenText: { color: '#102b3c' },
-  help: { gap: 5 },
   text: { fontFamily: font, color: '#f4eedb', fontSize: 14, fontWeight: '700', lineHeight: 20 },
 });
