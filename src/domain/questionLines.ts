@@ -51,5 +51,5 @@ export function questionLines(value: string): string[] {
 
 // Rough width in font sizes: enough to know when a formula has to be set smaller.
 export function textEm(text: string): number {
-  return [...rubyBase(text)].reduce((sum, letter) => sum + (letter === ' ' ? 0.3 : letter.charCodeAt(0) < 128 ? 0.65 : 1), 0);
+  return [...rubyBase(text)].reduce((sum, letter) => sum + (letter === '\u2060' ? 0 : letter === ' ' || letter === '\u00a0' ? 0.3 : letter.charCodeAt(0) < 128 ? 0.65 : 1), 0);
 }

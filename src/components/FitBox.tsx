@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useFixedScreen } from './ScreenSizeFrame';
 import { fixedScreen } from '../domain/screenSize';
@@ -39,9 +39,32 @@ export const wholeWords={wordBreak:'keep-all',overflowWrap:'anywhere'} as object
 export default function FitBox({ active, wholeWindow = false, when, smallest = SMALLEST, children }: { smallest?: number; active: boolean; wholeWindow?: boolean; when?: string; children: ReactNode }) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const fixed = useFixedScreen();
-  useEffect(() => {
-    if (!active || Platform.OS !== 'web' || typeof ResizeObserver === 'undefined') return;
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || active) return;
     const element = box.current as unknown as HTMLElement | null;
+    if (!element) return;
+    element.style.zoom = '';
+    element.style.width = '';
+    element.style.alignSelf = '';
+    element.querySelectorAll<HTMLElement | SVGElement>('[data-own-size]').forEach(node => {
+      node.style.fontSize = node.getAttribute('data-own-size') ?? '';
+      node.removeAttribute('data-own-size');
+    });
+  }, [active]);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const element = box.current as unknown as HTMLElement | null;
+    const reset = () => {
+      if (!element) return;
+      element.style.zoom = '';
+      element.style.width = '';
+      element.style.alignSelf = '';
+      element.querySelectorAll<HTMLElement | SVGElement>('[data-own-size]').forEach(node => {
+        node.style.fontSize = node.getAttribute('data-own-size') ?? '';
+        node.removeAttribute('data-own-size');
+      });
+    };
+    if (!active || typeof ResizeObserver === 'undefined') { reset(); return; }
     let scroller = element?.parentElement ?? null;
     while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
     if (!element || !scroller) return;
@@ -79,7 +102,7 @@ export default function FitBox({ active, wholeWindow = false, when, smallest = S
     observer.observe(element);
     observer.observe(view);
     const later = setTimeout(fit, 250);
-    return () => { observer.disconnect(); clearTimeout(later); };
+    return () => { observer.disconnect(); clearTimeout(later); reset(); };
   }, [active, wholeWindow, when, smallest, fixed]);
   return <View ref={box} testID="question-figure" style={[styles.apart,wholeWords]}>{children}</View>;
 }

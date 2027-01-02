@@ -62,11 +62,15 @@ function CountingBoard({ diagram, phase, story }: {
   // half wraps its own toys internally rather than stacking the two groups.
   const availableWidth=Math.min(viewportWidth,boardWidth??320);
   // A board of many rows is read in two columns, top to bottom, then on the right (owner,
-  // 2027-01-01), so the question and its answers stay on one screen.
-  const manyHeld=maxColumns>=6 && diagram.rows.length<=6 && diagram.rows.every(row=>holder(row.label));
-  const split=!manyHeld && (diagram.rows.length>=6 || (diagram.rows.length>=4 && diagram.rows.every(row=>holder(row.label)))) && !sideBySide && !verticalPosition && !positionRow && !diagram.guide && !diagram.layoutComparison;
+  // 2027-01-01), so the question and its answers stay on one screen without shrinking to half width.
+  const allHeld=diagram.rows.every(row=>holder(row.label));
+  const manyHeld=maxColumns>=6 && diagram.rows.length>=4 && diagram.rows.length<=6 && allHeld;
+  const split=(diagram.rows.length>=6 || (diagram.rows.length>=4 && allHeld)) && !(manyHeld && phase==='solution') && !sideBySide && !verticalPosition && !positionRow && !diagram.guide && !diagram.layoutComparison;
   const firstColumn=Math.ceil(diagram.rows.length/2);
-  const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : split ? (availableWidth-32)/2 : availableWidth;
+  // On a low phone screen, a board of many rows or things is set small, each label beside its row.
+  const compact=viewportWidth<600 && viewportHeight<640 && phase==='question' && !diagram.guide && !sideBySide
+    && !verticalPosition && !positionRow && (diagram.rows.length>2 || diagram.rows.reduce((sum,row)=>sum+row.tokens.length,0)>=12);
+  const groupWidth=sideBySide ? Math.max(110,(availableWidth-34)/2) : split ? (availableWidth-(compact?16:40))/2 : availableWidth;
   const labelled=diagram.rows.some(row=>row.label);
   const boxedPlaces=diagram.rows.length>2 && diagram.rows.some(row=>row.tokens.includes('empty'));
   const stackedRows=!sideBySide && !verticalPosition && !positionRow && diagram.rows.length>1 && diagram.rows.every(row=>!row.label);
@@ -74,26 +78,23 @@ function CountingBoard({ diagram, phase, story }: {
   // What one bag or box holds stands in two short lines (9 in three), so that it reads as one group:
   // not as 8 and 1, and not as small dots in one long line (screen check items 30 and 110).
   const held=!diagram.guide && !sideBySide && !positionRow && !verticalPosition && viewportWidth<600
-    && maxColumns>=6 && maxColumns<=10 && diagram.rows.length<=2 && diagram.rows.every(row=>holder(row.label));
+    && maxColumns>=6 && maxColumns<=10 && diagram.rows.length<=2 && allHeld;
   const perRow=held ? (maxColumns===9?3:Math.ceil(maxColumns/2))
     : !diagram.guide && !sideBySide && !positionRow && !verticalPosition && maxColumns>10
     ? (availableWidth>=600?10:5) : undefined;
   const filled=diagram.rows.map(row=>!positionRow && !verticalPosition && rowOnPlate(story,row.label,row.tokens));
   // Among boxed places the empty one is drawn like the others: a plate with nothing on it.
   const plated=diagram.rows.map((row,i)=>filled[i] || (boxedPlaces && filled.includes(true) && row.tokens.every(token=>token==='empty')));
-  // A plate's rim takes room beside the things on it.
-  // On a low phone screen, a board of many rows or things is set small, each label beside its row.
-  const compact=viewportWidth<600 && viewportHeight<640 && phase==='question' && !diagram.guide && !sideBySide
-    && !verticalPosition && !positionRow && (diagram.rows.length>2 || diagram.rows.reduce((sum,row)=>sum+row.tokens.length,0)>=12);
   // Boxes of many things in two columns: each name stands above its box, so the things are larger.
-  const splitHeld=split && viewportWidth<600 && maxColumns>=6 && diagram.rows.every(row=>holder(row.label));
+  const splitHeld=split && maxColumns>=6 && allHeld;
   const namedPlates=!splitHeld && stacksPlates(diagram,plated);
   const fitted=fitCountingBoardSizes((plated.includes(true)?groupWidth-36:groupWidth)-(split&&compact&&labelled&&!splitHeld?52:0),Boolean(diagram.guide)||verticalPosition,
     sideBySide?2:perRow??maxColumns);
-  // A few short rows keep larger things: only a crowded board is set small.
+  // A few short rows keep larger things: only a crowded or 3+-holder board is set compact so FitBox stays near 100%.
   const crowded=diagram.rows.length>3 || diagram.rows.reduce((sum,row)=>sum+row.tokens.length,0)>=16;
-  const sizes=compact?{...fitted,tile:Math.min(fitted.tile,manyHeld?30:crowded?26:36),symbol:Math.min(fitted.symbol,manyHeld?24:crowded?18:26),gap:2}:fitted;
-  const looseGap=compact?2:diagram.spacing==='wide'?20:8;
+  const heldRows=diagram.rows.length>=3 && allHeld;
+  const sizes=compact?{...fitted,tile:Math.min(fitted.tile,splitHeld?24:crowded?26:heldRows?28:36),symbol:Math.min(fitted.symbol,splitHeld?18:crowded?18:heldRows?21:26),gap:splitHeld?1:2}:fitted;
+  const looseGap=compact?(splitHeld?1:2):diagram.spacing==='wide'?20:8;
   // One group on its own stands in the middle, also when it goes on to a second line.
   const ends=(label?:string)=>{
     const parts=positionRow ? label?.split(/　{2,}/) : undefined;
@@ -170,7 +171,7 @@ function CountingBoard({ diagram, phase, story }: {
       {/* The two ends of a row are named above the things at those ends (owner, 2027-01-02). */}
       {ends(label) ? <View style={{alignSelf:'center',width:lineWidth(tokens.length),maxWidth:'100%',flexDirection:'row',justifyContent:'space-between'}}>
         {ends(label)!.map(end=><Text key={end} style={[{color:'#293f61',fontSize:18,fontWeight:'700'},oneLine]}>{ruby(end)}</Text>)}
-      </View> : label && <Text style={[{ color:'#293f61', fontSize:compact?(manyHeld?17:13):18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
+      </View> : label && <Text style={[{ color:'#293f61', fontSize:compact?(splitHeld?14:heldRows?15:13):splitHeld?15:18, fontWeight:'700' }, rubyBase(label).length<=8 && oneLine,
         compact && !splitHeld && (longestLabel<=8 ? {minWidth:longestLabel*16+4,flexShrink:0} : {width:split?48:undefined})]}>{ruby(label)}{carrier ? <Text style={{fontSize:22}}>{' '+carrier}</Text> : ''}</Text>}
       <View testID={plated[row]?'counting-plate':undefined} style={[plated[row] ? [styles.countingPlate,
         {maxWidth:Math.min(tokens.length,perRow??tokens.length)*(sizes.tile+looseGap)+36}] : [styles.countingNoPlate,holder(label)],
@@ -294,31 +295,7 @@ export function QuestionDiagram({ diagram, phase, story = '', compact = false }:
   }
   // A figure judged by its lines is filled in the answer area.
   if (diagram.kind === 'devFigure') return diagram.judge && phase==='question' ? null : <DevFigure diagram={diagram}/>;
-  if (diagram.kind === 'gradeOneCapacity') {
-    // The picture is called what the question calls it.
-    const vessel=rubyBase(story).includes('コップ')?'コップ':'いれもの';
-    const source=([['すいとう','🧴'],['ペットボトル','🧴'],['やかん','🫖'],['ビン','🍾'],['びん','🍾']] as const).find(([name])=>rubyBase(story).includes(name));
-    return <View testID="grade-one-capacity" style={styles.gradeOneVisual}>
-      {/* What the water comes from: both are drawn alike, so that their sizes tell nothing. */}
-      {source && <View style={styles.gradeOneCapacityRow}>
-        {['A','B'].map(name=><Text key={name} style={styles.gradeOneSource} accessibilityLabel={source[0]+' '+name}>{source[1]} {name}</Text>)}
-      </View>}
-      <Text style={styles.gradeOneVisualTitle}>おなじ おおきさの {vessel}</Text>
-      <View style={styles.gradeOneCapacityRow}>
-        {([{name:'あか',value:diagram.first,color:'#dc7564'},
-           {name:'あお',value:diagram.second,color:'#5796d0'}] as const).map(cup=>
-          <View key={cup.name} testID={'grade-one-capacity-'+cup.name}
-            style={styles.gradeOneCapacityItem}
-            accessible accessibilityLabel={cup.name+'の '+vessel}>
-            <Text style={styles.gradeOneCupLabel}>{cup.name}</Text>
-            <View style={styles.gradeOneCup}>
-              <View style={{height:cup.value*12,backgroundColor:cup.color,
-                borderBottomLeftRadius:7,borderBottomRightRadius:7,width:'100%'}}/>
-            </View>
-          </View>)}
-      </View>
-    </View>;
-  }
+  if (diagram.kind === 'gradeOneCapacity') return <GradeOneCapacity diagram={diagram} phase={phase} story={story}/>;
   if (diagram.kind === 'gradeOnePictureGraph') return <PictureGraph diagram={diagram} numbered={phase==='solution'} compact={compact}/>;
   if (diagram.kind === 'preschoolSplit') {
     const toy=tokenArt[diagram.token][0];
@@ -548,6 +525,36 @@ function DevFigure({diagram}:{diagram:Extract<BankDiagram,{kind:'devFigure'}>}) 
       {/* A new drawing gets new elements: what was moved for the last one must not carry over. */}
       <SvgXml key={diagram.svg} xml={diagram.svg} width="100%" height="100%"/>
     </View>}
+  </View>;
+}
+
+function GradeOneCapacity({ diagram, phase, story }: {
+  diagram: Extract<BankDiagram, { kind: 'gradeOneCapacity' }>; phase: 'question' | 'hint' | 'solution'; story: string;
+}) {
+  const { width: viewportWidth, height: viewportHeight } = useGameViewport();
+  // Keep vertical height compact on low phones so FitBox keeps the card wide and words readable.
+  const tight = viewportWidth < 600 && viewportHeight < 640 && phase === 'question';
+  const vessel = rubyBase(story).includes('コップ') ? 'コップ' : 'いれもの';
+  const source = ([['すいとう', '🧴'], ['ペットボトル', '🧴'], ['やかん', '🫖'], ['ビン', '🍾'], ['びん', '🍾']] as const).find(([name]) => rubyBase(story).includes(name));
+  return <View testID="grade-one-capacity" style={[styles.gradeOneVisual, tight && { padding: 8, gap: 4 }]}>
+    {/* What the water comes from: both are drawn alike, so that their sizes tell nothing. */}
+    {source && <View style={styles.gradeOneCapacityRow}>
+      {['A', 'B'].map(name => <Text key={name} style={[styles.gradeOneSource, oneLine, tight && { fontSize: 20 }]} accessibilityLabel={source[0] + ' ' + name}>{source[1]} {name}</Text>)}
+    </View>}
+    <Text style={[styles.gradeOneVisualTitle, tight && { fontSize: 15 }]}>おなじ おおきさの {vessel}</Text>
+    <View style={styles.gradeOneCapacityRow}>
+      {([{ name: 'あか', value: diagram.first, color: '#dc7564' },
+         { name: 'あお', value: diagram.second, color: '#5796d0' }] as const).map(cup =>
+        <View key={cup.name} testID={'grade-one-capacity-' + cup.name}
+          style={[styles.gradeOneCapacityItem, tight && { gap: 2 }]}
+          accessible accessibilityLabel={cup.name + 'の ' + vessel}>
+          <Text style={[styles.gradeOneCupLabel, tight && { fontSize: 15 }]}>{cup.name}</Text>
+          <View style={[styles.gradeOneCup, tight && { height: 58, width: 66 }]}>
+            <View style={{ height: cup.value * (tight ? 9 : 12), backgroundColor: cup.color,
+              borderBottomLeftRadius: 7, borderBottomRightRadius: 7, width: '100%' }}/>
+          </View>
+        </View>)}
+    </View>
   </View>;
 }
 

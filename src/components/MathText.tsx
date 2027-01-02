@@ -92,12 +92,23 @@ function MathLine({ value, style, prefix = '', format = true, formulaSize }: Mat
   const inFormula=pieces.flatMap(piece=>piece.parts.map(()=>piece.formula));
   // A formula on its own stays on one line: it is set smaller when it would not fit.
   const formula=isFormulaLine(value);
-  if (!marked && !formula && !parts.some(part => part.kind !== 'text')) return <Text style={style}>{prefix}{ruby(value)}</Text>;
+  const fitPlain = (text: string) => {
+    const glued = glue(text);
+    const widest = Math.max(0, ...glued.split(/[ 　、。・：]/).filter(run => /[＋−×÷]/.test(run) && /[＝=]/.test(run)).map(textEm));
+    const fitted = widest > 0 && Number.isFinite(width) && widest * wanted > width
+      ? Math.max(12, Math.floor((width - 4) / (widest + 0.6))) : wanted;
+    const sized = fitted < wanted
+      ? [style, { fontSize: fitted, lineHeight: Math.round(fitted * (hasRuby(text) ? 1.9 : 1.45)) }] : style;
+    return <Text style={sized} onLayout={widest > 14 ? ({ nativeEvent }) => {
+      if (nativeEvent.layout.width > 0 && nativeEvent.layout.width !== width) setWidth(nativeEvent.layout.width);
+    } : undefined}>{prefix}{ruby(text)}</Text>;
+  };
+  if (!marked && !formula && !parts.some(part => part.kind !== 'text')) return fitPlain(value);
   const line=marked ? undefined : plainLine(parts);
   // Only prose and plain arithmetic: one ordinary text wraps like a sentence and
   // keeps the caller's font and alignment.
   // An equation such as 9 − 3 ＝ 6 does not break in the middle.
-  if (!formula && line!==undefined) return <Text style={style}>{prefix}{ruby(line.replace(/ ([−＋×÷＝]) /g,'\u00a0$1\u00a0'))}</Text>;
+  if (!formula && line!==undefined) return fitPlain(line.replace(/ ([−＋×÷＝]) /g,'\u00a0$1\u00a0'));
   // Words and plain arithmetic: one text, with each expression marked and kept in one piece.
   if (marked && pieces.every(piece=>plainLine(piece.parts)!==undefined)) return <Text style={style}>{prefix}{pieces.map((piece,index)=>{
     const text=plainLine(piece.parts)!;
