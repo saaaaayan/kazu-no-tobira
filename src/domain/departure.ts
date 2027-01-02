@@ -18,6 +18,16 @@ export function departureCap(served: readonly string[] = SERVER_GRADES): number 
 export const ownIsland = (grade: string): string =>
   (departureGrades as readonly string[]).includes(grade) ? grade : 'preschool';
 
+// The islands a start can be chosen from once the door has recommended one: every island between
+// the present grade's and the recommended one, both included, whichever is higher (owner,
+// 2027-01-02). Before a recommendation, the present grade's only. The screen and the server use this.
+export function startChoices(grade: string, recommended?: string): string[] {
+  const own = (departureGrades as readonly string[]).indexOf(ownIsland(grade));
+  const other = recommended ? (departureGrades as readonly string[]).indexOf(recommended) : -1;
+  const to = other < 0 ? own : other;
+  return departureGrades.slice(Math.min(own, to), Math.max(own, to) + 1);
+}
+
 // Islands are numbered from 1. `top` is the first limit (G), `cap` the published one (p),
 // `upper` the limit that moves (U).
 export type Search = { top: number; cap: number; lower: number; upper: number; next: number;

@@ -3,7 +3,7 @@
 // judges a block of five at a time, and shows what was right only after the last block.
 import { departureCandidates, judge, presentation } from './published-bank.mjs';
 import { serverBank } from '../src/domain/serverStages.ts';
-import { afterBlock, blockSize, departureCap, departureGrades, ownIsland, reachableIslands, startSearch }
+import { afterBlock, blockSize, departureCap, departureGrades, ownIsland, reachableIslands, startChoices, startSearch }
   from '../src/domain/departure.ts';
 
 const gradePattern = /^(preschool|e[1-6]|j[1-3]|h[1-3]|general)$/;
@@ -129,9 +129,9 @@ export async function departure(pool, within, body, who) {
       const saved = await row(client, learner);
       const grade = known.grade ?? saved?.grade ?? body.grade;
       if (!isGrade(grade)) return [400, { error: '画面を読み込み直してから、もう一度おしてね。' }];
-      // Only the saved recommendation and the island of the present grade can be chosen.
-      const choices = [ownIsland(grade), ...saved?.status === 'recommended'
-        ? [departureGrades[saved.state.search.recommended - 1]] : []];
+      // Only the islands from the present grade's to the saved recommendation can be chosen.
+      const choices = startChoices(grade, saved?.status === 'recommended'
+        ? departureGrades[saved.state.search.recommended - 1] : undefined);
       if (!choices.includes(body.island)) return [400, { error: 'はじめる しまを もういちど えらんでね。' }];
       if (saved?.status === 'open') await remove(client, learner);
       await known.confirm(body.island);

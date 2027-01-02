@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { afterBlock, departureCap, departureGrades, reachableIslands, startSearch } from '../src/domain/departure.ts';
+import { afterBlock, departureCap, departureGrades, reachableIslands, startChoices, startSearch } from '../src/domain/departure.ts';
 
 const run = (grade, cap, scores) => {
   let search = startSearch(grade, cap);
@@ -75,4 +75,34 @@ test('the database keeps a door to its own player and changes a start only while
   assert.match(sql, /learning\.own_learner\(learner_id\)/);
   assert.match(sql, /p\.start_pending\s+and p\.user_id::text = current_setting\('kazu\.learner_user_id', true\)/);
   assert.doesNotMatch(sql, /\b(drop|truncate)\b|delete from/i);
+});
+
+test('every island from the present grade to the recommended one can be chosen', () => {
+  assert.deepEqual(startChoices('preschool', 'e2'), ['preschool', 'e1', 'e2']);
+  // The recommendation can be below the present grade.
+  assert.deepEqual(startChoices('e4', 'e2'), ['e2', 'e3', 'e4']);
+  assert.deepEqual(startChoices('e2', 'e2'), ['e2']);
+  assert.deepEqual(startChoices('general', 'e2'), ['preschool', 'e1', 'e2']);
+  // Nothing recommended yet: the present grade's island only.
+  assert.deepEqual(startChoices('e4'), ['e4']);
+  // The screen and the server use the same range.
+  for (const path of ['../server/departure.mjs', '../src/components/DepartureDoor.tsx']) {
+    assert.match(fs.readFileSync(new URL(path, import.meta.url), 'utf8'), /startChoices\(/, path);
+  }
+});
+
+test('the server accepts only the islands of that range when a start is confirmed', async () => {
+  const { departure } = await import('../server/departure.mjs');
+  const confirm = async (grade, recommended, island) => {
+    const saved = [];
+    const client = { query: async () => ({ rows: [{ grade, status: 'recommended',
+      state: { search: { recommended: departureGrades.indexOf(recommended) + 1 } } }] }) };
+    const [status] = await departure(null, run => run(client, 'learner', true), { op: 'confirm', island },
+      async () => ({ grade, confirm: async value => saved.push(value) }));
+    return status === 200 && saved[0] === island;
+  };
+  for (const [grade, recommended] of [['preschool', 'e2'], ['e4', 'e2']]) {
+    const inside = startChoices(grade, recommended);
+    for (const island of departureGrades) assert.equal(await confirm(grade, recommended, island), inside.includes(island), grade + ' ' + island);
+  }
 });
