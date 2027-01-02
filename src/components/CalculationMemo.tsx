@@ -1,6 +1,7 @@
 import { ruby } from './Ruby';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useGameViewport } from './ScreenSizeFrame';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { clearInk, commitInk, emptyInkHistory, eraseStrokes, normalizePoint, toPixels, undoInk,
   type Drawing, type Point, type Size } from '../domain/ink';
@@ -67,7 +68,7 @@ export default function CalculationMemo({ onDrawingChange, collapsedByDefault=fa
     if (!gesture.current) setHistory(update);
   }
 
-  const phone = useWindowDimensions().width < 600;
+  const phone = useGameViewport().width < 600;
 
   const drawing = preview ?? history.drawing;
 

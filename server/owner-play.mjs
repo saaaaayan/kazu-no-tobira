@@ -51,6 +51,15 @@ export function createOwnerDevices(pool) {
         if (!rows[0]?.done) throw fail(404, 'この端末の記録がもうありません。読み直してください。');
         return list();
       }
+      // The number a browser's settings show, pasted by the owner. Nothing is switched unless exactly one has it.
+      if (action === 'number') {
+        const number = String(body.number ?? '').normalize('NFKC').trim().toUpperCase();
+        if (!/^[0-9A-F]{6}$/.test(number)) throw fail(400, '番号は、0〜9とA〜Fの6文字です。「せってい」の「コピー」で写してください。');
+        const { rows } = await pool.query(`select ${ns}.admin_set_owner_number($1, $2) as done`, [number, String(actor)]);
+        if (rows[0]?.done === 'many') throw fail(409, '同じ番号の端末が2件以上あるため、オンにしていません。開発の担当に知らせてください。');
+        if (rows[0]?.done !== 'on') throw fail(404, 'その番号の端末は見つかりません。遊ぶブラウザの「せってい」をもう一度開いて、番号を確かめてください。');
+        return list();
+      }
       const label = typeof name === 'string' && name.trim() ? name.trim() : null;
       if (action !== 'set' || typeof on !== 'boolean' || typeof forget !== 'boolean' || (label && label.length > 40) ||
           !(device === null ? uuid.test(learner ?? '') : uuid.test(device))) throw fail(400, '端末の指定を確認してください。');

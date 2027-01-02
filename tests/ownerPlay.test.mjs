@@ -175,3 +175,16 @@ test('the user page is ordered history, users, checkers, and each box folds', ()
   assert.match(source('OwnerDevicePanel.web.tsx'), /<AdminFold id="checkers"/);
   assert.match(source('AdminFold.web.tsx'), /aria-expanded=\{open\}/);
 });
+
+test('a browser is switched on by the number pasted, only when exactly one has it', async () => {
+  const seen = [];
+  let done = 'on';
+  const store = createOwnerDevices({ async query(text, values) { seen.push(values); return { rows: [{ done, view: { devices: [] } }] }; } });
+  await assert.rejects(store.ownerDevice({ action: 'number', number: '12' }, 'o'), { status: 400 });
+  await store.ownerDevice({ action: 'number', number: ' a1b2c3 ' }, 'o');
+  assert.deepEqual(seen[0], ['A1B2C3', 'o']);
+  done = 'none';
+  await assert.rejects(store.ownerDevice({ action: 'number', number: 'A1B2C3' }, 'o'), { status: 404 });
+  done = 'many';
+  await assert.rejects(store.ownerDevice({ action: 'number', number: 'A1B2C3' }, 'o'), { status: 409 });
+});

@@ -2,6 +2,8 @@
 // browser on by the short number the game shows; nothing is typed in the browser itself.
 export const ownerKeyStorage = 'kazu.ownerDevice';
 export const playSecretStorage = 'kazu.playSecret';
+// A guest key made only to have a number to show: no play has been recorded with it yet.
+export const unplayedKeyStorage = 'kazu.playSecret.unplayed';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 // What goes with a guest's answer. The server tells PC from phone by the browser itself.

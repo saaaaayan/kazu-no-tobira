@@ -6,7 +6,7 @@ import SolidChoice, { isSolidChoices } from './components/SolidChoice';
 import { questionLines } from './domain/questionLines';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { createTapGuard } from './domain/tapGuard';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { worldGrades, worldIslands, worldStageById, type WorldGrade, type WorldStage } from './domain/worldCatalog';
 import { isStandardPixelIsland } from './domain/standardPixelIslandMap';
@@ -55,6 +55,7 @@ import { applyNumberPadKey } from './domain/answerInput';
 import { TitleAlbum, WorldChest } from './components/WorldMap780';
 import { WorldMap780, IslandStageMap } from './components/WorldScenes780';
 import VersionNotice from './components/VersionNotice';
+import ScreenSizeFrame, { useGameViewport } from './components/ScreenSizeFrame';
 import { RELEASE_VERSION } from './releaseVersion';
 import { releaseNotice } from './releaseStage';
 import { CompanionMoment } from './components/AdventureCompanion';
@@ -70,7 +71,7 @@ import { ClockFace } from './components/ClockFace';
 import { MathText } from './components/MathText';
 import NumberPad from './components/NumberPad';
 import {isPortraitTitleLayout} from './domain/titleMenuLayout';
-import AdventureHome, { ModeBadge, ModeControls } from './components/AdventureHome';
+import AdventureHome, { ModeBadge } from './components/AdventureHome';
 import { requestLearnerProgress, onLearnerProgressRefreshed } from './domain/learnerProgress';
 import { maintenanceAllows } from './domain/gameMaintenance';
 import { finishWorldStage } from './domain/worldProgress';
@@ -161,7 +162,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   const [musicLevel, setMusicLevel] = useState(musicVolume);
   const [screen, setScreen] = useState<Screen>('home');
   useLayoutEffect(()=>{if(lessonLook)setScreen('lesson');},[]);
-  const [playMode, setPlayMode] = useState<PlayMode>(isolated && !guest ? 'test' : 'normal');
+  const [playMode] = useState<PlayMode>(isolated && !guest ? 'test' : 'normal');
   const [access, setAccess] = useState<Entitlement>(freeAccess);
   const [showPlanInfo, setShowPlanInfo] = useState(false);
   const [showWorkedSolution, setShowWorkedSolution] = useState(false);
@@ -213,7 +214,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
   const [mapStageOffset, setMapStageOffset] = useState<number | undefined>();
   const [scrollViewportHeight, setScrollViewportHeight] = useState(0);
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
-  const {width:viewport,height:viewportHeight}=useWindowDimensions();
+  const {width:viewport,height:viewportHeight}=useGameViewport();
   const wide = !review?.phone && viewport > 800;
   const activity=useGuestActivity(!review && !learnerStart && !__DEV__ && !preparation && !adminPlay);
   const activityRound=useRef<{id:string;complete:boolean}|undefined>(undefined);
@@ -1090,7 +1091,7 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
           {screen === 'home' && !round ? (
             <>
               {uiPreview && <View testID="kazu-sample-only-preview" style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#10253f',borderRadius:6}}><Text testID={accountProgress?'learner-record-notice':'guest-record-notice'} style={{color:'#e7d5ad',fontSize:11,flexShrink:1}}>{releaseNotice({account:Boolean(accountProgress),guestSaveFailed,server:questionDatabaseEnabled})}</Text><Text testID="title-release-version" selectable style={{color:'#e7d5ad',fontSize:12,fontWeight:'700',flexShrink:0}}>ver. {RELEASE_VERSION}</Text></View>}
-              <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} onMode={learnerStart?()=>{}:setPlayMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined} onDeparture={guest && questionDatabaseEnabled ? grade => { playSound('walk'); setDoor({grade}); } : undefined} onGuestContinue={guest && guestStart ? () => { playSound('walk'); resetAnswer(); setScreen('world'); } : undefined}
+              <AdventureHome compact={compactHome} hasAdventureHistory={Boolean(progress&&(progress.attempts.length||Object.keys(progress.stages).length||Object.keys(progress.checkpoints??{}).length))} mode={playMode} loading={!progress} preview={uiPreview} onTrialStart={uiPreview && !learnerStart && !(guest && guestStart) ? startTrial : undefined} onDeparture={guest && questionDatabaseEnabled ? grade => { playSound('walk'); setDoor({grade}); } : undefined} onGuestContinue={guest && guestStart ? () => { playSound('walk'); resetAnswer(); setScreen('world'); } : undefined}
                 onStart={() => { playSound('walk'); resetAnswer(); setScreen('world'); }} onTitles={() => { playSound('tap'); setScreen('titles'); }}
                 soundOn={soundOn} onSoundChange={next => { setSoundEnabled(next); setSoundOn(next); if (next) playSound('correct'); }}
                 soundLevel={soundLevel} onSoundLevelChange={next => { setSoundVolume(next); setSoundLevel(next); if (soundOn && next > 0) playSound('correct'); }}
@@ -1109,7 +1110,6 @@ function AdventureWorld({ review,preparation,onAdminExit,lessonLook }: { review?
                 )}
                 {!learnerStart && <ModeBadge mode={playMode} />}
               </View>
-              {!uiPreview && !round && screen !== 'titles' && screen !== 'lesson' && screen !== 'study' && screen !== 'study-plan' && screen !== 'admin' && <ModeControls mode={playMode} onChange={setPlayMode} />}
             </View>
           ) : null}
           {!progress && (
@@ -1701,7 +1701,7 @@ function PreparationGame({launch}:{launch:string}){
 }
 export default function FullAdventure() {
   const [launch]=useState(preparationFrameLaunch);
-  return <SafeAreaProvider>{launch?<PreparationGame launch={launch}/>:<AdventureWorld/>}</SafeAreaProvider>;
+  return <SafeAreaProvider><ScreenSizeFrame>{launch?<PreparationGame launch={launch}/>:<AdventureWorld/>}</ScreenSizeFrame></SafeAreaProvider>;
 }
 
 export function AdminPlay({ onExit }: { onExit: () => void }) {

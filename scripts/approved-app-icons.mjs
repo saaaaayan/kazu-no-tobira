@@ -45,7 +45,7 @@ export function installApprovedAppIcons(target, basePath = './') {
     '<link rel="icon" type="image/x-icon" href="' + basePath + 'favicon.ico">',
     '<link rel="icon" type="image/png" sizes="192x192" href="' + basePath + 'icon-192.png">',
     '<link rel="apple-touch-icon" sizes="180x180" href="' + basePath + 'icon-180.png">',
-    '<link rel="manifest" href="' + basePath + 'manifest.webmanifest">',
+    '<link rel="manifest" crossorigin="use-credentials" href="' + basePath + 'manifest.webmanifest">',
   ].join('');
   const cleaned = original.replace(/<link\b[^>]*\brel=["'](?:shortcut icon|icon|apple-touch-icon|manifest)["'][^>]*>/gi, '');
   writeFileSync(index, cleaned.replace('<head>', '<head>' + links));

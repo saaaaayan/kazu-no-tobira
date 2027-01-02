@@ -611,7 +611,10 @@ export async function playLearnerRound(action:'play-start'|'play-answer'|'play-s
 // first player, and removed once the server has made the record that player's.
 const guestKeyStorage='kazu.playSecret';
 export function guestRecordKey():string|undefined{
-  try{const value=window.localStorage.getItem(guestKeyStorage);return value&&/^[A-Za-z0-9_-]{43}$/.test(value)?value:undefined;}catch{return undefined;}
+  try{const value=window.localStorage.getItem(guestKeyStorage);
+    // A key made only to show a number holds no record to hand over.
+    if(value===window.localStorage.getItem('kazu.playSecret.unplayed'))return undefined;
+    return value&&/^[A-Za-z0-9_-]{43}$/.test(value)?value:undefined;}catch{return undefined;}
 }
 export function forgetGuestKey(handed:string){
   try{if(window.localStorage.getItem(guestKeyStorage)===handed)window.localStorage.removeItem(guestKeyStorage);}catch{}
