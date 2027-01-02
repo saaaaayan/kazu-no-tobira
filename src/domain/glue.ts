@@ -30,8 +30,6 @@ function gluePlain(text: string): string {
     .replace(/まに[ 　](?=｜?合|あ[いうえ])/g, 'まに' + NB)
     // 「6＋7＝13」だよ。: the ending is not left alone.
     .replace(/」(?=だよ)/g, '」' + WJ)
-    // 「8人 だよ」: だ is not left behind よ.
-    .replace(/だ(?=よ)/g, 'だ' + WJ)
     // 「40→48→ア」 is read as one run.
     .replace(/[ 　]*→[ 　]*(?=[0-9０-９ア-ン□？])/g, WJ + '→' + WJ)
     // 13cm 10mm is one length; the line may go on before a ＝ that follows it.
