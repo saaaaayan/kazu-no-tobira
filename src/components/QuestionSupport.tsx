@@ -220,8 +220,8 @@ function CountingBoard({ diagram, phase, story }: {
             : token==='dot'
             ? <View style={{ width:sizes.symbol, height:sizes.symbol, borderRadius:sizes.symbol/2,
                 backgroundColor:lit?'#28735b':dumplings?'#c97d4a':'#253e70' }} />
-            // The candy emoji is a few specks when it is small: the drawn one keeps its shape.
-            : token==='candy' ? <CandyMark size={sizes.symbol} color={tint?.color ?? '#d6456a'}/>
+            // A candy is shown with the made icon (the 🍬 character, drawn by the fixed-icon font).
+            : tint && token==='candy' ? <CandyMark size={sizes.symbol} color={tint.color}/>
             : tint && token==='star' ? <StarMark size={sizes.symbol} color={tint.color}/>
             : <Text style={{ fontSize:sizes.symbol, color:tint?.color ?? (token==='marked' ? '#3f765b' : '#253e70') }}>{tint?.glyph ?? shape[0]}</Text>;
           const ignored=Boolean(diagram.targetToken && token!==diagram.targetToken);
