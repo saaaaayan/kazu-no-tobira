@@ -1,6 +1,6 @@
 import { RELEASE_VERSION,isReleaseVersion } from '../src/releaseVersion.ts';
 import { responsiveWorldMapAssets,layeredWorldMapAssets,previousResponsiveWorldMapAssets,previousParchmentWorldMapAssets,previousFinalParchmentWorldMapAssets,previousDecember3WorldMapAssets,verifyResponsiveWorldMap } from './responsive-world-map-assets.mjs';
-import { approvedAppIconAssets, previousApprovedAppIconAssets } from './approved-app-icons.mjs';
+import { appManifest, appName, approvedAppIconAssets, environmentAppIconSets, previousApprovedAppIconAssets } from './approved-app-icons.mjs';
 import { createHash } from 'node:crypto';
 
 const fullSha=/^[a-f0-9]{40}$/;
@@ -43,6 +43,35 @@ export function verifyLearnerAccountMode(account,mode){
 const temporaryStatus=new Set([429,500,502,503,504]);
 const fetchReason=error=>error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout'
   :error?.name==='TypeError'&&!/redirect/i.test(String(error.cause?.message))?'network':undefined;
+
+// Releases from C70 say which app pictures they carry; it must agree with the kind of build and,
+// on the production host, be production. Older releases say nothing and carry the production set.
+export function releaseAppEnvironment(version,hostname){
+  const built=version.profile==='local-dev'?'dev':version.stagingVersion?'stg':'prod';
+  if(version.appEnvironment===undefined){
+    if(version.adminAppIconSha256!==undefined)throw new Error('Admin app icons without an app environment.');
+    return undefined;
+  }
+  if(version.appEnvironment!==built||(hostname==='game.kazu-no-tobira.com'&&built!=='prod'))
+    throw new Error('Wrong app environment for this release.');
+  return built;
+}
+
+// Every file must be the pinned one; the manifest must be the one this code writes.
+async function verifyApp(get,hashes,set,folder,environment,kind,appIcons){
+  const names=[...Object.keys(set),'manifest.webmanifest'];
+  if(Object.keys(hashes).length!==names.length)throw new Error('Incomplete app icon manifest.');
+  for(const file of names){
+    if(!/^[a-f0-9]{64}$/.test(hashes[file]??'') || (file in set && hashes[file]!==set[file]))throw new Error('Invalid app icon digest: '+folder+file);
+    const data=Buffer.from(await (await get(folder+file)).arrayBuffer());
+    if(digest(data)!==hashes[file])throw new Error('Published app icon differs: '+folder+file);
+    appIcons.push({file:folder+file,data});
+  }
+  const webManifest=JSON.parse(appIcons.find(item=>item.file===folder+'manifest.webmanifest').data.toString('utf8'));
+  if(environment!==undefined){
+    if(JSON.stringify(webManifest)!==JSON.stringify(appManifest(environment,kind)))throw new Error('Invalid web app manifest');
+  }else if(webManifest.name!=='数のトビラ'||webManifest.start_url!=='./'||!['192x192','512x512'].every(size=>webManifest.icons.some(icon=>icon.sizes===size&&icon.src==='icon-'+size.split('x')[0]+'.png')))throw new Error('Invalid web app manifest');
+}
 
 export function releaseClient(address,{accessCredentials,retryDelays=[1000,3000]}={}) {
   const base=new URL(address);
@@ -115,7 +144,8 @@ export function releaseClient(address,{accessCredentials,retryDelays=[1000,3000]
     step='page';
     const index=Buffer.from(await (await get('')).arrayBuffer());
     const html=index.toString('utf8');
-    if (!html.includes('<title>数のトビラ</title>')) throw new Error('The site entry has the wrong title.');
+    const appEnvironment=releaseAppEnvironment(version,base.hostname);
+    if (!html.includes('<title>'+appName(appEnvironment??'prod','game')+'</title>')) throw new Error('The site entry has the wrong title.');
     const script=html.match(/<script\b[^>]*\bsrc="([^"]*\/_expo\/static\/js\/web\/[^"]+\.js)"/)?.[1];
     const entry=script && new URL(script,base);
     if (!entry || entry.origin!==base.origin || !entry.pathname.startsWith(base.pathname)) throw new Error('The Expo entry script was not found.');
@@ -263,22 +293,16 @@ export function releaseClient(address,{accessCredentials,retryDelays=[1000,3000]
     const appIcons=[];
     if(version.approvedAppIconSha256!==undefined){
       const hashes=version.approvedAppIconSha256;
-      const names=[...Object.keys(approvedAppIconAssets),'manifest.webmanifest'];
-      const approvedSet=[approvedAppIconAssets,previousApprovedAppIconAssets].find(set=>Object.entries(set).every(([file,hash])=>hashes[file]===hash));
+      // The production game accepts only the approved sets; test and development, their own one.
+      const sets=appEnvironment===undefined?[approvedAppIconAssets,previousApprovedAppIconAssets]
+        :appEnvironment==='prod'?[approvedAppIconAssets]:[environmentAppIconSets[appEnvironment+'-game']];
+      const approvedSet=sets.find(set=>Object.entries(set).every(([file,hash])=>hashes[file]===hash));
       if(!approvedSet)throw new Error('Unapproved or mixed app icon set.');
-      if(Object.keys(hashes).length!==names.length)throw new Error('Incomplete app icon manifest.');
-      for(const file of names){
-        if(!/^[a-f0-9]{64}$/.test(hashes[file]??'') || (file in approvedAppIconAssets && hashes[file]!==approvedSet[file]))throw new Error('Invalid app icon digest: '+file);
-        const data=Buffer.from(await (await get(file)).arrayBuffer());
-        if(digest(data)!==hashes[file])throw new Error('Published app icon differs: '+file);
-        appIcons.push({file,data});
-      }
+      await verifyApp(get,hashes,approvedSet,'',appEnvironment,'game',appIcons);
       for(const file of ['favicon.ico','icon-192.png','icon-180.png','manifest.webmanifest']){
         if(!html.includes('href="'+base.pathname+file+'"')&&!html.includes('href="./'+file+'"')&&!(base.pathname==='/'&&html.includes('href="/kazu-no-tobira/'+file+'"')))throw new Error('Missing icon link: '+file);
       }
-      const webManifest=JSON.parse(appIcons.find(item=>item.file==='manifest.webmanifest').data.toString('utf8'));
-      if(webManifest.name!=='数のトビラ'||webManifest.start_url!=='./'||!['192x192','512x512'].every(size=>webManifest.icons.some(icon=>icon.sizes===size&&icon.src==='icon-'+size.split('x')[0]+'.png')))throw new Error('Invalid web app manifest');
-    }
+    }else if(appEnvironment!==undefined)throw new Error('Missing app icons.');
     step='admin';
     let admin;
     if (version.adminSha256 !== undefined) {
@@ -286,6 +310,14 @@ export function releaseClient(address,{accessCredentials,retryDelays=[1000,3000]
       if (digest(admin) !== version.adminSha256 ||
           !admin.toString('utf8').includes('src="' + script + '"') ||
           !js.includes('/kazu-no-tobira/admin')) throw new Error('The admin route differs from the verified build.');
+    }
+    step='admin-app';
+    if(appEnvironment!==undefined && (admin!==undefined || version.adminAppIconSha256!==undefined)){
+      if(admin===undefined || version.adminAppIconSha256===undefined)throw new Error('Incomplete admin app.');
+      await verifyApp(get,version.adminAppIconSha256,environmentAppIconSets[appEnvironment+'-admin'],'admin/',appEnvironment,'admin',appIcons);
+      for(const file of ['favicon.ico','icon-192.png','icon-180.png','manifest.webmanifest']){
+        if(!admin.toString('utf8').includes('href="./'+file+'"'))throw new Error('Missing admin icon link: '+file);
+      }
     }
     step='account';
     const learnerAccountFiles=[];
