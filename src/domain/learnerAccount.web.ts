@@ -279,7 +279,7 @@ export function ageInJapan(birthDate:string,now=new Date()):number|null{
 // Only the address and the declaration are sent. The password is chosen later,
 // on the page the mail links to.
 export async function requestLearnerRegistration({email,adult}:{email:string;adult:boolean}){
-  if(!adult)throw new Error('登録できるのは18歳以上の方です。');
+  if(!adult)throw new Error('登録できるのは大人の方です。');
   await request('/functions/v1/learner-account',{action:'register',email,adult:true});
 }
 // Ends the sign-in on every other device, for a lost or shared device.

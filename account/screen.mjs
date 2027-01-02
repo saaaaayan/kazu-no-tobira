@@ -1098,7 +1098,7 @@ bind('birth-date-form',async fields=>{
 });
 bind('confirm-players-form',async fields=>{
   if(!currentAccount||!learnerSignedIn())return;
-  if(!fields.has('adult'))throw new Error('この確認は、18歳以上の保護者の方がしてください。');
+  if(!fields.has('adult'))throw new Error('この確認は、大人の保護者の方がしてください。');
   if(!fields.has('agree_terms')||!fields.has('confirm_privacy'))throw new Error('利用規約への同意とプライバシーポリシーの確認が必要です。');
   const players=[];
   for(const player of currentAccount.players.filter(p=>p.relation===null)){

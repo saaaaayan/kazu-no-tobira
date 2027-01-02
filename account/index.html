@@ -43,10 +43,10 @@
 <a class="return-link" href="/">タイトルへもどる</a>
 </section>
 <section id="signup" hidden>
-<h2>無料ユーザー登録</h2><p>お子さまは何歳でも遊べます。アカウントの登録は、保護者など大人の方（18歳以上）がしてください。登録は無料です。</p>
+<h2>無料ユーザー登録</h2><p>アカウントの登録は、保護者など大人の方がしてください。お子さまは、登録のあとに追加できます。</p>
 <form id="signup-form">
 <label>メールアドレス<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
-<label class="consent-label"><input type="checkbox" name="adult" required>登録する私は18歳以上です</label>
+<label class="consent-label"><input type="checkbox" name="adult" required>はい、私は大人です</label>
 <button type="submit">確認メールを送る</button>
 </form><button class="text" data-screen="age-child">お子さまはこちら</button>
 <button class="text" data-screen="login">ログインに戻る</button>
@@ -57,7 +57,7 @@
 <form id="finish-registration-form">
 <label>パスワード（8文字以上）<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
 <p class="password-hint">他のサービスとは異なるパスワードを使用してください。</p>
-<p>お子さまは何歳でも遊べます。アカウントを登録する方は、18歳以上の方です。</p>
+<p>登録できるのは大人の方です。</p>
 <p><a href="https://kazu-no-tobira.com/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a> ／ <a href="https://kazu-no-tobira.com/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a> ／ <a href="https://kazu-no-tobira.com/operator.html" target="_blank" rel="noopener noreferrer">運営者情報</a></p>
 <label class="consent-label"><input type="checkbox" name="agree_terms" required>利用規約に同意します</label>
 <label class="consent-label"><input type="checkbox" name="confirm_privacy" required>プライバシーポリシーを確認しました</label>
@@ -91,7 +91,7 @@
 <section id="confirm-players" hidden>
 <h2>保護者の方の確認</h2><p>保護者の方が操作してください。それぞれのプレイヤーがだれかを答えると遊べます。答えていないプレイヤーの記録は、消えずに残ります。</p>
 <form id="confirm-players-form">
-<label class="consent-label"><input type="checkbox" name="adult" required>18歳以上の保護者です（必須）</label>
+<label class="consent-label"><input type="checkbox" name="adult" required>大人の保護者です（必須）</label>
 <p class="consent-text" id="confirm-consent-text">お子さまを選んだ場合の同意：保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。やめるときは、保護者メニューでそのお子さまを削除してください。学習の記録も消えます。</p>
 <div id="confirm-player-list"></div>
 <p><a href="https://kazu-no-tobira.com/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a> ／ <a href="https://kazu-no-tobira.com/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a></p>

@@ -86,7 +86,7 @@ const validPassword = password => typeof password === 'string' && [...password].
 export function registrationProblem(data) {
   // An old screen still sends a password here: it must be read again.
   if (data.password !== undefined) return reload();
-  if (data.adult !== true) return refusal(400, 'adult_required', '登録できるのは18歳以上の方です。');
+  if (data.adult !== true) return refusal(400, 'adult_required', '登録できるのは大人の方です。');
   if (typeof data.email !== 'string' || data.email.length > 254 || !emailPattern.test(data.email)) {
     return refusal(400, 'invalid_credentials', 'メールアドレスを確認してください。');
   }

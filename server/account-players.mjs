@@ -211,7 +211,7 @@ export async function createPlayer(c, identity, data, occupied, guestKey) {
 export async function confirmPlayers(c, identity, data) {
   // An old screen still sends the date of birth: it must be read again.
   if (data.birth_date !== undefined) refuse(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
-  if (data.adult !== true) refuse(400, 'adult_required', 'この確認は、18歳以上の保護者の方がしてください。');
+  if (data.adult !== true) refuse(400, 'adult_required', 'この確認は、大人の保護者の方がしてください。');
   if (data.terms_version !== DOCUMENT_VERSIONS.terms || data.privacy_version !== DOCUMENT_VERSIONS.privacy) {
     refuse(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
   }
