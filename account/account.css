@@ -201,3 +201,6 @@ body.kid-device [data-logout],body.kid-device #open-parent-from-players{display:
 #kid-device-confirm[hidden]{display:none}#restart-first[hidden],#restart-form[hidden]{display:none}#restart-settings[hidden]{display:none}#restart-settings{margin-top:48px}
 
 body.kid-device header,body.kid-device #players,body.kid-device #pin-entry,body.kid-device.game-title #adventure{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+
+/* A very low phone (320x500): the guardian and three children still fit without scrolling. */
+@media(max-height:560px){body.in-dialog.title-behind:not(.in-adventure) main{padding-top:10px;padding-bottom:8px}body.in-dialog #players .player-selector-heading{margin-bottom:8px}body.in-dialog #players button{min-height:44px;margin-bottom:6px;padding-top:6px;padding-bottom:6px}body.in-dialog #player-list{margin-bottom:8px}}
