@@ -1,12 +1,13 @@
 // The settings added by C68: screen size, the version with its update, and how to put the
-// game on the home screen as an app (DD_EXPERIENCE 4.3). Browser version only.
+// game on the home screen or desktop (DD_EXPERIENCE 4.3). Browser version only.
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { freshPage, publishedBuild } from '../domain/appUpdate';
 import { playSound } from '../domain/gameSound';
 import { chooseScreenSize } from '../domain/screenSize';
 import { RELEASE_VERSION } from '../releaseVersion';
-import InstallSteps from './InstallSteps';
+import InstallSteps, { currentPlatform } from './InstallSteps';
+import { installLabel } from '../domain/installApp';
 import { useScreenSizeChoice } from './ScreenSizeFrame';
 
 const font = Platform.select({ web: '"Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif', default: 'sans-serif' });
@@ -36,7 +37,7 @@ export default function SettingsExtras() {
       </View>
       <Pressable testID="home-screen-help" accessibilityRole="button" accessibilityState={{ expanded: homeHelp }} aria-expanded={homeHelp}
         onPress={() => { playSound('tap'); setHomeHelp(value => !value); }} style={styles.button}>
-        <Text style={styles.buttonText}>アプリにする（ホーム画面への追加）{homeHelp ? ' ▲' : ' ▼'}</Text>
+        <Text style={styles.buttonText}>{installLabel(currentPlatform())}（アプリとして）{homeHelp ? ' ▲' : ' ▼'}</Text>
       </Pressable>
       {homeHelp && <InstallSteps />}
       <Text testID="settings-version" style={styles.text}>ブラウザ版　ばん {RELEASE_VERSION}</Text>
