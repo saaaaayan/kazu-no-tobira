@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { figureSources, figureMark, figuresDir } from './figure-pictures.mjs';
+import { writeFixedIcons } from './fixed-icon-font.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -28,6 +29,9 @@ if (!args.includes('--skip-build') || !existsSync(join(site, 'index.html'))) {
       EXPO_PUBLIC_KAZU_DEV_DRAFTS: '1', EXPO_PUBLIC_KAZU_REVIEW_BUILD: '1' } });
   if (built.status !== 0) throw new Error('画面を作れませんでした。\n' + (built.stdout ?? '') + (built.stderr ?? ''));
 }
+
+// The released screens draw some picture characters with their own font: measure with it.
+if (!readFileSync(join(site, 'index.html'), 'utf8').includes('KazuIcons')) writeFixedIcons(resolve(root, 'assets/fixed-icons'), site, ['index.html']);
 
 const jobs = (await figureSources()).filter(job => !wanted || wanted.includes(job.id));
 console.log(jobs.length + '問の図を写します。');
