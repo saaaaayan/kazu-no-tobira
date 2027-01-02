@@ -31,14 +31,12 @@ test('email enrollment, callback, recovery and login use scoped calls; no real n
     assert.ok(queue.length,'unexpected network request');
     return new Response(JSON.stringify(queue.shift()),{status:200});
   });
-  // Without the declaration nothing is sent; the sign-up screen sends no password.
-  await assert.rejects(auth.requestLearnerRegistration({email:'test@example.test',adult:false}));
-  assert.equal(calls.length,0);
+  // The sign-up screen sends the address only.
   queue.push({status:'sent'});
-  await auth.requestLearnerRegistration({email:'test@example.test',adult:true});
+  await auth.requestLearnerRegistration({email:'test@example.test'});
   assert.match(calls.at(-1).url,/\/functions\/v1\/learner-account$/);
   assert.equal(calls.at(-1).options.headers.Authorization,undefined);
-  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'register',email:'test@example.test',adult:true});
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'register',email:'test@example.test'});
   queue.push({});await auth.requestLearnerRecovery('test@example.test');
   assert.match(calls.at(-1).url,/\/recover\?redirect_to=/);
   // A link for someone without an account finishes the registration.
@@ -46,14 +44,14 @@ test('email enrollment, callback, recovery and login use scoped calls; no real n
   assert.equal(await auth.acceptLearnerCallback({type:'signup',accessToken:jwt}),'register');
   assert.equal(auth.learnerLinkAddress(),'test@example.test');
   await assert.rejects(auth.finishLearnerPassword('reset123'));
-  await assert.rejects(auth.completeLearnerRegistration('short'));
+  await assert.rejects(auth.completeLearnerRegistration('short','family'));
   queue.push({registered:true});
-  assert.deepEqual(await auth.completeLearnerRegistration('test1234'),{email:'test@example.test'});
+  assert.deepEqual(await auth.completeLearnerRegistration('test1234','individual'),{email:'test@example.test'});
   assert.equal(calls.at(-1).options.headers.Authorization,'Bearer '+jwt);
-  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'complete-registration',password:'test1234',adult:true,
+  assert.deepEqual(JSON.parse(calls.at(-1).options.body),{action:'complete-registration',password:'test1234',kind:'individual',
     terms_version:auth.documentVersions.terms,privacy_version:auth.documentVersions.privacy,agree_terms:true,confirm_privacy:true});
   assert.equal(auth.learnerLinkAddress(),'');
-  await assert.rejects(auth.completeLearnerRegistration('test1234'));
+  await assert.rejects(auth.completeLearnerRegistration('test1234','individual'));
   // With an account, a confirmation link only says so, and a reset link sets a password.
   queue.push(user,{account:true,administrator:false},{});
   assert.equal(await auth.acceptLearnerCallback({type:'signup',accessToken:jwt}),'confirmed');

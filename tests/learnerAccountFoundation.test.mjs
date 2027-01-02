@@ -28,8 +28,8 @@ test('account API verifies Auth and live session before accepting scoped operati
   assert.doesNotMatch(s,/insert into learner_accounts\.players/);
   // Signing in never creates an account; only the mail link's completion does.
   assert.match(s,/if\(!account&&data\?\.action==='initialize'\)return \{status:403,body:\{code:'registration_incomplete'/);
-  assert.equal(s.match(/createAccount\(c,identity\.id\)/g).length,1);
-  assert.match(read('server/account-registration.mjs'),/insert into learner_accounts\.accounts\(user_id,membership\) values\(\$1,'free'\) on conflict\(user_id\) do nothing/);
+  assert.equal(s.match(/createAccount\(c,identity\.id,data\.kind\)/g).length,1);
+  assert.match(read('server/account-registration.mjs'),/insert into learner_accounts\.accounts\(user_id,membership,kind\) values\(\$1,'free',\$2\) on conflict\(user_id\) do nothing/);
   assert.doesNotMatch(s,/insert into learner_accounts\.accounts/);
   assert.match(s,/!\['test','free'\]\.includes\(account.membership\)/);
   const enrollment=read('supabase/migrations/20261130234138_learner_free_registration.sql');

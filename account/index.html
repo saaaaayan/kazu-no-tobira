@@ -13,7 +13,7 @@
 <body>
 <header><p>― 数学の世界へ、大冒険 ―</p><h1>数のトビラ</h1><span>KAZU NO TOBIRA</span></header>
 <main>
-<p class="eyebrow">アカウント・保護者の方へ</p>
+<p class="eyebrow">アカウント</p>
 <p id="notice" role="status" aria-live="polite" tabindex="-1"></p>
 <section id="restore-login" hidden>
 <div class="restore-loading" role="status" aria-live="polite">
@@ -24,7 +24,7 @@
 <h2>つうしんを たしかめてね</h2>
 <p>ログインの きろくは そのままです。つうしんが つながったら、もういちど つないでね。</p>
 <button id="retry-restore" type="button">もういちど つなぐ</button>
-<button class="text" data-logout>ログアウト（保護者）</button>
+<button class="text" data-logout>ログアウト</button>
 </div>
 </section>
 <section id="login" hidden>
@@ -38,17 +38,12 @@
 <button class="text" data-screen="recover">パスワードを忘れた方</button>
 </section>
 <section id="registration-info" hidden><h2>無料ユーザー登録</h2><p>現在は招待制の限定テスト期間です。一般の新規登録はまだ受け付けていません。</p><p>登録開始後は、ここから無料アカウントを作成できるようになります。</p><button data-screen="login">ログインする</button><a class="return-link" href="/">タイトルへもどる</a></section>
-<section id="age-child" hidden>
-<h2>おうちの方に おねがいしてね</h2><p>とうろくは、18さい いじょうの 保護者の方に してもらってね。ログインしなくても あそべるよ。</p>
-<a class="return-link" href="/">タイトルへもどる</a>
-</section>
 <section id="signup" hidden>
-<h2>無料ユーザー登録</h2><p>お子さまが利用する場合は、保護者の方が登録してください。登録は無料です。メールのリンクを開いて、登録を終えます。</p>
+<h2>無料ユーザー登録</h2><p>登録は無料です。メールのリンクを開いて、登録を終えます。</p>
 <form id="signup-form">
 <label>メールアドレス<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
-<label class="consent-label"><input type="checkbox" name="adult" required>18歳以上です</label>
 <button type="submit">確認メールを送る</button>
-</form><button class="text" data-screen="age-child">18歳未満の方はこちら</button>
+</form>
 <button class="text" data-screen="login">ログインに戻る</button>
 </section>
 <section id="finish-registration" hidden>
@@ -57,14 +52,20 @@
 <form id="finish-registration-form">
 <label>パスワード（8文字以上）<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
 <p class="password-hint">他のサービスとは異なるパスワードを使用してください。</p>
-<p>登録できるのは18歳以上の方です。</p>
 <p><a href="https://kazu-no-tobira.com/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a> ／ <a href="https://kazu-no-tobira.com/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a> ／ <a href="https://kazu-no-tobira.com/operator.html" target="_blank" rel="noopener noreferrer">運営者情報</a></p>
-<label class="consent-label"><input type="checkbox" name="agree_terms" required>利用規約に同意します</label>
-<label class="consent-label"><input type="checkbox" name="confirm_privacy" required>プライバシーポリシーを確認しました</label>
-<button type="submit">登録する</button>
-</form><button class="text" data-screen="age-child">18歳未満の方はこちら</button>
+<label class="consent-label"><input type="checkbox" name="agree" required>利用規約に同意し、プライバシーポリシーを確認しました</label>
+<button type="button" data-kind="individual">自分で遊ぶ</button>
+<p class="player-edit-help">みせいねんの人は、おうちの人にOKをもらってから とうろくしてね</p>
+<button type="button" data-kind="family">保護者として登録する</button>
+</form>
 <button class="text" data-screen="recover">メールをもう一度送る</button>
 <button class="text" data-screen="login">ログインに戻る</button>
+</section>
+<section id="choose-kind" hidden>
+<h2>使い方を えらんでください</h2>
+<button type="button" id="choose-individual">自分で遊ぶ</button>
+<button type="button" id="choose-family">保護者として使う</button>
+<button class="text" data-logout>ログアウト</button>
 </section>
 <section id="recover" hidden>
 <h2>パスワードの再設定</h2><p>登録したメールアドレスを入力してください。</p>
@@ -91,12 +92,10 @@
 <section id="confirm-players" hidden>
 <h2>保護者の方の確認</h2><p>保護者の方が操作してください。それぞれのプレイヤーがだれかを答えると遊べます。答えていないプレイヤーの記録は、消えずに残ります。</p>
 <form id="confirm-players-form">
-<label class="consent-label"><input type="checkbox" name="adult" required>18歳以上の保護者です（必須）</label>
 <p class="consent-text" id="confirm-consent-text">お子さまを選んだ場合の同意：保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。やめるときは、保護者メニューでそのお子さまを削除してください。学習の記録も消えます。</p>
 <div id="confirm-player-list"></div>
 <p><a href="https://kazu-no-tobira.com/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a> ／ <a href="https://kazu-no-tobira.com/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a></p>
-<label class="consent-label"><input type="checkbox" name="agree_terms" required>利用規約に同意します（必須）</label>
-<label class="consent-label"><input type="checkbox" name="confirm_privacy" required>プライバシーポリシーを確認しました（必須）</label>
+<label class="consent-label"><input type="checkbox" name="agree" required>利用規約に同意し、プライバシーポリシーを確認しました</label>
 <label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label>
 <button type="submit">この内容で確認する</button>
 </form>
@@ -116,9 +115,14 @@
 <p>本名ではなく、好きなニックネームを使ってください。</p>
 <label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
 <label>今の学年<select name="grade" required></select></label>
-<p class="player-edit-help">現在の学年は毎年4月1日に自動で進級します。</p>
+<div data-child-only hidden><p class="consent-text">保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。やめるときは、保護者メニューでそのお子さまを削除してください。学習の記録も消えます。</p></div>
 <button type="button" data-enrollment-action="method">つぎへ</button>
 </div>
+<fieldset id="handover-choice" class="relation-choice" hidden><legend>ゲストの記録</legend>
+<p class="player-edit-help">この端末には、ログインしないで遊んだ記録があります。引き継ぐと、この端末のゲストの記録をまとめてこのプレイヤーに移します。この端末だけに残した記録は移りません。</p>
+<label class="consent-label"><input type="radio" name="handover" value="yes">引き継ぐ</label>
+<label class="consent-label"><input type="radio" name="handover" value="no">引き継がない</label>
+</fieldset>
 <div data-step="method" hidden>
 <h3 class="enrollment-heading">ぼうけんの いりぐち</h3>
 <p>どこから ぼうけんを はじめようか？</p>
@@ -140,24 +144,6 @@
 <button type="button" class="secondary" data-enrollment-action="own"></button>
 </div>
 <div hidden data-enrollment-islands></div>
-<div data-step="confirm" hidden>
-<h3 class="enrollment-heading">ここから ぼうけんを はじめよう！</h3>
-<dl class="enrollment-summary"><dt>遊ぶ人</dt><dd data-summary="relation"></dd><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる場所</dt><dd data-summary="island"></dd></dl>
-<p class="player-edit-help">はじめる場所までは、どこでも遊べます。どの場所も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
-<div data-child-only hidden>
-<h3 class="enrollment-heading">保護者の方の同意</h3>
-<p class="consent-text">保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。やめるときは、保護者メニューでそのお子さまを削除してください。学習の記録も消えます。</p>
-<label class="consent-label"><input type="checkbox" name="child_consent">上の内容に同意します</label>
-</div>
-<fieldset id="handover-choice" class="relation-choice" hidden><legend>ゲストの記録</legend>
-<p class="player-edit-help">この端末には、ログインしないで遊んだ記録があります。引き継ぐと、この端末のゲストの記録をまとめてこのプレイヤーに移します。この端末だけに残した記録は移りません。</p>
-<label class="consent-label"><input type="radio" name="handover" value="yes">引き継ぐ</label>
-<label class="consent-label"><input type="radio" name="handover" value="no">引き継がない</label>
-</fieldset>
-<button type="submit">ここから ぼうけんを はじめる</button>
-<button type="button" class="secondary" data-enrollment-action="method">はじめ方を えらびなおす</button>
-<button type="button" class="secondary" data-enrollment-action="profile">プレイヤー情報を なおす</button>
-</div>
 </form>
 <button class="text" data-logout>ログアウト</button>
 </section>
@@ -170,7 +156,7 @@
 <form id="pin-entry-form" autocomplete="off"><label>ひみつのパスワード<input name="pin" type="text" data-pin="true" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="off" autocorrect="off" aria-describedby="pin-entry-error"></label><p id="pin-entry-error" role="alert" aria-atomic="true"></p><p id="pin-entry-checking" role="status">かくにんしています…</p></form>
 </section>
 <section id="parent-auth" hidden>
-<div class="player-selector-heading"><h2>保護者の確認</h2><button type="button" class="secondary" id="cancel-parent-auth">× とじる</button></div>
+<div class="player-selector-heading"><h2 id="parent-auth-title">保護者の確認</h2><button type="button" class="secondary" id="cancel-parent-auth">× とじる</button></div>
 <p>アカウントのパスワードを入力してください。</p>
 <form id="parent-auth-form"><label>パスワード<input name="password" type="password" required autocomplete="current-password" aria-describedby="parent-auth-error"></label><p id="parent-auth-error" role="alert" aria-atomic="true"></p><button type="submit">保護者メニューを開く</button></form>
 </section>
@@ -181,15 +167,19 @@
 <button class="text" type="button" data-screen="recover">パスワードを忘れた</button>
 </section>
 <section id="parent-menu" hidden>
-<div class="player-selector-heading"><h2>保護者メニュー</h2><button type="button" class="secondary" id="close-parent-menu">× とじる</button></div>
+<div class="player-selector-heading"><h2 id="parent-menu-title">保護者メニュー</h2><button type="button" class="secondary" id="close-parent-menu">× とじる</button></div>
 <p id="parent-membership"></p>
-<label class="device-switch"><input type="checkbox" id="device-open-switch" role="switch" aria-describedby="device-open-help"><span>この端末では パスワードなしで開く</span></label>
-<p id="device-open-help" class="player-edit-help">お子さんが使わない端末だけオンにしてください</p>
-<form id="device-kind-form" hidden><label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">オンにする</button></form>
-<p id="device-kind-status" role="status"></p><button type="button" class="secondary" id="open-kid-device">この端末を お子さん用にする</button>
-<div id="kid-device-confirm" hidden><p>この端末では、保護者メニューとログアウトが出なくなります。ふつうの端末に戻すには、トップ画面のどこかを3秒ほど押し続けて、アカウントのパスワードを入れます。</p><p>「パスワードなしで開く」はオフになります。ブラウザのデータを消すと、この指定は外れます。</p><button type="button" id="confirm-kid-device">お子さん用にする</button><button type="button" class="secondary" id="cancel-kid-device">やめる</button></div><h3>プレイヤー管理</h3><p class="player-edit-help">プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
-<p id="player-count" class="player-count"></p><button type="button" class="secondary" id="open-add-player" hidden>＋ プレイヤー追加</button><p id="player-limit" hidden>お子さまは3人まで登録できます。</p>
+<label class="device-switch" data-family-only><input type="checkbox" id="device-open-switch" role="switch" aria-describedby="device-open-help"><span>この端末では パスワードなしで開く</span></label>
+<p id="device-open-help" class="player-edit-help" data-family-only>お子さんが使わない端末だけオンにしてください</p>
+<form id="device-kind-form" data-family-only hidden><label>アカウントのパスワード<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">オンにする</button></form>
+<p id="device-kind-status" role="status" data-family-only></p><button type="button" class="secondary" id="open-kid-device" data-family-only>この端末を お子さん用にする</button>
+<div id="kid-device-confirm" data-family-only hidden><p>この端末では、保護者メニューとログアウトが出なくなります。ふつうの端末に戻すには、トップ画面のどこかを3秒ほど押し続けて、アカウントのパスワードを入れます。</p><p>「パスワードなしで開く」はオフになります。ブラウザのデータを消すと、この指定は外れます。</p><button type="button" id="confirm-kid-device">お子さん用にする</button><button type="button" class="secondary" id="cancel-kid-device">やめる</button></div><h3>プレイヤー情報</h3><p class="player-edit-help" data-family-only>プレイヤー情報の変更や削除ができます。</p><p id="parent-player-status" role="status"></p><ul id="parent-player-list"></ul>
+<p id="player-count" class="player-count" data-family-only></p><button type="button" class="secondary" id="open-add-player" data-family-only hidden>＋ プレイヤー追加</button><p id="player-limit" data-family-only hidden>お子さまは3人まで登録できます。</p>
 <button type="button" class="secondary" id="open-confirm-players" hidden>確認待ちのプレイヤーに答える</button>
+<div data-single-only>
+<button type="button" class="secondary" id="open-make-family">家族アカウントにする</button>
+<div id="make-family-confirm" hidden><p>本人が保護者になります。記録はそのままです。</p><button type="button" id="confirm-make-family">家族アカウントにする</button><button type="button" class="secondary" id="cancel-make-family">やめる</button></div>
+</div>
 <h3>アカウント・セキュリティ</h3><button type="button" class="secondary" id="parent-change-password">パスワード変更</button>
 <button type="button" class="secondary" id="parent-revoke-sessions">ほかの端末をログアウトする</button>
 <button type="button" class="secondary" id="open-delete-account">退会する</button>
@@ -207,7 +197,7 @@
 <p>本名ではなく、好きなニックネームを使ってください。</p>
 <label>ニックネーム<input name="nickname" required maxlength="24" autocomplete="off"></label>
 <label>今の学年<select name="grade" required></select></label>
-<p class="player-edit-help">現在の学年は毎年4月1日に自動で進級します。</p>
+<div data-child-only hidden><p class="consent-text">保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。やめるときは、保護者メニューでそのお子さまを削除してください。学習の記録も消えます。</p></div>
 <button type="button" data-enrollment-action="method">つぎへ</button>
 </div>
 <div data-step="method" hidden>
@@ -231,19 +221,6 @@
 <button type="button" class="secondary" data-enrollment-action="own"></button>
 </div>
 <div hidden data-enrollment-islands></div>
-<div data-step="confirm" hidden>
-<h3 class="enrollment-heading">ここから ぼうけんを はじめよう！</h3>
-<dl class="enrollment-summary"><dt>遊ぶ人</dt><dd data-summary="relation"></dd><dt>ニックネーム</dt><dd data-summary="nickname"></dd><dt>今の学年</dt><dd data-summary="grade"></dd><dt>はじめる場所</dt><dd data-summary="island"></dd></dl>
-<p class="player-edit-help">はじめる場所までは、どこでも遊べます。どの場所も最初のステージから順番に進みます。開始地点は登録後に変更できません。</p>
-<div data-child-only hidden>
-<h3 class="enrollment-heading">保護者の方の同意</h3>
-<p class="consent-text">保護者として、お子さまのニックネーム、生年月日、学年、学習の記録を、数のトビラでの学習のために保存して使うことに同意します。やめるときは、保護者メニューでそのお子さまを削除してください。学習の記録も消えます。</p>
-<label class="consent-label"><input type="checkbox" name="child_consent">上の内容に同意します</label>
-</div>
-<button type="submit">ここから ぼうけんを はじめる</button>
-<button type="button" class="secondary" data-enrollment-action="method">はじめ方を えらびなおす</button>
-<button type="button" class="secondary" data-enrollment-action="profile">プレイヤー情報を なおす</button>
-</div>
 </form>
 </section>
 <section id="edit-player" hidden>
@@ -290,15 +267,10 @@
 <section id="restart-adventure" hidden>
 <div class="player-selector-heading"><h2>冒険を最初からやり直す</h2><button type="button" class="secondary" id="cancel-restart">× とじる</button></div>
 <p id="restart-name" class="delete-player-name"></p>
-<div id="restart-first">
 <p id="restart-summary"></p>
 <p id="restart-what"></p>
 <p><strong>消した記録は、もどせません。</strong></p>
-<button type="button" class="danger-button" id="restart-next">つぎへ</button>
-<button type="button" class="secondary" id="restart-keep-first">やめる</button>
-</div>
-<form id="restart-form" hidden>
-<p><strong id="restart-sure" tabindex="-1"></strong></p>
+<form id="restart-form">
 <fieldset class="relation-choice"><legend>どこから ぼうけんを はじめますか</legend>
 <label class="consent-label"><input type="radio" name="start" value="departure" required> 旅立ちのトビラを うける</label>
 <label class="consent-label"><input type="radio" name="start" value="own" required> <span id="restart-own"></span></label>

@@ -13,8 +13,8 @@ import * as client from '../src/domain/learnerAccount.web.ts';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8').replaceAll('\r\n','\n');
 const user='11111111-1111-4111-8111-111111111111';
-const input={email:'guardian@example.test',adult:true};
-const agreed={password:'password-1',adult:true,terms_version:registration.DOCUMENT_VERSIONS.terms,
+const input={email:'guardian@example.test'};
+const agreed={password:'password-1',kind:'family',terms_version:registration.DOCUMENT_VERSIONS.terms,
   privacy_version:registration.DOCUMENT_VERSIONS.privacy,agree_terms:true,confirm_privacy:true};
 const hash=async value=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))).toString('hex');
 const confirmed={id:user,identities:[]},fresh={id:user,identities:[{}]};
@@ -43,8 +43,8 @@ test('age is counted in Japan and the screen and the server agree',()=>{
   assert.deepEqual(client.documentVersions,{...registration.DOCUMENT_VERSIONS});
 });
 
-test('without the declaration, or from an old screen with a password, nothing is asked of Auth',async()=>{
-  for(const [change,code] of [[{adult:undefined},'adult_required'],[{adult:'yes'},'adult_required'],[{email:'x'},'invalid_credentials'],[{password:'password-1'},'outdated_documents']]){
+test('a bad address, or an old screen with a password, asks nothing of Auth',async()=>{
+  for(const [change,code] of [[{email:'x'},'invalid_credentials'],[{password:'password-1'},'outdated_documents']]){
     const f=fake();
     assert.equal((await registration.register({...input,...change},f.deps)).body.code,code);
     assert.equal(f.queries.length+f.sent.length,0);
@@ -133,7 +133,7 @@ test('the mail link sets the password, ends every sign-in and only then writes t
 
 test('nothing changes without a mail link, the agreements, the same address or a new account',async()=>{
   for(const [setup,change,code] of [[{method:'password'},{},'link_expired'],[{claimed:'old@example.test'},{},'link_expired'],
-    [{},{adult:false},'agreement_required'],[{},{agree_terms:false},'agreement_required'],[{},{confirm_privacy:undefined},'agreement_required'],
+    [{},{kind:undefined},'outdated_documents'],[{},{kind:'admin'},'outdated_documents'],[{},{agree_terms:false},'agreement_required'],[{},{confirm_privacy:undefined},'agreement_required'],
     [{},{terms_version:'old'},'outdated_documents'],[{},{password:'short'},'invalid_password'],
     [{account:true},{},'already_registered'],[{administrator:true},{},'already_registered']]){
     const s=server(setup);
@@ -171,7 +171,7 @@ test('register needs no sign-in; every other operation still does',async()=>{
   const s=server();
   assert.equal((await s.send({action:'initialize'},false)).status,401);
   assert.equal((await s.send(complete,false)).status,401);
-  assert.equal((await s.send({action:'register',email:'guardian@example.test'},false)).code,'adult_required');
+  assert.equal((await s.send({action:'register',email:'guardian@example.test'},false)).status,'sent');
   assert.equal((await s.send({action:'register',...input},false)).status,'sent');
 });
 
@@ -181,16 +181,16 @@ test('ending other devices needs the guardian password check',async()=>{
   assert.ok(!s.outside.some(url=>url.includes('scope=others')));
 });
 
-test('the screens ask only for the address, then the password with two separate agreements',()=>{
+test('the screens ask only for the address, then the password, one agreement and which account (U01)',()=>{
   const screen=read('account/screen.mjs'),html=read('account/index.html');
   const section=id=>html.slice(html.indexOf('<section id="'+id+'"'),html.indexOf('</section>',html.indexOf('<section id="'+id+'"')));
   const inputs=id=>[...section(id).matchAll(/<input [^>]*?name="([a-z_]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(inputs('signup'),['email','adult']);
-  assert.deepEqual(inputs('finish-registration'),['password','agree_terms','confirm_privacy']);
-  for(const name of ['adult','agree_terms','confirm_privacy'])assert.match(html,new RegExp('name="'+name+'" required>'));
-  assert.match(section('finish-registration'),/登録できるのは18歳以上の方です/);
-  for(const id of ['signup','finish-registration'])assert.match(section(id),/data-screen="age-child"/);
-  assert.doesNotMatch(section('age-child'),/<input|<form/);
+  assert.deepEqual(inputs('signup'),['email']);
+  assert.deepEqual(inputs('finish-registration'),['password','agree']);
+  assert.match(html,/name="agree" required>/);
+  assert.deepEqual([...section('finish-registration').matchAll(/<button type="button" data-kind="([a-z]+)">/g)].map(m=>m[1]),['individual','family']);
+  assert.doesNotMatch(section('finish-registration'),/type="submit"/);
+  assert.doesNotMatch(html,/18歳|age-child/);
   assert.doesNotMatch(html,/id="age-check"|id="resend"|name="observation"/);
   assert.match(screen,/if\(id==='finish-registration'&&!learnerLinkAddress\(\)\)id='login';/);
 });

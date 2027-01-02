@@ -99,7 +99,6 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
   const pictureHeight=(Math.min(room.width-12,600)-pictureSide*2)/portraitTitleAspectRatio;
   const [activePanel, setActivePanel] = useState<HomePanel>(null);
   const [shareMessage, setShareMessage] = useState('');
-  const [startChosen, setStartChosen] = useState(false);
   const accountEnabled=Platform.OS==='web' && process.env.EXPO_PUBLIC_KAZU_LEARNER_AUTH==='1' && typeof window!=='undefined' && window.location.origin==='https://game.kazu-no-tobira.com';
   const signedIn=accountEnabled && window.parent!==window;
   const [kidDevice,setKidDevice]=useState<boolean|null>(null); // unknown until the account screen says
@@ -107,6 +106,8 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
   // Only the authenticated account dialog can supply a title name before PIN entry.
   const [titleAccountName,setTitleName]=useState<string|null>(null);
   const accountDialog=useRef<(()=>void)|null>(null);
+  // One person's own account has no guardian: the same menu is called アカウント.
+  const [alone,setAlone]=useState(false);
   // The account frame writes and removes the login on its own, so what is on
   // screen has to be told: after logging out, the guest's buttons come back.
   const [savedLogin,setSavedLogin]=useState(hasSavedLogin);
@@ -123,6 +124,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
       if(event.origin!==window.location.origin||event.source!==window.parent||event.data?.channel!=='kazu-learner-account-v1'||event.data.action!=='player-info')return;
       if(typeof event.data.nickname==='string')setPlayerName(event.data.nickname);
       setKidDevice(event.data.kid_device===true);
+      setAlone(event.data.individual===true);
     };
     window.addEventListener('message',receive);
     window.parent.postMessage({channel:'kazu-learner-account-v1',action:'player-info'},window.location.origin);
@@ -218,7 +220,6 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     setShareMessage('');
     setResetStep('closed');
     setPickedGrade(undefined);
-    setStartChosen(false);
     setActivePanel(current => current === panel ? null : panel);
   }
 
@@ -237,7 +238,6 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     playSound('tap');
     setShareMessage('');
     setPickedGrade(undefined);
-    setStartChosen(false);
     setActivePanel('intro');
   }
   const playerPending=!signedIn&&titleAccountName!==null;
@@ -250,7 +250,6 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
     setResetStep('closed');
     setResetFailed(false);
     setPickedGrade(undefined);
-    setStartChosen(false);
     setActivePanel(null);
     setShareMessage('');
   }
@@ -312,7 +311,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
       {(signedIn || titleAccountName!==null) && <View style={[styles.accountBar,compact&&styles.phoneAccountBar,low&&styles.lowAccountBar]} testID="title-player-entry">
         <Text style={[styles.accountCaption,styles.playerCaption,compact&&styles.phonePlayerCaption]}>{signedIn?(playerName ? playerName+' の ぼうけん' : 'ぼうけん'):(titleAccountName?titleAccountName+' の ぼうけん':'プレイヤーを えらんでね')}</Text>
         {signedIn && kidDevice===false && <View style={[styles.accountActions,compact&&styles.phoneAccountActions]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="保護者メニュー" disabled={!signedIn} onPress={()=>{if(!signedIn)return;playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={[styles.accountButton,compact&&styles.phoneAccountButton]}><Text style={[styles.accountLabel,compact&&styles.phoneAccountLabel]}>保護者メニュー</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={alone?'アカウント':'保護者メニュー'} disabled={!signedIn} onPress={()=>{if(!signedIn)return;playSound('tap');window.parent.postMessage({channel:'kazu-learner-account-v1',action:'parent-menu'},window.location.origin);}} style={[styles.accountButton,compact&&styles.phoneAccountButton]}><Text style={[styles.accountLabel,compact&&styles.phoneAccountLabel]}>{alone?'アカウント':'保護者メニュー'}</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="ログアウト" disabled={!signedIn} onPress={signOut} style={[styles.accountButton,compact&&styles.phoneAccountButton]}><Text style={[styles.accountLabel,compact&&styles.phoneAccountLabel]}>ログアウト</Text></Pressable>
         </View>}
       </View>}
@@ -380,7 +379,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
             {activePanel === 'intro' && onTrialStart && <>
               {/* DD_PROGRESS 4, 4.1: the guest says the grade they are in now, then chooses
                   between the departure door and that grade's island, and confirms once. */}
-              <Text accessibilityRole="header" style={styles.noteTitle}>{!pickedGrade ? 'いま なんねんせい？' : startChosen ? 'これで はじめる？' : 'どこから はじめる？'}</Text>
+              <Text accessibilityRole="header" style={styles.noteTitle}>{!pickedGrade ? 'いま なんねんせい？' : 'どこから はじめる？'}</Text>
               {!pickedGrade ? <>
                 <Text style={styles.noteText}>いまの がくねんを おしえてね。</Text>
                 <View style={styles.trialGrid}>
@@ -397,7 +396,7 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
                     <Text style={styles.panelButtonText}>いっぱん</Text>
                   </Pressable>
                 </View>
-              </> : !startChosen ? <>
+              </> : <>
                 {onDeparture ? <>
                   <Pressable accessibilityRole="button" accessibilityLabel="たびだちの トビラを うける" disabled={loading}
                     onPress={()=>{const id=pickedGrade.label==='いっぱん'?'general':pickedGrade.grade.id;closePanel();onDeparture(id);}} style={styles.panelButton}>
@@ -410,19 +409,13 @@ export default function AdventureHome({ mode, onStart, onTitles, loading, previe
                     <Text style={styles.panelButtonText}>たびだちの トビラを うける（じゅんびちゅう）</Text>
                   </Pressable>
                 </>}
-                <Pressable accessibilityRole="button" disabled={loading} onPress={()=>setStartChosen(true)} style={styles.panelButton}>
+                {/* It begins at once: there is no screen to confirm the place on (C79). */}
+                <Pressable accessibilityRole="button" disabled={loading} onPress={()=>{const grade=pickedGrade.grade;closePanel();onTrialStart(grade);}} style={styles.panelButton}>
                   <Text style={styles.panelButtonText}>▶ いまの がくねんから はじめる</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" onPress={()=>setPickedGrade(undefined)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
-              </> : <>
-                <Text style={styles.noteText}>{pickedGrade.label==='いっぱん'?'しょうがっこうの まえ':pickedGrade.label}の しまから はじめるよ。あとから かえられないよ。</Text>
                 {!islandHasQuestions(pickedGrade.grade.id) && <Text style={styles.noteText}>この しまの もんだいは じゅんびちゅうだよ。できるまでは、まえの しま（しょうがっこうの まえ・小1・小2）で あそべるよ。</Text>}
                 <Text style={styles.noteText}>{mode==='test'?'ここでは きろくは のこらないよ。':'きろくは この たんまつの かぎで よびだすよ。90日 つかわないと きえるよ。ブラウザの データを けすと もどせないよ。'}</Text>
-                {accountEnabled && !signedIn && <Text style={styles.noteText}>とうろくすると、きろくを ひきつげるよ。</Text>}
-                <Pressable accessibilityRole="button" disabled={loading} onPress={()=>{const grade=pickedGrade.grade;closePanel();onTrialStart(grade);}} style={styles.panelButton}>
-                  <Text style={styles.panelButtonText}>▶ はじめる</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={()=>setStartChosen(false)} style={styles.modeButton}><Text style={styles.modeLabel}>もどる</Text></Pressable>
               </>}
             </>}
             {activePanel === 'intro' && !onTrialStart && <>

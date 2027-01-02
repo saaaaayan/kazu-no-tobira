@@ -11,7 +11,7 @@ export class LearnerRequestError extends Error{
 }
 export type LearnerPlayer = {id:string;slot:number;nickname:string;grade:string;start_grade:string;record_epoch?:number;pin_required?:boolean;
   relation?:'self'|'child'|null;state?:'active'|'held'};
-export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null;removed_children?:number;device_kind?:'guardian'|'kid'|'shared'}|null;players:LearnerPlayer[]};
+export type LearnerAccount = {account:{user_id:string;membership:'test'|'free';needs_confirmation?:boolean;delete_at?:string|null;removed_children?:number;device_kind?:'guardian'|'kid'|'shared';kind?:'individual'|'family';kind_pending?:boolean}|null;players:LearnerPlayer[]};
 export type NewLearnerPlayer = {nickname:string;grade:string;start_grade:string;relation?:'self'|'child';birth_date?:string;consent_version?:string;departure?:boolean};
 // One password re-check for one operation; sent back with that operation.
 export type LearnerProof = {proof_id:string;operation_id:string};
@@ -276,11 +276,10 @@ export function ageInJapan(birthDate:string,now=new Date()):number|null{
   const age=today.getUTCFullYear()-year-(before?1:0);
   return age>=0&&age<=130?age:null;
 }
-// Only the address and the declaration are sent. The password is chosen later,
+// Only the address is sent. The password and the kind of account are chosen later,
 // on the page the mail links to.
-export async function requestLearnerRegistration({email,adult}:{email:string;adult:boolean}){
-  if(!adult)throw new Error('登録できるのは18歳以上の方です。');
-  await request('/functions/v1/learner-account',{action:'register',email,adult:true});
+export async function requestLearnerRegistration({email}:{email:string}){
+  await request('/functions/v1/learner-account',{action:'register',email});
 }
 // Ends the sign-in on every other device, for a lost or shared device.
 export async function revokeOtherLearnerSessions(parentGrant:string):Promise<void>{
@@ -351,13 +350,14 @@ export function discardLearnerLink(){
 const linkSpent=['already_registered','registration_retry','email_change_pending','link_expired','outdated_documents'];
 // Sets the password and records the agreements in one request. The link's own
 // sign-in ends; the screen then signs in with the password just typed.
-export async function completeLearnerRegistration(password:string):Promise<{email:string}>{
+export type AccountKind='individual'|'family';
+export async function completeLearnerRegistration(password:string,accountKind:AccountKind):Promise<{email:string}>{
   if(kind!=='register')throw new Error('メールのリンクを開き直してください。');
   checkPassword(password);
   const email=mailAddress;
   let result:{registered?:boolean};
   try{
-    result=await(await onLink(()=>request('/functions/v1/learner-account',{action:'complete-registration',password,adult:true,
+    result=await(await onLink(()=>request('/functions/v1/learner-account',{action:'complete-registration',password,kind:accountKind,
       terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true},true))).json();
   }catch(error){
     if(linkSpent.includes((error as {code?:string}).code??''))discardLearnerLink();
@@ -482,9 +482,15 @@ async function playerOperation(action:string,fields:object):Promise<LearnerAccou
   return (await request('/functions/v1/learner-account',{action,...fields},true)).json();
 }
 export type PlayerAnswer={id:string;relation:'self'|'child';birth_date?:string;consent_version?:string};
-export type PlayerConfirmation={adult:boolean;players:PlayerAnswer[];password:string};
-export async function confirmLearnerPlayers({adult,players,password}:PlayerConfirmation):Promise<LearnerAccount>{
-  const content={adult,terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true,players};
+export type PlayerConfirmation={players:PlayerAnswer[];password:string};
+export async function chooseLearnerKind(accountKind:AccountKind,parentGrant:string):Promise<LearnerAccount>{
+  return playerOperation('choose-kind',{kind:accountKind,parent_grant:parentGrant});
+}
+export async function makeLearnerFamily(parentGrant:string):Promise<LearnerAccount>{
+  return playerOperation('make-family',{parent_grant:parentGrant});
+}
+export async function confirmLearnerPlayers({players,password}:PlayerConfirmation):Promise<LearnerAccount>{
+  const content={terms_version:documentVersions.terms,privacy_version:documentVersions.privacy,agree_terms:true,confirm_privacy:true,players};
   return playerOperation('confirm-players',{...content,...await reauthLearner(password,'confirm-players','',content)});
 }
 export async function correctLearnerBirthDate(id:string,birthDate:string,parentGrant:string):Promise<LearnerAccount>{

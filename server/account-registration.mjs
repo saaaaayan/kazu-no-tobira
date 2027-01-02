@@ -2,7 +2,8 @@
 // Nothing here logs an address, a password or a date of birth.
 //
 // The account is created only when the person who received the mail sets a
-// password on the linked page and sends the declaration and agreements with it.
+// password on the linked page, agrees to the documents and says whether the
+// account is for themself or for a family. Nobody is asked their age.
 
 // The versions of the documents shown on the registration screen. The screen sends
 // the versions it showed; anything else is refused so a changed text is read again.
@@ -79,14 +80,14 @@ export function questPassed(answers) {
   return false;
 }
 
+export const accountKinds = ['individual', 'family'];
 const refusal = (status, code, error) => ({ status, body: { code, error } });
 const reload = () => refusal(409, 'outdated_documents', '画面を読み込み直してから、もう一度お試しください。');
 const validPassword = password => typeof password === 'string' && [...password].length >= 8 && new TextEncoder().encode(password).length <= 72;
 
 export function registrationProblem(data) {
   // An old screen still sends a password here: it must be read again.
-  if (data.password !== undefined) return reload();
-  if (data.adult !== true) return refusal(400, 'adult_required', '登録できるのは18歳以上の方です。');
+  if (data.password !== undefined || data.adult !== undefined) return reload();
   if (typeof data.email !== 'string' || data.email.length > 254 || !emailPattern.test(data.email)) {
     return refusal(400, 'invalid_credentials', 'メールアドレスを確認してください。');
   }
@@ -95,7 +96,9 @@ export function registrationProblem(data) {
 
 export function completionProblem(data) {
   if (data.terms_version !== DOCUMENT_VERSIONS.terms || data.privacy_version !== DOCUMENT_VERSIONS.privacy) return reload();
-  if (data.adult !== true || data.agree_terms !== true || data.confirm_privacy !== true) {
+  // A screen from before the choice does not say which: read it again.
+  if (!accountKinds.includes(data.kind)) return reload();
+  if (data.agree_terms !== true || data.confirm_privacy !== true) {
     return refusal(400, 'agreement_required', '利用規約への同意とプライバシーポリシーの確認が必要です。');
   }
   if (!validPassword(data.password)) return refusal(400, 'invalid_password', 'パスワードは8文字以上、UTF-8で72バイト以内にしてください。');
@@ -227,14 +230,14 @@ export async function register(data, { pool, fetcher = fetch, backend, key, orig
 
 // Writes the account and what was agreed to, in the caller's transaction, after
 // the password was set and every sign-in ended. False if an account exists.
-export async function createAccount(c, userId) {
-  const made = await c.query("insert into learner_accounts.accounts(user_id,membership) values($1,'free') on conflict(user_id) do nothing", [userId]);
+export async function createAccount(c, userId, kind) {
+  const made = await c.query("insert into learner_accounts.accounts(user_id,membership,kind) values($1,'free',$2) on conflict(user_id) do nothing", [userId, kind]);
   if (!made.rowCount) return false;
-  // The declaration is kept here; the column names are from the first design.
+  // The versions agreed to are kept here; the column names are from the first design.
   await c.query(
     `insert into learner_accounts.registrations(user_id,terms_version,privacy_version,observation,expires_at)
      values($1,$2,$3,false,now())
-     on conflict(user_id) do update set adult_confirmed_at=now(),terms_version=excluded.terms_version,
+     on conflict(user_id) do update set terms_version=excluded.terms_version,
        privacy_version=excluded.privacy_version,observation=false,expires_at=excluded.expires_at`,
     [userId, DOCUMENT_VERSIONS.terms, DOCUMENT_VERSIONS.privacy]);
   for (const [item, kind, version] of [['terms', 'required', DOCUMENT_VERSIONS.terms], ['privacy', 'confirmed', DOCUMENT_VERSIONS.privacy]]) {
