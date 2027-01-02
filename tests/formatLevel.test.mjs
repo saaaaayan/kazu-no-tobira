@@ -6,11 +6,16 @@ import test from 'node:test';
 import { canAsk, canDraw } from '../src/domain/formatLevel.ts';
 import { writeDevDrafts } from '../scripts/dev-draft-banks.mjs';
 import { preschoolBanks } from '../scripts/preschool-banks.mjs';
+import { localDrafts } from '../scripts/drafts-dir.mjs';
 
-test('every question there is now can be asked by this build', () => {
+// The drafts are private (C76). Without them (GitHub's builds), the tests that read them are skipped.
+const drafts = localDrafts();
+const skip = !drafts && 'no question drafts on this PC';
+
+test('every question there is now can be asked by this build', { skip }, () => {
   const temp = mkdtempSync(join(tmpdir(), 'format-level-'));
   try {
-    writeDevDrafts(resolve('content/drafts'), temp);
+    writeDevDrafts(drafts, temp);
     const banks = readdirSync(join(temp, 'dev-drafts')).filter(name => /\.json$/.test(name))
       .map(name => JSON.parse(readFileSync(join(temp, 'dev-drafts', name), 'utf8')));
     const questions = [...banks, ...preschoolBanks()].flatMap(bank => bank.questions ?? []);
