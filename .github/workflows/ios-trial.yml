@@ -46,7 +46,7 @@ jobs:
       - name: Start it on a simulated iPhone
         working-directory: ios-trial
         run: |
-          device=$(xcrun simctl list devices available -j | node -e 'const l=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(d=>d.name.startsWith("iPhone"));process.stdout.write(l.at(-1).udid)')
+          device=$(xcrun simctl list devices available -j | node -e 'const l=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(d=>/^iPhone \d/.test(d.name));process.stdout.write(l.at(-1).udid)')
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/App.app
